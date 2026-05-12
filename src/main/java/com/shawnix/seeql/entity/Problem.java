@@ -47,7 +47,9 @@ public class Problem {
     private LocalDateTime createdAt;
 
     @Column(nullable = false)
-    private Long createdBy;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "created_by", nullable = false)
+    private User  createdBy;
 
     @PrePersist
     protected void onCreate() {
