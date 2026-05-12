@@ -8,5 +8,4 @@ public class CreateUserRequest {
     private String name;
     private String email;
     private String password;
-    private Role role;
 }
