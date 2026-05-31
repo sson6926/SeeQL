@@ -87,6 +87,7 @@ public class ProblemService {
     private ProblemResponse toResponse(Problem problem) {
         String content;
         try {
+            content = minioService.readText(problem.getContent());
         } catch (Exception e) {
             throw new RuntimeException("Failed to read problem content from MinIO", e);
         }
