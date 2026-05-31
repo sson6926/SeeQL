@@ -11,6 +11,9 @@ import org.springframework.web.multipart.MultipartFile;
 import java.io.ByteArrayInputStream;
 import java.nio.charset.StandardCharsets;
 
+import com.shawnix.seeql.exception.AppException;
+import com.shawnix.seeql.exception.ErrorCode;
+
 @Service
 @RequiredArgsConstructor
 public class MinioService {
@@ -30,7 +33,7 @@ public class MinioService {
             );
             return objectName;
         } catch (Exception e) {
-            throw new RuntimeException(e);
+            throw new AppException(ErrorCode.MINIO_OPERATION_FAILED);
         }
     }
 
@@ -52,20 +55,24 @@ public class MinioService {
                             .build()
             );
         } catch (Exception e) {
-            throw new RuntimeException("Failed to save text to MinIO", e);
+            throw new AppException(ErrorCode.MINIO_OPERATION_FAILED);
         }
     }
 
 
-    public String readText(String objectKey) throws Exception {
-        byte[] bytes = minioClient
-                .getObject(
-                        GetObjectArgs.builder()
-                                .bucket(bucket)
-                                .object(objectKey)
-                                .build())
-                .readAllBytes();
+    public String readText(String objectKey) {
+        try {
+            byte[] bytes = minioClient
+                    .getObject(
+                            GetObjectArgs.builder()
+                                    .bucket(bucket)
+                                    .object(objectKey)
+                                    .build())
+                    .readAllBytes();
 
-        return new String(bytes, StandardCharsets.UTF_8);
+            return new String(bytes, StandardCharsets.UTF_8);
+        } catch (Exception e) {
+            throw new AppException(ErrorCode.MINIO_OPERATION_FAILED);
+        }
     }
 }
