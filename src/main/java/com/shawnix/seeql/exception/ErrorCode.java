@@ -5,6 +5,8 @@ import lombok.Getter;
 @Getter
 public enum ErrorCode {
     USER_EXISTED(401, "User existed"),
+    USER_NOT_FOUND(404, "User not found"),
+    PROBLEM_NOT_FOUND(404, "Problem not found"),
     LANGUAGE_NOT_SUPPORTED(404, "Language not supported");
 
 
