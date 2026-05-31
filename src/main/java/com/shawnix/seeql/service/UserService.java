@@ -6,7 +6,6 @@ import com.shawnix.seeql.entity.User;
 import com.shawnix.seeql.enums.Role;
 import com.shawnix.seeql.exception.AppException;
 import com.shawnix.seeql.exception.ErrorCode;
-import com.shawnix.seeql.mapper.UserMapper;
 import com.shawnix.seeql.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -16,7 +15,6 @@ import org.springframework.stereotype.Service;
 public class UserService {
 
     private final UserRepository userRepository;
-    private final UserMapper userMapper;
 
     public CreateUserResponse createUser(CreateUserRequest request) {
         if (userRepository.existsByEmail(request.getEmail())) {
@@ -30,6 +28,13 @@ public class UserService {
                 .role(Role.USER)
                 .build();
 
-        return userMapper.toCreateResponse(userRepository.save(user));
+            User savedUser = userRepository.save(user);
+
+            return CreateUserResponse.builder()
+                .id(savedUser.getId())
+                .name(savedUser.getName())
+                .email(savedUser.getEmail())
+                .role(savedUser.getRole())
+                .build();
     }
 }

@@ -1,12 +1,13 @@
 package com.shawnix.seeql.service;
 
 import com.shawnix.seeql.dto.request.problem.CreateProblemRequest;
+import com.shawnix.seeql.dto.request.problem.UpdateProblemRequest;
 import com.shawnix.seeql.dto.response.problem.ProblemResponse;
+import com.shawnix.seeql.dto.response.problem.ProblemSummaryResponse;
 import com.shawnix.seeql.entity.Problem;
 import com.shawnix.seeql.entity.User;
 import com.shawnix.seeql.exception.AppException;
 import com.shawnix.seeql.exception.ErrorCode;
-import com.shawnix.seeql.mapper.ProblemMapper;
 import com.shawnix.seeql.repository.ProblemRepository;
 import com.shawnix.seeql.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
@@ -22,50 +23,71 @@ public class ProblemService {
 
     private final ProblemRepository problemRepository;
     private final UserRepository userRepository;
-    private final ProblemMapper problemMapper;
     private final MinioService minioService;
 
     public ProblemResponse createProblem(CreateProblemRequest request) {
         User createdBy = userRepository.findById(DEFAULT_USER_ID)
             .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));
 
-        Problem problem = problemMapper.toEntity(request);
-        problem.setCreatedBy(createdBy);
+        Problem problem = Problem.builder()
+            .title(request.getTitle())
+            .content(null)
+            .questionType(request.getQuestionType())
+            .difficulty(request.getDifficulty())
+            .status(request.getStatus())
+            .timeLimit(request.getTimeLimit())
+            .memoryLimit(request.getMemoryLimit())
+            .createdBy(createdBy)
+            .build();
 
         Problem savedProblem = problemRepository.save(problem);
-        String contentKey = new StringBuilder("problems/").append(savedProblem.getId()).append("/content.txt").toString();
+        String contentKey = "problems/" + savedProblem.getId() + "/content.txt";
         minioService.saveText(request.getContent(), contentKey);
         savedProblem.setContent(contentKey);
 
-        return problemMapper.toResponse(problemRepository.save(savedProblem), minioService);
+        return toResponse(problemRepository.save(savedProblem));
     }
 
-    public List<ProblemResponse> getAllProblems() {
+    public List<ProblemSummaryResponse> getAllProblems() {
         return problemRepository.findAll().stream()
-                .map(problem -> problemMapper.toResponse(problem, minioService))
+            .map(this::toSummary)
                 .toList();
     }
 
     public ProblemResponse getProblemById(Long id) {
-        return problemMapper.toResponse(getProblemEntity(id), minioService);
+        return toResponse(getProblemEntity(id));
     }
 
-    public ProblemResponse updateProblem(Long id, CreateProblemRequest request) {
+    public ProblemResponse updateProblem(Long id, UpdateProblemRequest request) {
         Problem problem = getProblemEntity(id);
         String contentKey = problem.getContent();
 
-        problem.setTitle(request.getTitle());
-        problem.setQuestionType(request.getQuestionType());
-        problem.setDifficulty(request.getDifficulty());
-        problem.setStatus(request.getStatus());
-        problem.setTimeLimit(request.getTimeLimit());
-        problem.setMemoryLimit(request.getMemoryLimit());
+        if (request.getTitle() != null) {
+            problem.setTitle(request.getTitle());
+        }
+        if (request.getQuestionType() != null) {
+            problem.setQuestionType(request.getQuestionType());
+        }
+        if (request.getDifficulty() != null) {
+            problem.setDifficulty(request.getDifficulty());
+        }
+        if (request.getStatus() != null) {
+            problem.setStatus(request.getStatus());
+        }
+        if (request.getTimeLimit() != null) {
+            problem.setTimeLimit(request.getTimeLimit());
+        }
+        if (request.getMemoryLimit() != null) {
+            problem.setMemoryLimit(request.getMemoryLimit());
+        }
 
         Problem savedProblem = problemRepository.save(problem);
 
-        minioService.saveText(request.getContent(), contentKey);
+        if (request.getContent() != null) {
+            minioService.saveText(request.getContent(), contentKey);
+        }
 
-        return problemMapper.toResponse(problemRepository.save(savedProblem), minioService);
+        return toResponse(savedProblem);
     }
 
     public void deleteProblem(Long id) {
@@ -76,6 +98,30 @@ public class ProblemService {
     private Problem getProblemEntity(Long id) {
         return problemRepository.findById(id)
                 .orElseThrow(() -> new AppException(ErrorCode.PROBLEM_NOT_FOUND));
+    }
+
+    private ProblemResponse toResponse(Problem problem) {
+        return ProblemResponse.builder()
+                .id(problem.getId())
+                .title(problem.getTitle())
+                .content(minioService.readText(problem.getContent()))
+                .questionType(problem.getQuestionType())
+                .difficulty(problem.getDifficulty())
+                .status(problem.getStatus())
+                .timeLimit(problem.getTimeLimit())
+                .memoryLimit(problem.getMemoryLimit())
+                .createdAt(problem.getCreatedAt())
+                .createdById(problem.getCreatedBy() == null ? null : problem.getCreatedBy().getId())
+                .build();
+    }
+
+    private ProblemSummaryResponse toSummary(Problem problem) {
+        return ProblemSummaryResponse.builder()
+                .id(problem.getId())
+                .title(problem.getTitle())
+                .questionType(problem.getQuestionType())
+                .difficulty(problem.getDifficulty())
+                .build();
     }
 
 }
