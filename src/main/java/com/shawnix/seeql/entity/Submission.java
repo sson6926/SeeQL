@@ -46,10 +46,10 @@ public class Submission {
     private LocalDateTime submittedAt;
 
     @Column
-    private Integer executionTime;
+    private long executionTime;
 
     @Column
-    private Integer memoryUsed;
+    private long memoryUsed;
 
     @PrePersist
     protected void onCreate() {

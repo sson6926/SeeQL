@@ -3,7 +3,7 @@ package com.shawnix.seeql.enums;
 public enum QuestionType {
     QUERY,
     CREATE_TABLE,
-    PROCEDURE,
+    STORE_PROCEDURE,
     TRANSACTION,
     INDEX,
     VIEW,

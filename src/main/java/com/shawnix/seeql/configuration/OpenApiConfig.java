@@ -1,4 +1,4 @@
-package com.shawnix.seeql.config;
+package com.shawnix.seeql.configuration;
 
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.info.Contact;
