@@ -5,13 +5,16 @@ import com.shawnix.seeql.dto.request.problem.UpdateProblemRequest;
 import com.shawnix.seeql.dto.response.problem.ProblemResponse;
 import com.shawnix.seeql.dto.response.problem.ProblemSummaryResponse;
 import com.shawnix.seeql.entity.Problem;
+import com.shawnix.seeql.entity.Schema;
 import com.shawnix.seeql.entity.User;
 import com.shawnix.seeql.exception.AppException;
 import com.shawnix.seeql.exception.ErrorCode;
 import com.shawnix.seeql.repository.ProblemRepository;
+import com.shawnix.seeql.repository.SchemaRepository;
 import com.shawnix.seeql.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 
@@ -24,6 +27,7 @@ public class ProblemService {
     private final ProblemRepository problemRepository;
     private final UserRepository userRepository;
     private final MinioService minioService;
+    private final SchemaRepository schemaRepository;
 
     public ProblemResponse createProblem(CreateProblemRequest request) {
         User createdBy = userRepository.findById(DEFAULT_USER_ID)
@@ -46,6 +50,42 @@ public class ProblemService {
         savedProblem.setContentObjectKey(contentObjectKey);
 
         return toResponse(problemRepository.save(savedProblem));
+    }
+
+    public String addSchema(Long problemId, MultipartFile file) {
+        Problem problem = getProblemEntity(problemId);
+
+        String filename = "schema.sql";
+        String objectKey = "problems/" + problemId + "/schema/" + filename;
+        minioService.uploadFile(file, objectKey);
+
+        Schema schema = Schema.builder()
+            .problem(problem)
+            .name(filename)
+            .schemaObjectKey(objectKey)
+            .build();
+
+        schemaRepository.save(schema);
+        return objectKey;
+    }
+
+    public String addSchemaFromText(Long problemId, String name, String content) {
+        Problem problem = getProblemEntity(problemId);
+
+
+        String filename = "schema.sql";
+        String objectKey = "problems/" + problemId + "/schema/" + filename;
+
+        minioService.saveText(content, objectKey);
+
+        Schema schema = Schema.builder()
+            .problem(problem)
+            .name(filename)
+            .schemaObjectKey(objectKey)
+            .build();
+
+        schemaRepository.save(schema);
+        return objectKey;
     }
 
     public List<ProblemSummaryResponse> getAllProblems() {

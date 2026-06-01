@@ -8,6 +8,7 @@ import com.shawnix.seeql.dto.response.problem.ProblemSummaryResponse;
 import com.shawnix.seeql.service.ProblemService;
 import lombok.RequiredArgsConstructor;
 import jakarta.validation.Valid;
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
@@ -65,6 +66,27 @@ public class ProblemController {
                 .code(HttpStatus.OK.value())
                 .message("Problem deleted successfully")
                 .data("deleted")
+                .build();
+    }
+
+    @PostMapping("/{id}/schema")
+    public ApiResponse<String> addSchema(@PathVariable Long id, @RequestParam("file") MultipartFile file) {
+        String key = problemService.addSchema(id, file);
+        return ApiResponse.<String>builder()
+                .code(HttpStatus.CREATED.value())
+                .message("Schema uploaded")
+                .data(key)
+                .build();
+    }
+
+    @PostMapping("/{id}/schema/text")
+    public ApiResponse<String> addSchemaFromText(@PathVariable Long id,
+                                                 @Valid @RequestBody com.shawnix.seeql.dto.request.problem.AddSchemaRequest request) {
+        String key = problemService.addSchemaFromText(id, request.getName(), request.getContent());
+        return ApiResponse.<String>builder()
+                .code(HttpStatus.CREATED.value())
+                .message("Schema uploaded from text")
+                .data(key)
                 .build();
     }
 }
