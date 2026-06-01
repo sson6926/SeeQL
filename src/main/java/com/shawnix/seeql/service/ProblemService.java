@@ -31,7 +31,7 @@ public class ProblemService {
 
         Problem problem = Problem.builder()
             .title(request.getTitle())
-            .content(null)
+            .contentObjectKey(null)
             .questionType(request.getQuestionType())
             .difficulty(request.getDifficulty())
             .status(request.getStatus())
@@ -41,9 +41,9 @@ public class ProblemService {
             .build();
 
         Problem savedProblem = problemRepository.save(problem);
-        String contentKey = "problems/" + savedProblem.getId() + "/content.txt";
-        minioService.saveText(request.getContent(), contentKey);
-        savedProblem.setContent(contentKey);
+        String contentObjectKey = "problems/" + savedProblem.getId() + "/content.txt";
+        minioService.saveText(request.getContent(), contentObjectKey);
+        savedProblem.setContentObjectKey(contentObjectKey);
 
         return toResponse(problemRepository.save(savedProblem));
     }
@@ -60,7 +60,7 @@ public class ProblemService {
 
     public ProblemResponse updateProblem(Long id, UpdateProblemRequest request) {
         Problem problem = getProblemEntity(id);
-        String contentKey = problem.getContent();
+        String contentObjectKey = problem.getContentObjectKey();
 
         if (request.getTitle() != null) {
             problem.setTitle(request.getTitle());
@@ -84,7 +84,7 @@ public class ProblemService {
         Problem savedProblem = problemRepository.save(problem);
 
         if (request.getContent() != null) {
-            minioService.saveText(request.getContent(), contentKey);
+            minioService.saveText(request.getContent(), contentObjectKey);
         }
 
         return toResponse(savedProblem);
@@ -104,7 +104,7 @@ public class ProblemService {
         return ProblemResponse.builder()
                 .id(problem.getId())
                 .title(problem.getTitle())
-                .content(minioService.readText(problem.getContent()))
+            .content(minioService.readText(problem.getContentObjectKey()))
                 .questionType(problem.getQuestionType())
                 .difficulty(problem.getDifficulty())
                 .status(problem.getStatus())

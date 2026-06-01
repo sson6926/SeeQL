@@ -21,9 +21,10 @@ public class TestCase {
     @JoinColumn(name = "problem_id", nullable = false)
     private Problem problem;
 
-    private String dataset;
 
-    private String expectedOutput;
+    private String seedObjectKey;
+
+    private String expectedOutputObjectKey;
 
     @Column(nullable = false)
     private Boolean isSample;

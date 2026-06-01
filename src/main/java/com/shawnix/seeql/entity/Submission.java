@@ -27,7 +27,7 @@ public class Submission {
     @JoinColumn(name = "problem_id", nullable = false)
     private Problem problem;
 
-    private String sqlQuery;
+    private String sqlQueryObjectKey;
 
     @Column(nullable = false)
     private String language;

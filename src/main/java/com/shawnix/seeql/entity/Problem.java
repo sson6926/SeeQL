@@ -23,7 +23,7 @@ public class Problem {
     @Column(nullable = false)
     private String title;
 
-    private String content;
+    private String contentObjectKey;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
