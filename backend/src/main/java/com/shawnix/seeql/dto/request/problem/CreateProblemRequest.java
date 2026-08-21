@@ -9,6 +9,9 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 
+import java.util.HashSet;
+import java.util.Set;
+
 @Data
 public class CreateProblemRequest {
     @NotBlank(message = "Title is required")
@@ -29,4 +32,7 @@ public class CreateProblemRequest {
     @NotNull(message = "TimeLimit is required")
     @Positive(message = "TimeLimit must be greater than 0")
     private Long timeLimit;
+
+    private Set<@NotNull(message = "Topic ID must not be null")
+            @Positive(message = "Topic ID must be greater than 0") Long> topicIds = new HashSet<>();
 }
