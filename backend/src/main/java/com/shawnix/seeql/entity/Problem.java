@@ -13,7 +13,7 @@ import lombok.*;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-public class Problem extends BaseEntity {
+public class Problem extends SoftDeletableEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -22,8 +22,8 @@ public class Problem extends BaseEntity {
     @Column(nullable = false, length = 255)
     private String title;
 
-    @Column(name = "content_object_key", length = 512)
-    private String contentObjectKey;
+    @Column(name = "content_key", length = 512)
+    private String contentKey;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "question_type", nullable = false, length = 30)
@@ -40,8 +40,8 @@ public class Problem extends BaseEntity {
     @Column(name = "time_limit_ms", nullable = false)
     private Long timeLimit;
 
-    @Column(name = "solution_query_object_key", length = 512)
-    private String solutionQueryObjectKey;
+    @Column(name = "solution_query_key", length = 512)
+    private String solutionQueryKey;
 
     @Column(name = "created_by", nullable = false)
     private Long createdById;

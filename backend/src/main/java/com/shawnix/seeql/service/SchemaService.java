@@ -36,7 +36,7 @@ public class SchemaService {
         Schema schema = Schema.builder()
                 .problemId(problem.getId())
                 .name(filename)
-                .schemaObjectKey(objectKey)
+                .schemaContentKey(objectKey)
                 .build();
 
         Schema savedSchema = schemaRepository.save(schema);
@@ -60,7 +60,7 @@ public class SchemaService {
         Schema schema = Schema.builder()
                 .problemId(problem.getId())
                 .name(filename)
-                .schemaObjectKey(objectKey)
+                .schemaContentKey(objectKey)
                 .build();
 
         Schema savedSchema = schemaRepository.save(schema);
@@ -92,7 +92,7 @@ public class SchemaService {
         return SchemaResponse.builder()
                 .id(schema.getId())
                 .name(schema.getName())
-                .schemaObjectKey(schema.getSchemaObjectKey())
+                .schemaContentKey(schema.getSchemaContentKey())
                 .problemId(schema.getProblemId())
                 .createdAt(schema.getCreatedAt())
                 .build();

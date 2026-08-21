@@ -19,11 +19,8 @@ public class TestCase extends BaseEntity {
     @Column(name = "problem_id", nullable = false)
     private Long problemId;
 
-    @Column(name = "seed_object_key", length = 512)
-    private String seedObjectKey;
-
-    @Column(name = "expected_output_object_key", length = 512)
-    private String expectedOutputObjectKey;
+    @Column(name = "seed_data_key", length = 512)
+    private String seedDataKey;
 
     @Column(name = "is_sample", nullable = false)
     private Boolean isSample;

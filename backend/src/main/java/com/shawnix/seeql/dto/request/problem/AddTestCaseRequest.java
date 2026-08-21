@@ -12,7 +12,6 @@ import lombok.NoArgsConstructor;
 @Builder
 public class AddTestCaseRequest {
     private String seed;
-    private String expectedOutput;
     @NotNull
     private Boolean isSample;
 }

@@ -22,8 +22,8 @@ public class Schema extends BaseEntity {
     @Column(nullable = false)
     private String name;
 
-    @Column(name = "schema_object_key", nullable = false, length = 512)
-    private String schemaObjectKey;
+    @Column(name = "schema_content_key", nullable = false, length = 512)
+    private String schemaContentKey;
 
 }
  

@@ -23,7 +23,7 @@ public class TestCaseService {
     private final ProblemRepository problemRepository;
     private final MinioService minioService;
 
-    public TestCaseResponse addTestCase(Long problemId, MultipartFile seedFile, MultipartFile expectedFile, Boolean isSample) {
+    public TestCaseResponse addTestCase(Long problemId, MultipartFile seedFile, Boolean isSample) {
         Problem problem = getProblemEntity(problemId);
 
         TestCase testCase = TestCase.builder()
@@ -34,18 +34,10 @@ public class TestCaseService {
         TestCase saved = testCaseRepository.save(testCase);
 
         String seedKey = null;
-        String expectedKey = null;
-
         if (seedFile != null) {
             seedKey = "problems/" + problemId + "/testcases/" + saved.getId() + "/seed.txt";
             minioService.uploadFile(seedFile, seedKey);
-            saved.setSeedObjectKey(seedKey);
-        }
-
-        if (expectedFile != null) {
-            expectedKey = "problems/" + problemId + "/testcases/" + saved.getId() + "/expected.txt";
-            minioService.uploadFile(expectedFile, expectedKey);
-            saved.setExpectedOutputObjectKey(expectedKey);
+            saved.setSeedDataKey(seedKey);
         }
 
         TestCase finalSaved = testCaseRepository.save(saved);
@@ -63,18 +55,10 @@ public class TestCaseService {
         TestCase saved = testCaseRepository.save(testCase);
 
         String seedKey = null;
-        String expectedKey = null;
-
         if (request.getSeed() != null) {
             seedKey = "problems/" + problemId + "/testcases/" + saved.getId() + "/seed.txt";
             minioService.saveText(request.getSeed(), seedKey);
-            saved.setSeedObjectKey(seedKey);
-        }
-
-        if (request.getExpectedOutput() != null) {
-            expectedKey = "problems/" + problemId + "/testcases/" + saved.getId() + "/expected.txt";
-            minioService.saveText(request.getExpectedOutput(), expectedKey);
-            saved.setExpectedOutputObjectKey(expectedKey);
+            saved.setSeedDataKey(seedKey);
         }
 
         TestCase finalSaved = testCaseRepository.save(saved);
@@ -110,15 +94,9 @@ public class TestCaseService {
         TestCase saved = testCaseRepository.save(testCase);
 
         if (request.getSeed() != null) {
-            String seedKey = saved.getSeedObjectKey() != null ? saved.getSeedObjectKey() : "problems/" + problemId + "/testcases/" + saved.getId() + "/seed.txt";
+            String seedKey = saved.getSeedDataKey() != null ? saved.getSeedDataKey() : "problems/" + problemId + "/testcases/" + saved.getId() + "/seed.txt";
             minioService.saveText(request.getSeed(), seedKey);
-            saved.setSeedObjectKey(seedKey);
-        }
-
-        if (request.getExpectedOutput() != null) {
-            String expectedKey = saved.getExpectedOutputObjectKey() != null ? saved.getExpectedOutputObjectKey() : "problems/" + problemId + "/testcases/" + saved.getId() + "/expected.txt";
-            minioService.saveText(request.getExpectedOutput(), expectedKey);
-            saved.setExpectedOutputObjectKey(expectedKey);
+            saved.setSeedDataKey(seedKey);
         }
 
         TestCase finalSaved = testCaseRepository.save(saved);
@@ -145,8 +123,7 @@ public class TestCaseService {
     private TestCaseResponse toResponse(TestCase testCase) {
         return TestCaseResponse.builder()
                 .id(testCase.getId())
-                .seedObjectKey(testCase.getSeedObjectKey())
-                .expectedOutputObjectKey(testCase.getExpectedOutputObjectKey())
+                .seedDataKey(testCase.getSeedDataKey())
                 .isSample(testCase.getIsSample())
                 .problemId(testCase.getProblemId())
                 .createdAt(testCase.getCreatedAt())

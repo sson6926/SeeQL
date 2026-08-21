@@ -35,7 +35,7 @@ public class ProblemService {
 
         Problem problem = Problem.builder()
             .title(request.getTitle())
-            .contentObjectKey(null)
+            .contentKey(null)
             .questionType(request.getQuestionType())
             .difficulty(request.getDifficulty())
             .status(request.getStatus())
@@ -44,9 +44,9 @@ public class ProblemService {
             .build();
 
         Problem savedProblem = problemRepository.save(problem);
-        String contentObjectKey = "problems/" + savedProblem.getId() + "/content.txt";
-        minioService.saveText(request.getContent(), contentObjectKey);
-        savedProblem.setContentObjectKey(contentObjectKey);
+        String content = "problems/" + savedProblem.getId() + "/content.txt";
+        minioService.saveText(request.getContent(), content);
+        savedProblem.setContentKey(content);
 
         return toResponse(problemRepository.save(savedProblem));
     }
@@ -61,7 +61,7 @@ public class ProblemService {
         Schema schema = Schema.builder()
             .problemId(problem.getId())
             .name(filename)
-            .schemaObjectKey(objectKey)
+            .schemaContentKey(objectKey)
             .build();
 
         schemaRepository.save(schema);
@@ -80,7 +80,7 @@ public class ProblemService {
         Schema schema = Schema.builder()
             .problemId(problem.getId())
             .name(filename)
-            .schemaObjectKey(objectKey)
+            .schemaContentKey(objectKey)
             .build();
 
         schemaRepository.save(schema);
@@ -99,7 +99,7 @@ public class ProblemService {
 
     public ProblemResponse updateProblem(Long id, UpdateProblemRequest request) {
         Problem problem = getProblemEntity(id);
-        String contentObjectKey = problem.getContentObjectKey();
+        String content = problem.getContentKey();
 
         if (request.getTitle() != null) {
             problem.setTitle(request.getTitle());
@@ -120,7 +120,7 @@ public class ProblemService {
         Problem savedProblem = problemRepository.save(problem);
 
         if (request.getContent() != null) {
-            minioService.saveText(request.getContent(), contentObjectKey);
+            minioService.saveText(request.getContent(), content);
         }
 
         return toResponse(savedProblem);
@@ -140,7 +140,7 @@ public class ProblemService {
         return ProblemResponse.builder()
                 .id(problem.getId())
                 .title(problem.getTitle())
-            .content(minioService.readText(problem.getContentObjectKey()))
+            .content(minioService.readText(problem.getContentKey()))
                 .questionType(problem.getQuestionType())
                 .difficulty(problem.getDifficulty())
                 .status(problem.getStatus())

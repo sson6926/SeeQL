@@ -24,12 +24,11 @@ public class TestCaseController {
     @ResponseStatus(HttpStatus.CREATED)
     public ApiResponse<TestCaseResponse> uploadTestCase(@PathVariable Long problemId,
 							@RequestParam(value = "seed", required = false) MultipartFile seed,
-							@RequestParam(value = "expectedOutput", required = false) MultipartFile expectedOutput,
 							@RequestParam(value = "isSample", required = false) Boolean isSample) {
 	return ApiResponse.<TestCaseResponse>builder()
 		.code(HttpStatus.CREATED.value())
 		.message("Test case uploaded successfully")
-		.data(testCaseService.addTestCase(problemId, seed, expectedOutput, isSample))
+		.data(testCaseService.addTestCase(problemId, seed, isSample))
 		.build();
     }
 

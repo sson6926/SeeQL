@@ -11,6 +11,5 @@ import lombok.NoArgsConstructor;
 @Builder
 public class UpdateTestCaseRequest {
     private String seed;
-    private String expectedOutput;
     private Boolean isSample;
 }

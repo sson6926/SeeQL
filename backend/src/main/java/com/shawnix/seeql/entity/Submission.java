@@ -27,8 +27,8 @@ public class Submission {
     @Column(name = "problem_id", nullable = false)
     private Long problemId;
 
-    @Column(name = "sql_query_object_key", nullable = false, length = 512)
-    private String sqlQueryObjectKey;
+    @Column(name = "sql_query_key", nullable = false, length = 512)
+    private String sqlQueryKey;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 30)
