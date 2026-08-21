@@ -13,5 +13,4 @@ public class UpdateProblemRequest {
 	private Difficulty difficulty;
 	private QuestionStatus status;
 	private Long timeLimit;
-	private Long memoryLimit;
 }

@@ -40,8 +40,7 @@ public class ProblemService {
             .difficulty(request.getDifficulty())
             .status(request.getStatus())
             .timeLimit(request.getTimeLimit())
-            .memoryLimit(request.getMemoryLimit())
-            .createdBy(createdBy)
+            .createdById(createdBy.getId())
             .build();
 
         Problem savedProblem = problemRepository.save(problem);
@@ -60,7 +59,7 @@ public class ProblemService {
         minioService.uploadFile(file, objectKey);
 
         Schema schema = Schema.builder()
-            .problem(problem)
+            .problemId(problem.getId())
             .name(filename)
             .schemaObjectKey(objectKey)
             .build();
@@ -79,7 +78,7 @@ public class ProblemService {
         minioService.saveText(content, objectKey);
 
         Schema schema = Schema.builder()
-            .problem(problem)
+            .problemId(problem.getId())
             .name(filename)
             .schemaObjectKey(objectKey)
             .build();
@@ -117,9 +116,6 @@ public class ProblemService {
         if (request.getTimeLimit() != null) {
             problem.setTimeLimit(request.getTimeLimit());
         }
-        if (request.getMemoryLimit() != null) {
-            problem.setMemoryLimit(request.getMemoryLimit());
-        }
 
         Problem savedProblem = problemRepository.save(problem);
 
@@ -149,9 +145,8 @@ public class ProblemService {
                 .difficulty(problem.getDifficulty())
                 .status(problem.getStatus())
                 .timeLimit(problem.getTimeLimit())
-                .memoryLimit(problem.getMemoryLimit())
                 .createdAt(problem.getCreatedAt())
-                .createdById(problem.getCreatedBy() == null ? null : problem.getCreatedBy().getId())
+                .createdById(problem.getCreatedById())
                 .build();
     }
 

@@ -2,39 +2,30 @@ package com.shawnix.seeql.entity;
 
 import jakarta.persistence.*;
 import lombok.*;
-import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "test_cases")
+@Table(name = "test_case")
 @Getter
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-public class TestCase {
+public class TestCase extends BaseEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "problem_id", nullable = false)
-    private Problem problem;
+    @Column(name = "problem_id", nullable = false)
+    private Long problemId;
 
-
+    @Column(name = "seed_object_key", length = 512)
     private String seedObjectKey;
 
+    @Column(name = "expected_output_object_key", length = 512)
     private String expectedOutputObjectKey;
 
-    @Column(nullable = false)
+    @Column(name = "is_sample", nullable = false)
     private Boolean isSample;
 
-    @Column(nullable = false, updatable = false)
-    private LocalDateTime createdAt;
-
-
-    @PrePersist
-    protected void onCreate() {
-        createdAt = LocalDateTime.now();
-    }
 }

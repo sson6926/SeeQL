@@ -30,7 +30,4 @@ public class CreateProblemRequest {
     @Positive(message = "TimeLimit must be greater than 0")
     private Long timeLimit;
 
-    @NotNull(message = "MemoryLimit is required")
-    @Positive(message = "MemoryLimit must be greater than 0")
-    private Long memoryLimit;
 }

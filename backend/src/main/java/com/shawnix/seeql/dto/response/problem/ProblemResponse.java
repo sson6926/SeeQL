@@ -18,7 +18,6 @@ public class ProblemResponse {
     private Difficulty difficulty;
     private QuestionStatus status;
     private Long timeLimit;
-    private Long memoryLimit;
     private LocalDateTime createdAt;
     private Long createdById;
 }

@@ -27,7 +27,7 @@ public class TestCaseService {
         Problem problem = getProblemEntity(problemId);
 
         TestCase testCase = TestCase.builder()
-                .problem(problem)
+                .problemId(problem.getId())
                 .isSample(isSample == null ? false : isSample)
                 .build();
 
@@ -56,7 +56,7 @@ public class TestCaseService {
         Problem problem = getProblemEntity(problemId);
 
         TestCase testCase = TestCase.builder()
-                .problem(problem)
+                .problemId(problem.getId())
                 .isSample(request.getIsSample())
                 .build();
 
@@ -83,7 +83,7 @@ public class TestCaseService {
 
     public List<TestCaseResponse> getTestCasesByProblemId(Long problemId) {
         Problem problem = getProblemEntity(problemId);
-        return testCaseRepository.findByProblem(problem).stream()
+        return testCaseRepository.findByProblemId(problem.getId()).stream()
                 .map(this::toResponse)
                 .toList();
     }
@@ -99,7 +99,7 @@ public class TestCaseService {
         TestCase testCase = testCaseRepository.findById(id)
                 .orElseThrow(() -> new AppException(ErrorCode.PROBLEM_NOT_FOUND));
 
-        if (!testCase.getProblem().getId().equals(problem.getId())) {
+        if (!testCase.getProblemId().equals(problem.getId())) {
             throw new AppException(ErrorCode.PROBLEM_NOT_FOUND);
         }
 
@@ -130,7 +130,7 @@ public class TestCaseService {
         TestCase testCase = testCaseRepository.findById(id)
                 .orElseThrow(() -> new AppException(ErrorCode.PROBLEM_NOT_FOUND));
 
-        if (!testCase.getProblem().getId().equals(problem.getId())) {
+        if (!testCase.getProblemId().equals(problem.getId())) {
             throw new AppException(ErrorCode.PROBLEM_NOT_FOUND);
         }
 
@@ -148,7 +148,7 @@ public class TestCaseService {
                 .seedObjectKey(testCase.getSeedObjectKey())
                 .expectedOutputObjectKey(testCase.getExpectedOutputObjectKey())
                 .isSample(testCase.getIsSample())
-                .problemId(testCase.getProblem() == null ? null : testCase.getProblem().getId())
+                .problemId(testCase.getProblemId())
                 .createdAt(testCase.getCreatedAt())
                 .build();
     }

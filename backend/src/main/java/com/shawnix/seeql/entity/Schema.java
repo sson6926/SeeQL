@@ -2,36 +2,28 @@ package com.shawnix.seeql.entity;
 
 import jakarta.persistence.*;
 import lombok.*;
-import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "schemas")
+@Table(name = "problem_schema")
 @Getter
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-public class Schema {
+public class Schema extends BaseEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "problem_id", nullable = false)
-    private Problem problem;
+    @Column(name = "problem_id", nullable = false)
+    private Long problemId;
 
     @Column(nullable = false)
     private String name;
 
+    @Column(name = "schema_object_key", nullable = false, length = 512)
     private String schemaObjectKey;
 
-    @Column(nullable = false, updatable = false)
-    private LocalDateTime createdAt;
-
-    @PrePersist
-    protected void onCreate() {
-        createdAt = LocalDateTime.now();
-    }
 }
  
