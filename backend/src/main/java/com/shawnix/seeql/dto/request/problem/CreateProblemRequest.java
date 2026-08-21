@@ -29,5 +29,4 @@ public class CreateProblemRequest {
     @NotNull(message = "TimeLimit is required")
     @Positive(message = "TimeLimit must be greater than 0")
     private Long timeLimit;
-
 }
