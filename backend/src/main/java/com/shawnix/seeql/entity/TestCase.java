@@ -2,7 +2,6 @@ package com.shawnix.seeql.entity;
 
 import jakarta.persistence.*;
 import lombok.*;
-import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "test_cases")
@@ -11,30 +10,13 @@ import java.time.LocalDateTime;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-public class TestCase {
+public class TestCase extends BaseEntity {
+    @Column(name = "problem_id")
+    private Long problemId;
 
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+    @Column(name = "seed_data", columnDefinition = "TEXT")
+    private String seedData;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "problem_id", nullable = false)
-    private Problem problem;
-
-
-    private String seedObjectKey;
-
-    private String expectedOutputObjectKey;
-
-    @Column(nullable = false)
+    @Column(name = "is_sample")
     private Boolean isSample;
-
-    @Column(nullable = false, updatable = false)
-    private LocalDateTime createdAt;
-
-
-    @PrePersist
-    protected void onCreate() {
-        createdAt = LocalDateTime.now();
-    }
 }

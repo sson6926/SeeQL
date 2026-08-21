@@ -1,6 +1,5 @@
 package com.shawnix.seeql.entity;
 
-import com.shawnix.seeql.enums.Role;
 import jakarta.persistence.*;
 import lombok.*;
 
@@ -11,22 +10,16 @@ import lombok.*;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-public class User {
-
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
-
-    @Column(nullable = false)
+public class User extends BaseEntity {
+    @Column
     private String name;
 
-    @Column(nullable = false, unique = true)
+    @Column
     private String email;
 
-    @Column(nullable = false)
+    @Column
     private String password;
 
-    @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
-    private Role role;
+    @Column(columnDefinition = "TEXT")
+    private String avatar;
 }

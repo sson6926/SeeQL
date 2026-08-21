@@ -8,6 +8,4 @@ public class AddSchemaRequest {
 
     @NotBlank(message = "schema content must not be blank")
     private String content;
-
-    private String name;
 }

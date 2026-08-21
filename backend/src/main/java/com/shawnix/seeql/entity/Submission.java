@@ -4,6 +4,7 @@ import com.shawnix.seeql.enums.SubmissionStatus;
 import com.shawnix.seeql.enums.Verdict;
 import jakarta.persistence.*;
 import lombok.*;
+
 import java.time.LocalDateTime;
 
 @Entity
@@ -13,46 +14,43 @@ import java.time.LocalDateTime;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-public class Submission {
+public class Submission extends BaseEntity {
+    @Column(name = "user_id")
+    private Long userId;
 
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+    @Column(name = "problem_id")
+    private Long problemId;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "user_id", nullable = false)
-    private User user;
+    @Column(name = "sql_query", columnDefinition = "TEXT")
+    private String sqlQuery;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "problem_id", nullable = false)
-    private Problem problem;
-
-    private String sqlQueryObjectKey;
-
-    @Column(nullable = false)
+    @Column(length = 50)
     private String language;
 
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
+    @Column(length = 50)
     private SubmissionStatus status;
 
     @Enumerated(EnumType.STRING)
+    @Column(length = 50)
     private Verdict verdict;
 
-    @Column
+    @Column(length = 45)
     private String ip;
 
-    @Column(nullable = false, updatable = false)
+    @Column(name = "submitted_at")
     private LocalDateTime submittedAt;
 
-    @Column
-    private long executionTime;
+    @Column(name = "execution_time")
+    private Long executionTime;
 
-    @Column
-    private long memoryUsed;
+    @Column(name = "memory_used")
+    private Long memoryUsed;
 
     @PrePersist
-    protected void onCreate() {
-        submittedAt = LocalDateTime.now();
+    void initializeSubmittedAt() {
+        if (submittedAt == null) {
+            submittedAt = LocalDateTime.now();
+        }
     }
 }

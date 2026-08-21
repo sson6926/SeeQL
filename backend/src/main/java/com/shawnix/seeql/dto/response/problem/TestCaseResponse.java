@@ -13,8 +13,7 @@ import java.time.LocalDateTime;
 @Builder
 public class TestCaseResponse {
     private Long id;
-    private String seedObjectKey;
-    private String expectedOutputObjectKey;
+    private String seedData;
     private Boolean isSample;
     private Long problemId;
     private LocalDateTime createdAt;

@@ -10,7 +10,6 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 @Builder
 public class UpdateTestCaseRequest {
-    private String seed;
-    private String expectedOutput;
+    private String seedData;
     private Boolean isSample;
 }

@@ -3,7 +3,6 @@ package com.shawnix.seeql.service;
 import com.shawnix.seeql.dto.request.user.CreateUserRequest;
 import com.shawnix.seeql.dto.response.user.CreateUserResponse;
 import com.shawnix.seeql.entity.User;
-import com.shawnix.seeql.enums.Role;
 import com.shawnix.seeql.exception.AppException;
 import com.shawnix.seeql.exception.ErrorCode;
 import com.shawnix.seeql.repository.UserRepository;
@@ -13,7 +12,6 @@ import org.springframework.stereotype.Service;
 @Service
 @RequiredArgsConstructor
 public class UserService {
-
     private final UserRepository userRepository;
 
     public CreateUserResponse createUser(CreateUserRequest request) {
@@ -25,16 +23,15 @@ public class UserService {
                 .name(request.getName())
                 .email(request.getEmail())
                 .password(request.getPassword())
-                .role(Role.USER)
+                .avatar(request.getAvatar())
                 .build();
+        User savedUser = userRepository.save(user);
 
-            User savedUser = userRepository.save(user);
-
-            return CreateUserResponse.builder()
+        return CreateUserResponse.builder()
                 .id(savedUser.getId())
                 .name(savedUser.getName())
                 .email(savedUser.getEmail())
-                .role(savedUser.getRole())
+                .avatar(savedUser.getAvatar())
                 .build();
     }
 }

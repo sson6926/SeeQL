@@ -2,10 +2,8 @@ package com.shawnix.seeql.entity;
 
 import com.shawnix.seeql.enums.Difficulty;
 import com.shawnix.seeql.enums.QuestionStatus;
-import com.shawnix.seeql.enums.QuestionType;
 import jakarta.persistence.*;
 import lombok.*;
-import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "problems")
@@ -14,44 +12,30 @@ import java.time.LocalDateTime;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-public class Problem {
-
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
-
-    @Column(nullable = false)
+public class Problem extends BaseEntity {
+    @Column
     private String title;
 
-    private String contentObjectKey;
+    @Column(columnDefinition = "TEXT")
+    private String content;
 
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
-    private QuestionType questionType;
-
-    @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
+    @Column(length = 50)
     private Difficulty difficulty;
 
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
+    @Column(length = 50)
     private QuestionStatus status;
 
-    @Column(nullable = false)
+    @Column(name = "time_limit")
     private Long timeLimit;
 
-    @Column(nullable = false)
+    @Column(name = "memory_limit")
     private Long memoryLimit;
 
-    @Column(nullable = false, updatable = false)
-    private LocalDateTime createdAt;
+    @Column(name = "schema_id")
+    private Long schemaId;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "created_by", nullable = false)
-    private User  createdBy;
-
-    @PrePersist
-    protected void onCreate() {
-        createdAt = LocalDateTime.now();
-    }
+    @Column(name = "solution_output", columnDefinition = "TEXT")
+    private String solutionOutput;
 }

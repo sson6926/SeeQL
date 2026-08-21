@@ -2,7 +2,6 @@ package com.shawnix.seeql.dto.request.problem;
 
 import com.shawnix.seeql.enums.Difficulty;
 import com.shawnix.seeql.enums.QuestionStatus;
-import com.shawnix.seeql.enums.QuestionType;
 import lombok.Data;
 
 import jakarta.validation.constraints.NotBlank;
@@ -17,9 +16,6 @@ public class CreateProblemRequest {
     @NotBlank(message = "Content is required")
     private String content;
 
-    @NotNull(message = "questionType is required")
-    private QuestionType questionType;
-
     @NotNull(message = "Difficulty is required")
     private Difficulty difficulty;
 
@@ -33,4 +29,8 @@ public class CreateProblemRequest {
     @NotNull(message = "MemoryLimit is required")
     @Positive(message = "MemoryLimit must be greater than 0")
     private Long memoryLimit;
+
+    private Long schemaId;
+
+    private String solutionOutput;
 }
