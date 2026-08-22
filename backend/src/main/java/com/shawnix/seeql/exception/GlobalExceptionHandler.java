@@ -15,7 +15,7 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(exception = AppException.class)
     ResponseEntity<ApiResponse<String>> handlingAppException(AppException exception) {
-        return ResponseEntity.badRequest().body(ApiResponse.<String>builder()
+        return ResponseEntity.status(exception.getErrorCode().getCode()).body(ApiResponse.<String>builder()
                 .code(exception.getErrorCode().getCode())
                 .message(exception.getErrorCode().getMessage())
                 .data(exception.getErrorCode().getMessage())

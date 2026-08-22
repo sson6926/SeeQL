@@ -24,7 +24,7 @@ public class SchemaService {
         Problem problem = getProblemEntity(problemId);
 
         // Delete existing schema if it exists
-        Schema existingSchema = schemaRepository.findByProblem(problem).stream().findFirst().orElse(null);
+        Schema existingSchema = schemaRepository.findByProblemId(problem.getId()).stream().findFirst().orElse(null);
         if (existingSchema != null) {
             schemaRepository.delete(existingSchema);
         }
@@ -34,9 +34,9 @@ public class SchemaService {
         minioService.uploadFile(file, objectKey);
 
         Schema schema = Schema.builder()
-                .problem(problem)
+                .problemId(problem.getId())
                 .name(filename)
-                .schemaObjectKey(objectKey)
+                .schemaContentKey(objectKey)
                 .build();
 
         Schema savedSchema = schemaRepository.save(schema);
@@ -47,7 +47,7 @@ public class SchemaService {
         Problem problem = getProblemEntity(problemId);
 
         // Delete existing schema if it exists
-        Schema existingSchema = schemaRepository.findByProblem(problem).stream().findFirst().orElse(null);
+        Schema existingSchema = schemaRepository.findByProblemId(problem.getId()).stream().findFirst().orElse(null);
         if (existingSchema != null) {
             schemaRepository.delete(existingSchema);
         }
@@ -58,9 +58,9 @@ public class SchemaService {
         minioService.saveText(request.getContent(), objectKey);
 
         Schema schema = Schema.builder()
-                .problem(problem)
+                .problemId(problem.getId())
                 .name(filename)
-                .schemaObjectKey(objectKey)
+                .schemaContentKey(objectKey)
                 .build();
 
         Schema savedSchema = schemaRepository.save(schema);
@@ -69,7 +69,7 @@ public class SchemaService {
 
     public SchemaResponse getSchemaByProblemId(Long problemId) {
         Problem problem = getProblemEntity(problemId);
-        Schema schema = schemaRepository.findByProblem(problem).stream()
+        Schema schema = schemaRepository.findByProblemId(problem.getId()).stream()
                 .findFirst()
                 .orElseThrow(() -> new AppException(ErrorCode.PROBLEM_NOT_FOUND));
         return toResponse(schema);
@@ -77,7 +77,7 @@ public class SchemaService {
 
     public void deleteSchemaByProblemId(Long problemId) {
         Problem problem = getProblemEntity(problemId);
-        Schema schema = schemaRepository.findByProblem(problem).stream()
+        Schema schema = schemaRepository.findByProblemId(problem.getId()).stream()
                 .findFirst()
                 .orElseThrow(() -> new AppException(ErrorCode.PROBLEM_NOT_FOUND));
         schemaRepository.delete(schema);
@@ -92,8 +92,8 @@ public class SchemaService {
         return SchemaResponse.builder()
                 .id(schema.getId())
                 .name(schema.getName())
-                .schemaObjectKey(schema.getSchemaObjectKey())
-                .problemId(schema.getProblem().getId())
+                .schemaContentKey(schema.getSchemaContentKey())
+                .problemId(schema.getProblemId())
                 .createdAt(schema.getCreatedAt())
                 .build();
     }

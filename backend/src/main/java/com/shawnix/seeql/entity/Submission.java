@@ -1,13 +1,15 @@
 package com.shawnix.seeql.entity;
 
 import com.shawnix.seeql.enums.SubmissionStatus;
+import com.shawnix.seeql.enums.SqlDialect;
 import com.shawnix.seeql.enums.Verdict;
 import jakarta.persistence.*;
 import lombok.*;
+
 import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "submissions")
+@Table(name = "submission")
 @Getter
 @Setter
 @NoArgsConstructor
@@ -19,37 +21,35 @@ public class Submission {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "user_id", nullable = false)
-    private User user;
+    @Column(name = "user_id", nullable = false)
+    private Long userId;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "problem_id", nullable = false)
-    private Problem problem;
+    @Column(name = "problem_id", nullable = false)
+    private Long problemId;
 
-    private String sqlQueryObjectKey;
-
-    @Column(nullable = false)
-    private String language;
+    @Column(name = "sql_query_key", nullable = false, length = 512)
+    private String sqlQueryKey;
 
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
+    @Column(nullable = false, length = 30)
+    private SqlDialect dialect;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 30)
     private SubmissionStatus status;
 
     @Enumerated(EnumType.STRING)
+    @Column(length = 40)
     private Verdict verdict;
 
-    @Column
+    @Column(name = "ip_address", length = 45)
     private String ip;
 
-    @Column(nullable = false, updatable = false)
+    @Column(name = "submitted_at", nullable = false, updatable = false)
     private LocalDateTime submittedAt;
 
-    @Column
-    private long executionTime;
-
-    @Column
-    private long memoryUsed;
+    @Column(name = "execution_time_ms")
+    private Long executionTime;
 
     @PrePersist
     protected void onCreate() {

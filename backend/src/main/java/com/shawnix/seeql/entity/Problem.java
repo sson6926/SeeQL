@@ -5,53 +5,44 @@ import com.shawnix.seeql.enums.QuestionStatus;
 import com.shawnix.seeql.enums.QuestionType;
 import jakarta.persistence.*;
 import lombok.*;
-import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "problems")
+@Table(name = "problem")
 @Getter
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-public class Problem {
+public class Problem extends SoftDeletableEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(nullable = false)
+    @Column(nullable = false, length = 255)
     private String title;
 
-    private String contentObjectKey;
+    @Column(name = "content_key", length = 512)
+    private String contentKey;
 
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
+    @Column(name = "question_type", nullable = false, length = 30)
     private QuestionType questionType;
 
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
+    @Column(nullable = false, length = 20)
     private Difficulty difficulty;
 
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
+    @Column(nullable = false, length = 30)
     private QuestionStatus status;
 
-    @Column(nullable = false)
+    @Column(name = "time_limit_ms", nullable = false)
     private Long timeLimit;
 
-    @Column(nullable = false)
-    private Long memoryLimit;
+    @Column(name = "solution_query_key", length = 512)
+    private String solutionQueryKey;
 
-    @Column(nullable = false, updatable = false)
-    private LocalDateTime createdAt;
-
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "created_by", nullable = false)
-    private User  createdBy;
-
-    @PrePersist
-    protected void onCreate() {
-        createdAt = LocalDateTime.now();
-    }
+    @Column(name = "created_by", nullable = false)
+    private Long createdById;
 }

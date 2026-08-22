@@ -4,19 +4,27 @@ import com.shawnix.seeql.dto.request.problem.CreateProblemRequest;
 import com.shawnix.seeql.dto.request.problem.UpdateProblemRequest;
 import com.shawnix.seeql.dto.response.problem.ProblemResponse;
 import com.shawnix.seeql.dto.response.problem.ProblemSummaryResponse;
+import com.shawnix.seeql.dto.response.topic.TopicSummaryResponse;
 import com.shawnix.seeql.entity.Problem;
+import com.shawnix.seeql.entity.ProblemTopic;
 import com.shawnix.seeql.entity.Schema;
+import com.shawnix.seeql.entity.Topic;
 import com.shawnix.seeql.entity.User;
 import com.shawnix.seeql.exception.AppException;
 import com.shawnix.seeql.exception.ErrorCode;
 import com.shawnix.seeql.repository.ProblemRepository;
+import com.shawnix.seeql.repository.ProblemTopicRepository;
 import com.shawnix.seeql.repository.SchemaRepository;
 import com.shawnix.seeql.repository.UserRepository;
+import com.shawnix.seeql.repository.TopicRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
+import java.util.Set;
+import java.util.Comparator;
 
 @Service
 @RequiredArgsConstructor
@@ -28,26 +36,30 @@ public class ProblemService {
     private final UserRepository userRepository;
     private final MinioService minioService;
     private final SchemaRepository schemaRepository;
+    private final TopicRepository topicRepository;
+    private final ProblemTopicRepository problemTopicRepository;
 
+    @Transactional
     public ProblemResponse createProblem(CreateProblemRequest request) {
         User createdBy = userRepository.findById(DEFAULT_USER_ID)
             .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));
 
         Problem problem = Problem.builder()
             .title(request.getTitle())
-            .contentObjectKey(null)
+            .contentKey(null)
             .questionType(request.getQuestionType())
             .difficulty(request.getDifficulty())
             .status(request.getStatus())
             .timeLimit(request.getTimeLimit())
-            .memoryLimit(request.getMemoryLimit())
-            .createdBy(createdBy)
+            .createdById(createdBy.getId())
             .build();
 
         Problem savedProblem = problemRepository.save(problem);
-        String contentObjectKey = "problems/" + savedProblem.getId() + "/content.txt";
-        minioService.saveText(request.getContent(), contentObjectKey);
-        savedProblem.setContentObjectKey(contentObjectKey);
+        replaceTopics(savedProblem.getId(), request.getTopicIds() == null ? Set.of() : request.getTopicIds());
+
+        String content = "problems/" + savedProblem.getId() + "/content.txt";
+        minioService.saveText(request.getContent(), content);
+        savedProblem.setContentKey(content);
 
         return toResponse(problemRepository.save(savedProblem));
     }
@@ -60,9 +72,9 @@ public class ProblemService {
         minioService.uploadFile(file, objectKey);
 
         Schema schema = Schema.builder()
-            .problem(problem)
+            .problemId(problem.getId())
             .name(filename)
-            .schemaObjectKey(objectKey)
+            .schemaContentKey(objectKey)
             .build();
 
         schemaRepository.save(schema);
@@ -79,9 +91,9 @@ public class ProblemService {
         minioService.saveText(content, objectKey);
 
         Schema schema = Schema.builder()
-            .problem(problem)
+            .problemId(problem.getId())
             .name(filename)
-            .schemaObjectKey(objectKey)
+            .schemaContentKey(objectKey)
             .build();
 
         schemaRepository.save(schema);
@@ -98,9 +110,10 @@ public class ProblemService {
         return toResponse(getProblemEntity(id));
     }
 
+    @Transactional
     public ProblemResponse updateProblem(Long id, UpdateProblemRequest request) {
         Problem problem = getProblemEntity(id);
-        String contentObjectKey = problem.getContentObjectKey();
+        String content = problem.getContentKey();
 
         if (request.getTitle() != null) {
             problem.setTitle(request.getTitle());
@@ -117,14 +130,15 @@ public class ProblemService {
         if (request.getTimeLimit() != null) {
             problem.setTimeLimit(request.getTimeLimit());
         }
-        if (request.getMemoryLimit() != null) {
-            problem.setMemoryLimit(request.getMemoryLimit());
-        }
 
         Problem savedProblem = problemRepository.save(problem);
 
+        if (request.getTopicIds() != null) {
+            replaceTopics(savedProblem.getId(), request.getTopicIds());
+        }
+
         if (request.getContent() != null) {
-            minioService.saveText(request.getContent(), contentObjectKey);
+            minioService.saveText(request.getContent(), content);
         }
 
         return toResponse(savedProblem);
@@ -140,18 +154,32 @@ public class ProblemService {
                 .orElseThrow(() -> new AppException(ErrorCode.PROBLEM_NOT_FOUND));
     }
 
+    private void replaceTopics(Long problemId, Set<Long> topicIds) {
+        if (topicRepository.findAllById(topicIds).size() != topicIds.size()) {
+            throw new AppException(ErrorCode.TOPIC_NOT_FOUND);
+        }
+
+        problemTopicRepository.deleteAllByProblemId(problemId);
+        problemTopicRepository.saveAll(topicIds.stream()
+                .map(topicId -> ProblemTopic.builder()
+                        .problemId(problemId)
+                        .topicId(topicId)
+                        .build())
+                .toList());
+    }
+
     private ProblemResponse toResponse(Problem problem) {
         return ProblemResponse.builder()
                 .id(problem.getId())
                 .title(problem.getTitle())
-            .content(minioService.readText(problem.getContentObjectKey()))
+            .content(minioService.readText(problem.getContentKey()))
                 .questionType(problem.getQuestionType())
                 .difficulty(problem.getDifficulty())
                 .status(problem.getStatus())
                 .timeLimit(problem.getTimeLimit())
-                .memoryLimit(problem.getMemoryLimit())
                 .createdAt(problem.getCreatedAt())
-                .createdById(problem.getCreatedBy() == null ? null : problem.getCreatedBy().getId())
+                .createdById(problem.getCreatedById())
+                .topics(getTopicSummaries(problem.getId()))
                 .build();
     }
 
@@ -161,7 +189,22 @@ public class ProblemService {
                 .title(problem.getTitle())
                 .questionType(problem.getQuestionType())
                 .difficulty(problem.getDifficulty())
+                .topics(getTopicSummaries(problem.getId()))
                 .build();
+    }
+
+    private List<TopicSummaryResponse> getTopicSummaries(Long problemId) {
+        List<Long> topicIds = problemTopicRepository.findAllByProblemId(problemId).stream()
+                .map(ProblemTopic::getTopicId)
+                .toList();
+
+        return topicRepository.findAllById(topicIds).stream()
+                .sorted(Comparator.comparing(Topic::getName, String.CASE_INSENSITIVE_ORDER))
+                .map(topic -> TopicSummaryResponse.builder()
+                        .id(topic.getId())
+                        .name(topic.getName())
+                        .build())
+                .toList();
     }
 
 }

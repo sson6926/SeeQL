@@ -1,6 +1,5 @@
 package com.shawnix.seeql.dto.request.user;
 
-import com.shawnix.seeql.enums.Role;
 import lombok.Data;
 
 @Data

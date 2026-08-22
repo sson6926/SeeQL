@@ -50,7 +50,7 @@ public class ProblemController {
 
     @PatchMapping("/{id}")
     public ApiResponse<ProblemResponse> updateProblem(@PathVariable Long id,
-                                                      @RequestBody UpdateProblemRequest request) {
+                                                      @Valid @RequestBody UpdateProblemRequest request) {
         return ApiResponse.<ProblemResponse>builder()
                 .code(HttpStatus.OK.value())
                 .message("Problem updated successfully")
