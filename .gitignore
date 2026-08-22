@@ -42,3 +42,4 @@ __pycache__/
 
 ### Local Compose Override ###
 compose.override.yml
+.idea/
