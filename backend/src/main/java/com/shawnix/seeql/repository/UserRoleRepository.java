@@ -3,5 +3,10 @@ package com.shawnix.seeql.repository;
 import com.shawnix.seeql.entity.UserRole;
 import org.springframework.data.jpa.repository.JpaRepository;
 
+import java.util.Optional;
+
 public interface UserRoleRepository extends JpaRepository<UserRole, Long> {
+    Optional<UserRole> findFirstByUserId(Long userId);
+    boolean existsByRoleId(Long roleId);
+    long deleteAllByUserId(Long userId);
 }

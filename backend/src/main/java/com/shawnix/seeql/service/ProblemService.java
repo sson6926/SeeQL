@@ -2,6 +2,7 @@ package com.shawnix.seeql.service;
 
 import com.shawnix.seeql.dto.request.problem.CreateProblemRequest;
 import com.shawnix.seeql.dto.request.problem.UpdateProblemRequest;
+import com.shawnix.seeql.dto.common.PaginationResponse;
 import com.shawnix.seeql.dto.response.problem.ProblemResponse;
 import com.shawnix.seeql.dto.response.problem.ProblemSummaryResponse;
 import com.shawnix.seeql.dto.response.topic.TopicSummaryResponse;
@@ -20,17 +21,18 @@ import com.shawnix.seeql.repository.TopicRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.data.domain.Pageable;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.time.LocalDateTime;
+import com.shawnix.seeql.enums.Difficulty;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Set;
-import java.util.Comparator;
 
 @Service
 @RequiredArgsConstructor
 public class ProblemService {
-
-    private static final long DEFAULT_USER_ID = 1L;
 
     private final ProblemRepository problemRepository;
     private final UserRepository userRepository;
@@ -40,8 +42,8 @@ public class ProblemService {
     private final ProblemTopicRepository problemTopicRepository;
 
     @Transactional
-    public ProblemResponse createProblem(CreateProblemRequest request) {
-        User createdBy = userRepository.findById(DEFAULT_USER_ID)
+    public ProblemResponse createProblem(CreateProblemRequest request, Long creatorId) {
+        User createdBy = userRepository.findByIdAndDeletedAtIsNull(creatorId)
             .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));
 
         Problem problem = Problem.builder()
@@ -100,10 +102,15 @@ public class ProblemService {
         return objectKey;
     }
 
-    public List<ProblemSummaryResponse> getAllProblems() {
-        return problemRepository.findAll().stream()
-            .map(this::toSummary)
-                .toList();
+    @Transactional(readOnly = true)
+    public PaginationResponse<ProblemSummaryResponse> searchProblems(Long topicId, Difficulty difficulty,
+                                                                      String keyword, Pageable pageable) {
+        if (topicId != null && !topicRepository.existsById(topicId)) {
+            throw new AppException(ErrorCode.TOPIC_NOT_FOUND);
+        }
+        String normalizedKeyword = keyword == null || keyword.isBlank() ? null : keyword.trim();
+        return PaginationResponse.from(problemRepository.search(topicId, difficulty, normalizedKeyword, pageable),
+                this::toSummary);
     }
 
     public ProblemResponse getProblemById(Long id) {
@@ -146,11 +153,12 @@ public class ProblemService {
 
     public void deleteProblem(Long id) {
         Problem problem = getProblemEntity(id);
-        problemRepository.delete(problem);
+        problem.setDeletedAt(LocalDateTime.now());
+        problemRepository.save(problem);
     }
 
     private Problem getProblemEntity(Long id) {
-        return problemRepository.findById(id)
+        return problemRepository.findByIdAndDeletedAtIsNull(id)
                 .orElseThrow(() -> new AppException(ErrorCode.PROBLEM_NOT_FOUND));
     }
 

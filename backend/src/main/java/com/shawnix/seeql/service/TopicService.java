@@ -3,21 +3,32 @@ package com.shawnix.seeql.service;
 import com.shawnix.seeql.dto.request.topic.CreateTopicRequest;
 import com.shawnix.seeql.dto.request.topic.UpdateTopicRequest;
 import com.shawnix.seeql.dto.response.topic.TopicResponse;
+import com.shawnix.seeql.dto.response.problem.ProblemSummaryResponse;
+import com.shawnix.seeql.dto.common.PaginationResponse;
 import com.shawnix.seeql.entity.Topic;
+import com.shawnix.seeql.entity.ProblemTopic;
 import com.shawnix.seeql.exception.AppException;
 import com.shawnix.seeql.exception.ErrorCode;
 import com.shawnix.seeql.repository.TopicRepository;
+import com.shawnix.seeql.repository.ProblemRepository;
+import com.shawnix.seeql.repository.ProblemTopicRepository;
+import com.shawnix.seeql.enums.Difficulty;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Set;
 
 @Service
 @RequiredArgsConstructor
 public class TopicService {
 
     private final TopicRepository topicRepository;
+    private final ProblemRepository problemRepository;
+    private final ProblemTopicRepository problemTopicRepository;
+    private final ProblemService problemService;
 
     @Transactional
     public TopicResponse createTopic(CreateTopicRequest request) {
@@ -60,7 +71,42 @@ public class TopicService {
 
     @Transactional
     public void deleteTopic(Long id) {
-        topicRepository.delete(getTopicEntity(id));
+        Topic topic = getTopicEntity(id);
+        problemTopicRepository.deleteAllByTopicId(id);
+        topicRepository.delete(topic);
+    }
+
+    @Transactional
+    public void addProblems(Long topicId, Set<Long> problemIds) {
+        getTopicEntity(topicId);
+        List<ProblemTopic> relations = problemIds.stream().map(problemId -> {
+            problemRepository.findByIdAndDeletedAtIsNull(problemId)
+                    .orElseThrow(() -> new AppException(ErrorCode.PROBLEM_NOT_FOUND));
+            if (problemTopicRepository.existsByProblemIdAndTopicId(problemId, topicId)) {
+                throw new AppException(ErrorCode.PROBLEM_ALREADY_IN_TOPIC);
+            }
+            return ProblemTopic.builder()
+                    .problemId(problemId)
+                    .topicId(topicId)
+                    .build();
+        }).toList();
+        problemTopicRepository.saveAll(relations);
+    }
+
+    @Transactional
+    public void removeProblem(Long topicId, Long problemId) {
+        getTopicEntity(topicId);
+        if (!problemTopicRepository.existsByProblemIdAndTopicId(problemId, topicId)) {
+            throw new AppException(ErrorCode.PROBLEM_NOT_IN_TOPIC);
+        }
+        problemTopicRepository.deleteByProblemIdAndTopicId(problemId, topicId);
+    }
+
+    @Transactional(readOnly = true)
+    public PaginationResponse<ProblemSummaryResponse> searchProblems(Long topicId, Difficulty difficulty,
+                                                                      String keyword, Pageable pageable) {
+        getTopicEntity(topicId);
+        return problemService.searchProblems(topicId, difficulty, keyword, pageable);
     }
 
     private Topic getTopicEntity(Long id) {

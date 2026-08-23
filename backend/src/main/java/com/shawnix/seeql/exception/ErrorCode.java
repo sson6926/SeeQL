@@ -4,8 +4,17 @@ import lombok.Getter;
 
 @Getter
 public enum ErrorCode {
-    USER_EXISTED(401, "User existed"),
+    USER_EXISTED(409, "User existed"),
     USER_NOT_FOUND(404, "User not found"),
+    INVALID_CREDENTIALS(401, "Email or password is incorrect"),
+    UNAUTHORIZED(401, "Authentication is required"),
+    FORBIDDEN(403, "Access is denied"),
+    ROLE_NOT_FOUND(404, "Role not found"),
+    ROLE_EXISTED(409, "Role already exists"),
+    ROLE_IN_USE(409, "Role is assigned to users"),
+    CANNOT_DELETE_SELF(409, "You cannot delete your own account"),
+    PROBLEM_ALREADY_IN_TOPIC(409, "Problem already belongs to topic"),
+    PROBLEM_NOT_IN_TOPIC(404, "Problem does not belong to topic"),
     PROBLEM_NOT_FOUND(404, "Problem not found"),
     TOPIC_NOT_FOUND(404, "Topic not found"),
     TOPIC_EXISTED(409, "Topic already exists"),
