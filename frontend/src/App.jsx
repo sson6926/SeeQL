@@ -1,15 +1,18 @@
-import { BrowserRouter } from 'react-router-dom'
-import './App.css'
-import { AppRoutes } from '@routes/AppRoutes'
+import {BrowserRouter} from 'react-router-dom';
+import {AppRoutes} from '@routes/AppRoutes';
+import {AppProviders} from "./AppProviders.jsx";
+
+import "./App.css";
 
 function App() {
-
   return (
-    <BrowserRouter>
-      <AppRoutes/>
-    </BrowserRouter>
+      <BrowserRouter>
+          <AppProviders>
+              <AppRoutes/>
+          </AppProviders>
+      </BrowserRouter>
   )
 
 }
 
-export default App
+export default App;
