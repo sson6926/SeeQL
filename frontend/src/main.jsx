@@ -1,9 +1,15 @@
-import { StrictMode } from 'react'
-import { createRoot } from 'react-dom/client'
-import App from './App.jsx'
+import {Fragment, StrictMode} from 'react';
+import {createRoot} from 'react-dom/client';
+import App from './App.jsx';
 
-createRoot(document.getElementById('root')).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
-)
+const render = (strictMode = false) => {
+    const RootComponent = strictMode ? StrictMode : Fragment;
+
+    createRoot(document.getElementById("root")).render(
+        <RootComponent>
+            <App/>
+        </RootComponent>
+    );
+};
+
+render();

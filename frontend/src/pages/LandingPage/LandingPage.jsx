@@ -1,11 +1,16 @@
-import { Box, Typography } from "@mui/material";
+import {NavbarLayout} from "../../layouts/NavbarLayout.jsx";
+import {LANDING_NAV_CONFIG} from "@pages/LandingPage/LandingNavbarConfig.jsx";
+import {LandingFooter} from "@pages/LandingPage/LandingFooter.jsx";
+import {LandingHeroSection} from "@pages/LandingPage/LandingHeroSection.jsx";
+import {LandingFeaturesSection} from "@pages/LandingPage/LandingFeaturesSection.jsx";
 
 export const LandingPage = () => {
     return (
-        <Box sx={ { display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh' } }>
-            <Typography variant="h4">
-                Landing Page
-            </Typography>
-        </Box>
+        <NavbarLayout navbarConfig={LANDING_NAV_CONFIG} containerProps={{maxWidth: false, disableGutters: true}}>
+            <LandingHeroSection/>
+            <LandingFeaturesSection/>
+            <LandingFooter/>
+        </NavbarLayout>
+
     );
 };

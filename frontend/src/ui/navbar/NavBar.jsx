@@ -1,0 +1,72 @@
+import {AppBar, Box, Container} from "@mui/material";
+import {useMobileMode} from "@hooks/useMobileMode.js";
+import {useState} from "react";
+import {renderNavItem} from "@ui/navbar/NavbarComponents.jsx";
+import {MobileDrawer} from "@ui/navbar/MobileDrawer.jsx";
+
+export const NavBar = ({config = {}}) => {
+    const {isMobileMode} = useMobileMode();
+    const [drawerOpen, setDrawerOpen] = useState(false);
+
+    const context = {
+        isMobileMode,
+        openDrawer: () => setDrawerOpen(true),
+    };
+
+    return (
+        <AppBar
+            position="sticky"
+            elevation={0}
+            sx={{
+                backgroundColor: "background.paper",
+                color: "text.primary",
+                px: 1,
+                py: 2,
+                boxShadow: "0 2px 6px rgba(0,0,0,0.08)",
+            }}
+        >
+            <Container
+                maxWidth="xl"
+                sx={{display: "flex", justifyContent: "space-between", alignItems: "center"}}
+            >
+                {config.left &&
+                    <Box sx={{display: "flex", alignItems: "center", gap: 3}}>
+                        {config.left.map((item, index) => (
+                            <Box key={`${item.type}-${index}`}>
+                                {renderNavItem(item, context)}
+                            </Box>
+                        ))}
+                    </Box>
+                }
+
+                {config.center &&
+                    <Box sx={{display: "flex", justifyContent: "center", gap: 5}}>
+                        {config.center?.map((item, i) => (
+                            <Box key={`center-${item.type}-${i}`}>
+                                {renderNavItem(item, context)}
+                            </Box>
+                        ))}
+                    </Box>
+                }
+
+                {config.right &&
+                    <Box sx={{display: "flex", alignItems: "center", gap: 1.5}}>
+                        {config.right.map((item, index) => (
+                            <Box key={`${item.type}-${index}`}>
+                                {renderNavItem(item, context)}
+                            </Box>
+                        ))}
+                    </Box>
+                }
+
+                {config.drawer &&
+                    <MobileDrawer
+                        open={drawerOpen}
+                        onClose={() => setDrawerOpen(false)}
+                        items={config.drawer}
+                    />
+                }
+            </Container>
+        </AppBar>
+    );
+};
