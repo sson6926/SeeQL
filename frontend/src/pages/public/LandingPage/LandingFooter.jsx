@@ -14,10 +14,10 @@ export const LandingFooter = () => {
             })}
         >
             <Container maxWidth="lg" sx={{
-                display: 'flex',
-                flexDirection: {xs: 'column', md: 'row'},
-                justifyContent: 'space-between',
-                alignItems: 'center',
+                display: "flex",
+                flexDirection: {xs: "column", md: "row"},
+                justifyContent: "space-between",
+                alignItems: "center",
                 gap: 2
             }}>
                 <AppLogoLockup/>
