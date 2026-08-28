@@ -1,16 +1,7 @@
 import {Box, Button, Typography} from "@mui/material";
 import {ArrowForward, AutoAwesome} from "@mui/icons-material";
 import {IndicatorBadge} from "@ui/badge/IndicatorBadge.jsx";
-import {alpha} from "@mui/material/styles";
-
-const getBackgroundPattern = ({theme}) => {
-    return `
-        radial-gradient( circle at 90% 10%, ${alpha(theme.palette.primary.main, 0.2)}, transparent 30%),
-        radial-gradient( circle at 10% 90%, ${alpha(theme.palette.primary.main, 0.2)}, transparent 30% ),
-        linear-gradient( to right, ${alpha(theme.palette.background.grey, 0.5)} 1px, transparent 1px),
-        linear-gradient( to bottom, ${alpha(theme.palette.background.grey, 0.5)} 1px, transparent 1px)
-    `
-}
+import {getHeroBackgroundStyles} from "@ui/background/heroBackground.js";
 
 export const LandingHeroSection = () => {
     return (
@@ -24,9 +15,7 @@ export const LandingHeroSection = () => {
                 justifyContent: "center",
                 textAlign: "center",
                 padding: "2rem",
-                backgroundColor: "background.default",
-                backgroundImage: getBackgroundPattern({theme}),
-                backgroundSize: "100% 100%, 100% 100%, 40px 40px, 40px 40px",
+                ...getHeroBackgroundStyles(theme, 0.2),
             })}
         >
             <IndicatorBadge

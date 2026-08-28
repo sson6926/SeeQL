@@ -1,51 +1,67 @@
 import {alpha, createTheme} from "@mui/material/styles";
 
 const baseThemeOptions = {
-        typography: {
-            fontFamily: "'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, sans-serif",
-        },
-        components: {
-            MuiButton: {
-                styleOverrides: {
-                    root: {
-                        textTransform: "none",
-                        borderRadius: 8,
-                        boxShadow: "none",
-                        "&:hover": {boxShadow: "none"},
-                        "&:active": {boxShadow: "none"},
-                    },
-                },
-            },
-
-            MuiDialogActions: {
-                styleOverrides: {
-                    root: {
-                        padding: "16px 24px",
-                    },
-                },
-            },
-
-            MuiAlert: {
-                styleOverrides: {
-                    filledSuccess: {
-                        color: "#fff",
-                    },
-                    filledInfo: {
-                        color: "#fff",
-                    },
-                    filledWarning: {
-                        color: "#fff",
-                    },
-                    filledError: {
-                        color: "#fff",
-                    },
+    typography: {
+        fontFamily: "'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, sans-serif",
+    },
+    components: {
+        MuiButton: {
+            styleOverrides: {
+                root: {
+                    textTransform: "none",
+                    borderRadius: 8,
+                    boxShadow: "none",
+                    "&:hover": {boxShadow: "none"},
+                    "&:active": {boxShadow: "none"},
                 },
             },
         },
+
+        MuiDialogActions: {
+            styleOverrides: {
+                root: {
+                    padding: "16px 24px",
+                },
+            },
+        },
+
+        MuiAlert: {
+            styleOverrides: {
+                root: {
+                    borderRadius: 8,
+                },
+                filledSuccess: {
+                    color: "#fff",
+                },
+                filledInfo: {
+                    color: "#fff",
+                },
+                filledWarning: {
+                    color: "#fff",
+                },
+                filledError: {
+                    color: "#fff",
+                },
+            },
+        },
+
         MuiTextField: {
             defaultProps: {
                 variant: "outlined",
                 size: "small",
+            },
+        },
+
+        MuiInput: {
+            styleOverrides: {
+                input: ({theme}) => ({
+                    fontSize: "0.875rem",
+                    "&:-webkit-autofill": {
+                        WebkitBoxShadow: `0 0 0 1000px ${theme.palette.background.paper} inset !important`,
+                        WebkitTextFillColor: `${theme.palette.text.primary} !important`,
+                        transition: "background-color 5000s ease-in-out 0s",
+                    },
+                }),
             },
         },
 
@@ -73,10 +89,15 @@ const baseThemeOptions = {
                     }),
                 }),
 
-                input: {
+                input: ({theme}) => ({
                     padding: "0.375rem 0.75rem",
                     fontSize: "0.875rem",
-                },
+                    "&:-webkit-autofill": {
+                        WebkitBoxShadow: `0 0 0 1000px ${theme.palette.background.paper} inset !important`,
+                        WebkitTextFillColor: `${theme.palette.text.primary} !important`,
+                        transition: "background-color 5000s ease-in-out 0s",
+                    },
+                }),
             },
         },
 
@@ -87,8 +108,28 @@ const baseThemeOptions = {
                 },
             },
         },
-    }
-;
+
+        MuiFormHelperText: {
+            styleOverrides: {
+                root: {
+                    position: "absolute",
+                    bottom: "-18px",
+                    left: 0,
+                    margin: 0,
+                    fontSize: "0.75rem",
+                },
+            },
+        },
+
+        MuiMenuItem: {
+            styleOverrides: {
+                root: {
+                    fontSize: "0.875rem",
+                },
+            },
+        },
+    },
+};
 
 export const lightTheme = createTheme({
     ...baseThemeOptions,
