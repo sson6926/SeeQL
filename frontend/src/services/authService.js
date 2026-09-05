@@ -1,4 +1,4 @@
-import {v1HttpClient} from '@http/httpClient.js';
+import {v1HttpClient} from "@http/httpClient.js";
 import {AUTH_ENDPOINTS} from "@constants/apiEndpoints.js";
 
 export const signIn = async (formData) => {

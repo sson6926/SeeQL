@@ -1,16 +1,17 @@
-import {AppBar, Box, Container} from "@mui/material";
-import {useMobileMode} from "@hooks/useMobileMode.js";
-import {useState} from "react";
-import {renderNavItem} from "@ui/navbar/NavbarComponents.jsx";
-import {MobileDrawer} from "@ui/navbar/MobileDrawer.jsx";
+import { AppBar, Box, Container } from "@mui/material";
+import { useMobileMode } from "@hooks/useMobileMode.js";
+import { useState } from "react";
+import { renderNavItem } from "@ui/navbar/NavbarComponents.jsx";
+import { MobileDrawer } from "@ui/drawer/mobile-menu/MobileDrawer.jsx";
 
-export const NavBar = ({config = {}}) => {
-    const {isMobileMode} = useMobileMode();
+export const NavBar = ({ config = {}, onToggleSidebar }) => {
+    const { isMobileMode } = useMobileMode();
     const [drawerOpen, setDrawerOpen] = useState(false);
 
     const context = {
         isMobileMode,
         openDrawer: () => setDrawerOpen(true),
+        toggleSidebar: onToggleSidebar,
     };
 
     return (
@@ -27,12 +28,12 @@ export const NavBar = ({config = {}}) => {
         >
             <Container
                 maxWidth="xl"
-                sx={{display: "flex", justifyContent: "space-between", alignItems: "center"}}
+                sx={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}
             >
                 {config.left &&
-                    <Box sx={{display: "flex", alignItems: "center", gap: 3}}>
+                    <Box sx={{ display: "flex", alignItems: "center", gap: {xs: 1, sm: 2, md: 3}, flexGrow: 1, minWidth: 0, overflow: "hidden", mr: 2 }}>
                         {config.left.map((item, index) => (
-                            <Box key={`${item.type}-${index}`}>
+                            <Box key={`${item.type}-${index}`} sx={{minWidth: 0, overflow: "hidden", flexShrink: item.type === "breadcrumbs" ? 1 : 0}}>
                                 {renderNavItem(item, context)}
                             </Box>
                         ))}
@@ -40,7 +41,7 @@ export const NavBar = ({config = {}}) => {
                 }
 
                 {config.center &&
-                    <Box sx={{display: "flex", justifyContent: "center", gap: 5}}>
+                    <Box sx={{ display: "flex", justifyContent: "center", gap: 5 }}>
                         {config.center?.map((item, i) => (
                             <Box key={`center-${item.type}-${i}`}>
                                 {renderNavItem(item, context)}
@@ -50,7 +51,7 @@ export const NavBar = ({config = {}}) => {
                 }
 
                 {config.right &&
-                    <Box sx={{display: "flex", alignItems: "center", gap: 1.5}}>
+                    <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, flexShrink: 0, ml: "auto" }}>
                         {config.right.map((item, index) => (
                             <Box key={`${item.type}-${index}`}>
                                 {renderNavItem(item, context)}

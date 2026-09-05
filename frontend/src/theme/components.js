@@ -1,0 +1,135 @@
+import {alpha} from "@mui/material/styles";
+
+export const components = {
+    MuiButton: {
+        styleOverrides: {
+            root: {
+                textTransform: "none",
+                borderRadius: 8,
+                boxShadow: "none",
+                "&:hover": {boxShadow: "none"},
+                "&:active": {boxShadow: "none"},
+            },
+        },
+    },
+
+    MuiDialogActions: {
+        styleOverrides: {
+            root: {
+                padding: "16px 24px",
+            },
+        },
+    },
+
+    MuiAlert: {
+        styleOverrides: {
+            root: ({ownerState, theme}) => {
+                const isDark = theme.palette.mode === "dark";
+                const severity = ownerState?.severity || "info";
+
+                if (!isDark || !theme.palette.alert) {
+                    return {};
+                }
+
+                const alertColors = theme.palette.alert;
+                const current = alertColors[severity] || alertColors.info;
+
+                return {
+                    border: "none",
+                    backgroundColor: `${current.backgroundColor} !important`,
+                    color: `${current.color} !important`,
+                    "& .MuiAlertTitle-root": {
+                        color: `${current.color} !important`
+                    },
+                    "& .MuiAlert-icon": {
+                        color: `${current.iconColor} !important`
+                    }
+                };
+            }
+        },
+    },
+
+    MuiTextField: {
+        defaultProps: {
+            variant: "outlined",
+            size: "small",
+        },
+    },
+
+    MuiInput: {
+        styleOverrides: {
+            input: ({theme}) => ({
+                fontSize: "0.875rem",
+                "&:-webkit-autofill": {
+                    WebkitBoxShadow: `0 0 0 1000px ${theme.palette.background.paper} inset !important`,
+                    WebkitTextFillColor: `${theme.palette.text.primary} !important`,
+                    transition: "background-color 5000s ease-in-out 0s",
+                },
+            }),
+        },
+    },
+
+    MuiOutlinedInput: {
+        styleOverrides: {
+            root: ({theme}) => {
+                const inputColors = theme.palette.input;
+
+                return {
+                    borderRadius: "0.375rem",
+                    backgroundColor: inputColors?.backgroundColor || "transparent",
+
+                    "& fieldset": {
+                        borderColor: inputColors?.borderColor || theme.palette.divider,
+                    },
+
+                    "&:hover fieldset": {
+                        borderColor: inputColors?.hoverBorderColor || theme.palette.text.secondary,
+                    },
+
+                    "&.Mui-focused fieldset": {
+                        borderColor: theme.palette.primary.main,
+                        boxShadow: `0 0 0 0.25rem ${alpha(theme.palette.primary.main, 0.25)}`,
+                    },
+                };
+            },
+
+            input: ({theme}) => ({
+                padding: "0.375rem 0.75rem",
+                fontSize: "0.875rem",
+                "&:-webkit-autofill": {
+                    WebkitBoxShadow: `0 0 0 1000px ${theme.palette.background.paper} inset !important`,
+                    WebkitTextFillColor: `${theme.palette.text.primary} !important`,
+                    transition: "background-color 5000s ease-in-out 0s",
+                },
+            }),
+        },
+    },
+
+    MuiInputLabel: {
+        styleOverrides: {
+            root: {
+                fontSize: "0.875rem",
+            },
+        },
+    },
+
+    MuiFormHelperText: {
+        styleOverrides: {
+            root: {
+                position: "absolute",
+                bottom: "-18px",
+                left: 0,
+                margin: 0,
+                fontSize: "0.75rem",
+            },
+        },
+    },
+
+    MuiMenuItem: {
+        styleOverrides: {
+            root: {
+                fontSize: "0.875rem",
+            },
+        },
+    },
+};

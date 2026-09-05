@@ -11,6 +11,7 @@ export const LANDING_LINKS = [
 export const LANDING_WIDGETS = [
     {
         key: "signup",
+        mobileDisplay: "drawer",
         render: (props) => (
             <Button
                 variant="outlined"
@@ -25,6 +26,7 @@ export const LANDING_WIDGETS = [
     },
     {
         key: "signin",
+        mobileDisplay: "drawer",
         render: (props) => (
             <Button
                 variant="contained"
