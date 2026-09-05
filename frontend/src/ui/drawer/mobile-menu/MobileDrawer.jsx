@@ -1,6 +1,6 @@
 import {Box, Drawer,} from "@mui/material";
-import {NavLinks} from "@ui/navbar/NavLinks.jsx";
-import {NavWidgets} from "@ui/navbar/NavWidgets.jsx";
+import {NavLinks} from "@ui/navbar/sub-components/NavLinks.jsx";
+import {NavWidgets} from "@ui/navbar/sub-components/NavWidgets.jsx";
 
 export const MobileDrawer = ({open, onClose, items}) => {
     return (
@@ -22,7 +22,7 @@ export const MobileDrawer = ({open, onClose, items}) => {
                     if (group.type === "widgets") {
                         return (
                             <Box key={itemKey} sx={{px: 2, pt: 1}}>
-                                <NavWidgets items={group.items} direction="column" fullWidth onItemClick={onClose}/>
+                                <NavWidgets items={group.items} direction="column" isMobile={true} fullWidth onItemClick={onClose}/>
                             </Box>
                         );
                     }

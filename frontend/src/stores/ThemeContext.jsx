@@ -1,6 +1,6 @@
 import {createContext, useEffect, useMemo, useState} from "react";
 import {CssBaseline, ThemeProvider, useMediaQuery} from "@mui/material";
-import {darkTheme, lightTheme} from "../theme.js";
+import {darkTheme, lightTheme} from "@themes/index.js";
 
 // eslint-disable-next-line react-refresh/only-export-components
 export const ThemeContext = createContext();
@@ -30,7 +30,7 @@ export const ThemeContextProvider = ({ children }) => {
     };
 
     return (
-        <ThemeContext.Provider value={{ mode, isDarkMode, toggleTheme,  }}>
+        <ThemeContext.Provider value={{ mode, isDarkMode, toggleTheme }}>
             <ThemeProvider theme={theme}>
                 <CssBaseline />
                 {children}

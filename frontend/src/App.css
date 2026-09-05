@@ -1,4 +1,5 @@
-html, body {
+html,
+body {
     overscroll-behavior: none;
     padding: 0;
     margin: 0;
@@ -6,4 +7,27 @@ html, body {
 
 .notistack-SnackbarContainer {
     top: 80px !important;
+}
+
+::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+}
+
+::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+    background: rgba(100, 116, 139, 0.25);
+    border-radius: 99px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: rgba(100, 116, 139, 0.5);
+}
+
+html {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(100, 116, 139, 0.25) transparent;
 }

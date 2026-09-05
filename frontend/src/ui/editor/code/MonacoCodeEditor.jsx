@@ -1,0 +1,224 @@
+import {forwardRef, useRef} from "react";
+import Editor from "@monaco-editor/react";
+import {Box} from "@mui/material";
+import {useThemeMode} from "@hooks/useThemeMode.js";
+import {MARKDOWN_SNIPPETS} from "@ui/editor/markdown/MarkdownTemplates.jsx";
+import {
+    toggleFormatting,
+    autoUppercaseSqlKeywords,
+    getSqlKeywordSuggestions,
+    isCursorInsideSqlBlock
+} from "@ui/editor/markdown/markdownHelper.js";
+import {handleImagePasteOrDrop} from "@ui/editor/markdown/imageHelper.js";
+
+let isCustomProvidersRegistered = false;
+
+if (typeof window !== "undefined") {
+    const handleUnhandledRejection = (event) => {
+        if (event?.reason?.name === "Canceled" || event?.reason?.message === "Canceled" || event?.reason === "Canceled") {
+            event.preventDefault();
+        }
+    };
+    window.addEventListener("unhandledrejection", handleUnhandledRejection);
+}
+
+export const MonacoCodeEditor = forwardRef(({
+    value = "",
+    onChange,
+    language = "markdown",
+    height = 480,
+    fontSize = 14,
+    readOnly = false,
+    fontFamily = '"Consolas", "Courier New", monospace',
+    onMount,
+    options = {},
+    sx = {},
+    ...props
+}, ref) => {
+    const {isDarkMode} = useThemeMode();
+    const editorInstanceRef = useRef(null);
+
+    const isSql = language === "sql";
+
+    const handleEditorMount = (editor, monaco) => {
+        editorInstanceRef.current = editor;
+
+        if (ref) {
+            if (typeof ref === "function") ref(editor);
+            else ref.current = editor;
+        }
+
+        const insertImageAtCurrentPosition = (imageMarkdown) => {
+            if (readOnly) return;
+            const selection = editor.getSelection();
+            editor.executeEdits("image-paste", [
+                {
+                    range: selection,
+                    text: imageMarkdown,
+                    forceMoveMarkers: true
+                }
+            ]);
+            editor.focus();
+        };
+
+        const domNode = editor.getDomNode();
+        if (domNode && !readOnly) {
+            const handlePaste = (e) => {
+                handleImagePasteOrDrop(e, insertImageAtCurrentPosition);
+            };
+
+            const handleDrop = (e) => {
+                handleImagePasteOrDrop(e, (imageMarkdown) => {
+                    const target = editor.getTargetAtClientPoint(e.clientX, e.clientY);
+                    const position = target?.position || editor.getPosition();
+                    const range = new monaco.Range(
+                        position.lineNumber,
+                        position.column,
+                        position.lineNumber,
+                        position.column
+                    );
+                    editor.executeEdits("image-drop", [
+                        {
+                            range,
+                            text: imageMarkdown,
+                            forceMoveMarkers: true
+                        }
+                    ]);
+                    editor.focus();
+                });
+            };
+
+            domNode.addEventListener("paste", handlePaste, true);
+            domNode.addEventListener("drop", handleDrop, true);
+
+            window.addEventListener("paste", (e) => {
+                if (editor.hasTextFocus()) {
+                    handleImagePasteOrDrop(e, insertImageAtCurrentPosition);
+                }
+            }, true);
+        }
+
+        if (!isCustomProvidersRegistered && monaco?.languages) {
+            monaco.languages.registerCompletionItemProvider("markdown", {
+                triggerCharacters: [],
+                provideCompletionItems: (model, position) => {
+                    const word = model.getWordUntilPosition(position);
+                    const range = {
+                        startLineNumber: position.lineNumber,
+                        endLineNumber: position.lineNumber,
+                        startColumn: word.startColumn,
+                        endColumn: word.endColumn
+                    };
+
+                    const insideSql = isCursorInsideSqlBlock(model, position);
+
+                    if (insideSql) {
+                        return {
+                            suggestions: getSqlKeywordSuggestions(range, monaco)
+                        };
+                    }
+
+                    const snippetSuggestions = MARKDOWN_SNIPPETS.map((snippet) => ({
+                        label: snippet.label,
+                        kind: 27,
+                        insertText: snippet.insertText,
+                        insertTextRules: 4,
+                        documentation: snippet.documentation,
+                        range
+                    }));
+
+                    return {
+                        suggestions: snippetSuggestions
+                    };
+                }
+            });
+
+            monaco.languages.registerCompletionItemProvider("sql", {
+                triggerCharacters: [],
+                provideCompletionItems: (model, position) => {
+                    const word = model.getWordUntilPosition(position);
+                    const range = {
+                        startLineNumber: position.lineNumber,
+                        endLineNumber: position.lineNumber,
+                        startColumn: word.startColumn,
+                        endColumn: word.endColumn
+                    };
+
+                    return {
+                        suggestions: getSqlKeywordSuggestions(range, monaco)
+                    };
+                }
+            });
+
+            isCustomProvidersRegistered = true;
+        }
+
+        if (!readOnly) {
+            editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyB, () => {
+                toggleFormatting(editor, "bold");
+            });
+
+            editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyI, () => {
+                toggleFormatting(editor, "italic");
+            });
+
+            editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyMod.Shift | monaco.KeyCode.KeyK, () => {
+                toggleFormatting(editor, "code");
+            });
+
+            editor.onKeyUp((e) => {
+                if (e.keyCode === monaco.KeyCode.Space || e.keyCode === monaco.KeyCode.Enter) {
+                    autoUppercaseSqlKeywords(editor, monaco, isSql);
+                }
+            });
+        }
+
+        editor.onDidChangeModelContent(() => {
+            if (!readOnly) {
+                onChange?.(editor.getValue());
+            }
+        });
+
+        if (onMount) onMount(editor, monaco);
+    };
+
+    return (
+        <Box sx={{height, overflow: "hidden", ...sx}} {...props}>
+            <Editor
+                height="100%"
+                defaultLanguage={language}
+                language={language}
+                defaultValue={value}
+                onMount={handleEditorMount}
+                theme={isDarkMode ? "vs-dark" : "light"}
+                options={{
+                    readOnly,
+                    domReadOnly: readOnly,
+                    minimap: {enabled: false},
+                    fontSize: fontSize,
+                    fontFamily: fontFamily,
+                    fontWeight: "500",
+                    fontLigatures: true,
+                    lineNumbers: "on",
+                    wordWrap: "on",
+                    folding: false,
+                    showFoldingControls: "never",
+                    scrollBeyondLastLine: false,
+                    automaticLayout: true,
+                    quickSuggestions: false,
+                    suggestOnTriggerCharacters: false,
+                    acceptSuggestionOnEnter: "on",
+                    snippetSuggestions: "top",
+                    tabCompletion: "off",
+                    renderIndentGuides: false,
+                    guides: {
+                        indentation: false,
+                        bracketPairs: false
+                    },
+                    padding: {top: 16, bottom: 16},
+                    ...options
+                }}
+            />
+        </Box>
+    );
+});

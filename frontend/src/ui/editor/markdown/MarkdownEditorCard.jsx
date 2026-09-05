@@ -1,0 +1,234 @@
+import {useState, useRef, useEffect} from "react";
+import {Box, Button, Card} from "@mui/material";
+import {Edit, Fullscreen, FullscreenExit, Visibility} from "@mui/icons-material";
+import {TooltipButton} from "@ui/button/TooltipButton.jsx";
+import {MonacoCodeEditor} from "@ui/editor/code/MonacoCodeEditor.jsx";
+import {MarkdownPreview} from "@ui/editor/markdown/MarkdownPreview.jsx";
+import {MarkdownEditorToolbar} from "@ui/editor/markdown/MarkdownEditorToolbar.jsx";
+import {toggleFormatting} from "@ui/editor/markdown/markdownHelper.js";
+
+export const MarkdownEditorCard = ({
+    value = "",
+    onChange,
+    height = 480,
+    minHeightPreview = 480,
+    maxHeightPreview = 600,
+    sx = {},
+    ...props
+}) => {
+    const [tab, setTab] = useState("edit");
+    const [fontSize, setFontSize] = useState(14);
+    const [isFullscreen, setIsFullscreen] = useState(false);
+    const editorRef = useRef(null);
+
+    useEffect(() => {
+        const handleKeyDown = (e) => {
+            if (e.key === "Escape" && isFullscreen) {
+                setIsFullscreen(false);
+            }
+        };
+        window.addEventListener("keydown", handleKeyDown);
+        return () => window.removeEventListener("keydown", handleKeyDown);
+    }, [isFullscreen]);
+
+    const handleZoomIn = () => {
+        setFontSize((prev) => Math.min(prev + 2, 28));
+    };
+
+    const handleZoomOut = () => {
+        setFontSize((prev) => Math.max(prev - 2, 10));
+    };
+
+    const handleResetZoom = () => {
+        setFontSize(14);
+    };
+
+    const handleFormat = (formatType) => {
+        if (!editorRef.current) return;
+        toggleFormatting(editorRef.current, formatType);
+    };
+
+    const handleInsertTemplate = (templateContent) => {
+        if (!editorRef.current) {
+            onChange?.(templateContent);
+            return;
+        }
+        const editor = editorRef.current;
+        const selection = editor.getSelection();
+
+        editor.executeEdits("template", [
+            {
+                range: selection,
+                text: templateContent,
+                forceMoveMarkers: true
+            }
+        ]);
+        editor.focus();
+    };
+
+    const handleToggleFullscreen = () => {
+        setIsFullscreen((prev) => !prev);
+    };
+
+    const fullscreenStyles = isFullscreen
+        ? {
+            position: "fixed",
+            top: 0,
+            left: 0,
+            width: "100vw",
+            height: "100vh",
+            zIndex: 1500,
+            borderRadius: 0,
+            boxShadow: "none"
+        }
+        : {
+            borderRadius: 1.5,
+            border: "1px solid",
+            borderColor: "divider"
+        };
+
+    const editorHeight = isFullscreen ? "calc(100vh - 120px)" : height;
+
+    return (
+        <Card
+            elevation={0}
+            sx={{
+                backgroundColor: "background.paper",
+                backgroundImage: "none",
+                display: "flex",
+                flexDirection: "column",
+                ...fullscreenStyles,
+                ...sx
+            }}
+            {...props}
+        >
+            <Box
+                sx={{
+                    px: 2,
+                    py: 1.25,
+                    borderBottom: "1px solid",
+                    borderColor: "divider",
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center"
+                }}
+            >
+                <Box
+                    sx={{
+                        display: "inline-flex",
+                        backgroundColor: "action.hover",
+                        p: 0.5,
+                        borderRadius: 1.5,
+                        gap: 0.5
+                    }}
+                >
+                    <Button
+                        onClick={() => setTab("edit")}
+                        size="small"
+                        startIcon={<Edit sx={{fontSize: 16}} />}
+                        sx={{
+                            textTransform: "none",
+                            borderRadius: 1,
+                            fontWeight: 600,
+                            fontSize: "0.8125rem",
+                            px: 1.5,
+                            py: 0.5,
+                            backgroundColor: tab === "edit" ? "background.paper" : "transparent",
+                            backgroundImage: "none",
+                            color: tab === "edit" ? "primary.main" : "text.secondary",
+                            boxShadow: tab === "edit" ? "0 1px 3px rgba(0,0,0,0.12)" : "none",
+                            whiteSpace: "nowrap",
+                            "&:hover": {
+                                backgroundColor: tab === "edit" ? "background.paper" : "action.selected"
+                            }
+                        }}
+                    >
+                        Chỉnh sửa
+                    </Button>
+                    <Button
+                        onClick={() => setTab("preview")}
+                        size="small"
+                        startIcon={<Visibility sx={{fontSize: 16}} />}
+                        sx={{
+                            textTransform: "none",
+                            borderRadius: 1,
+                            fontWeight: 600,
+                            fontSize: "0.8125rem",
+                            px: 1.5,
+                            py: 0.5,
+                            backgroundColor: tab === "preview" ? "background.paper" : "transparent",
+                            backgroundImage: "none",
+                            color: tab === "preview" ? "primary.main" : "text.secondary",
+                            boxShadow: tab === "preview" ? "0 1px 3px rgba(0,0,0,0.12)" : "none",
+                            whiteSpace: "nowrap",
+                            "&:hover": {
+                                backgroundColor: tab === "preview" ? "background.paper" : "action.selected"
+                            }
+                        }}
+                    >
+                        Xem trước
+                    </Button>
+                </Box>
+
+                <TooltipButton
+                    title={isFullscreen ? "Thu nhỏ (Thoát toàn màn hình)" : "Phóng to toàn màn hình"}
+                    onClick={handleToggleFullscreen}
+                    variant="outlined"
+                    size="small"
+                    sx={{
+                        minWidth: 32,
+                        width: 32,
+                        height: 32,
+                        p: 0,
+                        borderRadius: 1.5,
+                        borderColor: "divider",
+                        color: "text.secondary",
+                        "&:hover": {color: "text.primary", borderColor: "text.secondary"}
+                    }}
+                >
+                    {isFullscreen ? <FullscreenExit sx={{fontSize: 18}} /> : <Fullscreen sx={{fontSize: 18}} />}
+                </TooltipButton>
+            </Box>
+
+            {tab === "edit" && (
+                <MarkdownEditorToolbar
+                    fontSize={fontSize}
+                    onFormat={handleFormat}
+                    onInsertTemplate={handleInsertTemplate}
+                    onUndo={() => editorRef.current?.trigger("toolbar", "undo")}
+                    onRedo={() => editorRef.current?.trigger("toolbar", "redo")}
+                    onZoomIn={handleZoomIn}
+                    onZoomOut={handleZoomOut}
+                    onResetZoom={handleResetZoom}
+                />
+            )}
+
+            <Box
+                sx={{
+                    display: tab === "edit" ? "block" : "none",
+                    height: editorHeight
+                }}
+            >
+                <MonacoCodeEditor
+                    ref={editorRef}
+                    height={editorHeight}
+                    fontSize={fontSize}
+                    value={value}
+                    onChange={onChange}
+                    language="markdown"
+                />
+            </Box>
+
+            {tab === "preview" && (
+                <MarkdownPreview
+                    content={value}
+                    sx={{
+                        minHeight: isFullscreen ? "calc(100vh - 80px)" : minHeightPreview,
+                        maxHeight: isFullscreen ? "calc(100vh - 80px)" : maxHeightPreview,
+                        overflowY: "auto"
+                    }}
+                />
+            )}
+        </Card>
+    );
+};

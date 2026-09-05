@@ -37,10 +37,13 @@ export const LoadingBackdropProvider = ({children}) => {
                     zIndex: (theme) => theme.zIndex.modal + 999,
                     display: "flex",
                     flexDirection: "column",
+                    backgroundColor: "rgba(0, 0, 0, 0.4)",
+                    backdropFilter: "blur(4px)",
+                    WebkitBackdropFilter: "blur(4px)"
                 }}
             >
-                <CircularProgress color="inherit" sx={{marginBottom: 3}} aria-label="Đang tải dữ liệu"/>
-                <Typography variant={"subtitle1"}>{DefaultStrings.LOADING}</Typography>
+                <CircularProgress color="inherit" sx={{marginBottom: 3}} aria-label="Đang tải dữ liệu" />
+                <Typography variant="subtitle1">{DefaultStrings.LOADING}</Typography>
             </Backdrop>
         </LoadingBackdropContext.Provider>
     );

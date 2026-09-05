@@ -1,14 +1,14 @@
 import {LandingPage} from "@pages/public/LandingPage/LandingPage";
 import {Route, Routes} from "react-router-dom";
 import {AuthRoutes} from "@routes/AuthRoutes.jsx";
-import {TestComponentPage} from "@pages/sample/TestComponentPage.jsx";
+import {SampleRoutes} from "@routes/SampleRoutes.jsx";
 
 export const AppRoutes = () => {
     return (
         <Routes>
             <Route path={"/"} element={<LandingPage/>}/>
-            <Route key={"test-component"} path={"/test/component"} element={<TestComponentPage/>}/>
 
+            {SampleRoutes()}
             {AuthRoutes()}
         </Routes>
     );

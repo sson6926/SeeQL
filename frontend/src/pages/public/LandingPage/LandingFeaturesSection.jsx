@@ -2,7 +2,7 @@ import {Box, Container, Grid, Typography} from "@mui/material";
 import {alpha} from "@mui/material/styles";
 import {AutoAwesome, EmojiEvents, Storage, Terminal} from '@mui/icons-material';
 import {FeatureCard} from "@ui/card/FeatureCard.jsx";
-import {CodeViewerMockup} from "@ui/code/CodeViewerMockup.jsx";
+import {CodeViewerMockup} from "@ui/editor/code/CodeViewerMockup.jsx";
 
 export const LandingFeaturesSection = () => {
     return (
@@ -41,18 +41,10 @@ export const LandingFeaturesSection = () => {
                             description="Hàng trăm bài tập từ cơ bản đến nâng cao. Viết, thực thi và chấm điểm truy vấn SQL trực tiếp trên trình duyệt với cơ sở dữ liệu thật."
                         >
                             <CodeViewerMockup>
-                                <Box component="span"
-                                     sx={{color: 'text.primary', fontWeight: 700}}>SELECT</Box> user_id,{' '}
-                                <Box component="span"
-                                     sx={{color: 'text.primary', fontWeight: 700}}>COUNT</Box>(solved){' '}
-                                <Box component="span" sx={{color: 'text.primary', fontWeight: 700}}>as</Box> total{'\n'}
-                                <Box component="span"
-                                     sx={{color: 'text.primary', fontWeight: 700}}>FROM</Box> challenges{'\n'}
-                                <Box component="span" sx={{color: 'text.primary', fontWeight: 700}}>GROUP
-                                    BY</Box> user_id{'\n'}
-                                <Box component="span" sx={{color: 'text.primary', fontWeight: 700}}>ORDER
-                                    BY</Box> total{' '}
-                                <Box component="span" sx={{color: 'text.primary', fontWeight: 700}}>DESC</Box>;
+{`SELECT user_id, COUNT(solved) AS total
+FROM challenges
+GROUP BY user_id
+ORDER BY total DESC;`}
                             </CodeViewerMockup>
                         </FeatureCard>
                     </Grid>
@@ -77,7 +69,7 @@ export const LandingFeaturesSection = () => {
                                 })}
                             >
                                 <Box sx={{display: 'flex', justifyContent: 'space-between', alignItems: 'center'}}>
-                                    <Typography variant="body2" sx={{fontWeight: 700, color: 'warning.dark'}}>
+                                    <Typography variant="body2" sx={{fontWeight: 700, color: 'warning.main'}}>
                                         #1 Alex_Data
                                     </Typography>
                                     <Typography variant="body2" sx={{fontWeight: 600, color: 'warning.main'}}>
@@ -98,6 +90,14 @@ export const LandingFeaturesSection = () => {
                                     </Typography>
                                     <Typography variant="body2" sx={{fontWeight: 600, color: 'text.secondary'}}>
                                         2180 pts
+                                    </Typography>
+                                </Box>
+                                <Box sx={{display: 'flex', justifyContent: 'space-between', alignItems: 'center'}}>
+                                    <Typography variant="body2" sx={{fontWeight: 600, color: 'text.primary'}}>
+                                        #4 EskiwelExpert
+                                    </Typography>
+                                    <Typography variant="body2" sx={{fontWeight: 600, color: 'text.secondary'}}>
+                                        2030 pts
                                     </Typography>
                                 </Box>
                             </Box>
