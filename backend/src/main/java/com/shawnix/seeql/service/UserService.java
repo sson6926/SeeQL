@@ -15,6 +15,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -37,8 +39,8 @@ public class UserService {
         RoleEntity role = roleRepository.findByNameIgnoreCase(DEFAULT_ROLE)
                 .orElseThrow(() -> new AppException(ErrorCode.ROLE_NOT_FOUND));
         userRoleRepository.save(UserRole.builder()
-                .userId(saved.getId())
-                .roleId(role.getId())
+                .user(saved)
+                .role(role)
                 .build());
 
         return CreateUserResponse.builder()
@@ -54,7 +56,11 @@ public class UserService {
 
     @Transactional(readOnly = true)
     public PaginationResponse<UserResponse> getUsers(Pageable pageable) {
-        return PaginationResponse.from(userRepository.findAllByDeletedAtIsNull(pageable), this::toResponse);
+        var page = userRepository.findAllByDeletedAtIsNull(pageable);
+        Map<Long, RoleEntity> roles = page.isEmpty() ? Map.of() : userRoleRepository
+                .findAllByUser_IdIn(page.getContent().stream().map(User::getId).toList()).stream()
+                .collect(Collectors.toMap(relation -> relation.getUser().getId(), UserRole::getRole));
+        return PaginationResponse.from(page, user -> toResponse(user, roles.get(user.getId())));
     }
 
     @Transactional
@@ -83,14 +89,14 @@ public class UserService {
 
     @Transactional
     public UserResponse assignRole(Long userId, AssignRoleRequest request) {
-        User user = getActiveUser(userId);
+        User user = userRepository.findActiveByIdForUpdate(userId)
+                .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));
         RoleEntity role = roleRepository.findById(request.getRoleId())
                 .orElseThrow(() -> new AppException(ErrorCode.ROLE_NOT_FOUND));
-        userRoleRepository.deleteAllByUserId(userId);
-        userRoleRepository.save(UserRole.builder()
-                .userId(userId)
-                .roleId(role.getId())
-                .build());
+        UserRole relation = userRoleRepository.findByUser_Id(userId)
+                .orElseGet(() -> UserRole.builder().user(user).build());
+        relation.setRole(role);
+        userRoleRepository.save(relation);
         return toResponse(user);
     }
 
@@ -108,10 +114,13 @@ public class UserService {
     }
 
     private UserResponse toResponse(User user) {
-        UserRole relation = userRoleRepository.findFirstByUserId(user.getId())
-                .orElseThrow(() -> new AppException(ErrorCode.ROLE_NOT_FOUND));
-        RoleEntity role = roleRepository.findById(relation.getRoleId())
-                .orElseThrow(() -> new AppException(ErrorCode.ROLE_NOT_FOUND));
+        RoleEntity role = userRoleRepository.findByUser_Id(user.getId())
+                .orElseThrow(() -> new AppException(ErrorCode.ROLE_NOT_FOUND)).getRole();
+        return toResponse(user, role);
+    }
+
+    private UserResponse toResponse(User user, RoleEntity role) {
+        if (role == null) throw new AppException(ErrorCode.ROLE_NOT_FOUND);
         return UserResponse.builder()
                 .id(user.getId())
                 .name(user.getName())

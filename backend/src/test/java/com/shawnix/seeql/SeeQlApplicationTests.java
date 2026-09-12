@@ -222,6 +222,40 @@ class SeeQlApplicationTests {
     }
 
     @Test
+    void roleReassignmentPreservesLinkAndAuthenticationUsesTheAssignedRole() {
+        var admin = roleRepository.findByNameIgnoreCase("ADMIN").orElseThrow();
+        Long linkId = jdbc.queryForObject("SELECT id FROM user_role WHERE user_id = ?", Long.class, creatorId);
+        var request = new AssignRoleRequest();
+        request.setRoleId(admin.getId());
+        users.assignRole(creatorId, request);
+        users.assignRole(creatorId, request);
+        assertThat(jdbc.queryForObject("SELECT id FROM user_role WHERE user_id = ?", Long.class, creatorId)).isEqualTo(linkId);
+        var login = new LoginRequest();
+        login.setEmail("creator@example.com");
+        login.setPassword("Password123!");
+        assertThat(auth.login(login).getRole()).isEqualTo("ADMIN");
+        assertThat(userDetails.loadUserByUsername(login.getEmail()).getAuthorities())
+                .extracting("authority").containsExactly("ROLE_ADMIN");
+        var normal = roleRepository.findByNameIgnoreCase("USER").orElseThrow();
+        assertThatThrownBy(() -> jdbc.update("INSERT INTO user_role(user_id, role_id) VALUES (?, ?)", creatorId, normal.getId()))
+                .isInstanceOf(DataIntegrityViolationException.class);
+    }
+
+    @Test
+    void userPaginationFetchesRolesInOneBatchAndDeletedUsersCannotLogin() {
+        for (int i = 0; i < 4; i++) createUser("user" + i + "@example.com");
+        var stats = entityManagerFactory.unwrap(SessionFactory.class).getStatistics();
+        stats.clear();
+        var page = users.getUsers(PageRequest.of(0, 3, Sort.by("id")));
+        assertThat(page.getTotalElements()).isEqualTo(5);
+        assertThat(page.getContent()).hasSize(3).allSatisfy(user -> assertThat(user.getRole()).isEqualTo("USER"));
+        assertThat(stats.getPrepareStatementCount()).isEqualTo(3);
+        users.softDelete(creatorId, -1L);
+        assertThatThrownBy(() -> userDetails.loadUserByUsername("creator@example.com"))
+                .isInstanceOf(org.springframework.security.core.userdetails.UsernameNotFoundException.class);
+    }
+
+    @Test
     void historicalProblemRetainsDeletedCreatorAndMissingSchemaHasItsOwnError() {
         Long problemId = createProblem("History");
         users.softDelete(creatorId, -1L);
