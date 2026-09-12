@@ -289,6 +289,100 @@ class SeeQlApplicationTests {
         assertThat(count("test_case")).isZero();
     }
 
+    @Test
+    void generatedSlugsNormalizeVietnameseAndRemainStableAfterRename() {
+        var created = problems.createProblem(problemRequest("Đếm Đơn Hàng & Nhân Viên!", null), creatorId);
+        assertThat(created.getSlug()).isEqualTo("dem-don-hang-nhan-vien-" + created.getId());
+        var update = new UpdateProblemRequest();
+        update.setTitle("A different title");
+        problems.updateProblem(created.getId(), update);
+        assertThat(problems.getProblemBySlug(created.getSlug()).getTitle()).isEqualTo("A different title");
+        assertThat(problems.getProblemById(created.getId()).getSlug()).isEqualTo(created.getSlug());
+        assertThat(problems.searchProblems(null, null, null, PageRequest.of(0, 10)).getContent())
+                .extracting("slug").contains(created.getSlug());
+        problems.deleteProblem(created.getId());
+        assertError(() -> problems.getProblemBySlug(created.getSlug()), ErrorCode.PROBLEM_NOT_FOUND);
+    }
+
+    @Test
+    void customSlugsAreNormalizedAndDuplicatesIncludingDeletedRowsAreRejected() {
+        var first = problems.createProblem(problemRequest("First", "  Bài Tập SQL!  "), creatorId);
+        assertThat(first.getSlug()).isEqualTo("bai-tap-sql");
+        assertError(() -> problems.createProblem(problemRequest("Second", "BÀI-TẬP-SQL"), creatorId), ErrorCode.SLUG_CONFLICT);
+        problems.deleteProblem(first.getId());
+        assertError(() -> problems.createProblem(problemRequest("Third", "bai-tap-sql"), creatorId), ErrorCode.SLUG_CONFLICT);
+        assertThat(count("problem")).isEqualTo(1);
+    }
+
+    @Test
+    void automaticSlugsHandleDuplicateTitlesSymbolsAndLongInputs() {
+        var first = problems.createProblem(problemRequest("Same title", null), creatorId);
+        var second = problems.createProblem(problemRequest("Same title", "  "), creatorId);
+        assertThat(first.getSlug()).isNotEqualTo(second.getSlug());
+        var symbols = problems.createProblem(problemRequest("!!!", null), creatorId);
+        assertThat(symbols.getSlug()).isEqualTo("problem-" + symbols.getId());
+        var longTitle = problems.createProblem(problemRequest("a".repeat(255), null), creatorId);
+        assertThat(longTitle.getSlug()).hasSizeLessThanOrEqualTo(300).endsWith("-" + longTitle.getId());
+        var custom = problems.createProblem(problemRequest("Long custom slug", "b".repeat(300)), creatorId);
+        assertError(() -> problems.createProblem(problemRequest("Long duplicate", custom.getSlug()), creatorId), ErrorCode.SLUG_CONFLICT);
+        assertError(() -> problems.createProblem(problemRequest("Invalid slug", "!!!"), creatorId), ErrorCode.INVALID_SLUG);
+        assertError(() -> problems.createProblem(problemRequest("Long slug", "c".repeat(301)), creatorId), ErrorCode.INVALID_SLUG);
+    }
+
+    @Test
+    void slugEndpointReturnsTheProblemAnd404AfterDeletion() throws Exception {
+        var created = problems.createProblem(problemRequest("HTTP slug", "lookup-me"), creatorId);
+        var mvc = org.springframework.test.web.servlet.setup.MockMvcBuilders
+                .standaloneSetup(new com.shawnix.seeql.controller.ProblemController(problems))
+                .setControllerAdvice(new com.shawnix.seeql.exception.GlobalExceptionHandler()).build();
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/problems/slug/lookup-me"))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isOk())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.data.slug").value("lookup-me"))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.data.id").value(created.getId()));
+        problems.deleteProblem(created.getId());
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/problems/slug/lookup-me"))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isNotFound());
+    }
+
+    @Test
+    void slugMigrationBackfillsExistingAndDeletedProblems() throws Exception {
+        try (var database = new MySQLContainer("mysql:8.4")) {
+            database.start();
+            org.flywaydb.core.Flyway.configure().dataSource(database.getJdbcUrl(), database.getUsername(), database.getPassword())
+                    .target("4").load().migrate();
+            try (var connection = java.sql.DriverManager.getConnection(database.getJdbcUrl(), database.getUsername(), database.getPassword());
+                 var statement = connection.createStatement()) {
+                statement.executeUpdate("INSERT INTO problem(id,title,question_type,difficulty,status,time_limit_ms,created_by) "
+                        + "VALUES(41,'Legacy','QUERY','EASY','DRAFT',1000,1),(42,'Deleted','QUERY','EASY','DRAFT',1000,1)");
+                statement.executeUpdate("UPDATE problem SET deleted_at = CURRENT_TIMESTAMP WHERE id = 42");
+                org.flywaydb.core.Flyway.configure().dataSource(database.getJdbcUrl(), database.getUsername(), database.getPassword())
+                        .load().migrate();
+                try (var rows = statement.executeQuery("SELECT slug FROM problem ORDER BY id")) {
+                    assertThat(rows.next()).isTrue();
+                    assertThat(rows.getString(1)).isEqualTo("problem-41");
+                    assertThat(rows.next()).isTrue();
+                    assertThat(rows.getString(1)).isEqualTo("problem-42");
+                }
+                assertThatThrownBy(() -> statement.executeUpdate("UPDATE problem SET slug = 'problem-41' WHERE id = 42"))
+                        .isInstanceOf(java.sql.SQLException.class);
+                assertThatThrownBy(() -> statement.executeUpdate("UPDATE problem SET slug = NULL WHERE id = 42"))
+                        .isInstanceOf(java.sql.SQLException.class);
+            }
+        }
+    }
+
+    private CreateProblemRequest problemRequest(String title, String slug) {
+        var request = new CreateProblemRequest();
+        request.setTitle(title);
+        request.setSlug(slug);
+        request.setContent("Problem content");
+        request.setQuestionType(QuestionType.QUERY);
+        request.setDifficulty(Difficulty.EASY);
+        request.setStatus(QuestionStatus.DRAFT);
+        request.setTimeLimit(1000L);
+        return request;
+    }
+
     private Long createUser(String email) {
         var request = new CreateUserRequest();
         request.setName("Test User");
@@ -298,7 +392,7 @@ class SeeQlApplicationTests {
     }
 
     private Long createProblem(String title) {
-        return problemRepository.save(Problem.builder().title(title).questionType(QuestionType.QUERY)
+        return problemRepository.save(Problem.builder().title(title).slug("fixture-" + java.util.UUID.randomUUID()).questionType(QuestionType.QUERY)
                 .difficulty(Difficulty.EASY).status(QuestionStatus.DRAFT).timeLimit(1000L)
                 .createdBy(userRepository.findById(creatorId).orElseThrow()).build()).getId();
     }

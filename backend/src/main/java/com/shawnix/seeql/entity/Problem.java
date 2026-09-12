@@ -22,6 +22,9 @@ public class Problem extends SoftDeletableEntity {
     @Column(nullable = false, length = 255)
     private String title;
 
+    @Column(nullable = false, unique = true, length = 300)
+    private String slug;
+
     @Column(name = "content_key", length = 512)
     private String contentKey;
 

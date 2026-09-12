@@ -32,6 +32,8 @@ public interface ProblemRepository extends JpaRepository<Problem, Long> {
                          Pageable pageable);
 
     Optional<Problem> findByIdAndDeletedAtIsNull(Long id);
+    Optional<Problem> findBySlugAndDeletedAtIsNull(String slug);
+    boolean existsBySlug(String slug);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select p from Problem p where p.id = :id and p.deletedAt is null")

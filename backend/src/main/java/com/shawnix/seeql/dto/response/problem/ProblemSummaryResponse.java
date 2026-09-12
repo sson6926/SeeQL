@@ -14,6 +14,7 @@ import java.util.List;
 public class ProblemSummaryResponse {
     private Long id;
     private String title;
+    private String slug;
     private QuestionType questionType;
     private Difficulty difficulty;
     private List<TopicSummaryResponse> topics;

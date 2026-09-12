@@ -29,3 +29,13 @@ Services call MinioService directly. Database transactions roll back database ch
 Run `mvn test` from `backend` with Docker running. Tests create a disposable MySQL 8.4 container, apply all Flyway migrations, and use a mocked MinioService. They do not connect to the development database or MinIO bucket.
 
 Coverage includes schema replacement/concurrency, database rollback, failed uploads, test-case ownership, soft deletion, topic updates, pagination query counts, single-role constraints and authentication. MinIO network behavior is not covered by these tests.
+
+## Problem slugs
+
+`POST /api/problems` accepts an optional `slug`. For example, `"slug": "Bài Tập JOIN"` becomes `bai-tap-join`. A missing or blank slug generates a title-based slug ending with the problem ID. Titles containing no ASCII letters/digits after normalization fall back to `problem-{id}`. An explicitly supplied slug that normalizes to nothing is rejected with HTTP 400.
+
+Slug uniqueness includes soft-deleted rows. A duplicate slug returns HTTP 409 with "Slug already exists"; no suffix is added and creation is not retried. Values are limited to 300 characters. Creation uses a regular `@Transactional` method, inserts a temporary unique slug to obtain the ID, then flushes the final slug before any MinIO write. The database unique constraint handles concurrent duplicates as the same conflict error.
+
+Slugs are returned in problem detail and summary responses. `GET /api/problems/slug/{slug}` resolves active problems; missing or soft-deleted problems return 404. Title updates never change the slug. Existing ID-based endpoints remain available.
+
+V5 backfills all existing problems with `problem-{id}`, including deleted rows, before enforcing NOT NULL and UNIQUE. The integration suite checks both fresh migration and upgrade from V4 with existing data.

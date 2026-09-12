@@ -16,6 +16,8 @@ public enum ErrorCode {
     PROBLEM_ALREADY_IN_TOPIC(409, "Problem already belongs to topic"),
     PROBLEM_NOT_IN_TOPIC(404, "Problem does not belong to topic"),
     PROBLEM_NOT_FOUND(404, "Problem not found"),
+    INVALID_SLUG(400, "Slug must contain letters or digits and must not exceed 300 characters"),
+    SLUG_CONFLICT(409, "Slug already exists"),
     SCHEMA_NOT_FOUND(404, "Schema not found"),
     TEST_CASE_NOT_FOUND(404, "Test case not found"),
     TOPIC_NOT_FOUND(404, "Topic not found"),

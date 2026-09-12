@@ -27,6 +27,8 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Set;
 import java.util.Map;
+import java.util.UUID;
+import com.shawnix.seeql.util.ProblemSlug;
 import java.util.stream.Collectors;
 
 @Service
@@ -42,11 +44,17 @@ public class ProblemService {
 
     @Transactional
     public ProblemResponse createProblem(CreateProblemRequest request, Long creatorId) {
+        String requestedSlug = ProblemSlug.normalize(request.getSlug());
+        if (request.getSlug() != null && !request.getSlug().isBlank()
+                && (requestedSlug.isEmpty() || requestedSlug.length() > 300)) {
+            throw new AppException(ErrorCode.INVALID_SLUG);
+        }
         User createdBy = userRepository.findByIdAndDeletedAtIsNull(creatorId)
             .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));
 
         Problem problem = Problem.builder()
             .title(request.getTitle())
+            .slug("__pending__" + UUID.randomUUID())
             .contentKey(null)
             .questionType(request.getQuestionType())
             .difficulty(request.getDifficulty())
@@ -56,6 +64,10 @@ public class ProblemService {
             .build();
 
         Problem savedProblem = problemRepository.save(problem);
+        String slug = requestedSlug.isEmpty()
+                ? ProblemSlug.fromTitle(request.getTitle(), savedProblem.getId()) : requestedSlug;
+        if (problemRepository.existsBySlug(slug)) throw new AppException(ErrorCode.SLUG_CONFLICT);
+        savedProblem.setSlug(slug);
         replaceTopics(savedProblem, request.getTopicIds() == null ? Set.of() : request.getTopicIds());
 
         String contentKey = "problems/" + savedProblem.getId() + "/content.txt";
@@ -79,6 +91,11 @@ public class ProblemService {
 
     public ProblemResponse getProblemById(Long id) {
         return toResponse(getProblemEntity(id));
+    }
+
+    public ProblemResponse getProblemBySlug(String slug) {
+        return toResponse(problemRepository.findBySlugAndDeletedAtIsNull(slug)
+                .orElseThrow(() -> new AppException(ErrorCode.PROBLEM_NOT_FOUND)));
     }
 
     @Transactional
@@ -149,6 +166,7 @@ public class ProblemService {
         return ProblemResponse.builder()
                 .id(problem.getId())
                 .title(problem.getTitle())
+                .slug(problem.getSlug())
                 .content(minioService.readText(problem.getContentKey()))
                 .questionType(problem.getQuestionType())
                 .difficulty(problem.getDifficulty())
@@ -164,6 +182,7 @@ public class ProblemService {
         return ProblemSummaryResponse.builder()
                 .id(problem.getId())
                 .title(problem.getTitle())
+                .slug(problem.getSlug())
                 .questionType(problem.getQuestionType())
                 .difficulty(problem.getDifficulty())
                 .topics(topics)
