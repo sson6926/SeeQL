@@ -22,12 +22,12 @@ public class MinioService {
     private String bucket;
 
     public String uploadFile(MultipartFile file, String objectName) {
-        try {
+        try (var input = file.getInputStream()) {
             minioClient.putObject(
                     PutObjectArgs.builder()
                         .bucket(bucket)
                             .object(objectName)
-                            .stream(file.getInputStream(), file.getSize(), -1)
+                            .stream(input, file.getSize(), -1)
                             .contentType(file.getContentType())
                             .build()
             );
@@ -61,16 +61,10 @@ public class MinioService {
 
 
     public String readText(String objectKey) {
-        try {
-            byte[] bytes = minioClient
-                    .getObject(
-                            GetObjectArgs.builder()
-                                    .bucket(bucket)
-                                    .object(objectKey)
-                                    .build())
-                    .readAllBytes();
-
-            return new String(bytes, StandardCharsets.UTF_8);
+        if (objectKey == null) return null;
+        try (var input = minioClient.getObject(GetObjectArgs.builder()
+                .bucket(bucket).object(objectKey).build())) {
+            return new String(input.readAllBytes(), StandardCharsets.UTF_8);
         } catch (Exception e) {
             throw new AppException(ErrorCode.MINIO_OPERATION_FAILED);
         }
