@@ -57,7 +57,7 @@ public class TestCaseController {
 	return ApiResponse.<TestCaseResponse>builder()
 		.code(HttpStatus.OK.value())
 		.message("Test case fetched successfully")
-		.data(testCaseService.getTestCaseById(id))
+		.data(testCaseService.getTestCaseById(problemId, id))
 		.build();
     }
 

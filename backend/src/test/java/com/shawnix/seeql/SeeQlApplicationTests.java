@@ -1,13 +1,240 @@
 package com.shawnix.seeql;
 
+import com.shawnix.seeql.dto.request.auth.LoginRequest;
+import com.shawnix.seeql.dto.request.problem.*;
+import com.shawnix.seeql.dto.request.user.AssignRoleRequest;
+import com.shawnix.seeql.dto.request.user.CreateUserRequest;
+import com.shawnix.seeql.entity.*;
+import com.shawnix.seeql.enums.*;
+import com.shawnix.seeql.exception.AppException;
+import com.shawnix.seeql.exception.ErrorCode;
+import com.shawnix.seeql.repository.*;
+import com.shawnix.seeql.security.CustomUserDetailsService;
+import com.shawnix.seeql.service.*;
+import jakarta.persistence.EntityManagerFactory;
+import org.hibernate.SessionFactory;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
+import org.testcontainers.junit.jupiter.Container;
+import org.testcontainers.junit.jupiter.Testcontainers;
+import org.testcontainers.mysql.MySQLContainer;
 
-@SpringBootTest
+import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+
+import static org.assertj.core.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
+
+@SpringBootTest(properties = {
+        "spring.jpa.show-sql=false",
+        "spring.jpa.properties.hibernate.generate_statistics=true",
+        "logging.level.org.hibernate.stat=OFF",
+        "logging.level.org.hibernate.engine.internal.StatisticalLoggingSessionEventListener=OFF"
+})
+@Testcontainers
 class SeeQlApplicationTests {
+    @Container
+    static final MySQLContainer MYSQL = new MySQLContainer("mysql:8.4");
 
-    @Test
-    void contextLoads() {
+    @DynamicPropertySource
+    static void databaseProperties(DynamicPropertyRegistry registry) {
+        registry.add("spring.datasource.url", MYSQL::getJdbcUrl);
+        registry.add("spring.datasource.username", MYSQL::getUsername);
+        registry.add("spring.datasource.password", MYSQL::getPassword);
     }
 
+    @Autowired JdbcTemplate jdbc;
+    @Autowired SchemaService schemas;
+    @Autowired TestCaseService testCases;
+    @Autowired ProblemService problems;
+    @Autowired UserService users;
+    @Autowired TopicService topics;
+    @Autowired AuthService auth;
+    @Autowired CustomUserDetailsService userDetails;
+    @Autowired ProblemRepository problemRepository;
+    @Autowired UserRepository userRepository;
+    @Autowired TopicRepository topicRepository;
+    @Autowired RoleRepository roleRepository;
+    @Autowired EntityManagerFactory entityManagerFactory;
+    @Autowired PlatformTransactionManager transactionManager;
+    @MockitoBean MinioService minio;
+
+    private final Map<String, String> objects = new ConcurrentHashMap<>();
+    private Long creatorId;
+
+    @BeforeEach
+    void setUp() {
+        for (String table : new String[]{"submission", "problem_schema", "test_case", "problem_topic",
+                "problem", "user_role", "users", "topic"}) {
+            jdbc.update("DELETE FROM " + table);
+        }
+        objects.clear();
+        doAnswer(call -> { objects.put(call.getArgument(1), call.getArgument(0)); return null; })
+                .when(minio).saveText(anyString(), anyString());
+        when(minio.readText(any())).thenAnswer(call -> {
+            String key = call.getArgument(0);
+            return key == null ? null : objects.get(key);
+        });
+        creatorId = createUser("creator@example.com");
+    }
+
+    @Test
+    void schemaReplacementKeepsIdentityAndCreationTime() {
+        Long problemId = createProblem("Schema");
+        schemas.addSchemaFromText(problemId, schema("first"));
+        var first = schemas.getSchemaByProblemId(problemId);
+        var second = schemas.addSchemaFromText(problemId, schema("second"));
+        assertThat(second.getId()).isEqualTo(first.getId());
+        assertThat(second.getCreatedAt()).isEqualTo(first.getCreatedAt());
+        assertThat(objects).containsEntry(second.getSchemaContentKey(), "second");
+        assertThat(count("problem_schema")).isEqualTo(1);
+    }
+
+    @Test
+    void databaseRollbackRestoresSchemaMetadata() {
+        Long problemId = createProblem("Rollback");
+        var first = schemas.addSchemaFromText(problemId, schema("first"));
+        assertThatThrownBy(() -> new TransactionTemplate(transactionManager).execute(status -> {
+            schemas.addSchemaFromText(problemId, schema("new.sql", "second"));
+            throw new IllegalStateException("Simulated DB transaction failure");
+        })).isInstanceOf(IllegalStateException.class);
+        var restored = schemas.getSchemaByProblemId(problemId);
+        assertThat(restored.getSchemaContentKey()).isEqualTo(first.getSchemaContentKey());
+        assertThat(restored.getName()).isEqualTo(first.getName());
+    }
+
+    @Test
+    void failedUploadPreservesExistingSchema() {
+        Long problemId = createProblem("Upload failure");
+        var first = schemas.addSchemaFromText(problemId, schema("first"));
+        var before = Map.copyOf(objects);
+        doThrow(new AppException(ErrorCode.MINIO_OPERATION_FAILED)).when(minio).saveText(eq("broken"), anyString());
+        assertError(() -> schemas.addSchemaFromText(problemId, schema("broken")), ErrorCode.MINIO_OPERATION_FAILED);
+        assertThat(schemas.getSchemaByProblemId(problemId).getId()).isEqualTo(first.getId());
+        assertThat(schemas.getSchemaByProblemId(problemId).getSchemaContentKey()).isEqualTo(first.getSchemaContentKey());
+        assertThat(objects).isEqualTo(before);
+    }
+
+    @Test
+    void concurrentFirstSchemaWritesCreateOneRow() throws Exception {
+        Long problemId = createProblem("Concurrent schema");
+        var executor = Executors.newFixedThreadPool(2);
+        var start = new CountDownLatch(1);
+        try {
+            var first = executor.submit(() -> { start.await(); return schemas.addSchemaFromText(problemId, schema("one")); });
+            var second = executor.submit(() -> { start.await(); return schemas.addSchemaFromText(problemId, schema("two")); });
+            start.countDown();
+            assertThat(first.get(20, TimeUnit.SECONDS).getId()).isEqualTo(second.get(20, TimeUnit.SECONDS).getId());
+            assertThat(count("problem_schema")).isEqualTo(1);
+            assertThat(objects).hasSize(1);
+        } finally {
+            executor.shutdownNow();
+        }
+    }
+
+    @Test
+    void deletedProblemsRejectSchemaAndTestCaseOperations() {
+        Long problemId = createProblem("Deleted");
+        schemas.addSchemaFromText(problemId, schema("schema"));
+        var testCase = testCases.addTestCaseFromText(problemId, seed("seed"));
+        problems.deleteProblem(problemId);
+        assertError(() -> schemas.getSchemaByProblemId(problemId), ErrorCode.PROBLEM_NOT_FOUND);
+        assertError(() -> schemas.addSchemaFromText(problemId, schema("new")), ErrorCode.PROBLEM_NOT_FOUND);
+        assertError(() -> schemas.deleteSchemaByProblemId(problemId), ErrorCode.PROBLEM_NOT_FOUND);
+        assertError(() -> testCases.getTestCasesByProblemId(problemId), ErrorCode.PROBLEM_NOT_FOUND);
+        assertError(() -> testCases.getTestCaseById(problemId, testCase.getId()), ErrorCode.PROBLEM_NOT_FOUND);
+        assertError(() -> testCases.addTestCaseFromText(problemId, seed("new")), ErrorCode.PROBLEM_NOT_FOUND);
+        assertError(() -> testCases.updateTestCase(problemId, testCase.getId(), UpdateTestCaseRequest.builder().seed("new").build()), ErrorCode.PROBLEM_NOT_FOUND);
+        assertError(() -> testCases.deleteTestCase(problemId, testCase.getId()), ErrorCode.PROBLEM_NOT_FOUND);
+    }
+
+    @Test
+    void testCaseOwnershipAndRollbackAreEnforced() {
+        Long owner = createProblem("Owner");
+        Long other = createProblem("Other");
+        var first = testCases.addTestCaseFromText(owner, seed("original"));
+        var update = UpdateTestCaseRequest.builder().seed("updated").isSample(true).build();
+        assertError(() -> testCases.getTestCaseById(other, first.getId()), ErrorCode.TEST_CASE_NOT_FOUND);
+        assertError(() -> testCases.updateTestCase(other, first.getId(), update), ErrorCode.TEST_CASE_NOT_FOUND);
+        assertError(() -> testCases.deleteTestCase(other, first.getId()), ErrorCode.TEST_CASE_NOT_FOUND);
+        assertThatThrownBy(() -> new TransactionTemplate(transactionManager).execute(status -> {
+            testCases.updateTestCase(owner, first.getId(), update);
+            throw new IllegalStateException("rollback");
+        })).isInstanceOf(IllegalStateException.class);
+        assertThat(testCases.getTestCaseById(owner, first.getId()).getSeedDataKey()).isEqualTo(first.getSeedDataKey());
+        assertThat(testCases.getTestCaseById(owner, first.getId()).getIsSample()).isFalse();
+        var updated = testCases.updateTestCase(owner, first.getId(), update);
+        assertThat(updated.getIsSample()).isTrue();
+        assertThat(objects).containsEntry(updated.getSeedDataKey(), "updated");
+        testCases.deleteTestCase(owner, first.getId());
+        assertError(() -> testCases.getTestCaseById(owner, first.getId()), ErrorCode.TEST_CASE_NOT_FOUND);
+    }
+
+    @Test
+    void failedTestCaseUploadRollsBackTheInsertedRow() {
+        Long problemId = createProblem("Failed seed");
+        doThrow(new AppException(ErrorCode.MINIO_OPERATION_FAILED)).when(minio).saveText(eq("broken"), anyString());
+        assertError(() -> testCases.addTestCaseFromText(problemId, seed("broken")), ErrorCode.MINIO_OPERATION_FAILED);
+        assertThat(count("test_case")).isZero();
+    }
+
+    private Long createUser(String email) {
+        var request = new CreateUserRequest();
+        request.setName("Test User");
+        request.setEmail(email);
+        request.setPassword("Password123!");
+        return users.createUser(request).getId();
+    }
+
+    private Long createProblem(String title) {
+        return problemRepository.save(Problem.builder().title(title).questionType(QuestionType.QUERY)
+                .difficulty(Difficulty.EASY).status(QuestionStatus.DRAFT).timeLimit(1000L)
+                .createdById(creatorId).build()).getId();
+    }
+
+    private AddSchemaRequest schema(String content) {
+        return schema("schema.sql", content);
+    }
+
+    private AddSchemaRequest schema(String name, String content) {
+        var request = new AddSchemaRequest();
+        request.setName(name);
+        request.setContent(content);
+        return request;
+    }
+
+    private UpdateProblemRequest withTopics(Set<Long> ids) {
+        var request = new UpdateProblemRequest();
+        request.setTopicIds(ids);
+        return request;
+    }
+
+    private AddTestCaseRequest seed(String content) {
+        return AddTestCaseRequest.builder().seed(content).isSample(false).build();
+    }
+
+    private int count(String table) {
+        return jdbc.queryForObject("SELECT COUNT(*) FROM " + table, Integer.class);
+    }
+
+    private void assertError(Runnable action, ErrorCode error) {
+        assertThatThrownBy(action::run).isInstanceOfSatisfying(AppException.class,
+                exception -> assertThat(exception.getErrorCode()).isEqualTo(error));
+    }
 }

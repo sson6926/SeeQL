@@ -10,6 +10,8 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.util.Optional;
+import jakarta.persistence.LockModeType;
+import org.springframework.data.jpa.repository.Lock;
 
 @Repository
 public interface ProblemRepository extends JpaRepository<Problem, Long> {
@@ -28,4 +30,7 @@ public interface ProblemRepository extends JpaRepository<Problem, Long> {
                          Pageable pageable);
 
     Optional<Problem> findByIdAndDeletedAtIsNull(Long id);
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select p from Problem p where p.id = :id and p.deletedAt is null")
+    Optional<Problem> findActiveByIdForUpdate(@Param("id") Long id);
 }

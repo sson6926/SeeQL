@@ -16,6 +16,8 @@ public enum ErrorCode {
     PROBLEM_ALREADY_IN_TOPIC(409, "Problem already belongs to topic"),
     PROBLEM_NOT_IN_TOPIC(404, "Problem does not belong to topic"),
     PROBLEM_NOT_FOUND(404, "Problem not found"),
+    SCHEMA_NOT_FOUND(404, "Schema not found"),
+    TEST_CASE_NOT_FOUND(404, "Test case not found"),
     TOPIC_NOT_FOUND(404, "Topic not found"),
     TOPIC_EXISTED(409, "Topic already exists"),
     LANGUAGE_NOT_SUPPORTED(404, "Language not supported"),

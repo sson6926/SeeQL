@@ -8,21 +8,18 @@ import com.shawnix.seeql.dto.response.problem.ProblemSummaryResponse;
 import com.shawnix.seeql.dto.response.topic.TopicSummaryResponse;
 import com.shawnix.seeql.entity.Problem;
 import com.shawnix.seeql.entity.ProblemTopic;
-import com.shawnix.seeql.entity.Schema;
 import com.shawnix.seeql.entity.Topic;
 import com.shawnix.seeql.entity.User;
 import com.shawnix.seeql.exception.AppException;
 import com.shawnix.seeql.exception.ErrorCode;
 import com.shawnix.seeql.repository.ProblemRepository;
 import com.shawnix.seeql.repository.ProblemTopicRepository;
-import com.shawnix.seeql.repository.SchemaRepository;
 import com.shawnix.seeql.repository.UserRepository;
 import com.shawnix.seeql.repository.TopicRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.data.domain.Pageable;
-import org.springframework.web.multipart.MultipartFile;
 
 import java.time.LocalDateTime;
 import com.shawnix.seeql.enums.Difficulty;
@@ -37,7 +34,6 @@ public class ProblemService {
     private final ProblemRepository problemRepository;
     private final UserRepository userRepository;
     private final MinioService minioService;
-    private final SchemaRepository schemaRepository;
     private final TopicRepository topicRepository;
     private final ProblemTopicRepository problemTopicRepository;
 
@@ -64,42 +60,6 @@ public class ProblemService {
         savedProblem.setContentKey(content);
 
         return toResponse(problemRepository.save(savedProblem));
-    }
-
-    public String addSchema(Long problemId, MultipartFile file) {
-        Problem problem = getProblemEntity(problemId);
-
-        String filename = "schema.sql";
-        String objectKey = "problems/" + problemId + "/schema/" + filename;
-        minioService.uploadFile(file, objectKey);
-
-        Schema schema = Schema.builder()
-            .problemId(problem.getId())
-            .name(filename)
-            .schemaContentKey(objectKey)
-            .build();
-
-        schemaRepository.save(schema);
-        return objectKey;
-    }
-
-    public String addSchemaFromText(Long problemId, String name, String content) {
-        Problem problem = getProblemEntity(problemId);
-
-
-        String filename = "schema.sql";
-        String objectKey = "problems/" + problemId + "/schema/" + filename;
-
-        minioService.saveText(content, objectKey);
-
-        Schema schema = Schema.builder()
-            .problemId(problem.getId())
-            .name(filename)
-            .schemaContentKey(objectKey)
-            .build();
-
-        schemaRepository.save(schema);
-        return objectKey;
     }
 
     @Transactional(readOnly = true)
@@ -151,8 +111,10 @@ public class ProblemService {
         return toResponse(savedProblem);
     }
 
+    @Transactional
     public void deleteProblem(Long id) {
-        Problem problem = getProblemEntity(id);
+        Problem problem = problemRepository.findActiveByIdForUpdate(id)
+                .orElseThrow(() -> new AppException(ErrorCode.PROBLEM_NOT_FOUND));
         problem.setDeletedAt(LocalDateTime.now());
         problemRepository.save(problem);
     }
