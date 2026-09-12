@@ -26,9 +26,12 @@ import com.shawnix.seeql.enums.Difficulty;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Set;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
+@Transactional(readOnly = true)
 public class ProblemService {
 
     private final ProblemRepository problemRepository;
@@ -49,17 +52,16 @@ public class ProblemService {
             .difficulty(request.getDifficulty())
             .status(request.getStatus())
             .timeLimit(request.getTimeLimit())
-            .createdById(createdBy.getId())
+            .createdBy(createdBy)
             .build();
 
         Problem savedProblem = problemRepository.save(problem);
-        replaceTopics(savedProblem.getId(), request.getTopicIds() == null ? Set.of() : request.getTopicIds());
+        replaceTopics(savedProblem, request.getTopicIds() == null ? Set.of() : request.getTopicIds());
 
-        String content = "problems/" + savedProblem.getId() + "/content.txt";
-        minioService.saveText(request.getContent(), content);
-        savedProblem.setContentKey(content);
-
-        return toResponse(problemRepository.save(savedProblem));
+        String contentKey = "problems/" + savedProblem.getId() + "/content.txt";
+        minioService.saveText(request.getContent(), contentKey);
+        savedProblem.setContentKey(contentKey);
+        return toResponse(savedProblem);
     }
 
     @Transactional(readOnly = true)
@@ -69,8 +71,10 @@ public class ProblemService {
             throw new AppException(ErrorCode.TOPIC_NOT_FOUND);
         }
         String normalizedKeyword = keyword == null || keyword.isBlank() ? null : keyword.trim();
-        return PaginationResponse.from(problemRepository.search(topicId, difficulty, normalizedKeyword, pageable),
-                this::toSummary);
+        var page = problemRepository.search(topicId, difficulty, normalizedKeyword, pageable);
+        var topics = getTopicSummaries(page.getContent().stream().map(Problem::getId).toList());
+        return PaginationResponse.from(page,
+                problem -> toSummary(problem, topics.getOrDefault(problem.getId(), List.of())));
     }
 
     public ProblemResponse getProblemById(Long id) {
@@ -79,8 +83,7 @@ public class ProblemService {
 
     @Transactional
     public ProblemResponse updateProblem(Long id, UpdateProblemRequest request) {
-        Problem problem = getProblemEntity(id);
-        String content = problem.getContentKey();
+        Problem problem = lockProblem(id);
 
         if (request.getTitle() != null) {
             problem.setTitle(request.getTitle());
@@ -98,23 +101,23 @@ public class ProblemService {
             problem.setTimeLimit(request.getTimeLimit());
         }
 
-        Problem savedProblem = problemRepository.save(problem);
-
         if (request.getTopicIds() != null) {
-            replaceTopics(savedProblem.getId(), request.getTopicIds());
+            replaceTopics(problem, request.getTopicIds());
         }
 
         if (request.getContent() != null) {
-            minioService.saveText(request.getContent(), content);
+            String contentKey = problem.getContentKey() == null
+                    ? "problems/" + id + "/content.txt" : problem.getContentKey();
+            minioService.saveText(request.getContent(), contentKey);
+            problem.setContentKey(contentKey);
         }
 
-        return toResponse(savedProblem);
+        return toResponse(problem);
     }
 
     @Transactional
     public void deleteProblem(Long id) {
-        Problem problem = problemRepository.findActiveByIdForUpdate(id)
-                .orElseThrow(() -> new AppException(ErrorCode.PROBLEM_NOT_FOUND));
+        Problem problem = lockProblem(id);
         problem.setDeletedAt(LocalDateTime.now());
         problemRepository.save(problem);
     }
@@ -124,57 +127,55 @@ public class ProblemService {
                 .orElseThrow(() -> new AppException(ErrorCode.PROBLEM_NOT_FOUND));
     }
 
-    private void replaceTopics(Long problemId, Set<Long> topicIds) {
-        if (topicRepository.findAllById(topicIds).size() != topicIds.size()) {
-            throw new AppException(ErrorCode.TOPIC_NOT_FOUND);
-        }
+    private Problem lockProblem(Long id) {
+        return problemRepository.findActiveByIdForUpdate(id)
+                .orElseThrow(() -> new AppException(ErrorCode.PROBLEM_NOT_FOUND));
+    }
 
-        problemTopicRepository.deleteAllByProblemId(problemId);
-        problemTopicRepository.saveAll(topicIds.stream()
-                .map(topicId -> ProblemTopic.builder()
-                        .problemId(problemId)
-                        .topicId(topicId)
-                        .build())
-                .toList());
+    private void replaceTopics(Problem problem, Set<Long> topicIds) {
+        List<Topic> topics = topicRepository.findAllById(topicIds);
+        if (topics.size() != topicIds.size()) throw new AppException(ErrorCode.TOPIC_NOT_FOUND);
+
+        List<ProblemTopic> existing = problemTopicRepository.findAllByProblem_Id(problem.getId());
+        Set<Long> existingIds = existing.stream().map(pt -> pt.getTopic().getId()).collect(Collectors.toSet());
+        problemTopicRepository.deleteAll(existing.stream()
+                .filter(pt -> !topicIds.contains(pt.getTopic().getId())).toList());
+        problemTopicRepository.saveAll(topics.stream()
+                .filter(topic -> !existingIds.contains(topic.getId()))
+                .map(topic -> ProblemTopic.builder().problem(problem).topic(topic).build()).toList());
     }
 
     private ProblemResponse toResponse(Problem problem) {
         return ProblemResponse.builder()
                 .id(problem.getId())
                 .title(problem.getTitle())
-            .content(minioService.readText(problem.getContentKey()))
+                .content(minioService.readText(problem.getContentKey()))
                 .questionType(problem.getQuestionType())
                 .difficulty(problem.getDifficulty())
                 .status(problem.getStatus())
                 .timeLimit(problem.getTimeLimit())
                 .createdAt(problem.getCreatedAt())
-                .createdById(problem.getCreatedById())
-                .topics(getTopicSummaries(problem.getId()))
+                .createdById(problem.getCreatedBy().getId())
+                .topics(getTopicSummaries(List.of(problem.getId())).getOrDefault(problem.getId(), List.of()))
                 .build();
     }
 
-    private ProblemSummaryResponse toSummary(Problem problem) {
+    private ProblemSummaryResponse toSummary(Problem problem, List<TopicSummaryResponse> topics) {
         return ProblemSummaryResponse.builder()
                 .id(problem.getId())
                 .title(problem.getTitle())
                 .questionType(problem.getQuestionType())
                 .difficulty(problem.getDifficulty())
-                .topics(getTopicSummaries(problem.getId()))
+                .topics(topics)
                 .build();
     }
 
-    private List<TopicSummaryResponse> getTopicSummaries(Long problemId) {
-        List<Long> topicIds = problemTopicRepository.findAllByProblemId(problemId).stream()
-                .map(ProblemTopic::getTopicId)
-                .toList();
-
-        return topicRepository.findAllById(topicIds).stream()
-                .sorted(Comparator.comparing(Topic::getName, String.CASE_INSENSITIVE_ORDER))
-                .map(topic -> TopicSummaryResponse.builder()
-                        .id(topic.getId())
-                        .name(topic.getName())
-                        .build())
-                .toList();
+    private Map<Long, List<TopicSummaryResponse>> getTopicSummaries(List<Long> problemIds) {
+        if (problemIds.isEmpty()) return Map.of();
+        return problemTopicRepository.findWithTopicsByProblemIds(problemIds).stream()
+                .sorted(Comparator.comparing(pt -> pt.getTopic().getName(), String.CASE_INSENSITIVE_ORDER))
+                .collect(Collectors.groupingBy(pt -> pt.getProblem().getId(), Collectors.mapping(
+                        pt -> TopicSummaryResponse.builder().id(pt.getTopic().getId())
+                                .name(pt.getTopic().getName()).build(), Collectors.toList())));
     }
-
 }

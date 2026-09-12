@@ -43,6 +43,7 @@ public class Problem extends SoftDeletableEntity {
     @Column(name = "solution_query_key", length = 512)
     private String solutionQueryKey;
 
-    @Column(name = "created_by", nullable = false)
-    private Long createdById;
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "created_by", nullable = false)
+    private User createdBy;
 }

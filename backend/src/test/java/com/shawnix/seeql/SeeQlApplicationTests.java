@@ -187,6 +187,67 @@ class SeeQlApplicationTests {
     }
 
     @Test
+    void repeatedTopicAssignmentRetainsLinksAndSupportsChanges() {
+        Long problemId = createProblem("Topics");
+        var first = topicRepository.save(Topic.builder().name("Alpha").build());
+        var second = topicRepository.save(Topic.builder().name("Beta").build());
+        problems.updateProblem(problemId, withTopics(Set.of(first.getId())));
+        Long linkId = jdbc.queryForObject("SELECT id FROM problem_topic", Long.class);
+        problems.updateProblem(problemId, withTopics(Set.of(first.getId())));
+        assertThat(jdbc.queryForObject("SELECT id FROM problem_topic", Long.class)).isEqualTo(linkId);
+        problems.updateProblem(problemId, withTopics(Set.of(first.getId(), second.getId())));
+        assertThat(problems.getProblemById(problemId).getTopics()).hasSize(2);
+        problems.updateProblem(problemId, withTopics(Set.of(second.getId())));
+        assertThat(problems.getProblemById(problemId).getTopics()).extracting("id").containsExactly(second.getId());
+        assertError(() -> topics.addProblems(second.getId(), Set.of(problemId)), ErrorCode.PROBLEM_ALREADY_IN_TOPIC);
+        topics.removeProblem(second.getId(), problemId);
+        topics.addProblems(second.getId(), Set.of(problemId));
+        assertThat(count("problem_topic")).isEqualTo(1);
+    }
+
+    @Test
+    void problemPaginationFetchesTopicsInOneBatch() {
+        var topic = topicRepository.save(Topic.builder().name("SQL").build());
+        for (int i = 0; i < 5; i++) {
+            Long id = createProblem("Problem " + i);
+            topics.addProblems(topic.getId(), Set.of(id));
+        }
+        var stats = entityManagerFactory.unwrap(SessionFactory.class).getStatistics();
+        stats.clear();
+        var page = problems.searchProblems(null, null, null, PageRequest.of(0, 3, Sort.by("id")));
+        assertThat(page.getTotalElements()).isEqualTo(5);
+        assertThat(page.getContent()).hasSize(3).allSatisfy(problem -> assertThat(problem.getTopics()).hasSize(1));
+        assertThat(stats.getPrepareStatementCount()).isEqualTo(3); // page + count + topics
+        assertThat(problems.searchProblems(topic.getId(), Difficulty.EASY, "Problem", PageRequest.of(1, 3)).getContent()).hasSize(2);
+    }
+
+    @Test
+    void historicalProblemRetainsDeletedCreatorAndMissingSchemaHasItsOwnError() {
+        Long problemId = createProblem("History");
+        users.softDelete(creatorId, -1L);
+        assertThat(problems.getProblemById(problemId).getCreatedById()).isEqualTo(creatorId);
+        assertError(() -> schemas.getSchemaByProblemId(problemId), ErrorCode.SCHEMA_NOT_FOUND);
+    }
+
+    @Test
+    void problemCreationAndContentUpdatesUseTheSamePublicContract() {
+        var request = new CreateProblemRequest();
+        request.setTitle("New problem");
+        request.setContent("Initial content");
+        request.setQuestionType(QuestionType.QUERY);
+        request.setDifficulty(Difficulty.EASY);
+        request.setStatus(QuestionStatus.DRAFT);
+        request.setTimeLimit(1000L);
+        var created = problems.createProblem(request, creatorId);
+        assertThat(created.getContent()).isEqualTo("Initial content");
+        assertThat(created.getCreatedById()).isEqualTo(creatorId);
+        var update = new UpdateProblemRequest();
+        update.setContent("Updated content");
+        problems.updateProblem(created.getId(), update);
+        assertThat(problems.getProblemById(created.getId()).getContent()).isEqualTo("Updated content");
+    }
+
+    @Test
     void failedTestCaseUploadRollsBackTheInsertedRow() {
         Long problemId = createProblem("Failed seed");
         doThrow(new AppException(ErrorCode.MINIO_OPERATION_FAILED)).when(minio).saveText(eq("broken"), anyString());
@@ -205,7 +266,7 @@ class SeeQlApplicationTests {
     private Long createProblem(String title) {
         return problemRepository.save(Problem.builder().title(title).questionType(QuestionType.QUERY)
                 .difficulty(Difficulty.EASY).status(QuestionStatus.DRAFT).timeLimit(1000L)
-                .createdById(creatorId).build()).getId();
+                .createdBy(userRepository.findById(creatorId).orElseThrow()).build()).getId();
     }
 
     private AddSchemaRequest schema(String content) {
