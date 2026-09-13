@@ -15,6 +15,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.time.Clock;
+import java.time.ZoneOffset;
+import java.util.Locale;
 
 @Service
 @RequiredArgsConstructor
@@ -25,10 +28,12 @@ public class UserService {
     private final RoleRepository roleRepository;
     private final UserRoleRepository userRoleRepository;
     private final PasswordEncoder passwordEncoder;
+    private final RefreshTokenRepository refreshTokens;
+    private final Clock clock;
 
     @Transactional
     public CreateUserResponse createUser(CreateUserRequest request) {
-        String email = request.getEmail().trim().toLowerCase();
+        String email = request.getEmail().trim().toLowerCase(Locale.ROOT);
         if (userRepository.existsByEmail(email)) throw new AppException(ErrorCode.USER_EXISTED);
         User saved = userRepository.save(User.builder()
                 .name(request.getName().trim()).email(email)
@@ -59,10 +64,10 @@ public class UserService {
 
     @Transactional
     public UserResponse updateProfile(Long id, UpdateProfileRequest request) {
-        User user = getActiveUser(id);
+        User user = getActiveUserForUpdate(id);
         if (request.getName() != null) user.setName(request.getName().trim());
         if (request.getEmail() != null) {
-            String email = request.getEmail().trim().toLowerCase();
+            String email = request.getEmail().trim().toLowerCase(Locale.ROOT);
             if (!email.equalsIgnoreCase(user.getEmail()) && userRepository.existsByEmail(email)) {
                 throw new AppException(ErrorCode.USER_EXISTED);
             }
@@ -73,17 +78,18 @@ public class UserService {
 
     @Transactional
     public void changePassword(Long id, ChangePasswordRequest request) {
-        User user = getActiveUser(id);
+        User user = getActiveUserForUpdate(id);
         if (!passwordEncoder.matches(request.getCurrentPassword(), user.getPassword())) {
             throw new AppException(ErrorCode.INVALID_CREDENTIALS);
         }
         user.setPassword(passwordEncoder.encode(request.getNewPassword()));
         userRepository.save(user);
+        revokeRefreshTokens(id);
     }
 
     @Transactional
     public UserResponse assignRole(Long userId, AssignRoleRequest request) {
-        User user = getActiveUser(userId);
+        User user = getActiveUserForUpdate(userId);
         RoleEntity role = roleRepository.findById(request.getRoleId())
                 .orElseThrow(() -> new AppException(ErrorCode.ROLE_NOT_FOUND));
         userRoleRepository.deleteAllByUserId(userId);
@@ -91,15 +97,27 @@ public class UserService {
                 .userId(userId)
                 .roleId(role.getId())
                 .build());
+        revokeRefreshTokens(userId);
         return toResponse(user);
     }
 
     @Transactional
     public void softDelete(Long userId, Long actorId) {
         if (userId.equals(actorId)) throw new AppException(ErrorCode.CANNOT_DELETE_SELF);
-        User user = getActiveUser(userId);
+        User user = getActiveUserForUpdate(userId);
         user.setDeletedAt(LocalDateTime.now());
         userRepository.save(user);
+        revokeRefreshTokens(userId);
+    }
+
+    private User getActiveUserForUpdate(Long id) {
+        return userRepository.findActiveForUpdate(id)
+                .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));
+    }
+
+    private void revokeRefreshTokens(Long userId) {
+        refreshTokens.revokeAllForUser(userId,
+                LocalDateTime.ofInstant(clock.instant(), ZoneOffset.UTC));
     }
 
     private User getActiveUser(Long id) {

@@ -45,6 +45,7 @@ public class UserController {
     }
 
     @PatchMapping("/{id}")
+    @PreAuthorize("hasRole('ADMIN') or #id == authentication.principal.id")
     public ApiResponse<UserResponse> update(@PathVariable Long id, @Valid @RequestBody UpdateProfileRequest request) {
         return response(200, "User updated successfully", userService.updateProfile(id, request));
     }
