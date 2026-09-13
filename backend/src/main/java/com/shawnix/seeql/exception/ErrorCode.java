@@ -7,6 +7,7 @@ public enum ErrorCode {
     USER_EXISTED(409, "User existed"),
     USER_NOT_FOUND(404, "User not found"),
     INVALID_CREDENTIALS(401, "Email or password is incorrect"),
+    INVALID_REFRESH_TOKEN(401, "Refresh token is invalid or expired; please log in again"),
     UNAUTHORIZED(401, "Authentication is required"),
     FORBIDDEN(403, "Access is denied"),
     ROLE_NOT_FOUND(404, "Role not found"),
