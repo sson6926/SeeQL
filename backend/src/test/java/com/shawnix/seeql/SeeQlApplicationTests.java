@@ -1,13 +1,412 @@
 package com.shawnix.seeql;
 
+import com.shawnix.seeql.dto.request.auth.LoginRequest;
+import com.shawnix.seeql.dto.request.problem.*;
+import com.shawnix.seeql.dto.request.user.AssignRoleRequest;
+import com.shawnix.seeql.dto.request.user.CreateUserRequest;
+import com.shawnix.seeql.entity.*;
+import com.shawnix.seeql.enums.*;
+import com.shawnix.seeql.exception.AppException;
+import com.shawnix.seeql.exception.ErrorCode;
+import com.shawnix.seeql.repository.*;
+import com.shawnix.seeql.security.CustomUserDetailsService;
+import com.shawnix.seeql.service.*;
+import jakarta.persistence.EntityManagerFactory;
+import org.hibernate.SessionFactory;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
+import org.testcontainers.junit.jupiter.Container;
+import org.testcontainers.junit.jupiter.Testcontainers;
+import org.testcontainers.mysql.MySQLContainer;
 
-@SpringBootTest
+import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+
+import static org.assertj.core.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
+
+@SpringBootTest(properties = {
+        "spring.jpa.show-sql=false",
+        "spring.jpa.properties.hibernate.generate_statistics=true",
+        "logging.level.org.hibernate.stat=OFF",
+        "logging.level.org.hibernate.engine.internal.StatisticalLoggingSessionEventListener=OFF"
+})
+@Testcontainers
 class SeeQlApplicationTests {
+    @Container
+    static final MySQLContainer MYSQL = new MySQLContainer("mysql:8.4");
 
-    @Test
-    void contextLoads() {
+    @DynamicPropertySource
+    static void databaseProperties(DynamicPropertyRegistry registry) {
+        registry.add("spring.datasource.url", MYSQL::getJdbcUrl);
+        registry.add("spring.datasource.username", MYSQL::getUsername);
+        registry.add("spring.datasource.password", MYSQL::getPassword);
     }
 
+    @Autowired JdbcTemplate jdbc;
+    @Autowired SchemaService schemas;
+    @Autowired TestCaseService testCases;
+    @Autowired ProblemService problems;
+    @Autowired UserService users;
+    @Autowired TopicService topics;
+    @Autowired AuthService auth;
+    @Autowired CustomUserDetailsService userDetails;
+    @Autowired ProblemRepository problemRepository;
+    @Autowired UserRepository userRepository;
+    @Autowired TopicRepository topicRepository;
+    @Autowired RoleRepository roleRepository;
+    @Autowired EntityManagerFactory entityManagerFactory;
+    @Autowired PlatformTransactionManager transactionManager;
+    @MockitoBean MinioService minio;
+
+    private final Map<String, String> objects = new ConcurrentHashMap<>();
+    private Long creatorId;
+
+    @BeforeEach
+    void setUp() {
+        for (String table : new String[]{"submission", "problem_schema", "test_case", "problem_topic",
+                "problem", "user_role", "users", "topic"}) {
+            jdbc.update("DELETE FROM " + table);
+        }
+        objects.clear();
+        doAnswer(call -> { objects.put(call.getArgument(1), call.getArgument(0)); return null; })
+                .when(minio).saveText(anyString(), anyString());
+        when(minio.readText(any())).thenAnswer(call -> {
+            String key = call.getArgument(0);
+            return key == null ? null : objects.get(key);
+        });
+        creatorId = createUser("creator@example.com");
+    }
+
+    @Test
+    void schemaReplacementKeepsIdentityAndCreationTime() {
+        Long problemId = createProblem("Schema");
+        schemas.addSchemaFromText(problemId, schema("first"));
+        var first = schemas.getSchemaByProblemId(problemId);
+        var second = schemas.addSchemaFromText(problemId, schema("second"));
+        assertThat(second.getId()).isEqualTo(first.getId());
+        assertThat(second.getCreatedAt()).isEqualTo(first.getCreatedAt());
+        assertThat(objects).containsEntry(second.getSchemaContentKey(), "second");
+        assertThat(count("problem_schema")).isEqualTo(1);
+    }
+
+    @Test
+    void databaseRollbackRestoresSchemaMetadata() {
+        Long problemId = createProblem("Rollback");
+        var first = schemas.addSchemaFromText(problemId, schema("first"));
+        assertThatThrownBy(() -> new TransactionTemplate(transactionManager).execute(status -> {
+            schemas.addSchemaFromText(problemId, schema("new.sql", "second"));
+            throw new IllegalStateException("Simulated DB transaction failure");
+        })).isInstanceOf(IllegalStateException.class);
+        var restored = schemas.getSchemaByProblemId(problemId);
+        assertThat(restored.getSchemaContentKey()).isEqualTo(first.getSchemaContentKey());
+        assertThat(restored.getName()).isEqualTo(first.getName());
+    }
+
+    @Test
+    void failedUploadPreservesExistingSchema() {
+        Long problemId = createProblem("Upload failure");
+        var first = schemas.addSchemaFromText(problemId, schema("first"));
+        var before = Map.copyOf(objects);
+        doThrow(new AppException(ErrorCode.MINIO_OPERATION_FAILED)).when(minio).saveText(eq("broken"), anyString());
+        assertError(() -> schemas.addSchemaFromText(problemId, schema("broken")), ErrorCode.MINIO_OPERATION_FAILED);
+        assertThat(schemas.getSchemaByProblemId(problemId).getId()).isEqualTo(first.getId());
+        assertThat(schemas.getSchemaByProblemId(problemId).getSchemaContentKey()).isEqualTo(first.getSchemaContentKey());
+        assertThat(objects).isEqualTo(before);
+    }
+
+    @Test
+    void concurrentFirstSchemaWritesCreateOneRow() throws Exception {
+        Long problemId = createProblem("Concurrent schema");
+        var executor = Executors.newFixedThreadPool(2);
+        var start = new CountDownLatch(1);
+        try {
+            var first = executor.submit(() -> { start.await(); return schemas.addSchemaFromText(problemId, schema("one")); });
+            var second = executor.submit(() -> { start.await(); return schemas.addSchemaFromText(problemId, schema("two")); });
+            start.countDown();
+            assertThat(first.get(20, TimeUnit.SECONDS).getId()).isEqualTo(second.get(20, TimeUnit.SECONDS).getId());
+            assertThat(count("problem_schema")).isEqualTo(1);
+            assertThat(objects).hasSize(1);
+        } finally {
+            executor.shutdownNow();
+        }
+    }
+
+    @Test
+    void deletedProblemsRejectSchemaAndTestCaseOperations() {
+        Long problemId = createProblem("Deleted");
+        schemas.addSchemaFromText(problemId, schema("schema"));
+        var testCase = testCases.addTestCaseFromText(problemId, seed("seed"));
+        problems.deleteProblem(problemId);
+        assertError(() -> schemas.getSchemaByProblemId(problemId), ErrorCode.PROBLEM_NOT_FOUND);
+        assertError(() -> schemas.addSchemaFromText(problemId, schema("new")), ErrorCode.PROBLEM_NOT_FOUND);
+        assertError(() -> schemas.deleteSchemaByProblemId(problemId), ErrorCode.PROBLEM_NOT_FOUND);
+        assertError(() -> testCases.getTestCasesByProblemId(problemId), ErrorCode.PROBLEM_NOT_FOUND);
+        assertError(() -> testCases.getTestCaseById(problemId, testCase.getId()), ErrorCode.PROBLEM_NOT_FOUND);
+        assertError(() -> testCases.addTestCaseFromText(problemId, seed("new")), ErrorCode.PROBLEM_NOT_FOUND);
+        assertError(() -> testCases.updateTestCase(problemId, testCase.getId(), UpdateTestCaseRequest.builder().seed("new").build()), ErrorCode.PROBLEM_NOT_FOUND);
+        assertError(() -> testCases.deleteTestCase(problemId, testCase.getId()), ErrorCode.PROBLEM_NOT_FOUND);
+    }
+
+    @Test
+    void testCaseOwnershipAndRollbackAreEnforced() {
+        Long owner = createProblem("Owner");
+        Long other = createProblem("Other");
+        var first = testCases.addTestCaseFromText(owner, seed("original"));
+        var update = UpdateTestCaseRequest.builder().seed("updated").isSample(true).build();
+        assertError(() -> testCases.getTestCaseById(other, first.getId()), ErrorCode.TEST_CASE_NOT_FOUND);
+        assertError(() -> testCases.updateTestCase(other, first.getId(), update), ErrorCode.TEST_CASE_NOT_FOUND);
+        assertError(() -> testCases.deleteTestCase(other, first.getId()), ErrorCode.TEST_CASE_NOT_FOUND);
+        assertThatThrownBy(() -> new TransactionTemplate(transactionManager).execute(status -> {
+            testCases.updateTestCase(owner, first.getId(), update);
+            throw new IllegalStateException("rollback");
+        })).isInstanceOf(IllegalStateException.class);
+        assertThat(testCases.getTestCaseById(owner, first.getId()).getSeedDataKey()).isEqualTo(first.getSeedDataKey());
+        assertThat(testCases.getTestCaseById(owner, first.getId()).getIsSample()).isFalse();
+        var updated = testCases.updateTestCase(owner, first.getId(), update);
+        assertThat(updated.getIsSample()).isTrue();
+        assertThat(objects).containsEntry(updated.getSeedDataKey(), "updated");
+        testCases.deleteTestCase(owner, first.getId());
+        assertError(() -> testCases.getTestCaseById(owner, first.getId()), ErrorCode.TEST_CASE_NOT_FOUND);
+    }
+
+    @Test
+    void repeatedTopicAssignmentRetainsLinksAndSupportsChanges() {
+        Long problemId = createProblem("Topics");
+        var first = topicRepository.save(Topic.builder().name("Alpha").build());
+        var second = topicRepository.save(Topic.builder().name("Beta").build());
+        problems.updateProblem(problemId, withTopics(Set.of(first.getId())));
+        Long linkId = jdbc.queryForObject("SELECT id FROM problem_topic", Long.class);
+        problems.updateProblem(problemId, withTopics(Set.of(first.getId())));
+        assertThat(jdbc.queryForObject("SELECT id FROM problem_topic", Long.class)).isEqualTo(linkId);
+        problems.updateProblem(problemId, withTopics(Set.of(first.getId(), second.getId())));
+        assertThat(problems.getProblemById(problemId).getTopics()).hasSize(2);
+        problems.updateProblem(problemId, withTopics(Set.of(second.getId())));
+        assertThat(problems.getProblemById(problemId).getTopics()).extracting("id").containsExactly(second.getId());
+        assertError(() -> topics.addProblems(second.getId(), Set.of(problemId)), ErrorCode.PROBLEM_ALREADY_IN_TOPIC);
+        topics.removeProblem(second.getId(), problemId);
+        topics.addProblems(second.getId(), Set.of(problemId));
+        assertThat(count("problem_topic")).isEqualTo(1);
+    }
+
+    @Test
+    void problemPaginationFetchesTopicsInOneBatch() {
+        var topic = topicRepository.save(Topic.builder().name("SQL").build());
+        for (int i = 0; i < 5; i++) {
+            Long id = createProblem("Problem " + i);
+            topics.addProblems(topic.getId(), Set.of(id));
+        }
+        var stats = entityManagerFactory.unwrap(SessionFactory.class).getStatistics();
+        stats.clear();
+        var page = problems.searchProblems(null, null, null, PageRequest.of(0, 3, Sort.by("id")));
+        assertThat(page.getTotalElements()).isEqualTo(5);
+        assertThat(page.getContent()).hasSize(3).allSatisfy(problem -> assertThat(problem.getTopics()).hasSize(1));
+        assertThat(stats.getPrepareStatementCount()).isEqualTo(3); // page + count + topics
+        assertThat(problems.searchProblems(topic.getId(), Difficulty.EASY, "Problem", PageRequest.of(1, 3)).getContent()).hasSize(2);
+    }
+
+    @Test
+    void assigningAnotherRolePreservesExistingRoleAndAuthenticationUsesBoth() {
+        var admin = roleRepository.findByNameIgnoreCase("ADMIN").orElseThrow();
+        var normal = roleRepository.findByNameIgnoreCase("USER").orElseThrow();
+        Long linkId = jdbc.queryForObject("SELECT id FROM user_role WHERE user_id = ? AND role_id = ?", Long.class, creatorId, normal.getId());
+        var request = new AssignRoleRequest();
+        request.setRoleId(admin.getId());
+        users.assignRole(creatorId, request);
+        users.assignRole(creatorId, request);
+        assertThat(jdbc.queryForObject("SELECT id FROM user_role WHERE user_id = ? AND role_id = ?", Long.class, creatorId, normal.getId())).isEqualTo(linkId);
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM user_role WHERE user_id = ?", Long.class, creatorId)).isEqualTo(2);
+        var login = new LoginRequest();
+        login.setEmail("creator@example.com");
+        login.setPassword("Password123!");
+        assertThat(auth.login(login).response().getRoles()).containsExactly("ADMIN", "USER");
+        assertThat(userDetails.loadUserByUsername(login.getEmail()).getAuthorities())
+                .extracting("authority").containsExactly("ROLE_ADMIN", "ROLE_USER");
+        assertThatThrownBy(() -> jdbc.update("INSERT INTO user_role(user_id, role_id) VALUES (?, ?)", creatorId, normal.getId()))
+                .isInstanceOf(DataIntegrityViolationException.class);
+    }
+
+    @Test
+    void userPaginationFetchesRolesInOneBatchAndDeletedUsersCannotLogin() {
+        for (int i = 0; i < 4; i++) createUser("user" + i + "@example.com");
+        var stats = entityManagerFactory.unwrap(SessionFactory.class).getStatistics();
+        stats.clear();
+        var page = users.getUsers(PageRequest.of(0, 3, Sort.by("id")));
+        assertThat(page.getTotalElements()).isEqualTo(5);
+        assertThat(page.getContent()).hasSize(3).allSatisfy(user -> assertThat(user.getRoles()).contains("USER"));
+        assertThat(stats.getPrepareStatementCount()).isEqualTo(3);
+        users.softDelete(creatorId, -1L);
+        assertThatThrownBy(() -> userDetails.loadUserByUsername("creator@example.com"))
+                .isInstanceOf(org.springframework.security.core.userdetails.UsernameNotFoundException.class);
+    }
+
+    @Test
+    void historicalProblemRetainsDeletedCreatorAndMissingSchemaHasItsOwnError() {
+        Long problemId = createProblem("History");
+        users.softDelete(creatorId, -1L);
+        assertThat(problems.getProblemById(problemId).getCreatedById()).isEqualTo(creatorId);
+        assertError(() -> schemas.getSchemaByProblemId(problemId), ErrorCode.SCHEMA_NOT_FOUND);
+    }
+
+    @Test
+    void problemCreationAndContentUpdatesUseTheSamePublicContract() {
+        var request = new CreateProblemRequest();
+        request.setTitle("New problem");
+        request.setContent("Initial content");
+        request.setQuestionType(QuestionType.QUERY);
+        request.setDifficulty(Difficulty.EASY);
+        request.setStatus(QuestionStatus.DRAFT);
+        request.setTimeLimit(1000L);
+        var created = problems.createProblem(request, creatorId);
+        assertThat(created.getContent()).isEqualTo("Initial content");
+        assertThat(created.getCreatedById()).isEqualTo(creatorId);
+        var update = new UpdateProblemRequest();
+        update.setContent("Updated content");
+        problems.updateProblem(created.getId(), update);
+        assertThat(problems.getProblemById(created.getId()).getContent()).isEqualTo("Updated content");
+    }
+
+    @Test
+    void failedTestCaseUploadRollsBackTheInsertedRow() {
+        Long problemId = createProblem("Failed seed");
+        doThrow(new AppException(ErrorCode.MINIO_OPERATION_FAILED)).when(minio).saveText(eq("broken"), anyString());
+        assertError(() -> testCases.addTestCaseFromText(problemId, seed("broken")), ErrorCode.MINIO_OPERATION_FAILED);
+        assertThat(count("test_case")).isZero();
+    }
+
+    @Test
+    void generatedSlugsNormalizeVietnameseAndRemainStableAfterRename() {
+        var created = problems.createProblem(problemRequest("Đếm Đơn Hàng & Nhân Viên!", null), creatorId);
+        assertThat(created.getSlug()).isEqualTo("dem-don-hang-nhan-vien-" + created.getId());
+        var update = new UpdateProblemRequest();
+        update.setTitle("A different title");
+        problems.updateProblem(created.getId(), update);
+        assertThat(problems.getProblemBySlug(created.getSlug()).getTitle()).isEqualTo("A different title");
+        assertThat(problems.getProblemById(created.getId()).getSlug()).isEqualTo(created.getSlug());
+        assertThat(problems.searchProblems(null, null, null, PageRequest.of(0, 10)).getContent())
+                .extracting("slug").contains(created.getSlug());
+        problems.deleteProblem(created.getId());
+        assertError(() -> problems.getProblemBySlug(created.getSlug()), ErrorCode.PROBLEM_NOT_FOUND);
+    }
+
+    @Test
+    void customSlugsAreNormalizedAndDuplicatesIncludingDeletedRowsAreRejected() {
+        var first = problems.createProblem(problemRequest("First", "  Bài Tập SQL!  "), creatorId);
+        assertThat(first.getSlug()).isEqualTo("bai-tap-sql");
+        assertError(() -> problems.createProblem(problemRequest("Second", "BÀI-TẬP-SQL"), creatorId), ErrorCode.SLUG_CONFLICT);
+        problems.deleteProblem(first.getId());
+        assertError(() -> problems.createProblem(problemRequest("Third", "bai-tap-sql"), creatorId), ErrorCode.SLUG_CONFLICT);
+        assertThat(count("problem")).isEqualTo(1);
+    }
+
+    @Test
+    void automaticSlugsHandleDuplicateTitlesSymbolsAndLongInputs() {
+        var first = problems.createProblem(problemRequest("Same title", null), creatorId);
+        var second = problems.createProblem(problemRequest("Same title", "  "), creatorId);
+        assertThat(first.getSlug()).isNotEqualTo(second.getSlug());
+        var symbols = problems.createProblem(problemRequest("!!!", null), creatorId);
+        assertThat(symbols.getSlug()).isEqualTo("problem-" + symbols.getId());
+        var longTitle = problems.createProblem(problemRequest("a".repeat(255), null), creatorId);
+        assertThat(longTitle.getSlug()).hasSizeLessThanOrEqualTo(300).endsWith("-" + longTitle.getId());
+        var custom = problems.createProblem(problemRequest("Long custom slug", "b".repeat(300)), creatorId);
+        assertError(() -> problems.createProblem(problemRequest("Long duplicate", custom.getSlug()), creatorId), ErrorCode.SLUG_CONFLICT);
+        assertError(() -> problems.createProblem(problemRequest("Invalid slug", "!!!"), creatorId), ErrorCode.INVALID_SLUG);
+        assertError(() -> problems.createProblem(problemRequest("Long slug", "c".repeat(301)), creatorId), ErrorCode.INVALID_SLUG);
+    }
+
+    @Test
+    void slugEndpointReturnsTheProblemAnd404AfterDeletion() throws Exception {
+        var created = problems.createProblem(problemRequest("HTTP slug", "lookup-me"), creatorId);
+        var mvc = org.springframework.test.web.servlet.setup.MockMvcBuilders
+                .standaloneSetup(new com.shawnix.seeql.controller.ProblemController(problems))
+                .setControllerAdvice(new com.shawnix.seeql.exception.GlobalExceptionHandler()).build();
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/problems/slug/lookup-me"))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isOk())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.data.slug").value("lookup-me"))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.data.id").value(created.getId()));
+        problems.deleteProblem(created.getId());
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/problems/slug/lookup-me"))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isNotFound());
+    }
+
+    @Test
+    void initialSchemaContainsSlugAndOnlyOneMigration() {
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM flyway_schema_history WHERE success = 1", Long.class))
+                .isEqualTo(1);
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM information_schema.columns "
+                + "WHERE table_schema = DATABASE() AND table_name = 'problem' AND column_name = 'slug' "
+                + "AND is_nullable = 'NO'", Long.class)).isEqualTo(1);
+    }
+
+    private CreateProblemRequest problemRequest(String title, String slug) {
+        var request = new CreateProblemRequest();
+        request.setTitle(title);
+        request.setSlug(slug);
+        request.setContent("Problem content");
+        request.setQuestionType(QuestionType.QUERY);
+        request.setDifficulty(Difficulty.EASY);
+        request.setStatus(QuestionStatus.DRAFT);
+        request.setTimeLimit(1000L);
+        return request;
+    }
+
+    private Long createUser(String email) {
+        var request = new CreateUserRequest();
+        request.setName("Test User");
+        request.setEmail(email);
+        request.setPassword("Password123!");
+        return users.createUser(request).getId();
+    }
+
+    private Long createProblem(String title) {
+        return problemRepository.save(Problem.builder().title(title).slug("fixture-" + java.util.UUID.randomUUID()).questionType(QuestionType.QUERY)
+                .difficulty(Difficulty.EASY).status(QuestionStatus.DRAFT).timeLimit(1000L)
+                .createdBy(userRepository.findById(creatorId).orElseThrow()).build()).getId();
+    }
+
+    private AddSchemaRequest schema(String content) {
+        return schema("schema.sql", content);
+    }
+
+    private AddSchemaRequest schema(String name, String content) {
+        var request = new AddSchemaRequest();
+        request.setName(name);
+        request.setContent(content);
+        return request;
+    }
+
+    private UpdateProblemRequest withTopics(Set<Long> ids) {
+        var request = new UpdateProblemRequest();
+        request.setTopicIds(ids);
+        return request;
+    }
+
+    private AddTestCaseRequest seed(String content) {
+        return AddTestCaseRequest.builder().seed(content).isSample(false).build();
+    }
+
+    private int count(String table) {
+        return jdbc.queryForObject("SELECT COUNT(*) FROM " + table, Integer.class);
+    }
+
+    private void assertError(Runnable action, ErrorCode error) {
+        assertThatThrownBy(action::run).isInstanceOfSatisfying(AppException.class,
+                exception -> assertThat(exception.getErrorCode()).isEqualTo(error));
+    }
 }

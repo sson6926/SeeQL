@@ -8,6 +8,7 @@ import lombok.Data;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.Size;
 
 import java.util.HashSet;
 import java.util.Set;
@@ -16,6 +17,9 @@ import java.util.Set;
 public class CreateProblemRequest {
     @NotBlank(message = "Title is required")
     private String title;
+
+    @Size(max = 300, message = "Slug must not exceed 300 characters")
+    private String slug;
 
     @NotBlank(message = "Content is required")
     private String content;

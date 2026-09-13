@@ -72,34 +72,33 @@ public class TopicService {
     @Transactional
     public void deleteTopic(Long id) {
         Topic topic = getTopicEntity(id);
-        problemTopicRepository.deleteAllByTopicId(id);
+        problemTopicRepository.deleteAllByTopic_Id(id);
         topicRepository.delete(topic);
     }
 
     @Transactional
     public void addProblems(Long topicId, Set<Long> problemIds) {
-        getTopicEntity(topicId);
-        List<ProblemTopic> relations = problemIds.stream().map(problemId -> {
-            problemRepository.findByIdAndDeletedAtIsNull(problemId)
-                    .orElseThrow(() -> new AppException(ErrorCode.PROBLEM_NOT_FOUND));
-            if (problemTopicRepository.existsByProblemIdAndTopicId(problemId, topicId)) {
-                throw new AppException(ErrorCode.PROBLEM_ALREADY_IN_TOPIC);
-            }
-            return ProblemTopic.builder()
-                    .problemId(problemId)
-                    .topicId(topicId)
-                    .build();
-        }).toList();
+        Topic topic = getTopicEntity(topicId);
+        if (problemIds.isEmpty()) return;
+        var problems = problemRepository.findActiveByIdsForUpdate(problemIds);
+        if (problems.size() != problemIds.size()) throw new AppException(ErrorCode.PROBLEM_NOT_FOUND);
+        if (problemTopicRepository.existsByTopic_IdAndProblem_IdIn(topicId, problemIds)) {
+            throw new AppException(ErrorCode.PROBLEM_ALREADY_IN_TOPIC);
+        }
+        List<ProblemTopic> relations = problems.stream()
+                .map(problem -> ProblemTopic.builder().problem(problem).topic(topic).build()).toList();
         problemTopicRepository.saveAll(relations);
     }
 
     @Transactional
     public void removeProblem(Long topicId, Long problemId) {
         getTopicEntity(topicId);
-        if (!problemTopicRepository.existsByProblemIdAndTopicId(problemId, topicId)) {
+        problemRepository.findActiveByIdForUpdate(problemId)
+                .orElseThrow(() -> new AppException(ErrorCode.PROBLEM_NOT_FOUND));
+        if (!problemTopicRepository.existsByProblem_IdAndTopic_Id(problemId, topicId)) {
             throw new AppException(ErrorCode.PROBLEM_NOT_IN_TOPIC);
         }
-        problemTopicRepository.deleteByProblemIdAndTopicId(problemId, topicId);
+        problemTopicRepository.deleteByProblem_IdAndTopic_Id(problemId, topicId);
     }
 
     @Transactional(readOnly = true)

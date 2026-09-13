@@ -48,6 +48,15 @@ public class ProblemController {
                 .build();
     }
 
+    @GetMapping("/slug/{slug}")
+    public ApiResponse<ProblemResponse> getProblemBySlug(@PathVariable String slug) {
+        return ApiResponse.<ProblemResponse>builder()
+                .code(HttpStatus.OK.value())
+                .message("Problem fetched successfully")
+                .data(problemService.getProblemBySlug(slug))
+                .build();
+    }
+
     @GetMapping("/{id}")
     public ApiResponse<ProblemResponse> getProblemById(@PathVariable Long id) {
         return ApiResponse.<ProblemResponse>builder()

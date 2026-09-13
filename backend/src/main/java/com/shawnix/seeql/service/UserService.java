@@ -17,7 +17,11 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
 import java.time.Clock;
 import java.time.ZoneOffset;
+import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.ArrayList;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -42,8 +46,8 @@ public class UserService {
         RoleEntity role = roleRepository.findByNameIgnoreCase(DEFAULT_ROLE)
                 .orElseThrow(() -> new AppException(ErrorCode.ROLE_NOT_FOUND));
         userRoleRepository.save(UserRole.builder()
-                .userId(saved.getId())
-                .roleId(role.getId())
+                .user(saved)
+                .role(role)
                 .build());
 
         return CreateUserResponse.builder()
@@ -59,7 +63,12 @@ public class UserService {
 
     @Transactional(readOnly = true)
     public PaginationResponse<UserResponse> getUsers(Pageable pageable) {
-        return PaginationResponse.from(userRepository.findAllByDeletedAtIsNull(pageable), this::toResponse);
+        var page = userRepository.findAllByDeletedAtIsNull(pageable);
+        Map<Long, List<RoleEntity>> roles = page.isEmpty() ? Map.of() : userRoleRepository
+                .findAllByUser_IdIn(page.getContent().stream().map(User::getId).toList()).stream()
+                .collect(Collectors.groupingBy(relation -> relation.getUser().getId(),
+                        Collectors.mapping(UserRole::getRole, Collectors.toList())));
+        return PaginationResponse.from(page, user -> toResponse(user, roles.getOrDefault(user.getId(), List.of())));
     }
 
     @Transactional
@@ -92,12 +101,10 @@ public class UserService {
         User user = getActiveUserForUpdate(userId);
         RoleEntity role = roleRepository.findById(request.getRoleId())
                 .orElseThrow(() -> new AppException(ErrorCode.ROLE_NOT_FOUND));
-        userRoleRepository.deleteAllByUserId(userId);
-        userRoleRepository.save(UserRole.builder()
-                .userId(userId)
-                .roleId(role.getId())
-                .build());
-        revokeRefreshTokens(userId);
+        if (!userRoleRepository.existsByUser_IdAndRole_Id(userId, role.getId())) {
+            userRoleRepository.save(UserRole.builder().user(user).role(role).build());
+            revokeRefreshTokens(userId);
+        }
         return toResponse(user);
     }
 
@@ -126,16 +133,20 @@ public class UserService {
     }
 
     private UserResponse toResponse(User user) {
-        UserRole relation = userRoleRepository.findFirstByUserId(user.getId())
-                .orElseThrow(() -> new AppException(ErrorCode.ROLE_NOT_FOUND));
-        RoleEntity role = roleRepository.findById(relation.getRoleId())
-                .orElseThrow(() -> new AppException(ErrorCode.ROLE_NOT_FOUND));
+        return toResponse(user, userRoleRepository.findAllByUser_Id(user.getId()).stream()
+                .map(UserRole::getRole).toList());
+    }
+
+    private UserResponse toResponse(User user, List<RoleEntity> roles) {
+        if (roles.isEmpty()) throw new AppException(ErrorCode.ROLE_NOT_FOUND);
+        roles = new ArrayList<>(roles);
+        roles.sort(java.util.Comparator.comparing(RoleEntity::getName));
         return UserResponse.builder()
                 .id(user.getId())
                 .name(user.getName())
                 .email(user.getEmail())
-                .roleId(role.getId())
-                .role(role.getName())
+                .roleIds(roles.stream().map(RoleEntity::getId).toList())
+                .roles(roles.stream().map(RoleEntity::getName).toList())
                 .createdAt(user.getCreatedAt())
                 .updatedAt(user.getUpdatedAt())
                 .build();

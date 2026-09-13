@@ -53,7 +53,7 @@ public class UserController {
     @PutMapping("/{id}/role")
     @PreAuthorize("hasRole('ADMIN')")
     public ApiResponse<UserResponse> assignRole(@PathVariable Long id, @Valid @RequestBody AssignRoleRequest request) {
-        return response(200, "User role updated successfully", userService.assignRole(id, request));
+        return response(200, "User role assigned successfully", userService.assignRole(id, request));
     }
 
     @DeleteMapping("/{id}")

@@ -43,9 +43,9 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             UserDetails details = userDetailsService.loadUserByUsername(claims.getSubject());
             UserPrincipal principal = (UserPrincipal) details;
             Long tokenUserId = claims.get("userId", Long.class);
-            String tokenRole = claims.get("role", String.class);
+            Object tokenRoles = claims.get("roles");
 
-            if (tokenUserId != null && principal.id() == tokenUserId.longValue() && principal.role().equals(tokenRole)
+            if (tokenUserId != null && principal.id() == tokenUserId.longValue() && principal.roles().equals(tokenRoles)
                     && SecurityContextHolder.getContext().getAuthentication() == null) {
                 var authentication = new UsernamePasswordAuthenticationToken(
                         principal, null, principal.getAuthorities());

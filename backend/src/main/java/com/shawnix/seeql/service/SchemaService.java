@@ -10,91 +10,75 @@ import com.shawnix.seeql.repository.ProblemRepository;
 import com.shawnix.seeql.repository.SchemaRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 @Service
 @RequiredArgsConstructor
+@Transactional(readOnly = true)
 public class SchemaService {
-
     private final SchemaRepository schemaRepository;
     private final ProblemRepository problemRepository;
     private final MinioService minioService;
 
+    @Transactional
     public SchemaResponse addSchema(Long problemId, MultipartFile file) {
-        Problem problem = getProblemEntity(problemId);
-
-        // Delete existing schema if it exists
-        Schema existingSchema = schemaRepository.findByProblemId(problem.getId()).stream().findFirst().orElse(null);
-        if (existingSchema != null) {
-            schemaRepository.delete(existingSchema);
-        }
-
-        String filename = "schema.sql";
-        String objectKey = "problems/" + problemId + "/schema/" + filename;
-        minioService.uploadFile(file, objectKey);
-
-        Schema schema = Schema.builder()
-                .problemId(problem.getId())
-                .name(filename)
-                .schemaContentKey(objectKey)
-                .build();
-
-        Schema savedSchema = schemaRepository.save(schema);
-        return toResponse(savedSchema);
+        Schema schema = getOrCreateSchemaForUpdate(problemId);
+        String key = "problems/" + problemId + "/schema/schema.sql";
+        minioService.uploadFile(file, key);
+        return saveSchema(schema, "schema.sql", key);
     }
 
+    @Transactional
     public SchemaResponse addSchemaFromText(Long problemId, AddSchemaRequest request) {
-        Problem problem = getProblemEntity(problemId);
-
-        // Delete existing schema if it exists
-        Schema existingSchema = schemaRepository.findByProblemId(problem.getId()).stream().findFirst().orElse(null);
-        if (existingSchema != null) {
-            schemaRepository.delete(existingSchema);
-        }
-
-        String filename = request.getName() != null ? request.getName() : "schema.sql";
-        String objectKey = "problems/" + problemId + "/schema/" + filename;
-
-        minioService.saveText(request.getContent(), objectKey);
-
-        Schema schema = Schema.builder()
-                .problemId(problem.getId())
-                .name(filename)
-                .schemaContentKey(objectKey)
-                .build();
-
-        Schema savedSchema = schemaRepository.save(schema);
-        return toResponse(savedSchema);
+        Schema schema = getOrCreateSchemaForUpdate(problemId);
+        String name = request.getName() == null ? "schema.sql" : request.getName();
+        String key = "problems/" + problemId + "/schema/" + name;
+        minioService.saveText(request.getContent(), key);
+        return saveSchema(schema, name, key);
     }
 
     public SchemaResponse getSchemaByProblemId(Long problemId) {
-        Problem problem = getProblemEntity(problemId);
-        Schema schema = schemaRepository.findByProblemId(problem.getId()).stream()
-                .findFirst()
+        problemRepository.findByIdAndDeletedAtIsNull(problemId)
                 .orElseThrow(() -> new AppException(ErrorCode.PROBLEM_NOT_FOUND));
-        return toResponse(schema);
+        return toResponse(getSchema(problemId));
     }
 
+    @Transactional
     public void deleteSchemaByProblemId(Long problemId) {
-        Problem problem = getProblemEntity(problemId);
-        Schema schema = schemaRepository.findByProblemId(problem.getId()).stream()
-                .findFirst()
-                .orElseThrow(() -> new AppException(ErrorCode.PROBLEM_NOT_FOUND));
+        lockProblem(problemId);
+        Schema schema = getSchema(problemId);
         schemaRepository.delete(schema);
     }
 
-    private Problem getProblemEntity(Long id) {
-        return problemRepository.findById(id)
+    private Schema getOrCreateSchemaForUpdate(Long problemId) {
+        // Lock the parent even when no schema exists, serializing first creation too.
+        Problem problem = lockProblem(problemId);
+        return schemaRepository.findByProblem_Id(problemId)
+                .orElseGet(() -> Schema.builder().problem(problem).build());
+    }
+
+    private Problem lockProblem(Long id) {
+        return problemRepository.findActiveByIdForUpdate(id)
                 .orElseThrow(() -> new AppException(ErrorCode.PROBLEM_NOT_FOUND));
+    }
+
+    private Schema getSchema(Long problemId) {
+        return schemaRepository.findByProblem_Id(problemId)
+                .orElseThrow(() -> new AppException(ErrorCode.SCHEMA_NOT_FOUND));
+    }
+
+    private SchemaResponse saveSchema(Schema schema, String name, String key) {
+        schema.setName(name);
+        schema.setSchemaContentKey(key);
+        return toResponse(schemaRepository.save(schema));
     }
 
     private SchemaResponse toResponse(Schema schema) {
         return SchemaResponse.builder()
-                .id(schema.getId())
-                .name(schema.getName())
+                .id(schema.getId()).name(schema.getName())
                 .schemaContentKey(schema.getSchemaContentKey())
-                .problemId(schema.getProblemId())
-                .createdAt(schema.getCreatedAt())
+                .problemId(schema.getProblem().getId()).createdAt(schema.getCreatedAt())
                 .build();
     }
 }

@@ -1,11 +1,6 @@
 package com.shawnix.seeql.entity;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
-import jakarta.persistence.Table;
+import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
@@ -13,7 +8,8 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 @Entity
-@Table(name = "problem_topic")
+@Table(name = "problem_topic", uniqueConstraints =
+        @UniqueConstraint(name = "uk_problem_topic", columnNames = {"problem_id", "topic_id"}))
 @Getter
 @Setter
 @NoArgsConstructor
@@ -25,9 +21,11 @@ public class ProblemTopic {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name = "problem_id", nullable = false)
-    private Long problemId;
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "problem_id", nullable = false)
+    private Problem problem;
 
-    @Column(name = "topic_id", nullable = false)
-    private Long topicId;
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "topic_id", nullable = false)
+    private Topic topic;
 }

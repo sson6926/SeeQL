@@ -2,9 +2,10 @@ package com.shawnix.seeql.repository;
 
 import com.shawnix.seeql.entity.TestCase;
 import org.springframework.data.jpa.repository.JpaRepository;
-
 import java.util.List;
+import java.util.Optional;
 
 public interface TestCaseRepository extends JpaRepository<TestCase, Long> {
-    List<TestCase> findByProblemId(Long problemId);
+    List<TestCase> findByProblem_Id(Long problemId);
+    Optional<TestCase> findByIdAndProblem_Id(Long id, Long problemId);
 }

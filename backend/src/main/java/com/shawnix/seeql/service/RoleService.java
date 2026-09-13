@@ -44,7 +44,7 @@ public class RoleService {
     @Transactional
     public void delete(Long id) {
         RoleEntity role = get(id);
-        if (userRoleRepository.existsByRoleId(id)) throw new AppException(ErrorCode.ROLE_IN_USE);
+        if (userRoleRepository.existsByRole_Id(id)) throw new AppException(ErrorCode.ROLE_IN_USE);
         roleRepository.delete(role);
     }
 

@@ -16,8 +16,9 @@ public class Schema extends BaseEntity {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name = "problem_id", nullable = false)
-    private Long problemId;
+    @OneToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "problem_id", nullable = false, unique = true)
+    private Problem problem;
 
     @Column(nullable = false)
     private String name;
