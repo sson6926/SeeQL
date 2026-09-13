@@ -26,7 +26,7 @@ public class JwtService {
         return Jwts.builder()
                 .subject(principal.email())
                 .claim("userId", principal.id())
-                .claim("role", principal.role())
+                .claim("roles", principal.roles())
                 .issuedAt(now)
                 .expiration(new Date(now.getTime() + expirationMs))
                 .signWith(key, Jwts.SIG.HS256)

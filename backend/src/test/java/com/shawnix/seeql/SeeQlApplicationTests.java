@@ -222,21 +222,22 @@ class SeeQlApplicationTests {
     }
 
     @Test
-    void roleReassignmentPreservesLinkAndAuthenticationUsesTheAssignedRole() {
+    void assigningAnotherRolePreservesExistingRoleAndAuthenticationUsesBoth() {
         var admin = roleRepository.findByNameIgnoreCase("ADMIN").orElseThrow();
-        Long linkId = jdbc.queryForObject("SELECT id FROM user_role WHERE user_id = ?", Long.class, creatorId);
+        var normal = roleRepository.findByNameIgnoreCase("USER").orElseThrow();
+        Long linkId = jdbc.queryForObject("SELECT id FROM user_role WHERE user_id = ? AND role_id = ?", Long.class, creatorId, normal.getId());
         var request = new AssignRoleRequest();
         request.setRoleId(admin.getId());
         users.assignRole(creatorId, request);
         users.assignRole(creatorId, request);
-        assertThat(jdbc.queryForObject("SELECT id FROM user_role WHERE user_id = ?", Long.class, creatorId)).isEqualTo(linkId);
+        assertThat(jdbc.queryForObject("SELECT id FROM user_role WHERE user_id = ? AND role_id = ?", Long.class, creatorId, normal.getId())).isEqualTo(linkId);
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM user_role WHERE user_id = ?", Long.class, creatorId)).isEqualTo(2);
         var login = new LoginRequest();
         login.setEmail("creator@example.com");
         login.setPassword("Password123!");
-        assertThat(auth.login(login).getRole()).isEqualTo("ADMIN");
+        assertThat(auth.login(login).response().getRoles()).containsExactly("ADMIN", "USER");
         assertThat(userDetails.loadUserByUsername(login.getEmail()).getAuthorities())
-                .extracting("authority").containsExactly("ROLE_ADMIN");
-        var normal = roleRepository.findByNameIgnoreCase("USER").orElseThrow();
+                .extracting("authority").containsExactly("ROLE_ADMIN", "ROLE_USER");
         assertThatThrownBy(() -> jdbc.update("INSERT INTO user_role(user_id, role_id) VALUES (?, ?)", creatorId, normal.getId()))
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
@@ -248,7 +249,7 @@ class SeeQlApplicationTests {
         stats.clear();
         var page = users.getUsers(PageRequest.of(0, 3, Sort.by("id")));
         assertThat(page.getTotalElements()).isEqualTo(5);
-        assertThat(page.getContent()).hasSize(3).allSatisfy(user -> assertThat(user.getRole()).isEqualTo("USER"));
+        assertThat(page.getContent()).hasSize(3).allSatisfy(user -> assertThat(user.getRoles()).contains("USER"));
         assertThat(stats.getPrepareStatementCount()).isEqualTo(3);
         users.softDelete(creatorId, -1L);
         assertThatThrownBy(() -> userDetails.loadUserByUsername("creator@example.com"))
@@ -345,30 +346,12 @@ class SeeQlApplicationTests {
     }
 
     @Test
-    void slugMigrationBackfillsExistingAndDeletedProblems() throws Exception {
-        try (var database = new MySQLContainer("mysql:8.4")) {
-            database.start();
-            org.flywaydb.core.Flyway.configure().dataSource(database.getJdbcUrl(), database.getUsername(), database.getPassword())
-                    .target("4").load().migrate();
-            try (var connection = java.sql.DriverManager.getConnection(database.getJdbcUrl(), database.getUsername(), database.getPassword());
-                 var statement = connection.createStatement()) {
-                statement.executeUpdate("INSERT INTO problem(id,title,question_type,difficulty,status,time_limit_ms,created_by) "
-                        + "VALUES(41,'Legacy','QUERY','EASY','DRAFT',1000,1),(42,'Deleted','QUERY','EASY','DRAFT',1000,1)");
-                statement.executeUpdate("UPDATE problem SET deleted_at = CURRENT_TIMESTAMP WHERE id = 42");
-                org.flywaydb.core.Flyway.configure().dataSource(database.getJdbcUrl(), database.getUsername(), database.getPassword())
-                        .load().migrate();
-                try (var rows = statement.executeQuery("SELECT slug FROM problem ORDER BY id")) {
-                    assertThat(rows.next()).isTrue();
-                    assertThat(rows.getString(1)).isEqualTo("problem-41");
-                    assertThat(rows.next()).isTrue();
-                    assertThat(rows.getString(1)).isEqualTo("problem-42");
-                }
-                assertThatThrownBy(() -> statement.executeUpdate("UPDATE problem SET slug = 'problem-41' WHERE id = 42"))
-                        .isInstanceOf(java.sql.SQLException.class);
-                assertThatThrownBy(() -> statement.executeUpdate("UPDATE problem SET slug = NULL WHERE id = 42"))
-                        .isInstanceOf(java.sql.SQLException.class);
-            }
-        }
+    void initialSchemaContainsSlugAndOnlyOneMigration() {
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM flyway_schema_history WHERE success = 1", Long.class))
+                .isEqualTo(1);
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM information_schema.columns "
+                + "WHERE table_schema = DATABASE() AND table_name = 'problem' AND column_name = 'slug' "
+                + "AND is_nullable = 'NO'", Long.class)).isEqualTo(1);
     }
 
     private CreateProblemRequest problemRequest(String title, String slug) {

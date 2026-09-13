@@ -11,5 +11,5 @@ public class AuthResponse {
     private String tokenType = "Bearer";
     private long expiresIn;
     private Long userId;
-    private String role;
+    private java.util.List<String> roles;
 }

@@ -29,6 +29,7 @@ CREATE TABLE topic (
 CREATE TABLE problem (
     id BIGINT NOT NULL AUTO_INCREMENT,
     title VARCHAR(255) NOT NULL,
+    slug VARCHAR(300) NOT NULL,
     content_key VARCHAR(512) NULL,
     question_type VARCHAR(30) NOT NULL,
     difficulty VARCHAR(20) NOT NULL,
@@ -40,6 +41,7 @@ CREATE TABLE problem (
     updated_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
     deleted_at DATETIME(6) NULL,
     CONSTRAINT pk_problem PRIMARY KEY (id),
+    CONSTRAINT uk_problem_slug UNIQUE (slug),
     INDEX idx_problem_created_by (created_by),
     CONSTRAINT fk_problem_created_by
         FOREIGN KEY (created_by) REFERENCES users (id)
@@ -148,3 +150,28 @@ CREATE TABLE submission (
     CONSTRAINT chk_submission_execution_time
         CHECK (execution_time_ms IS NULL OR execution_time_ms >= 0)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
+
+CREATE TABLE refresh_tokens (
+    id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    user_id BIGINT NOT NULL,
+    family_id VARCHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+    token_hash VARCHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+    created_at DATETIME(6) NOT NULL,
+    expires_at DATETIME(6) NOT NULL,
+    used_at DATETIME(6) NULL,
+    revoked_at DATETIME(6) NULL,
+    CONSTRAINT uk_refresh_token_hash UNIQUE (token_hash),
+    INDEX idx_refresh_user (user_id),
+    INDEX idx_refresh_family (family_id),
+    INDEX idx_refresh_expiry (expires_at),
+    CONSTRAINT fk_refresh_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
+
+INSERT INTO role (name)
+VALUES ('ADMIN'), ('TEACHER'), ('USER');
+
+INSERT INTO users (id, name, email, password, created_at, updated_at)
+VALUES (1, 'SeeQL System', 'system@seeql.local', 'LOGIN_DISABLED', CURRENT_TIMESTAMP(6), CURRENT_TIMESTAMP(6));
+
+INSERT INTO user_role (user_id, role_id)
+SELECT 1, id FROM role WHERE name = 'USER';

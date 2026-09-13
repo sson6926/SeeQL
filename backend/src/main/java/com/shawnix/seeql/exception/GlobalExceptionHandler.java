@@ -8,9 +8,32 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 
 @ControllerAdvice
 public class GlobalExceptionHandler {
+    @ExceptionHandler(org.springframework.http.converter.HttpMessageNotReadableException.class)
+    ResponseEntity<ApiResponse<Void>> handleMalformedBody(Exception exception) {
+        return ResponseEntity.badRequest().body(ApiResponse.<Void>builder()
+                .code(400).message("Request body is missing or invalid").build());
+    }
+
+    @ExceptionHandler(org.springframework.security.access.AccessDeniedException.class)
+    ResponseEntity<ApiResponse<Void>> handleAccessDenied(Exception exception) {
+        return ResponseEntity.status(403).body(ApiResponse.<Void>builder()
+                .code(403).message("Access is denied").build());
+    }
+
     @ExceptionHandler(exception = RuntimeException.class)
     ResponseEntity<ApiResponse<String>> handleRuntimeException(RuntimeException exception) {
-        return ResponseEntity.badRequest().body(ApiResponse.<String>builder().code(400).data(exception.getMessage()).build());
+        org.slf4j.LoggerFactory.getLogger(GlobalExceptionHandler.class).error("Unhandled request failure", exception);
+        return ResponseEntity.internalServerError().body(ApiResponse.<String>builder()
+                .code(500).message("An unexpected error occurred").build());
+    }
+
+    @ExceptionHandler({org.springframework.dao.DataAccessException.class,
+            org.springframework.transaction.TransactionException.class,
+            org.springframework.security.authentication.AuthenticationServiceException.class})
+    ResponseEntity<ApiResponse<String>> handleDatabaseFailure(RuntimeException exception) {
+        org.slf4j.LoggerFactory.getLogger(GlobalExceptionHandler.class).error("Database operation failed", exception);
+        return ResponseEntity.status(503).body(ApiResponse.<String>builder()
+                .code(503).message("Service temporarily unavailable; please try again later").build());
     }
 
     @ExceptionHandler(exception = AppException.class)

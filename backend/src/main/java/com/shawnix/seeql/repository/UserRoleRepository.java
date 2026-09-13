@@ -9,13 +9,15 @@ import java.util.Optional;
 
 public interface UserRoleRepository extends JpaRepository<UserRole, Long> {
     @EntityGraph(attributePaths = "role")
-    Optional<UserRole> findByUser_Id(Long userId);
+    List<UserRole> findAllByUser_Id(Long userId);
+
+    boolean existsByUser_IdAndRole_Id(Long userId, Long roleId);
 
     @EntityGraph(attributePaths = "role")
     List<UserRole> findAllByUser_IdIn(Collection<Long> userIds);
 
     @EntityGraph(attributePaths = {"user", "role"})
-    Optional<UserRole> findByUser_EmailIgnoreCaseAndUser_DeletedAtIsNull(String email);
+    List<UserRole> findAllByUser_EmailIgnoreCaseAndUser_DeletedAtIsNull(String email);
 
     boolean existsByRole_Id(Long roleId);
 }
