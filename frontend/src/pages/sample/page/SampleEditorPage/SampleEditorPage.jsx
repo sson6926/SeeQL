@@ -63,7 +63,7 @@ INNER JOIN
 WHERE 
     emp.salary > mgr.salary;`;
 
-export const EditorSamplePage = () => {
+export const SampleEditorPage = () => {
     const [activeTab, setActiveTab] = useState(0);
 
     const [teacherMarkdown, setTeacherMarkdown] = useState(SAMPLE_TEACHER_MARKDOWN);

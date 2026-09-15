@@ -1,19 +1,38 @@
-import {ThemeContextProvider} from "@stores/ThemeContext.jsx";
-import {LoadingBackdropProvider} from "@stores/LoadingBackdropContext.jsx";
+import {useMemo} from "react";
+import {QueryClient, QueryClientProvider} from "@tanstack/react-query";
+import {CssBaseline, ThemeProvider} from "@mui/material";
 import {SnackbarProvider} from "notistack";
+import {useThemeMode} from "@stores/useThemeStore.js";
+import {darkTheme, lightTheme} from "@themes/index.js";
+import {GlobalLoadingBackdrop} from "@ui/backdrop/GlobalLoadingBackdrop.jsx";
 
-export const AppProviders = ({ children }) => {
+const queryClient = new QueryClient({
+    defaultOptions: {
+        queries: {
+            refetchOnWindowFocus: false,
+            retry: 1,
+            staleTime: 1000 * 60 * 5
+        }
+    }
+});
+
+export const AppProviders = ({children}) => {
+    const mode = useThemeMode();
+    const theme = useMemo(() => (mode === "dark" ? darkTheme : lightTheme), [mode]);
+
     return (
-        <ThemeContextProvider>
-            <LoadingBackdropProvider>
+        <QueryClientProvider client={queryClient}>
+            <ThemeProvider theme={theme}>
+                <CssBaseline />
                 <SnackbarProvider
                     maxSnack={5}
                     autoHideDuration={3000}
                     anchorOrigin={{vertical: "top", horizontal: "right"}}
                 >
                     {children}
+                    <GlobalLoadingBackdrop />
                 </SnackbarProvider>
-            </LoadingBackdropProvider>
-        </ThemeContextProvider>
+            </ThemeProvider>
+        </QueryClientProvider>
     );
 };

@@ -94,11 +94,9 @@ export const getSqlKeywordSuggestions = (range, monaco) => {
     }));
 };
 
-export const formatMarkdownTable = (rawText) => {
-    if (!rawText || !rawText.includes("|")) return rawText;
-
-    const lines = rawText.split("\n").filter((l) => l.trim().length > 0);
-    if (lines.length === 0) return rawText;
+const alignSingleTable = (tableBlock) => {
+    const lines = tableBlock.split("\n").filter((l) => l.trim().length > 0);
+    if (lines.length === 0) return tableBlock;
 
     const rows = lines.map((line) => {
         const trimmed = line.trim();
@@ -134,6 +132,33 @@ export const formatMarkdownTable = (rawText) => {
     });
 
     return formattedLines.join("\n");
+};
+
+export const formatMarkdownTable = (rawText) => {
+    if (!rawText || !rawText.includes("|")) return rawText;
+
+    const lines = rawText.split("\n");
+    const result = [];
+    let currentTableLines = [];
+
+    for (let i = 0; i < lines.length; i++) {
+        const line = lines[i];
+        if (line.trim().startsWith("|") && line.trim().endsWith("|")) {
+            currentTableLines.push(line);
+        } else {
+            if (currentTableLines.length > 0) {
+                result.push(alignSingleTable(currentTableLines.join("\n")));
+                currentTableLines = [];
+            }
+            result.push(line);
+        }
+    }
+
+    if (currentTableLines.length > 0) {
+        result.push(alignSingleTable(currentTableLines.join("\n")));
+    }
+
+    return result.join("\n");
 };
 
 export const toggleFormatting = (editor, formatType) => {

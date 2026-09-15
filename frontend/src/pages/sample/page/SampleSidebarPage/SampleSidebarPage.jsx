@@ -57,7 +57,7 @@ Bảng Employees:
 | Joe      |
 `;
 
-export const SidebarSamplePage = () => {
+export const SampleSidebarPage = () => {
     const [markdownContent, setMarkdownContent] = useState(DEFAULT_MARKDOWN);
 
     return (

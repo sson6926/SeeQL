@@ -1,7 +1,7 @@
 import {forwardRef, useRef} from "react";
 import Editor from "@monaco-editor/react";
 import {Box} from "@mui/material";
-import {useThemeMode} from "@hooks/useThemeMode.js";
+import {useIsDarkMode} from "@stores/useThemeStore.js";
 import {MARKDOWN_SNIPPETS} from "@ui/editor/markdown/MarkdownTemplates.jsx";
 import {
     toggleFormatting,
@@ -35,7 +35,7 @@ export const MonacoCodeEditor = forwardRef(({
     sx = {},
     ...props
 }, ref) => {
-    const {isDarkMode} = useThemeMode();
+    const isDarkMode = useIsDarkMode();
     const editorInstanceRef = useRef(null);
 
     const isSql = language === "sql";
@@ -150,6 +150,19 @@ export const MonacoCodeEditor = forwardRef(({
                 }
             });
 
+            monaco.languages.registerDocumentFormattingEditProvider("markdown", {
+                provideDocumentFormattingEdits: (model) => {
+                    const fullText = model.getValue();
+                    const formatted = formatMarkdownTable(fullText);
+                    return [
+                        {
+                            range: model.getFullModelRange(),
+                            text: formatted
+                        }
+                    ];
+                }
+            });
+
             isCustomProvidersRegistered = true;
         }
 
@@ -164,6 +177,10 @@ export const MonacoCodeEditor = forwardRef(({
 
             editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyMod.Shift | monaco.KeyCode.KeyK, () => {
                 toggleFormatting(editor, "code");
+            });
+
+            editor.addCommand(monaco.KeyMod.Shift | monaco.KeyMod.Alt | monaco.KeyCode.KeyF, () => {
+                editor.getAction("editor.action.formatDocument")?.run();
             });
 
             editor.onKeyUp((e) => {
@@ -188,7 +205,7 @@ export const MonacoCodeEditor = forwardRef(({
                 height="100%"
                 defaultLanguage={language}
                 language={language}
-                defaultValue={value}
+                value={value}
                 onMount={handleEditorMount}
                 theme={isDarkMode ? "vs-dark" : "light"}
                 options={{

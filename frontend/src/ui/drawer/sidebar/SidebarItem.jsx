@@ -1,10 +1,29 @@
 import {Link as RouterLink, useLocation} from "react-router-dom";
 import {ListItem, ListItemButton, ListItemIcon, Typography, useTheme} from "@mui/material";
+import {alpha} from "@mui/material/styles";
 
 export const SidebarItem = ({item, isTransitioningCollapsed, isMobile, onMobileClose}) => {
     const theme = useTheme();
     const location = useLocation();
-    const isActive = location.pathname === item.path;
+
+    const currentPath = location.pathname;
+    const itemPath = item.path;
+
+    const isActive =
+        currentPath === itemPath ||
+        (itemPath !== "/" &&
+            itemPath !== "/admin" &&
+            currentPath.startsWith(`${itemPath}/`));
+
+    const activeColor =
+        theme.palette.mode === "dark"
+            ? theme.palette.primary.light
+            : theme.palette.primary.main;
+
+    const activeBgColor =
+        theme.palette.mode === "dark"
+            ? alpha(theme.palette.primary.main, 0.16)
+            : alpha(theme.palette.primary.main, 0.1);
 
     return (
         <ListItem disablePadding sx={{mb: 0.5, display: "flex"}}>
@@ -23,8 +42,8 @@ export const SidebarItem = ({item, isTransitioningCollapsed, isMobile, onMobileC
                     display: "flex",
                     alignItems: "center",
                     justifyContent: "flex-start",
-                    color: isActive ? "primary.main" : "text.secondary",
-                    backgroundColor: isActive ? "action.selected" : "transparent",
+                    color: isActive ? activeColor : "text.secondary",
+                    backgroundColor: isActive ? activeBgColor : "transparent",
                     width: "100%",
                     position: "relative",
                     transition: theme.transitions.create(
@@ -34,11 +53,21 @@ export const SidebarItem = ({item, isTransitioningCollapsed, isMobile, onMobileC
                             duration: theme.transitions.duration.enteringScreen
                         }
                     ),
-                    "&:hover": {backgroundColor: "action.hover"},
+                    "&:hover": {
+                        backgroundColor: isActive
+                            ? (theme.palette.mode === "dark"
+                                ? alpha(theme.palette.primary.main, 0.22)
+                                : alpha(theme.palette.primary.main, 0.14))
+                            : "action.hover"
+                    },
                     "&.Mui-selected": {
-                        color: "primary.main",
-                        backgroundColor: "action.selected",
-                        "&:hover": {backgroundColor: "action.selected"}
+                        color: activeColor,
+                        backgroundColor: activeBgColor,
+                        "&:hover": {
+                            backgroundColor: theme.palette.mode === "dark"
+                                ? alpha(theme.palette.primary.main, 0.22)
+                                : alpha(theme.palette.primary.main, 0.14)
+                        }
                     }
                 }}
             >
@@ -49,7 +78,7 @@ export const SidebarItem = ({item, isTransitioningCollapsed, isMobile, onMobileC
                         display: "flex",
                         justifyContent: "center",
                         alignItems: "center",
-                        color: isActive ? "primary.main" : "text.secondary",
+                        color: isActive ? activeColor : "text.secondary",
                         "& svg": {fontSize: 20}
                     }}
                 >

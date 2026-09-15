@@ -3,7 +3,7 @@ import {Box} from "@mui/material";
 import {alpha} from "@mui/material/styles";
 import hljs from "highlight.js/lib/core";
 import sql from "highlight.js/lib/languages/sql";
-import {useThemeMode} from "@hooks/useThemeMode.js";
+import {useIsDarkMode} from "@stores/useThemeStore.js";
 import {uppercaseSqlInMarkdown} from "@ui/editor/markdown/markdownHelper.js";
 
 hljs.registerLanguage("sql", sql);
@@ -16,8 +16,15 @@ const extractRawText = (node) => {
     return "";
 };
 
-export const CodeViewerMockup = ({children, code = "", language = "sql", sx = {}, ...props}) => {
-    const {isDarkMode} = useThemeMode();
+export const CodeViewerMockup = ({
+    children,
+    code = "",
+    language = "sql",
+    showDecorators = false,
+    sx = {},
+    ...props
+}) => {
+    const isDarkMode = useIsDarkMode();
 
     const rawCode = useMemo(() => {
         const text = code || extractRawText(children);
@@ -38,58 +45,60 @@ export const CodeViewerMockup = ({children, code = "", language = "sql", sx = {}
     return (
         <Box
             sx={(theme) => ({
-                mt: 3,
+                mt: 1.5,
                 backgroundColor: isDarkMode ? alpha(theme.palette.common.white, 0.03) : "#f8fafc",
-                borderRadius: 2.5,
+                borderRadius: 2,
                 border: "1px solid",
                 borderColor: "divider",
                 overflow: "hidden",
                 display: "flex",
                 flexDirection: "column",
-                boxShadow: isDarkMode ? "none" : "0 10px 25px -5px rgba(0, 0, 0, 0.05)",
+                boxShadow: isDarkMode ? "none" : "0 4px 12px rgba(0, 0, 0, 0.03)",
                 transition: "background-color 0.2s ease, border-color 0.2s ease",
                 ...sx
             })}
             {...props}
         >
-            <Box
-                sx={(theme) => ({
-                    display: "flex",
-                    alignItems: "center",
-                    gap: 1,
-                    px: 2,
-                    py: 1.25,
-                    borderBottom: "1px solid",
-                    borderColor: "divider",
-                    backgroundColor: isDarkMode ? alpha(theme.palette.common.white, 0.02) : "#f1f5f9"
-                })}
-            >
-                <Box sx={{width: 10, height: 10, borderRadius: "50%", backgroundColor: "#FF5F56"}} />
-                <Box sx={{width: 10, height: 10, borderRadius: "50%", backgroundColor: "#FFBD2E"}} />
-                <Box sx={{width: 10, height: 10, borderRadius: "50%", backgroundColor: "#27C93F"}} />
-                <Box sx={{flex: 1}} />
+            {showDecorators && (
                 <Box
-                    sx={{
-                        fontSize: "0.6875rem",
-                        fontWeight: 700,
-                        color: "text.secondary",
-                        textTransform: "uppercase",
-                        letterSpacing: "0.5px"
-                    }}
+                    sx={(theme) => ({
+                        display: "flex",
+                        alignItems: "center",
+                        gap: 1,
+                        px: 2,
+                        py: 1,
+                        borderBottom: "1px solid",
+                        borderColor: "divider",
+                        backgroundColor: isDarkMode ? alpha(theme.palette.common.white, 0.02) : "#f1f5f9"
+                    })}
                 >
-                    {language}
+                    <Box sx={{width: 10, height: 10, borderRadius: "50%", backgroundColor: "#FF5F56"}} />
+                    <Box sx={{width: 10, height: 10, borderRadius: "50%", backgroundColor: "#FFBD2E"}} />
+                    <Box sx={{width: 10, height: 10, borderRadius: "50%", backgroundColor: "#27C93F"}} />
+                    <Box sx={{flex: 1}} />
+                    <Box
+                        sx={{
+                            fontSize: "0.6875rem",
+                            fontWeight: 700,
+                            color: "text.secondary",
+                            textTransform: "uppercase",
+                            letterSpacing: "0.5px"
+                        }}
+                    >
+                        {language}
+                    </Box>
                 </Box>
-            </Box>
+            )}
 
             <Box
                 sx={{
-                    p: 2.5,
+                    p: 2,
                     backgroundColor: "transparent",
                     fontFamily: '"Consolas", "Courier New", monospace',
                     fontSize: "0.875rem",
                     lineHeight: 1.65,
                     overflowX: "auto",
-                    color: isDarkMode ? "#abb2bf" : "#334155",
+                    color: isDarkMode ? "#e2e8f0" : "#334155",
                     "& code, & pre": {
                         fontFamily: '"Consolas", "Courier New", monospace !important',
                         margin: 0,
@@ -101,22 +110,23 @@ export const CodeViewerMockup = ({children, code = "", language = "sql", sx = {}
                         backgroundColor: "transparent !important"
                     },
                     "& .hljs-keyword, & .hljs-selector-tag, & .hljs-built_in": {
-                        color: isDarkMode ? "#c678dd" : "#7c3aed !important",
+                        color: isDarkMode ? "#60a5fa" : "#2563eb !important",
                         fontWeight: 700
                     },
                     "& .hljs-string, & .hljs-title, & .hljs-section, & .hljs-attribute": {
-                        color: isDarkMode ? "#98c379" : "#059669 !important"
+                        color: isDarkMode ? "#4ade80" : "#059669 !important"
                     },
                     "& .hljs-number, & .hljs-literal": {
-                        color: isDarkMode ? "#d19a66" : "#d97706 !important",
+                        color: isDarkMode ? "#fb923c" : "#d97706 !important",
                         fontWeight: 600
                     },
                     "& .hljs-comment": {
-                        color: isDarkMode ? "#5c6370" : "#94a3b8 !important",
-                        fontStyle: "italic"
+                        color: isDarkMode ? "#94a3b8" : "#64748b !important",
+                        fontStyle: "italic",
+                        fontWeight: 500
                     },
                     "& .hljs-function": {
-                        color: isDarkMode ? "#61afef" : "#2563eb !important"
+                        color: isDarkMode ? "#38bdf8" : "#0284c7 !important"
                     }
                 }}
             >

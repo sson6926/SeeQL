@@ -1,7 +1,17 @@
-import {v1HttpClient} from "@http/httpClient.js";
 import {AUTH_ENDPOINTS} from "@constants/apiEndpoints.js";
+import {v1HttpClient} from "@utils/http/httpClient.js";
 
-export const signIn = async (formData) => {
+export const login = async (formData) => {
     const {data} = await v1HttpClient.post(AUTH_ENDPOINTS.SIGN_IN, formData);
+    return data;
+};
+
+export const refreshToken = async () => {
+    const {data} = await v1HttpClient.post(AUTH_ENDPOINTS.REFRESH_TOKEN);
+    return data;
+};
+
+export const logout = async () => {
+    const {data} = await v1HttpClient.post(AUTH_ENDPOINTS.SIGN_OUT);
     return data;
 };

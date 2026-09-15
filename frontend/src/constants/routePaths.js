@@ -1,6 +1,8 @@
-const AUTH_UI_PATH = `/auth`;
-const ERROR_UI_PATH = `/error`;
-const ADMIN_UI_PATH = `/admin`;
+const AUTH_UI_PATH = "/auth";
+const ERROR_UI_PATH = "/error";
+const ADMIN_UI_PATH = "/admin";
+const TEACHER_UI_PATH = "/teacher";
+const STUDENT_UI_PATH = "/student";
 
 export const ROOT_PATH = "/";
 
@@ -8,16 +10,46 @@ export const AUTH_PATHS = {
     SIGN_IN: `${AUTH_UI_PATH}/sign-in`,
     SIGN_OUT: `${AUTH_UI_PATH}/sign-out`,
     SIGN_UP: `${AUTH_UI_PATH}/sign-up`,
-    FORGOT_PASSWORD: `${AUTH_UI_PATH}/forgot`,
-}
+    FORGOT_PASSWORD: `${AUTH_UI_PATH}/forgot`
+};
 
 export const ERROR_PATHS = {
     403: `${ERROR_UI_PATH}/403`,
     404: `${ERROR_UI_PATH}/404`,
     500: `${ERROR_UI_PATH}/500`,
-}
+    MAINTENANCE: `${ERROR_UI_PATH}/maintenance`
+};
 
 export const ADMIN_PATHS = {
+    DASHBOARD: `${ADMIN_UI_PATH}/dashboard`,
+    TOPICS: `${ADMIN_UI_PATH}/topics`,
     PROBLEMS: `${ADMIN_UI_PATH}/problems`,
-    PROBLEMS_CREATED: `${ADMIN_UI_PATH}/problems/create`,
-}
+    PROBLEMS_CREATE: `${ADMIN_UI_PATH}/problems/create`,
+    PROBLEMS_DETAIL: `${ADMIN_UI_PATH}/problems/:id`,
+    PROBLEMS_EDIT: `${ADMIN_UI_PATH}/problems/:id/edit`,
+    USERS: `${ADMIN_UI_PATH}/users`,
+    ROLES: `${ADMIN_UI_PATH}/roles`,
+    CONTESTS: `${ADMIN_UI_PATH}/contests`,
+    SUBMISSIONS: `${ADMIN_UI_PATH}/submissions`,
+    SETTINGS: `${ADMIN_UI_PATH}/settings`,
+    AUDIT_LOGS: `${ADMIN_UI_PATH}/audit-logs`
+};
+
+export const TEACHER_PATHS = {
+    DASHBOARD: `${TEACHER_UI_PATH}/dashboard`,
+    PROBLEMS: `${TEACHER_UI_PATH}/problems`,
+    PROBLEMS_CREATE: `${TEACHER_UI_PATH}/problems/create`,
+    PROBLEMS_DETAIL: `${TEACHER_UI_PATH}/problems/:id`,
+    PROBLEMS_EDIT: `${TEACHER_UI_PATH}/problems/:id/edit`,
+    TOPICS: `${TEACHER_UI_PATH}/topics`,
+    CONTESTS: `${TEACHER_UI_PATH}/contests`,
+    SUBMISSIONS: `${TEACHER_UI_PATH}/submissions`
+};
+
+export const STUDENT_PATHS = {
+    DASHBOARD: `${STUDENT_UI_PATH}/dashboard`,
+    PROBLEMS: `${STUDENT_UI_PATH}/problems`,
+    PROBLEMS_DETAIL: `${STUDENT_UI_PATH}/problems/:id`,
+    CONTESTS: `${STUDENT_UI_PATH}/contests`,
+    SUBMISSIONS: `${STUDENT_UI_PATH}/submissions`
+};

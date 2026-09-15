@@ -1,7 +1,7 @@
-import {Box, Button, Typography} from "@mui/material";
-import {ArrowForward, AutoAwesome} from "@mui/icons-material";
-import {IndicatorBadge} from "@ui/badge/IndicatorBadge.jsx";
-import {getHeroBackgroundStyles} from "@ui/background/heroBackground.js";
+import { Box, Button, Typography } from "@mui/material";
+import { ArrowForward, AutoAwesome } from "@mui/icons-material";
+import { IndicatorBadge } from "@ui/badge/IndicatorBadge.jsx";
+import { getHeroBackgroundStyles } from "@ui/background/heroBackground.js";
 
 export const LandingHeroSection = () => {
     return (
@@ -19,27 +19,27 @@ export const LandingHeroSection = () => {
             })}
         >
             <IndicatorBadge
-                indicator={<AutoAwesome fontSize="small" sx={{color: "primary.main"}}/>}
-                sx={{mb: 4}}
+                indicator={<AutoAwesome fontSize="small" sx={{ color: "primary.main" }} />}
+                sx={{ mb: 4 }}
             >
                 Bắt đầu nào
             </IndicatorBadge>
 
             <Typography
                 variant={"h2"}
-                sx={{fontWeight: 800, mb: 3, fontSize: {xs: "2.5rem", md: "3.75rem"}, color: "text.primary"}}
+                sx={{ fontWeight: 800, mb: 3, fontSize: { xs: "2.5rem", md: "3.75rem" }, color: "text.primary" }}
             >
-                Thành thạo SQL qua <br/> Thực hành chuyên sâu
+                Thành thạo SQL qua <br /> Thực hành chuyên sâu
             </Typography>
 
             <Typography
                 variant={"h6"}
                 color="text.secondary"
                 sx={{
-                    maxWidth: {lg: 800, md: 600, xs: 400},
+                    maxWidth: { lg: 800, md: 600, xs: 400 },
                     mx: "auto", mb: 5,
                     fontWeight: 400,
-                    fontSize: {xs: "1rem", md: "1.2rem"},
+                    fontSize: { xs: "1rem", md: "1.2rem" },
                     lineHeight: 1.6
                 }}
             >
@@ -50,8 +50,8 @@ export const LandingHeroSection = () => {
             <Button
                 variant="contained"
                 size="large"
-                endIcon={<ArrowForward/>}
-                sx={{px: 4, py: 1.5, fontWeight: 600, borderRadius: 2}}
+                endIcon={<ArrowForward />}
+                sx={{ px: 4, py: 1.5, fontWeight: 600, borderRadius: 2 }}
             >
                 Bắt đầu ngay
             </Button>

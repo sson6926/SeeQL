@@ -1,6 +1,6 @@
 import {Alert, AlertTitle, Box, Button, Grid, Typography} from "@mui/material";
 import {useAppSnackbar} from "@hooks/useAppSnackbar.js";
-import {useLoadingBackdrop} from "@hooks/useLoadingBackdrop.js";
+import {useLoadingBackdrop} from "@stores/useLoadingBackdropStore.js";
 import {Fragment, useRef, useState} from "react";
 
 export const SampleComponentPage = () => {

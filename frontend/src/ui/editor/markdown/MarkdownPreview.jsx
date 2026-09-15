@@ -2,7 +2,7 @@ import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import rehypeHighlight from "rehype-highlight";
 import {Box, Alert, AlertTitle} from "@mui/material";
-import {useThemeMode} from "@hooks/useThemeMode.js";
+import {useIsDarkMode} from "@stores/useThemeStore.js";
 import {uppercaseSqlInMarkdown} from "@ui/editor/markdown/markdownHelper.js";
 
 const extractText = (node) => {
@@ -123,7 +123,7 @@ const CustomLink = ({href, children, ...props}) => {
 };
 
 export const MarkdownPreview = ({content = "", sx = {}, ...props}) => {
-    const {isDarkMode} = useThemeMode();
+    const isDarkMode = useIsDarkMode();
     const normalizedContent = uppercaseSqlInMarkdown(normalizeImageMarkdown(content));
 
     return (

@@ -1,8 +1,13 @@
 import {useState, useRef} from "react";
+import {useNavigate} from "react-router-dom";
 import {useForm} from "react-hook-form";
 import {zodResolver} from "@hookform/resolvers/zod";
 import {useAppSnackbar} from "@hooks/useAppSnackbar.js";
-import {useLoadingBackdrop} from "@hooks/useLoadingBackdrop.js";
+import {useLoadingBackdrop} from "@stores/useLoadingBackdropStore.js";
+import {login} from "@services/authService.js";
+import {useAuthStore} from "@stores/useAuthStore.js";
+import {ADMIN_PATHS, ROOT_PATH, STUDENT_PATHS, TEACHER_PATHS} from "@constants/routePaths.js";
+import {USER_ROLES} from "@constants/userRoles.js";
 import {z} from "zod";
 
 const signInSchema = z.object({
@@ -16,6 +21,8 @@ const signInSchema = z.object({
 });
 
 export const useSignIn = () => {
+    const navigate = useNavigate();
+    const setAuth = useAuthStore((state) => state.setAuth);
     const {showLoadingBackdrop, hideLoadingBackdrop} = useLoadingBackdrop();
     const [loading, setLoading] = useState(false);
     const isSubmitting = useRef(false);
@@ -33,7 +40,18 @@ export const useSignIn = () => {
         },
     });
 
-    const handleSignInSubmit = async (data) => {
+    const getRedirectPath = (role) => {
+        const normalizedRole = String(role).toLowerCase().replace(/^role_/, "");
+        if (normalizedRole === USER_ROLES.ADMIN) {
+            return ADMIN_PATHS.DASHBOARD;
+        }
+        if (normalizedRole === USER_ROLES.TEACHER) {
+            return TEACHER_PATHS.DASHBOARD;
+        }
+        return STUDENT_PATHS.DASHBOARD;
+    };
+
+    const handleSignInSubmit = async (formData) => {
         if (isSubmitting.current) return;
 
         isSubmitting.current = true;
@@ -42,16 +60,31 @@ export const useSignIn = () => {
         try {
             showLoadingBackdrop();
 
-            await new Promise((resolve) => setTimeout(resolve, 1500));
+            const response = await login(formData);
+            const authData = response?.data;
 
-            showLoadingBackdrop();
+            if (!authData?.accessToken) {
+                showError("Có lỗi xảy ra trong quá trình đăng nhập");
+                return;
+            }
+
+            const user = setAuth(authData.accessToken);
+
+            if (!user || !user.activeRole) {
+                showError("Có lỗi xảy ra trong quá trình đăng nhập");
+                navigate(ROOT_PATH, {replace: true});
+                return;
+            }
+
             showSuccess("Đăng nhập thành công!");
 
-            setTimeout(() => hideLoadingBackdrop(), 1000);
-        } catch (error) {
-            const message = error.response?.data?.message || "Đăng nhập thất bại";
-            showError(message);
+            const redirectPath = getRedirectPath(user.activeRole);
+            navigate(redirectPath || ROOT_PATH, {replace: true});
+        } catch (_error) {
+            showError("Có lỗi xảy ra trong quá trình đăng nhập");
+            navigate(ROOT_PATH, {replace: true});
         } finally {
+            hideLoadingBackdrop();
             setLoading(false);
             isSubmitting.current = false;
         }

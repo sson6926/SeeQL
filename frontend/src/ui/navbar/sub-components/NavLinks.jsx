@@ -1,16 +1,15 @@
 import {Box, Link as MuiLink} from "@mui/material";
 import {Link as RouterLink, useLocation, useNavigate} from "react-router-dom";
 import {useScrollObserver} from "@hooks/useScrollObserver.js";
-import {useThemeMode} from "@hooks/useThemeMode.js";
-import {SCROLL_OFFSET} from "@constants/scroll.config.js";
+import {useIsDarkMode} from "@stores/useThemeStore.js";
+import {SCROLL_OFFSET} from "@configs/components/scroll.config.js";
 
 export const NavLinks = ({items, direction = "row", gap = 4, offset = SCROLL_OFFSET, onItemClick}) => {
     const location = useLocation();
     const navigate = useNavigate();
+    const isDarkMode = useIsDarkMode();
 
-    const {isDarkMode} = useThemeMode();
-
-    const sectionIds = items.map(item => item.href.split("#")[1]).filter(Boolean);
+    const sectionIds = items.map((item) => item.href.split("#")[1]).filter(Boolean);
 
     const activeSection = useScrollObserver(sectionIds, offset);
 
@@ -26,7 +25,7 @@ export const NavLinks = ({items, direction = "row", gap = 4, offset = SCROLL_OFF
                 const el = document.getElementById(hash);
                 if (el) {
                     const y = el.getBoundingClientRect().top + window.scrollY - offset;
-                    window.scrollTo({top: y, behavior: "smooth",});
+                    window.scrollTo({top: y, behavior: "smooth"});
                 }
             }, 0);
         }
@@ -35,8 +34,8 @@ export const NavLinks = ({items, direction = "row", gap = 4, offset = SCROLL_OFF
     };
 
     return (
-        <Box sx={{display: "flex", flexDirection: direction, gap, fontSize: 14,}}>
-            {items.map(item => {
+        <Box sx={{display: "flex", flexDirection: direction, gap, fontSize: 14}}>
+            {items.map((item) => {
                 const [path, hash] = item.href.split("#");
 
                 const isRouteMatch = path && location.pathname === path;
@@ -44,6 +43,12 @@ export const NavLinks = ({items, direction = "row", gap = 4, offset = SCROLL_OFF
                 const isSectionMatch = hash && activeSection === hash;
 
                 const isActive = hash ? isSectionMatch : isRouteMatch;
+
+                const linkColor = isActive
+                    ? (isDarkMode ? "common.white" : "primary.main")
+                    : "text.primary";
+
+                const hoverColor = isDarkMode ? "common.white" : "primary.main";
 
                 return (
                     <MuiLink
@@ -55,11 +60,11 @@ export const NavLinks = ({items, direction = "row", gap = 4, offset = SCROLL_OFF
                         sx={{
                             px: direction === "column" ? 2 : 0,
                             py: direction === "column" ? 1.5 : 0,
-                            color: isActive ? isDarkMode? "white" : "primary.main" : "text.primary",
-                            fontWeight: isActive ? 700 : 400,
+                            color: linkColor,
+                            fontWeight: isActive ? 700 : 500,
                             transition: "color .2s ease",
                             cursor: "pointer",
-                            "&:hover": {color: "primary.main"},
+                            "&:hover": {color: hoverColor},
                         }}
                     >
                         {item.label}

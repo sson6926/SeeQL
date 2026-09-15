@@ -6,6 +6,7 @@ import {MonacoCodeEditor} from "@ui/editor/code/MonacoCodeEditor.jsx";
 import {MarkdownPreview} from "@ui/editor/markdown/MarkdownPreview.jsx";
 import {MarkdownEditorToolbar} from "@ui/editor/markdown/MarkdownEditorToolbar.jsx";
 import {toggleFormatting} from "@ui/editor/markdown/markdownHelper.js";
+import {alpha} from "@mui/material/styles";
 
 export const MarkdownEditorCard = ({
     value = "",
@@ -114,34 +115,36 @@ export const MarkdownEditorCard = ({
                 }}
             >
                 <Box
-                    sx={{
+                    sx={(theme) => ({
                         display: "inline-flex",
-                        backgroundColor: "action.hover",
+                        backgroundColor: theme.palette.mode === "dark" ? "background.default" : "action.hover",
                         p: 0.5,
                         borderRadius: 1.5,
-                        gap: 0.5
-                    }}
+                        gap: 0.5,
+                        border: "1px solid",
+                        borderColor: "divider"
+                    })}
                 >
                     <Button
                         onClick={() => setTab("edit")}
                         size="small"
                         startIcon={<Edit sx={{fontSize: 16}} />}
-                        sx={{
+                        sx={(theme) => ({
                             textTransform: "none",
                             borderRadius: 1,
                             fontWeight: 600,
                             fontSize: "0.8125rem",
                             px: 1.5,
                             py: 0.5,
-                            backgroundColor: tab === "edit" ? "background.paper" : "transparent",
+                            backgroundColor: tab === "edit" ? (theme.palette.mode === "dark" ? alpha(theme.palette.common.white, 0.08) : "background.paper") : "transparent",
                             backgroundImage: "none",
                             color: tab === "edit" ? "primary.main" : "text.secondary",
-                            boxShadow: tab === "edit" ? "0 1px 3px rgba(0,0,0,0.12)" : "none",
+                            boxShadow: tab === "edit" ? (theme.palette.mode === "dark" ? "none" : "0 1px 3px rgba(0,0,0,0.12)") : "none",
                             whiteSpace: "nowrap",
                             "&:hover": {
-                                backgroundColor: tab === "edit" ? "background.paper" : "action.selected"
+                                backgroundColor: tab === "edit" ? (theme.palette.mode === "dark" ? alpha(theme.palette.common.white, 0.12) : "background.paper") : "action.hover"
                             }
-                        }}
+                        })}
                     >
                         Chỉnh sửa
                     </Button>
@@ -149,22 +152,22 @@ export const MarkdownEditorCard = ({
                         onClick={() => setTab("preview")}
                         size="small"
                         startIcon={<Visibility sx={{fontSize: 16}} />}
-                        sx={{
+                        sx={(theme) => ({
                             textTransform: "none",
                             borderRadius: 1,
                             fontWeight: 600,
                             fontSize: "0.8125rem",
                             px: 1.5,
                             py: 0.5,
-                            backgroundColor: tab === "preview" ? "background.paper" : "transparent",
+                            backgroundColor: tab === "preview" ? (theme.palette.mode === "dark" ? alpha(theme.palette.common.white, 0.08) : "background.paper") : "transparent",
                             backgroundImage: "none",
                             color: tab === "preview" ? "primary.main" : "text.secondary",
-                            boxShadow: tab === "preview" ? "0 1px 3px rgba(0,0,0,0.12)" : "none",
+                            boxShadow: tab === "preview" ? (theme.palette.mode === "dark" ? "none" : "0 1px 3px rgba(0,0,0,0.12)") : "none",
                             whiteSpace: "nowrap",
                             "&:hover": {
-                                backgroundColor: tab === "preview" ? "background.paper" : "action.selected"
+                                backgroundColor: tab === "preview" ? (theme.palette.mode === "dark" ? alpha(theme.palette.common.white, 0.12) : "background.paper") : "action.hover"
                             }
-                        }}
+                        })}
                     >
                         Xem trước
                     </Button>
