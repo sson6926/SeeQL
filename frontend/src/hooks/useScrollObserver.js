@@ -1,5 +1,5 @@
 import {useEffect, useState} from "react";
-import {SCROLL_BUFFER, SCROLL_OFFSET} from "@constants/scroll.config.js";
+import {SCROLL_BUFFER, SCROLL_OFFSET} from "@configs/components/scroll.config.js";
 
 export const useScrollObserver = (sectionIds, offset = SCROLL_OFFSET) => {
     const [activeId, setActiveId] = useState(null);

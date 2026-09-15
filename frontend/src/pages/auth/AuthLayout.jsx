@@ -1,12 +1,12 @@
-import {NavbarLayout} from "../../layouts/NavbarLayout.jsx";
-import {HOME_NAV_CONFIG} from "@pages/auth/homeNavbarConfig.js";
-import {SCROLL_OFFSET} from "@constants/scroll.config.js";
+import {NavbarLayout} from "@layouts/NavbarLayout.jsx";
+import {PUBLIC_NAVBAR_CONFIG} from "@configs/navbar/PublicNavbarConfig.js";
+import {SCROLL_OFFSET} from "@configs/components/scroll.config.js";
 import {getHeroBackgroundStyles} from "@ui/background/heroBackground.js";
 
 export const AuthLayout = () => {
     return (
         <NavbarLayout
-            navbarConfig={HOME_NAV_CONFIG}
+            navbarConfig={PUBLIC_NAVBAR_CONFIG}
             containerProps={{
                 maxWidth: "lg",
                 sx: {

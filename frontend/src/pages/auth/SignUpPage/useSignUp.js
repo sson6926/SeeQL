@@ -3,7 +3,7 @@ import {useNavigate} from "react-router-dom";
 import {useForm} from "react-hook-form";
 import {zodResolver} from "@hookform/resolvers/zod";
 import {useAppSnackbar} from "@hooks/useAppSnackbar.js";
-import {useLoadingBackdrop} from "@hooks/useLoadingBackdrop.js";
+import {useLoadingBackdrop} from "@stores/useLoadingBackdropStore.js";
 import {z} from "zod";
 
 const signUpSchema = z.object({

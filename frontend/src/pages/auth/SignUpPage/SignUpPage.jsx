@@ -1,7 +1,7 @@
-import { Box, Button, Card, Link, MenuItem, TextField, Typography } from "@mui/material";
-import { Link as RouterLink } from "react-router-dom";
-import { AUTH_PATHS } from "@constants/routePaths.js";
-import { useSignUp } from "@pages/auth/SignUpPage/useSignUp.js";
+import {Box, Button, Card, Link, MenuItem, TextField, Typography} from "@mui/material";
+import {Link as RouterLink} from "react-router-dom";
+import {AUTH_PATHS} from "@constants/routePaths.js";
+import {useSignUp} from "@pages/auth/SignUpPage/useSignUp.js";
 
 export const SignUpPage = () => {
     const {
@@ -13,7 +13,7 @@ export const SignUpPage = () => {
     } = useSignUp();
 
     return (
-        <Box sx={{ width: "100%", maxWidth: 450, px: 3 }}>
+        <Box sx={{width: "100%", maxWidth: 450, px: 3}}>
             <Card
                 elevation={0}
                 sx={{
@@ -22,15 +22,18 @@ export const SignUpPage = () => {
                     border: "1px solid",
                     borderColor: "divider",
                     backgroundColor: "background.paper",
-                    boxShadow: "0 8px 32px rgba(0, 0, 0, 0.05)",
+                    boxShadow: (theme) =>
+                        theme.palette.mode === "dark"
+                            ? "0 8px 32px rgba(0, 0, 0, 0.4)"
+                            : "0 8px 32px rgba(0, 0, 0, 0.05)",
                 }}
             >
-                <Typography variant="h5" sx={{ textAlign: "center", fontWeight: "600", mb: 3 }}>
+                <Typography variant="h5" sx={{textAlign: "center", fontWeight: "600", mb: 3}}>
                     Đăng ký tài khoản
                 </Typography>
 
                 <Box component="form" onSubmit={handleSubmit(handleSignUpSubmit)}>
-                    <Box sx={{ display: "flex", gap: 2 }}>
+                    <Box sx={{display: "flex", gap: 2}}>
                         <TextField
                             autoFocus
                             variant="standard"
@@ -92,27 +95,27 @@ export const SignUpPage = () => {
                         helperText={errors.role?.message}
                         {...register("role")}
                     >
-                        <MenuItem value="" disabled sx={{ display: "none" }}>
+                        <MenuItem value="" disabled sx={{display: "none"}}>
                             Chọn vai trò...
                         </MenuItem>
                         <MenuItem value="USER">Học viên</MenuItem>
                         <MenuItem value="TEACHER">Giảng viên</MenuItem>
                     </TextField>
 
-                    <Box sx={{ display: "flex", justifyContent: "center", mt: 4, mb: 3 }}>
+                    <Box sx={{display: "flex", justifyContent: "center", mt: 4, mb: 3}}>
                         <Button
                             type="submit"
                             variant="contained"
                             disabled={loading}
-                            sx={{ width: "200px", paddingY: "5px" }}
+                            sx={{width: "200px", paddingY: "5px"}}
                         >
                             Đăng ký
                         </Button>
                     </Box>
                 </Box>
 
-                <Box sx={{ textAlign: "center" }}>
-                    <Typography component="span" variant="body2" sx={{ color: "text.secondary", marginInlineEnd: 1 }}>
+                <Box sx={{textAlign: "center"}}>
+                    <Typography component="span" variant="body2" sx={{color: "text.secondary", marginInlineEnd: 1}}>
                         Đã có tài khoản?
                     </Typography>
 
@@ -120,7 +123,7 @@ export const SignUpPage = () => {
                         component={RouterLink}
                         to={AUTH_PATHS.SIGN_IN}
                         underline="none"
-                        sx={{ fontSize: 14, color: "primary.main", "&:hover": { textDecoration: "underline" } }}
+                        sx={{fontSize: 14, color: "primary.main", "&:hover": {textDecoration: "underline"}}}
                     >
                         Đăng nhập
                     </Link>

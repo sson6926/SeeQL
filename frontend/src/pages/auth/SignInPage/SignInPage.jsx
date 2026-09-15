@@ -13,7 +13,7 @@ export const SignInPage = () => {
     } = useSignIn();
 
     return (
-        <Box sx={{ width: "100%", maxWidth: 450, px: 3 }}>
+        <Box sx={{width: "100%", maxWidth: 450, px: 3}}>
             <Card
                 elevation={0}
                 sx={{
@@ -22,7 +22,10 @@ export const SignInPage = () => {
                     border: "1px solid",
                     borderColor: "divider",
                     backgroundColor: "background.paper",
-                    boxShadow: "0 8px 32px rgba(0, 0, 0, 0.05)",
+                    boxShadow: (theme) =>
+                        theme.palette.mode === "dark"
+                            ? "0 8px 32px rgba(0, 0, 0, 0.4)"
+                            : "0 8px 32px rgba(0, 0, 0, 0.05)",
                 }}
             >
                 <Typography variant="h5" sx={{textAlign: "center", fontWeight: "600", mb: 3}}>
@@ -31,7 +34,7 @@ export const SignInPage = () => {
 
                 <Box component="form" onSubmit={handleSubmit(handleSignInSubmit)}>
                     <TextField
-                        variant={"standard"}
+                        variant="standard"
                         fullWidth
                         label="Email"
                         disabled={loading}
@@ -44,7 +47,7 @@ export const SignInPage = () => {
                     />
 
                     <TextField
-                        variant={"standard"}
+                        variant="standard"
                         fullWidth
                         label="Mật khẩu"
                         type="password"
@@ -61,7 +64,7 @@ export const SignInPage = () => {
                             component={RouterLink}
                             to={AUTH_PATHS.FORGOT_PASSWORD}
                             underline="none"
-                            sx={{fontSize: 14, color: "primary.main", "&:hover": {textDecoration: "underline"},}}
+                            sx={{fontSize: 14, color: "primary.main", "&:hover": {textDecoration: "underline"}}}
                         >
                             Quên mật khẩu?
                         </Link>
@@ -88,7 +91,7 @@ export const SignInPage = () => {
                         component={RouterLink}
                         to={AUTH_PATHS.SIGN_UP}
                         underline="none"
-                        sx={{fontSize: 14, color: "primary.main", "&:hover": {textDecoration: "underline"},}}
+                        sx={{fontSize: 14, color: "primary.main", "&:hover": {textDecoration: "underline"}}}
                     >
                         Đăng ký
                     </Link>

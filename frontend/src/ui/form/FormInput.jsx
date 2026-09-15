@@ -1,4 +1,4 @@
-import {Box, TextField, Typography} from "@mui/material";
+import {Box, InputAdornment, TextField, Typography} from "@mui/material";
 
 export const FormInput = ({
     label,
@@ -10,8 +10,10 @@ export const FormInput = ({
     borderRadius = 1.5,
     helperText,
     error,
-    sx = {},
-    slotProps = {},
+    startIcon,
+    endIcon,
+    sx,
+    slotProps,
     ...props
 }) => {
     return (
@@ -42,6 +44,8 @@ export const FormInput = ({
                     ...slotProps,
                     input: {
                         sx: {borderRadius},
+                        ...(startIcon ? {startAdornment: <InputAdornment position="start">{startIcon}</InputAdornment>} : {}),
+                        ...(endIcon ? {endAdornment: <InputAdornment position="end">{endIcon}</InputAdornment>} : {}),
                         ...(slotProps?.input || {})
                     },
                     formHelperText: {

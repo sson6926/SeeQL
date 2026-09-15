@@ -7,6 +7,8 @@ export const FormSelect = ({
     fullWidth = true,
     size = "small",
     borderRadius = 1.5,
+    placeholder,
+    value,
     sx = {},
     ...props
 }) => {
@@ -24,17 +26,42 @@ export const FormSelect = ({
                 fullWidth={fullWidth}
                 size={size}
                 variant="outlined"
-                slotProps={{input: {sx: {borderRadius}}}}
+                value={value ?? ""}
+                slotProps={{
+                    input: {sx: {borderRadius}},
+                    select: {
+                        displayEmpty: true,
+                        renderValue: (selected) => {
+                            if (!selected || selected === "") {
+                                const placeholderOption = options.find((opt) => (typeof opt === "object" ? opt.value === "" : false));
+                                const displayText = placeholderOption ? placeholderOption.label : (placeholder || "Chọn...");
+                                return (
+                                    <Box component="span" sx={{color: "text.secondary"}}>
+                                        {displayText}
+                                    </Box>
+                                );
+                            }
+                            const match = options.find((opt) => (typeof opt === "object" ? opt.value === selected : opt === selected));
+                            return typeof match === "object" ? match.label : (match || selected);
+                        }
+                    }
+                }}
                 {...props}
             >
                 {options.map((opt) => {
-                    const value = typeof opt === "object" ? opt.value : opt;
+                    const optValue = typeof opt === "object" ? opt.value : opt;
                     const text = typeof opt === "object" ? opt.label : opt;
                     const disabled = typeof opt === "object" ? opt.disabled : false;
 
                     return (
-                        <MenuItem key={value} value={value} disabled={disabled}>
-                            {text}
+                        <MenuItem key={optValue} value={optValue} disabled={disabled}>
+                            {optValue === "" ? (
+                                <Box component="span" sx={{color: "text.secondary"}}>
+                                    {text}
+                                </Box>
+                            ) : (
+                                text
+                            )}
                         </MenuItem>
                     );
                 })}

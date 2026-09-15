@@ -3,6 +3,12 @@ export const lightPalette = {
     primary: {
         main: "#0558f5",
     },
+    error: {
+        main: "#dc2626",
+        light: "#ef4444",
+        dark: "#b91c1c",
+        contrastText: "#ffffff",
+    },
     background: {
         default: "#ffffff",
         paper: "#ffffff",
@@ -15,6 +21,33 @@ export const lightPalette = {
     input: {
         borderColor: "#ced4da",
         hoverBorderColor: "#b6bcc2",
+    },
+    alert: {
+        info: {
+            backgroundColor: "#e0f2fe",
+            color: "#0369a1",
+            iconColor: "#0284c7"
+        },
+        success: {
+            backgroundColor: "#dcfce7",
+            color: "#15803d",
+            iconColor: "#16a34a"
+        },
+        warning: {
+            backgroundColor: "#fef3c7",
+            color: "#b45309",
+            iconColor: "#d97706"
+        },
+        error: {
+            backgroundColor: "#fee2e2",
+            color: "#b91c1c",
+            iconColor: "#dc2626"
+        },
+        default: {
+            backgroundColor: "#f1f5f9",
+            color: "#475569",
+            iconColor: "#64748b"
+        }
     }
 };
 
@@ -22,6 +55,9 @@ export const darkPalette = {
     mode: "dark",
     primary: {
         main: "#4b89fb",
+        light: "#93c5fd",
+        dark: "#2563eb",
+        contrastText: "#ffffff",
     },
     success: {
         main: "#2e7d32",
@@ -34,6 +70,12 @@ export const darkPalette = {
     warning: {
         main: "#e4a02f",
         contrastText: "#ffffff",
+    },
+    error: {
+        main: "#f87171",
+        light: "#fca5a5",
+        dark: "#ef4444",
+        contrastText: "#18181b",
     },
     text: {
         primary: "#f9f9f9",
@@ -72,6 +114,11 @@ export const darkPalette = {
             backgroundColor: "#571c1c",
             color: "#fee2e2",
             iconColor: "#f87171"
+        },
+        default: {
+            backgroundColor: "#334155",
+            color: "#e2e8f0",
+            iconColor: "#94a3b8"
         }
     }
 };

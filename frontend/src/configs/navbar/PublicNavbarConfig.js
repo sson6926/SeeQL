@@ -1,14 +1,14 @@
 import {buildNavbarFromItems} from "@constants/defaultNavbar.js";
 
-export const HOME_LINKS = [
+export const PUBLIC_NAV_LINKS = [
     {label: "Trang chủ", href: "/"},
 ];
 
-const HOME_ITEMS = [
+const PUBLIC_NAV_ITEMS = [
     {type: "menu", position: "left"},
     {type: "logo", position: "left"},
-    {type: "links", items: HOME_LINKS, position: ["left", "drawer"]},
+    {type: "links", items: PUBLIC_NAV_LINKS, position: ["left", "drawer"]},
     {type: "themeToggle", position: "right"},
 ];
 
-export const HOME_NAV_CONFIG = buildNavbarFromItems(HOME_ITEMS);
+export const PUBLIC_NAVBAR_CONFIG = buildNavbarFromItems(PUBLIC_NAV_ITEMS);

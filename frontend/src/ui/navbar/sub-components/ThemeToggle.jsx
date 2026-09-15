@@ -1,5 +1,5 @@
-import {LightMode, DarkMode} from "@mui/icons-material";
-import {useThemeMode} from "@hooks/useThemeMode.js";
+import {DarkMode, LightMode} from "@mui/icons-material";
+import {useIsDarkMode, useToggleTheme} from "@stores/useThemeStore.js";
 import {TooltipButton} from "@ui/button/TooltipButton.jsx";
 
 const NAVBAR_ICON_BUTTON_SX = {
@@ -8,11 +8,12 @@ const NAVBAR_ICON_BUTTON_SX = {
     height: 30,
     padding: 0,
     borderColor: "grey.outline",
-    color: "text.primary",
+    color: "text.primary"
 };
 
 export const IconThemeToggle = () => {
-    const {isDarkMode, toggleTheme} = useThemeMode();
+    const isDarkMode = useIsDarkMode();
+    const toggleTheme = useToggleTheme();
 
     return (
         <TooltipButton
@@ -21,7 +22,7 @@ export const IconThemeToggle = () => {
             variant="outlined"
             sx={NAVBAR_ICON_BUTTON_SX}
         >
-            {isDarkMode ? (<DarkMode sx={{fontSize: 15}}/>) : (<LightMode sx={{fontSize: 15}}/>)}
+            {isDarkMode ? (<DarkMode sx={{fontSize: 15}} />) : (<LightMode sx={{fontSize: 15}} />)}
         </TooltipButton>
     );
 };

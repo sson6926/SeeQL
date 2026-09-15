@@ -1,4 +1,4 @@
-import {useState} from "react";
+import {useRef, useState} from "react";
 import {Box, Drawer, useTheme} from "@mui/material";
 import {SidebarHeader} from "@ui/drawer/sidebar/SidebarHeader.jsx";
 import {SidebarSection} from "@ui/drawer/sidebar/SidebarSection.jsx";
@@ -18,6 +18,34 @@ export const SideBar = ({
 
     const isTransitioningCollapsed = isMobile ? false : (isCollapsed && !effectiveHovered);
     const isHoverExpanded = isCollapsed && effectiveHovered;
+
+    const touchStartX = useRef(null);
+    const touchStartY = useRef(null);
+
+    const handleTouchStart = (e) => {
+        if (isMobile) return;
+        const touch = e.touches[0];
+        touchStartX.current = touch.clientX;
+        touchStartY.current = touch.clientY;
+    };
+
+    const handleTouchEnd = (e) => {
+        if (isMobile || touchStartX.current === null || touchStartY.current === null) return;
+        const touch = e.changedTouches[0];
+        const diffX = touch.clientX - touchStartX.current;
+        const diffY = touch.clientY - touchStartY.current;
+
+        touchStartX.current = null;
+        touchStartY.current = null;
+
+        if (Math.abs(diffX) > 40 && Math.abs(diffX) > Math.abs(diffY)) {
+            if (diffX > 0 && isCollapsed) {
+                onToggleCollapse?.();
+            } else if (diffX < 0 && !isCollapsed) {
+                onToggleCollapse?.();
+            }
+        }
+    };
 
     const sidebarContent = (
         <Box
@@ -90,6 +118,8 @@ export const SideBar = ({
             onMouseLeave={() => {
                 if (isCollapsed) setIsHovered(false);
             }}
+            onTouchStart={handleTouchStart}
+            onTouchEnd={handleTouchEnd}
             sx={{
                 width: sidebarWidth,
                 flexShrink: 0,

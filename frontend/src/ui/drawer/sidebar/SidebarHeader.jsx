@@ -1,20 +1,20 @@
-import {Box, useTheme} from "@mui/material";
-import {Close, Menu, MenuOpen, PushPinOutlined} from "@mui/icons-material";
-import {AppLogoLockup} from "@ui/img/AppLogoLockup.jsx";
-import {AppLogo} from "@ui/img/AppLogo.jsx";
-import {TooltipButton} from "@ui/button/TooltipButton.jsx";
+import { Box, useTheme } from "@mui/material";
+import { Close, Menu, MenuOpen, PushPinOutlined } from "@mui/icons-material";
+import { AppLogoLockup } from "@ui/img/AppLogoLockup.jsx";
+import { AppLogo } from "@ui/img/AppLogo.jsx";
+import { TooltipButton } from "@ui/button/TooltipButton.jsx";
 
 export const SidebarHeader = ({
-                                  isTransitioningCollapsed,
-                                  isHoverExpanded,
-                                  isMobile,
-                                  onToggleCollapse,
-                                  onMobileClose
-                              }) => {
+    isTransitioningCollapsed,
+    isHoverExpanded,
+    isMobile,
+    onToggleCollapse,
+    onMobileClose
+}) => {
     const theme = useTheme();
 
     return (
-        <Box sx={{height: 64, minHeight: 64, display: "flex", alignItems: "center", position: "relative", px: 1.5}}>
+        <Box sx={{ height: 64, minHeight: 64, display: "flex", alignItems: "center", position: "relative", px: 1.5 }}>
             {isTransitioningCollapsed ? (
                 <TooltipButton
                     title="Mở menu"
@@ -37,8 +37,8 @@ export const SidebarHeader = ({
                         color: "inherit",
                         "&:hover": {
                             backgroundColor: "action.hover",
-                            "& .app-logo-icon": {opacity: 0, transform: "scale(0.8)"},
-                            "& .hover-menu-icon": {opacity: 1, transform: "scale(1)"}
+                            "& .app-logo-icon": { opacity: 0, transform: "scale(0.8)" },
+                            "& .hover-menu-icon": { opacity: 1, transform: "scale(1)" }
                         }
                     }}
                 >
@@ -77,7 +77,7 @@ export const SidebarHeader = ({
                         pr: 0.5
                     }}
                 >
-                    <AppLogoLockup/>
+                    <AppLogoLockup />
 
                     {!isMobile && (
                         <TooltipButton
@@ -98,9 +98,9 @@ export const SidebarHeader = ({
                             }}
                         >
                             {isHoverExpanded ? (
-                                <PushPinOutlined sx={{fontSize: 18, transform: "rotate(45deg)"}}/>
+                                <PushPinOutlined sx={{ fontSize: 18, transform: "rotate(45deg)" }} />
                             ) : (
-                                <MenuOpen sx={{fontSize: 20}}/>
+                                <MenuOpen sx={{ fontSize: 20 }} />
                             )}
                         </TooltipButton>
                     )}
@@ -123,7 +123,7 @@ export const SidebarHeader = ({
                                 }
                             }}
                         >
-                            <Close sx={{fontSize: 20}}/>
+                            <Close sx={{ fontSize: 20 }} />
                         </TooltipButton>
                     )}
                 </Box>

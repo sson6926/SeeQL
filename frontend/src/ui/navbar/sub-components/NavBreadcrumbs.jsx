@@ -1,10 +1,14 @@
 import {Breadcrumbs, Box, Link, Typography} from "@mui/material";
-import {Link as RouterLink} from "react-router-dom";
+import {Link as RouterLink, useLocation} from "react-router-dom";
+import {getBreadcrumbsByPath} from "@utils/navigation/breadcrumbHelper.js";
 
-export const NavBreadcrumbs = ({items = [], sx = {}, ...props}) => {
-    if (!items || items.length === 0) return null;
+export const NavBreadcrumbs = ({items, sx = {}, ...props}) => {
+    const location = useLocation();
+    const breadcrumbItems = items && items.length > 0 ? items : getBreadcrumbsByPath(location.pathname);
 
-    const currentCrumb = items[items.length - 1];
+    if (!breadcrumbItems || breadcrumbItems.length === 0) return null;
+
+    const currentCrumb = breadcrumbItems[breadcrumbItems.length - 1];
 
     return (
         <Box sx={{minWidth: 0, overflow: "hidden", display: {xs: "none", sm: "block"}, ...sx}} {...props}>
@@ -44,8 +48,8 @@ export const NavBreadcrumbs = ({items = [], sx = {}, ...props}) => {
                     }
                 }}
             >
-                {items.map((crumb, idx) => {
-                    const isLast = idx === items.length - 1;
+                {breadcrumbItems.map((crumb, idx) => {
+                    const isLast = idx === breadcrumbItems.length - 1;
                     return isLast ? (
                         <Typography
                             key={idx}

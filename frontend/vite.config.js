@@ -12,6 +12,7 @@ export default defineConfig({
     resolve: {
         alias: {
             '@assets': path.resolve(__dirname, './src/assets'),
+            '@configs': path.resolve(__dirname, './src/configs'),
             '@constants': path.resolve(__dirname, './src/constants'),
             '@hooks': path.resolve(__dirname, './src/hooks'),
             '@layouts': path.resolve(__dirname, './src/layouts'),
@@ -22,7 +23,6 @@ export default defineConfig({
             '@themes': path.resolve(__dirname, './src/theme'),
             '@ui': path.resolve(__dirname, './src/ui'),
             '@utils': path.resolve(__dirname, './src/utils'),
-            '@http': path.resolve(__dirname, './src/utils/http'),
         },
     },
 })

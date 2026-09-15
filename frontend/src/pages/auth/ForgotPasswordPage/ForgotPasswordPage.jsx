@@ -29,7 +29,10 @@ export const ForgotPasswordPage = () => {
                     border: "1px solid",
                     borderColor: "divider",
                     backgroundColor: "background.paper",
-                    boxShadow: "0 8px 32px rgba(0, 0, 0, 0.05)",
+                    boxShadow: (theme) =>
+                        theme.palette.mode === "dark"
+                            ? "0 8px 32px rgba(0, 0, 0, 0.4)"
+                            : "0 8px 32px rgba(0, 0, 0, 0.05)",
                 }}
             >
                 {step === 1 ? (

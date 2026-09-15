@@ -7,9 +7,9 @@
     "allowJs": true,
     "paths": {
       "@assets/*": ["./src/assets/*"],
+      "@configs/*": ["./src/configs/*"],
       "@constants/*": ["./src/constants/*"],
       "@hooks/*": ["./src/hooks/*"],
-      "@http/*": ["./src/utils/http/*"],
       "@layouts/*": ["./src/layouts/*"],
       "@pages/*": ["./src/pages/*"],
       "@routes/*": ["./src/routes/*"],

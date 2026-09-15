@@ -1,9 +1,9 @@
 import {Route} from "react-router-dom";
-import {SampleComponentPage} from "@pages/sample/SampleComponentPage/SampleComponentPage.jsx";
-import {SidebarSamplePage} from "@pages/sample/SidebarSamplePage/SidebarSamplePage.jsx";
-import {EditorSamplePage} from "@pages/sample/EditorSamplePage/EditorSamplePage.jsx";
+import {SampleComponentPage} from "@pages/sample/page/SampleComponentPage/SampleComponentPage.jsx";
+import {SampleSidebarPage} from "@pages/sample/page/SampleSidebarPage/SampleSidebarPage.jsx";
+import {SampleEditorPage} from "@pages/sample/page/SampleEditorPage/SampleEditorPage.jsx";
 import {NavbarLayout} from "@layouts/NavbarLayout";
-import {HOME_NAV_CONFIG} from "@pages/auth/homeNavbarConfig.js";
+import {PUBLIC_NAVBAR_CONFIG} from "@configs/navbar/PublicNavbarConfig.js";
 
 export const SampleRoutes = () => {
     return (
@@ -13,17 +13,18 @@ export const SampleRoutes = () => {
                 path={"component"}
                 element={
                     <NavbarLayout
-                        navbarConfig={HOME_NAV_CONFIG} mainSx={{py: 6}}
+                        navbarConfig={PUBLIC_NAVBAR_CONFIG}
+                        mainSx={{py: 6}}
                         containerProps={{maxWidth: "lg"}}
                     />
                 }
             >
-                <Route index element={<SampleComponentPage/>}/>
-                <Route key={"editor"} path={"editor"} element={<EditorSamplePage/>}/>
+                <Route index element={<SampleComponentPage />} />
+                <Route key={"editor"} path={"editor"} element={<SampleEditorPage />} />
             </Route>
 
             <Route key={"layout"} path={"layout"}>
-                <Route key={"sidebar"} path={"sidebar"} element={<SidebarSamplePage/>}/>
+                <Route key={"sidebar"} path={"sidebar"} element={<SampleSidebarPage />} />
             </Route>
         </Route>
     );

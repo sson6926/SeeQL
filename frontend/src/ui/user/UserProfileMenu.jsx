@@ -1,6 +1,5 @@
-import { useState } from "react";
-import { Avatar, Box, Divider, IconButton, Menu, MenuItem, Typography } from "@mui/material";
-import { KeyboardArrowDown as ArrowDownIcon } from "@mui/icons-material";
+import {useState} from "react";
+import {Avatar, Box, Divider, IconButton, Menu, MenuItem, Typography} from "@mui/material";
 
 export const UserProfileMenu = ({
     userName = "Nguyễn Văn A",
@@ -39,7 +38,7 @@ export const UserProfileMenu = ({
                     borderColor: Boolean(anchorEl) ? "primary.main" : "transparent"
                 }}
             >
-                <Avatar sx={{ width: 32, height: 32 }} src={avatarSrc} alt={userName} />
+                <Avatar sx={{width: 32, height: 32}} src={avatarSrc} alt={userName} />
             </IconButton>
 
             <Menu
@@ -48,13 +47,13 @@ export const UserProfileMenu = ({
                 open={Boolean(anchorEl)}
                 onClose={handleClose}
                 onClick={handleClose}
-                transformOrigin={{ horizontal: "right", vertical: "top" }}
-                anchorOrigin={{ horizontal: "right", vertical: "bottom" }}
+                transformOrigin={{horizontal: "right", vertical: "top"}}
+                anchorOrigin={{horizontal: "right", vertical: "bottom"}}
             >
                 <MenuItem onClick={handleClose}>
                     <Box>
-                        <Typography variant="body2" sx={{ fontWeight: 600 }}>{userName}</Typography>
-                        <Typography variant="caption" sx={{ color: "text.secondary" }}>{userEmail}</Typography>
+                        <Typography variant="body2" sx={{fontWeight: 600}}>{userName}</Typography>
+                        <Typography variant="caption" sx={{color: "text.secondary"}}>{userEmail}</Typography>
                     </Box>
                 </MenuItem>
                 <Divider />
