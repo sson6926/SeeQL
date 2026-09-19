@@ -6,9 +6,10 @@ import {useAppSnackbar} from "@hooks/useAppSnackbar.js";
 import {useLoadingBackdrop} from "@stores/useLoadingBackdropStore.js";
 import {login} from "@services/authService.js";
 import {useAuthStore} from "@stores/useAuthStore.js";
-import {ADMIN_PATHS, ROOT_PATH, STUDENT_PATHS, TEACHER_PATHS} from "@constants/routePaths.js";
+import {ROOT_PATH} from "@constants/routePaths.js";
 import {USER_ROLES} from "@constants/userRoles.js";
 import {DefaultStrings} from "@constants/defaultStrings.js";
+import {getRedirectPathByRole} from "@utils/auth/roleNavigation.js";
 import {z} from "zod";
 
 const signInSchema = z.object({
@@ -40,17 +41,6 @@ export const useSignIn = () => {
             password: "",
         },
     });
-
-    const getRedirectPath = (role) => {
-        const normalizedRole = String(role).toLowerCase().replace(/^role_/, "");
-        if (normalizedRole === USER_ROLES.ADMIN) {
-            return ADMIN_PATHS.DASHBOARD;
-        }
-        if (normalizedRole === USER_ROLES.TEACHER) {
-            return TEACHER_PATHS.DASHBOARD;
-        }
-        return STUDENT_PATHS.DASHBOARD;
-    };
 
     const handleSignInSubmit = async (formData) => {
         if (isSubmitting.current) return;
@@ -92,7 +82,7 @@ export const useSignIn = () => {
 
             showSuccess(DefaultStrings.AUTH_SUCCESS);
 
-            const redirectPath = getRedirectPath(user.activeRole);
+            const redirectPath = getRedirectPathByRole(user.activeRole);
             navigate(redirectPath || ROOT_PATH, {replace: true});
         } catch (error) {
             const status = error.response?.status;

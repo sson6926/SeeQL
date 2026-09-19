@@ -1,6 +1,6 @@
 import {Navigate, Outlet} from "react-router-dom";
 import {useAuth} from "@hooks/auth/useAuth.js";
-import {AUTH_PATHS, ERROR_PATHS} from "@constants/routePaths.js";
+import {ERROR_PATHS, ROOT_PATH} from "@constants/routePaths.js";
 
 export const ProtectedRoute = ({allowedRoles = []}) => {
     const {isAuthenticated, isInitialized, hasAnyRole} = useAuth();
@@ -10,7 +10,7 @@ export const ProtectedRoute = ({allowedRoles = []}) => {
     }
 
     if (!isAuthenticated) {
-        return <Navigate to={AUTH_PATHS.SIGN_IN} replace />;
+        return <Navigate to={ROOT_PATH} replace />;
     }
 
     if (allowedRoles.length > 0 && !hasAnyRole(allowedRoles)) {
@@ -19,3 +19,4 @@ export const ProtectedRoute = ({allowedRoles = []}) => {
 
     return <Outlet />;
 };
+

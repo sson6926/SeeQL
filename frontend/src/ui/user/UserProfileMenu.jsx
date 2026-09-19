@@ -1,15 +1,18 @@
 import {useState} from "react";
-import {Avatar, Box, Divider, IconButton, Menu, MenuItem, Typography} from "@mui/material";
+import {Avatar, Box, Divider, IconButton, ListItemIcon, ListItemText, Menu, MenuItem, Typography} from "@mui/material";
+import {AccountCircleOutlined, FeedbackOutlined, HelpOutlined, Logout} from "@mui/icons-material";
+import {useAuth} from "@hooks/auth/useAuth.js";
+import {useLogout} from "@hooks/auth/useLogout.js";
 
-export const UserProfileMenu = ({
-    userName = "Nguyễn Văn A",
-    userRole = "ADMIN",
-    userEmail = "admin@seeql.dev",
-    avatarSrc = "/avatar-placeholder.png",
-    onLogout,
-    ...props
-}) => {
+export const UserProfileMenu = (props) => {
+    const {user} = useAuth();
+    const {handleLogout, loading} = useLogout();
     const [anchorEl, setAnchorEl] = useState(null);
+
+    const userName = user?.name || "Người dùng";
+    const userEmail = user?.email || "";
+    const avatarSrc = user?.avatar;
+    const userInitial = (userName.trim().charAt(0) || "U").toUpperCase();
 
     const handleOpen = (event) => {
         setAnchorEl(event.currentTarget);
@@ -21,7 +24,7 @@ export const UserProfileMenu = ({
 
     const handleLogoutClick = () => {
         handleClose();
-        if (onLogout) onLogout();
+        handleLogout();
     };
 
     return (
@@ -35,10 +38,24 @@ export const UserProfileMenu = ({
                 sx={{
                     p: 0,
                     border: "2px solid",
-                    borderColor: Boolean(anchorEl) ? "primary.main" : "transparent"
+                    borderColor: "transparent"
                 }}
             >
-                <Avatar sx={{width: 32, height: 32}} src={avatarSrc} alt={userName} />
+                <Avatar
+                    src={avatarSrc}
+                    alt={userName}
+                    sx={{
+                        width: 34,
+                        height: 34,
+                        fontWeight: 600,
+                        backgroundColor: (theme) =>
+                            theme.palette.mode === "dark" ? "grey.800" : "grey.200",
+                        color: (theme) =>
+                            theme.palette.mode === "dark" ? "#ffffff" : "#000000",
+                    }}
+                >
+                    {!avatarSrc ? userInitial : null}
+                </Avatar>
             </IconButton>
 
             <Menu
@@ -49,18 +66,62 @@ export const UserProfileMenu = ({
                 onClick={handleClose}
                 transformOrigin={{horizontal: "right", vertical: "top"}}
                 anchorOrigin={{horizontal: "right", vertical: "bottom"}}
+                slotProps={{
+                    paper: {
+                        sx: {
+                            minWidth: 220,
+                            mt: 1,
+                        }
+                    }
+                }}
             >
-                <MenuItem onClick={handleClose}>
-                    <Box>
-                        <Typography variant="body2" sx={{fontWeight: 600}}>{userName}</Typography>
-                        <Typography variant="caption" sx={{color: "text.secondary"}}>{userEmail}</Typography>
-                    </Box>
+                <Box sx={{px: 2, py: 1.5}}>
+                    <Typography variant="subtitle2" sx={{fontWeight: 600, lineHeight: 1.2}}>
+                        {userName}
+                    </Typography>
+                    <Typography variant="caption" sx={{color: "text.secondary", wordBreak: "break-all"}}>
+                        {userEmail}
+                    </Typography>
+                </Box>
+                <Divider/>
+
+                <MenuItem onClick={handleClose} sx={{py: 1}}>
+                    <ListItemIcon>
+                        <AccountCircleOutlined fontSize="small"/>
+                    </ListItemIcon>
+                    <ListItemText>
+                        <Typography variant="body2">Thông tin cá nhân</Typography>
+                    </ListItemText>
                 </MenuItem>
+
+                <MenuItem onClick={handleClose} sx={{py: 1}}>
+                    <ListItemIcon>
+                        <HelpOutlined fontSize="small"/>
+                    </ListItemIcon>
+                    <ListItemText>
+                        <Typography variant="body2">Hướng dẫn sử dụng</Typography>
+                    </ListItemText>
+                </MenuItem>
+
+                <MenuItem onClick={handleClose} sx={{py: 1}}>
+                    <ListItemIcon>
+                        <FeedbackOutlined fontSize="small"/>
+                    </ListItemIcon>
+                    <ListItemText>
+                        <Typography variant="body2">Góp ý</Typography>
+                    </ListItemText>
+                </MenuItem>
+
                 <Divider />
-                <MenuItem onClick={handleClose}>Profile</MenuItem>
-                <MenuItem onClick={handleClose}>Settings</MenuItem>
-                <Divider />
-                <MenuItem onClick={handleLogoutClick}>Logout</MenuItem>
+
+                <MenuItem onClick={handleLogoutClick} disabled={loading} sx={{py: 1, color: "error.main"}}>
+                    <ListItemIcon sx={{color: "error.main"}}>
+                        <Logout fontSize="small"/>
+                    </ListItemIcon>
+                    <ListItemText>
+                        <Typography variant="body2" sx={{color: "error.main"}}>Đăng xuất</Typography>
+                    </ListItemText>
+                </MenuItem>
             </Menu>
         </Box>
     );

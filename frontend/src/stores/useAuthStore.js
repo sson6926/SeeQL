@@ -1,8 +1,16 @@
 import {create} from "zustand";
 import {extractUserFromToken} from "@utils/auth/jwtHelper.js";
-import {refreshToken} from "@services/authService.js";
+import {getMe, refreshToken} from "@services/authService.js";
+import {USER_ROLES} from "@constants/userRoles.js";
 
-export const useAuthStore = create((set) => ({
+const normalizeRoles = (roles = []) => {
+    return roles.map((r) => {
+        const normalized = String(r).toLowerCase().replace(/^role_/, "");
+        return normalized === "user" ? USER_ROLES.STUDENT : normalized;
+    });
+};
+
+export const useAuthStore = create((set, get) => ({
     token: null,
     user: null,
     isInitialized: false,
@@ -14,7 +22,7 @@ export const useAuthStore = create((set) => ({
         }
 
         const extracted = extractUserFromToken(token);
-        const user = customUser || extracted;
+        const user = customUser ? {...extracted, ...customUser} : extracted;
 
         if (!user) {
             set({token: null, user: null, isInitialized: true});
@@ -22,7 +30,41 @@ export const useAuthStore = create((set) => ({
         }
 
         set({token, user, isInitialized: true});
+
+        // Asynchronously fetch full profile
+        get().fetchProfile();
+
         return user;
+    },
+
+    fetchProfile: async () => {
+        try {
+            const response = await getMe();
+            const profileData = response?.data;
+
+            if (profileData) {
+                set((state) => {
+                    if (!state.user) return state;
+
+                    const roles = profileData.roles
+                        ? normalizeRoles(profileData.roles)
+                        : state.user.roles;
+
+                    return {
+                        user: {
+                            ...state.user,
+                            id: profileData.id ?? state.user.id,
+                            name: profileData.name ?? state.user.name,
+                            email: profileData.email ?? state.user.email,
+                            roles,
+                            activeRole: state.user.activeRole || roles[0] || USER_ROLES.STUDENT,
+                        }
+                    };
+                });
+            }
+        } catch (_error) {
+            // Keep existing extracted info if profile fetch fails
+        }
     },
 
     switchRole: (newRole) => {
@@ -58,6 +100,7 @@ export const useAuthStore = create((set) => ({
                 const extracted = extractUserFromToken(authData.accessToken);
                 if (extracted) {
                     set({token: authData.accessToken, user: extracted, isInitialized: true});
+                    get().fetchProfile();
                     return extracted;
                 }
             }

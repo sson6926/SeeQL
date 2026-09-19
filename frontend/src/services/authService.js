@@ -20,3 +20,8 @@ export const logout = async () => {
     const {data} = await v1HttpClient.post(AUTH_ENDPOINTS.SIGN_OUT);
     return data;
 };
+
+export const getMe = async () => {
+    const {data} = await v1HttpClient.get(AUTH_ENDPOINTS.ME);
+    return data;
+};

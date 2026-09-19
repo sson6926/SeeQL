@@ -4,7 +4,7 @@ import {useForm} from "react-hook-form";
 import {zodResolver} from "@hookform/resolvers/zod";
 import {useAppSnackbar} from "@hooks/useAppSnackbar.js";
 import {useLoadingBackdrop} from "@stores/useLoadingBackdropStore.js";
-import {register as registerApi} from "@services/authService.js";
+import {register as registerUser} from "@services/authService.js";
 import {AUTH_PATHS} from "@constants/routePaths.js";
 import {z} from "zod";
 
@@ -65,7 +65,7 @@ export const useSignUp = () => {
                 password: formData.password
             };
 
-            await registerApi(payload);
+            await registerUser(payload);
 
             showSuccess("Đăng ký tài khoản thành công! Vui lòng đăng nhập để tiếp tục.");
             navigate(AUTH_PATHS.SIGN_IN, {replace: true});
