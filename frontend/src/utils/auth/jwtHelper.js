@@ -13,9 +13,7 @@ export const decodeJwt = (token) => {
 
         // Extract payload from token
         const base64Url = parts[1];
-        const base64 = base64Url
-            .replace(/-/g, "+")
-            .replace(/_/g, "/");
+        const base64 = base64Url.replace(/-/g, "+").replace(/_/g, "/");
 
         const jsonPayload = decodeURIComponent(
             atob(base64)
@@ -40,12 +38,17 @@ export const isTokenExpired = (token) => {
     return decoded.exp < currentTime;
 };
 
+const normalizeRole = (role) => {
+    const r = String(role).toLowerCase().replace(/^role_/, "");
+    return r === "user" ? "student" : r;
+};
+
 export const getHighestPriorityRole = (roles = []) => {
     if (!Array.isArray(roles) || roles.length === 0) {
         return null;
     }
 
-    const normalized = roles.map((r) => String(r).toLowerCase().replace(/^role_/, ""));
+    const normalized = roles.map(normalizeRole);
 
     for (const role of ROLE_HIERARCHY) {
         if (normalized.includes(role)) {
@@ -63,9 +66,7 @@ export const extractUserFromToken = (token) => {
     }
 
     const rawRoles = Array.isArray(decoded.roles) ? decoded.roles : [];
-    const normalizedRoles = rawRoles.map((r) =>
-        String(r).toLowerCase().replace(/^role_/, "")
-    );
+    const normalizedRoles = rawRoles.map(normalizeRole);
     const primaryRole = getHighestPriorityRole(normalizedRoles);
 
     if (!primaryRole) {

@@ -33,30 +33,17 @@ export const SignUpPage = () => {
                 </Typography>
 
                 <Box component="form" onSubmit={handleSubmit(handleSignUpSubmit)}>
-                    <Box sx={{display: "flex", gap: 2}}>
                         <TextField
                             autoFocus
                             variant="standard"
                             fullWidth
-                            label="Họ"
+                            label="Họ và tên"
                             disabled={loading}
                             margin="normal"
-                            error={!!errors.lastName}
-                            helperText={errors.lastName?.message}
-                            {...register("lastName")}
+                            error={!!errors.name}
+                            helperText={errors.name?.message}
+                            {...register("name")}
                         />
-
-                        <TextField
-                            variant="standard"
-                            fullWidth
-                            label="Tên"
-                            disabled={loading}
-                            margin="normal"
-                            error={!!errors.firstName}
-                            helperText={errors.firstName?.message}
-                            {...register("firstName")}
-                        />
-                    </Box>
 
                     <TextField
                         variant="standard"

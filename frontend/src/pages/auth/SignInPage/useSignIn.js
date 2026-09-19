@@ -8,6 +8,7 @@ import {login} from "@services/authService.js";
 import {useAuthStore} from "@stores/useAuthStore.js";
 import {ADMIN_PATHS, ROOT_PATH, STUDENT_PATHS, TEACHER_PATHS} from "@constants/routePaths.js";
 import {USER_ROLES} from "@constants/userRoles.js";
+import {DefaultStrings} from "@constants/defaultStrings.js";
 import {z} from "zod";
 
 const signInSchema = z.object({
@@ -63,26 +64,44 @@ export const useSignIn = () => {
             const response = await login(formData);
             const authData = response?.data;
 
-            if (!authData?.accessToken) {
-                showError("Có lỗi xảy ra trong quá trình đăng nhập");
+            const token = authData?.accessToken;
+
+            if (!token) {
+                showError(DefaultStrings.AUTH_FAILED);
                 return;
             }
 
-            const user = setAuth(authData.accessToken);
+            const customUser = authData?.roles ? {
+                id: authData.userId,
+                roles: authData.roles.map((r) => {
+                    const normalized = String(r).toLowerCase().replace(/^role_/, "");
+                    return normalized === "user" ? USER_ROLES.STUDENT : normalized;
+                }),
+                activeRole: (() => {
+                    const firstRole = String(authData.roles[0] || "").toLowerCase().replace(/^role_/, "");
+                    return firstRole === "user" || !firstRole ? USER_ROLES.STUDENT : firstRole;
+                })()
+            } : null;
 
-            if (!user || !user.activeRole) {
-                showError("Có lỗi xảy ra trong quá trình đăng nhập");
-                navigate(ROOT_PATH, {replace: true});
+            const user = setAuth(token, customUser);
+
+            if (!user) {
+                showError(DefaultStrings.AUTH_FAILED);
                 return;
             }
 
-            showSuccess("Đăng nhập thành công!");
+            showSuccess(DefaultStrings.AUTH_SUCCESS);
 
             const redirectPath = getRedirectPath(user.activeRole);
             navigate(redirectPath || ROOT_PATH, {replace: true});
-        } catch (_error) {
-            showError("Có lỗi xảy ra trong quá trình đăng nhập");
-            navigate(ROOT_PATH, {replace: true});
+        } catch (error) {
+            const status = error.response?.status;
+
+            if (status >= 500) {
+                showError(DefaultStrings.SERVER_ERROR);
+            } else {
+                showError(DefaultStrings.AUTH_FAILED);
+            }
         } finally {
             hideLoadingBackdrop();
             setLoading(false);

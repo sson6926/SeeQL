@@ -11,6 +11,11 @@ export const refreshToken = async () => {
     return data;
 };
 
+export const register = async (formData) => {
+    const {data} = await v1HttpClient.post(AUTH_ENDPOINTS.SIGN_UP, formData);
+    return data;
+};
+
 export const logout = async () => {
     const {data} = await v1HttpClient.post(AUTH_ENDPOINTS.SIGN_OUT);
     return data;
