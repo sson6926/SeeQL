@@ -90,6 +90,7 @@ public class SecurityConfig {
                         .requestMatchers("/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/problems/**", "/api/topics/**").permitAll()
                         .requestMatchers("/api/roles/**").hasRole("ADMIN")
+                        .requestMatchers("/api/v1/submissions/**").authenticated()
                         .requestMatchers(HttpMethod.POST, "/api/problems/**", "/api/topics/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.PUT, "/api/problems/**", "/api/topics/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.PATCH, "/api/problems/**", "/api/topics/**").hasRole("ADMIN")

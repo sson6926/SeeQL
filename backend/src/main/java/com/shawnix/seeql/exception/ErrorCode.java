@@ -24,11 +24,22 @@ public enum ErrorCode {
     TOPIC_NOT_FOUND(404, "Topic not found"),
     TOPIC_EXISTED(409, "Topic already exists"),
     LANGUAGE_NOT_SUPPORTED(404, "Language not supported"),
-    MINIO_OPERATION_FAILED(500, "MinIO operation failed");
+    MINIO_OPERATION_FAILED(500, "MinIO operation failed"),
+    USER_UNAVAILABLE(401, "User unavailable"),
+    PROBLEM_NOT_PUBLISHED(409, "Problem is not published"),
+    UNSUPPORTED_JUDGING_QUESTION_TYPE(422, "Only QUERY judging is supported"),
+    INVALID_JUDGING_TIME_LIMIT(409, "Judging time limit must not exceed 30000ms"),
+    PROBLEM_SCHEMA_MISSING(409, "Problem schema is missing"),
+    INVALID_JUDGING_CONFIGURATION(409, "Problem needs a solution and 1-100 applicable tests"),
+    SUBMISSION_NOT_FOUND(404, "Submission not found"),
+    INVALID_SUBMISSION_PAGE(400, "page >= 0 and size between 1 and 100 required"),
+    INVALID_SUBMISSION_SORT(400, "Unsupported submission sort"),
+    SUBMISSION_RATE_LIMITED(429, "Too many judging requests; retry in one minute"),
+    JUDGING_SNAPSHOT_UNAVAILABLE(503, "Cannot snapshot judging data");
 
+    private final int code;
+    private final String message;
 
-    private int code;
-    private String message;
     ErrorCode(int code, String message) {
         this.code = code;
         this.message = message;

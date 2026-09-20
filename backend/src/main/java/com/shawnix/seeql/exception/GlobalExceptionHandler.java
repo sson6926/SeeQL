@@ -8,6 +8,11 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 
 @ControllerAdvice
 public class GlobalExceptionHandler {
+    @ExceptionHandler(org.springframework.web.server.ResponseStatusException.class)
+    ResponseEntity<ApiResponse<Void>> handleStatus(org.springframework.web.server.ResponseStatusException exception) {
+        return ResponseEntity.status(exception.getStatusCode()).body(ApiResponse.<Void>builder()
+                .code(exception.getStatusCode().value()).message(exception.getReason()).build());
+    }
     @ExceptionHandler(org.springframework.http.converter.HttpMessageNotReadableException.class)
     ResponseEntity<ApiResponse<Void>> handleMalformedBody(Exception exception) {
         return ResponseEntity.badRequest().body(ApiResponse.<Void>builder()
