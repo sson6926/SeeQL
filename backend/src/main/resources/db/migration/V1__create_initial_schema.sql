@@ -125,6 +125,20 @@ CREATE TABLE submission (
     ip_address VARCHAR(45) NULL,
     submitted_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     execution_time_ms BIGINT NULL,
+    kind VARCHAR(10) NOT NULL,
+    finished_at DATETIME(6) NULL,
+    failure_code VARCHAR(50) NULL,
+    passed_count INT NULL,
+    total_count INT NULL,
+    result_key VARCHAR(512) NULL,
+    error_message VARCHAR(2000) NULL,
+    error_line INT NULL,
+    error_column INT NULL,
+    CONSTRAINT chk_submission_kind CHECK (kind IN ('RUN', 'SUBMIT')),
+    CONSTRAINT chk_submission_error_position CHECK ((error_line IS NULL OR error_line > 0) AND (error_column IS NULL OR error_column > 0)),
+    CONSTRAINT chk_submission_counts CHECK (passed_count IS NULL OR (passed_count >= 0 AND passed_count <= total_count)),
+    INDEX idx_submission_kind_user_time (user_id, kind, submitted_at),
+    INDEX idx_submission_status_time (status, submitted_at),
     CONSTRAINT pk_submission PRIMARY KEY (id),
     INDEX idx_submission_user_submitted_at (user_id, submitted_at),
     INDEX idx_submission_problem_submitted_at (problem_id, submitted_at),
@@ -149,6 +163,21 @@ CREATE TABLE submission (
         )),
     CONSTRAINT chk_submission_execution_time
         CHECK (execution_time_ms IS NULL OR execution_time_ms >= 0)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
+
+CREATE TABLE judge_outbox (
+    id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    submission_id BIGINT NOT NULL,
+    routing_key VARCHAR(30) NOT NULL,
+    payload_json LONGTEXT NOT NULL,
+    created_at DATETIME(6) NOT NULL,
+    published_at DATETIME(6) NULL,
+    next_attempt_at DATETIME(6) NOT NULL,
+    attempt_count INT NOT NULL DEFAULT 0,
+    last_error VARCHAR(1000) NULL,
+    CONSTRAINT uk_judge_outbox_submission UNIQUE (submission_id),
+    CONSTRAINT fk_judge_outbox_submission FOREIGN KEY (submission_id) REFERENCES submission(id) ON DELETE CASCADE,
+    INDEX idx_outbox_pending (published_at, next_attempt_at)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
 CREATE TABLE refresh_tokens (

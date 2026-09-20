@@ -12,6 +12,7 @@ import com.shawnix.seeql.service.ProblemService;
 import lombok.RequiredArgsConstructor;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import org.springframework.data.domain.Pageable;
@@ -24,14 +25,29 @@ public class ProblemController {
 
     private final ProblemService problemService;
 
+    public record SolutionRequest(@jakarta.validation.constraints.NotBlank
+                                  @jakarta.validation.constraints.Size(max = 65536) String sql) {}
+
+    @PutMapping("/{id}/solution")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ApiResponse<Void> solution(
+            @PathVariable("id") Long problemId,
+            @Valid @RequestBody SolutionRequest solutionRequest
+    ) {
+        problemService.updateSolution(problemId, solutionRequest.sql());
+        return ApiResponse.<Void>builder().code(200).message("Solution saved").build();
+    }
+
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public ApiResponse<ProblemResponse> createProblem(@Valid @RequestBody CreateProblemRequest request,
-                                                       @AuthenticationPrincipal UserPrincipal principal) {
+    public ApiResponse<ProblemResponse> createProblem(
+            @Valid @RequestBody CreateProblemRequest createProblemRequest,
+            @AuthenticationPrincipal UserPrincipal authenticatedUser
+    ) {
         return ApiResponse.<ProblemResponse>builder()
                 .code(HttpStatus.CREATED.value())
                 .message("Problem created successfully")
-                .data(problemService.createProblem(request, principal.id()))
+                .data(problemService.createProblem(createProblemRequest, authenticatedUser.id()))
                 .build();
     }
 
@@ -58,27 +74,29 @@ public class ProblemController {
     }
 
     @GetMapping("/{id}")
-    public ApiResponse<ProblemResponse> getProblemById(@PathVariable Long id) {
+    public ApiResponse<ProblemResponse> getProblemById(@PathVariable("id") Long problemId) {
         return ApiResponse.<ProblemResponse>builder()
                 .code(HttpStatus.OK.value())
                 .message("Problem fetched successfully")
-                .data(problemService.getProblemById(id))
+                .data(problemService.getProblemById(problemId))
                 .build();
     }
 
     @PatchMapping("/{id}")
-    public ApiResponse<ProblemResponse> updateProblem(@PathVariable Long id,
-                                                      @Valid @RequestBody UpdateProblemRequest request) {
+    public ApiResponse<ProblemResponse> updateProblem(
+            @PathVariable("id") Long problemId,
+            @Valid @RequestBody UpdateProblemRequest updateProblemRequest
+    ) {
         return ApiResponse.<ProblemResponse>builder()
                 .code(HttpStatus.OK.value())
                 .message("Problem updated successfully")
-                .data(problemService.updateProblem(id, request))
+                .data(problemService.updateProblem(problemId, updateProblemRequest))
                 .build();
     }
 
     @DeleteMapping("/{id}")
-    public ApiResponse<String> deleteProblem(@PathVariable Long id) {
-        problemService.deleteProblem(id);
+    public ApiResponse<String> deleteProblem(@PathVariable("id") Long problemId) {
+        problemService.deleteProblem(problemId);
         return ApiResponse.<String>builder()
                 .code(HttpStatus.OK.value())
                 .message("Problem deleted successfully")

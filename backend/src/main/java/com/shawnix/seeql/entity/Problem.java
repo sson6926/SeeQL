@@ -49,4 +49,8 @@ public class Problem extends SoftDeletableEntity {
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "created_by", nullable = false)
     private User createdBy;
+
+    @OneToMany(mappedBy = "problem", fetch = FetchType.LAZY)
+    @Builder.Default
+    private java.util.List<Submission> submissions = new java.util.ArrayList<>();
 }
