@@ -789,9 +789,7 @@ try:
     for test_case in test_cases:
         await sandbox_manager.truncate(sandbox)
 
-        seed_sql = await storage.get_text(
-            test_case.seed_key
-        )
+        seed_sql = await storage.get_text(test_case.seed_key)
 
         await sandbox_manager.apply_seed(
             sandbox,
@@ -1097,9 +1095,7 @@ judge_service = JudgeService(
 
 rabbitmq = RabbitMQ(...)
 
-await rabbitmq.consume(
-    judge_service.judge
-)
+await rabbitmq.consume(judge_service.judge)
 ```
 
 Graceful shutdown:
