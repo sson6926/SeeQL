@@ -13,6 +13,7 @@ class Settings(BaseSettings):
     rabbitmq_result_routing_key: str = "seeql.judge.result"
     rabbitmq_dead_letter_exchange: str = "seeql.judge.dlx"
     rabbitmq_dead_letter_routing_key: str = "seeql.judge.dead"
+    rabbitmq_dead_letter_queue: str = "seeql.judge.dead"
     rabbitmq_prefetch: PositiveInt = 1
     rabbitmq_max_retries: int = Field(default=3, ge=0)
 
