@@ -11,8 +11,8 @@ from settings import Settings
 
 
 @pytest.fixture
-def executor() -> MySQLExecutor:
-    return MySQLExecutor(Settings(_env_file=None))
+def executor(settings: Settings) -> MySQLExecutor:
+    return MySQLExecutor(settings)
 
 
 @pytest.fixture

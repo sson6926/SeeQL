@@ -16,8 +16,14 @@ pytestmark = pytest.mark.skipif(
 def settings() -> Settings:
     return Settings(
         _env_file=None,
+        rabbitmq_url="amqp://guest:guest@localhost:5672/",
+        minio_endpoint="localhost:9000",
+        minio_access_key="test-access-key",
+        minio_secret_key="test-secret-key",
         mysql_host=os.getenv("MYSQL_HOST", "localhost"),
         mysql_port=int(os.getenv("MYSQL_PORT", "33307")),
+        mysql_admin_user="root",
+        mysql_admin_password="root",
     )
 
 

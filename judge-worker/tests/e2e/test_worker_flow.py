@@ -23,8 +23,12 @@ def e2e_settings() -> Settings:
         _env_file=None,
         rabbitmq_url="amqp://guest:guest@localhost:35672/",
         minio_endpoint="localhost:39000",
+        minio_access_key="admin",
+        minio_secret_key="admin123",
         mysql_host="localhost",
         mysql_port=33307,
+        mysql_admin_user="root",
+        mysql_admin_password="root",
     )
 
 
