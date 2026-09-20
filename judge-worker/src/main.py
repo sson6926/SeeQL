@@ -1,4 +1,3 @@
-import asyncio
 import logging
 import signal
 
@@ -31,28 +30,29 @@ def build_worker(settings: Settings) -> RabbitMQWorker:
     return RabbitMQWorker(settings, service.judge)
 
 
-async def main() -> None:
+def main() -> None:
     settings = get_settings()
     logging.basicConfig(
         level=settings.log_level.upper(),
         format="%(asctime)s %(levelname)s %(name)s %(message)s",
     )
     worker = build_worker(settings)
-    stop = asyncio.Event()
-    loop = asyncio.get_running_loop()
 
-    for shutdown_signal in (signal.SIGINT, signal.SIGTERM):
-        loop.add_signal_handler(shutdown_signal, stop.set)
+    def request_shutdown(_signum: int, _frame: object) -> None:
+        logger.info("Shutdown requested")
+        worker.stop()
+
+    signal.signal(signal.SIGINT, request_shutdown)
+    signal.signal(signal.SIGTERM, request_shutdown)
 
     try:
-        await worker.start()
         logger.info("Judge worker started")
-        await stop.wait()
+        worker.run()
     finally:
         logger.info("Judge worker stopping")
-        await worker.close()
+        worker.close()
         logger.info("Judge worker stopped")
 
 
 if __name__ == "__main__":
-    asyncio.run(main())
+    main()

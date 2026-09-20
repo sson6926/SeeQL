@@ -1,4 +1,3 @@
-import asyncio
 from typing import Any
 
 from minio import Minio
@@ -11,10 +10,7 @@ class MinioStore:
         self._client = client
         self._bucket = bucket
 
-    async def get_text(self, key: str) -> str:
-        return await asyncio.to_thread(self._get_text_sync, key)
-
-    def _get_text_sync(self, key: str) -> str:
+    def get_text(self, key: str) -> str:
         response: Any | None = None
         try:
             response = self._client.get_object(self._bucket, key)

@@ -1,12 +1,12 @@
-import asyncio
 import io
 import json
 import os
+import threading
+import time
 from uuid import uuid4
 
-import aio_pika
+import pika
 import pytest
-from aio_pika.abc import AbstractQueue
 from minio import Minio
 
 from main import build_worker
@@ -37,19 +37,17 @@ def upload(client: Minio, bucket: str, key: str, text: str) -> None:
     client.put_object(bucket, key, io.BytesIO(data), len(data), content_type="text/plain")
 
 
-async def wait_for_message(
-    queue: AbstractQueue, timeout_seconds: float = 20
-) -> aio_pika.IncomingMessage:
-    async with asyncio.timeout(timeout_seconds):
-        while True:
-            message = await queue.get(fail=False)
-            if message is not None:
-                return message
-            await asyncio.sleep(0.05)
+def wait_for_result(channel: object, queue: str, timeout_seconds: float = 20) -> object:
+    deadline = time.monotonic() + timeout_seconds
+    while time.monotonic() < deadline:
+        method, properties, body = channel.basic_get(queue=queue, auto_ack=False)  # type: ignore[attr-defined]
+        if method is not None:
+            return method, properties, body
+        time.sleep(0.05)
+    raise TimeoutError("Timed out waiting for judge result")
 
 
-@pytest.mark.asyncio
-async def test_worker_processes_run_and_submit_jobs() -> None:
+def test_worker_processes_run_and_submit_jobs() -> None:
     settings = e2e_settings()
     minio = Minio(
         settings.minio_endpoint,
@@ -57,8 +55,8 @@ async def test_worker_processes_run_and_submit_jobs() -> None:
         secret_key=settings.minio_secret_key,
         secure=False,
     )
-    if not await asyncio.to_thread(minio.bucket_exists, settings.minio_bucket):
-        await asyncio.to_thread(minio.make_bucket, settings.minio_bucket)
+    if not minio.bucket_exists(settings.minio_bucket):
+        minio.make_bucket(settings.minio_bucket)
 
     prefix = f"e2e/{uuid4()}"
     objects = {
@@ -69,18 +67,45 @@ async def test_worker_processes_run_and_submit_jobs() -> None:
         f"{prefix}/seed-2.sql": "INSERT INTO numbers VALUES (10), (20);",
     }
     for key, value in objects.items():
-        await asyncio.to_thread(upload, minio, settings.minio_bucket, key, value)
+        upload(minio, settings.minio_bucket, key, value)
 
-    connection = await aio_pika.connect_robust(settings.rabbitmq_url)
-    channel = await connection.channel(publisher_confirms=True)
-    result_exchange = await channel.declare_exchange(
-        settings.rabbitmq_result_exchange, aio_pika.ExchangeType.DIRECT, durable=True
+    connection = pika.BlockingConnection(pika.URLParameters(settings.rabbitmq_url))
+    channel = connection.channel()
+    channel.confirm_delivery()
+    channel.exchange_declare(
+        exchange=settings.rabbitmq_result_exchange, exchange_type="direct", durable=True
     )
-    result_queue = await channel.declare_queue(exclusive=True, auto_delete=True)
-    await result_queue.bind(result_exchange, settings.rabbitmq_result_routing_key)
+    result_queue = channel.queue_declare(queue="", exclusive=True, auto_delete=True).method.queue
+    channel.queue_bind(
+        queue=result_queue,
+        exchange=settings.rabbitmq_result_exchange,
+        routing_key=settings.rabbitmq_result_routing_key,
+    )
 
     worker = build_worker(settings)
-    await worker.start()
+    worker_errors: list[BaseException] = []
+
+    def run_worker() -> None:
+        try:
+            worker.run()
+        except BaseException as error:
+            worker_errors.append(error)
+        finally:
+            worker.close()
+
+    thread = threading.Thread(target=run_worker, name="judge-e2e", daemon=True)
+    thread.start()
+    deadline = time.monotonic() + 10
+    while time.monotonic() < deadline:
+        try:
+            channel.queue_declare(queue=settings.rabbitmq_job_queue, passive=True)
+            break
+        except pika.exceptions.ChannelClosedByBroker:
+            channel = connection.channel()
+            time.sleep(0.05)
+    else:
+        raise TimeoutError("Worker did not declare its job queue")
+
     try:
         for kind, expected_total, has_preview in (("RUN", 1, True), ("SUBMIT", 2, False)):
             job_id = str(uuid4())
@@ -108,18 +133,16 @@ async def test_worker_processes_run_and_submit_jobs() -> None:
                 ],
                 "timeLimitMs": 2000,
             }
-            await channel.default_exchange.publish(
-                aio_pika.Message(
-                    json.dumps(payload).encode(),
-                    delivery_mode=aio_pika.DeliveryMode.PERSISTENT,
-                    content_type="application/json",
-                ),
+            channel.basic_publish(
+                exchange="",
                 routing_key=settings.rabbitmq_job_queue,
+                body=json.dumps(payload).encode(),
+                properties=pika.BasicProperties(delivery_mode=2, content_type="application/json"),
                 mandatory=True,
             )
-            message = await wait_for_message(result_queue)
-            result = json.loads(message.body)
-            await message.ack()
+            method, _, body = wait_for_result(channel, result_queue)  # type: ignore[misc]
+            result = json.loads(body)
+            channel.basic_ack(delivery_tag=method.delivery_tag)
 
             assert result["jobId"] == job_id
             assert result["status"] == "DONE"
@@ -128,6 +151,9 @@ async def test_worker_processes_run_and_submit_jobs() -> None:
             assert result["totalCases"] == expected_total
             assert (result["preview"] is not None) is has_preview
     finally:
-        await worker.close()
-        await channel.close()
-        await connection.close()
+        worker.stop()
+        thread.join(timeout=10)
+        connection.close()
+
+    assert not thread.is_alive()
+    assert worker_errors == []

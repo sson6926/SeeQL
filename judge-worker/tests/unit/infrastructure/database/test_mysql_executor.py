@@ -1,4 +1,4 @@
-from unittest.mock import AsyncMock
+from unittest.mock import Mock
 
 import pytest
 from pymysql import err
@@ -20,48 +20,44 @@ def sandbox() -> Sandbox:
     return Sandbox("judge_db", "runner", "secret")
 
 
-@pytest.mark.asyncio
-async def test_execute_returns_domain_result(
+def test_execute_returns_domain_result(
     executor: MySQLExecutor, sandbox: Sandbox, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(
-        executor, "_execute", AsyncMock(return_value=ResultSet(columns=["n"], rows=[[1]]))
+        executor, "_execute", Mock(return_value=ResultSet(columns=["n"], rows=[[1]]))
     )
 
-    result = await executor.execute(sandbox, "SELECT 1 AS n", 1000)
+    result = executor.execute(sandbox, "SELECT 1 AS n", 1000)
 
     assert result.result_set.rows == [[1]]
     assert result.execution_time_ms >= 0
 
 
-@pytest.mark.asyncio
-async def test_non_select_and_multiple_statements_are_rejected(
+def test_non_select_and_multiple_statements_are_rejected(
     executor: MySQLExecutor, sandbox: Sandbox
 ) -> None:
     for sql in ("DELETE FROM items", "SELECT 1; SELECT 2"):
         with pytest.raises(QueryRuntimeError, match="SELECT"):
-            await executor.execute(sandbox, sql, 1000)
+            executor.execute(sandbox, sql, 1000)
 
 
-@pytest.mark.asyncio
-async def test_syntax_error_is_mapped(
+def test_syntax_error_is_mapped(
     executor: MySQLExecutor, sandbox: Sandbox, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(
-        executor, "_execute", AsyncMock(side_effect=err.ProgrammingError(1064, "bad syntax"))
+        executor, "_execute", Mock(side_effect=err.ProgrammingError(1064, "bad syntax"))
     )
 
     with pytest.raises(QuerySyntaxError):
-        await executor.execute(sandbox, "SELECT broken", 1000)
+        executor.execute(sandbox, "SELECT broken", 1000)
 
 
-@pytest.mark.asyncio
-async def test_mysql_timeout_is_mapped(
+def test_mysql_timeout_is_mapped(
     executor: MySQLExecutor, sandbox: Sandbox, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(
-        executor, "_execute", AsyncMock(side_effect=err.OperationalError(3024, "timeout"))
+        executor, "_execute", Mock(side_effect=err.OperationalError(3024, "timeout"))
     )
 
     with pytest.raises(QueryTimeoutError):
-        await executor.execute(sandbox, "SELECT SLEEP(10)", 1)
+        executor.execute(sandbox, "SELECT SLEEP(10)", 1)

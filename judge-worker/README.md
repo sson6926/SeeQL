@@ -1,6 +1,6 @@
 # SeeQL Judge Worker
 
-Asynchronous worker that judges MySQL `SELECT` submissions using an isolated database per job.
+Synchronous worker that judges MySQL `SELECT` submissions using an isolated database per job.
 
 ## Development
 
@@ -25,4 +25,3 @@ Run the worker with the variables documented in `.env.example`:
 ```bash
 python -m main
 ```
-

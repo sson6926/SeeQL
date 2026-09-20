@@ -1,19 +1,15 @@
 import json
-from unittest.mock import AsyncMock
+from unittest.mock import Mock
 
 import pytest
-from aio_pika import DeliveryMode
 
 from domain.enums import JobKind, JudgeStatus, Verdict
 from domain.models import JudgeResult
 from infrastructure.messaging.rabbitmq import JudgeResultPublisher
 
 
-@pytest.mark.asyncio
-async def test_publish_sends_persistent_wire_contract() -> None:
-    exchange = AsyncMock()
-    publisher = JudgeResultPublisher(exchange, "judge.result")
-    result = JudgeResult(
+def make_result() -> JudgeResult:
+    return JudgeResult(
         job_id="8b3d1c7a-0d9f-4c8a-a96e-9df012345678",
         submission_id=8801,
         kind=JobKind.SUBMIT,
@@ -24,35 +20,28 @@ async def test_publish_sends_persistent_wire_contract() -> None:
         execution_time_ms=12,
     )
 
-    await publisher.publish(result)
 
-    message = exchange.publish.await_args.args[0]
-    payload = json.loads(message.body)
-    assert payload["jobId"] == str(result.job_id)
+def test_publish_sends_persistent_wire_contract() -> None:
+    channel = Mock()
+    publisher = JudgeResultPublisher(channel, "results", "judge.result")
+
+    publisher.publish(make_result())
+
+    arguments = channel.basic_publish.call_args.kwargs
+    payload = json.loads(arguments["body"])
+    assert payload["jobId"] == str(make_result().job_id)
     assert payload["passedCases"] == 2
     assert payload["preview"] is None
-    assert message.delivery_mode is DeliveryMode.PERSISTENT
-    assert exchange.publish.await_args.kwargs == {
-        "routing_key": "judge.result",
-        "mandatory": True,
-    }
+    assert arguments["exchange"] == "results"
+    assert arguments["routing_key"] == "judge.result"
+    assert arguments["mandatory"] is True
+    assert arguments["properties"].delivery_mode == 2
 
 
-@pytest.mark.asyncio
-async def test_publish_failure_propagates() -> None:
-    exchange = AsyncMock()
-    exchange.publish.side_effect = ConnectionError("lost")
-    publisher = JudgeResultPublisher(exchange, "judge.result")
-    result = JudgeResult(
-        job_id="8b3d1c7a-0d9f-4c8a-a96e-9df012345678",
-        submission_id=8801,
-        kind=JobKind.SUBMIT,
-        status=JudgeStatus.DONE,
-        verdict=Verdict.ACCEPTED,
-        passed_cases=1,
-        total_cases=1,
-        execution_time_ms=1,
-    )
+def test_publish_failure_propagates() -> None:
+    channel = Mock()
+    channel.basic_publish.side_effect = ConnectionError("lost")
+    publisher = JudgeResultPublisher(channel, "results", "judge.result")
 
     with pytest.raises(ConnectionError):
-        await publisher.publish(result)
+        publisher.publish(make_result())

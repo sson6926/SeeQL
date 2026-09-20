@@ -1,16 +1,9 @@
-import asyncio
 import logging
-from collections.abc import Awaitable, Callable, Mapping
-from datetime import UTC, datetime
+import time
+from collections.abc import Callable, Mapping
+from typing import Any
 
-import aio_pika
-from aio_pika.abc import (
-    AbstractChannel,
-    AbstractExchange,
-    AbstractIncomingMessage,
-    AbstractQueue,
-    AbstractRobustConnection,
-)
+import pika
 from pydantic import ValidationError
 
 from domain.models import JudgeJob, JudgeResult
@@ -20,105 +13,96 @@ logger = logging.getLogger(__name__)
 
 
 class JudgeResultPublisher:
-    def __init__(self, exchange: AbstractExchange, routing_key: str) -> None:
+    def __init__(self, channel: Any, exchange: str, routing_key: str) -> None:
+        self._channel = channel
         self._exchange = exchange
         self._routing_key = routing_key
 
-    async def publish(self, result: JudgeResult) -> None:
-        message = aio_pika.Message(
-            body=result.model_dump_json(by_alias=True).encode("utf-8"),
+    def publish(self, result: JudgeResult) -> None:
+        properties = pika.BasicProperties(
             content_type="application/json",
             content_encoding="utf-8",
-            delivery_mode=aio_pika.DeliveryMode.PERSISTENT,
+            delivery_mode=2,
             message_id=str(result.job_id),
-            timestamp=datetime.now(UTC),
+            timestamp=int(time.time()),
             type="JudgeResult",
         )
-        await self._exchange.publish(message, routing_key=self._routing_key, mandatory=True)
+        self._channel.basic_publish(
+            exchange=self._exchange,
+            routing_key=self._routing_key,
+            body=result.model_dump_json(by_alias=True).encode("utf-8"),
+            properties=properties,
+            mandatory=True,
+        )
 
 
 class JudgeJobConsumer:
     def __init__(
         self,
-        handler: Callable[[JudgeJob], Awaitable[JudgeResult]],
+        channel: Any,
+        handler: Callable[[JudgeJob], JudgeResult],
         publisher: JudgeResultPublisher,
-        retry_exchange: AbstractExchange,
         retry_routing_key: str,
         max_retries: int,
     ) -> None:
+        self._channel = channel
         self._handler = handler
         self._publisher = publisher
-        self._retry_exchange = retry_exchange
         self._retry_routing_key = retry_routing_key
         self._max_retries = max_retries
-        self._active = 0
-        self._idle = asyncio.Event()
-        self._idle.set()
 
-    async def process(self, message: AbstractIncomingMessage) -> None:
-        self._active += 1
-        self._idle.clear()
+    def process(self, channel: Any, method: Any, properties: Any, body: bytes) -> None:
         try:
-            await self._process(message)
-        finally:
-            self._active -= 1
-            if self._active == 0:
-                self._idle.set()
-
-    async def _process(self, message: AbstractIncomingMessage) -> None:
-        try:
-            job = JudgeJob.model_validate_json(message.body)
+            job = JudgeJob.model_validate_json(body)
         except (ValidationError, ValueError, TypeError):
-            logger.warning("Rejecting invalid judge job messageId=%s", message.message_id)
-            await message.reject(requeue=False)
+            logger.warning("Rejecting invalid judge job messageId=%s", properties.message_id)
+            channel.basic_reject(delivery_tag=method.delivery_tag, requeue=False)
             return
 
         try:
-            result = await self._handler(job)
-            await self._publisher.publish(result)
+            result = self._handler(job)
+            self._publisher.publish(result)
         except Exception:
             logger.exception(
                 "Judge message processing failed jobId=%s submissionId=%s",
                 job.job_id,
                 job.submission_id,
             )
-            await self._retry_or_reject(message)
+            self._retry_or_reject(channel, method, properties, body)
             return
 
-        await message.ack()
+        channel.basic_ack(delivery_tag=method.delivery_tag)
 
-    async def wait_idle(self) -> None:
-        await self._idle.wait()
-
-    async def _retry_or_reject(self, message: AbstractIncomingMessage) -> None:
-        headers = dict(message.headers or {})
+    def _retry_or_reject(self, channel: Any, method: Any, properties: Any, body: bytes) -> None:
+        headers = dict(properties.headers or {})
         retry_count = self._retry_count(headers)
         if retry_count >= self._max_retries:
-            await message.reject(requeue=False)
+            channel.basic_reject(delivery_tag=method.delivery_tag, requeue=False)
             return
 
         headers["x-seeql-retry"] = retry_count + 1
-        retry_message = aio_pika.Message(
-            body=message.body,
+        retry_properties = pika.BasicProperties(
             headers=headers,
-            content_type=message.content_type or "application/json",
-            content_encoding=message.content_encoding or "utf-8",
-            delivery_mode=aio_pika.DeliveryMode.PERSISTENT,
-            message_id=message.message_id,
-            correlation_id=message.correlation_id,
-            type=message.type,
+            content_type=properties.content_type or "application/json",
+            content_encoding=properties.content_encoding or "utf-8",
+            delivery_mode=2,
+            message_id=properties.message_id,
+            correlation_id=properties.correlation_id,
+            type=properties.type,
         )
         try:
-            await self._retry_exchange.publish(
-                retry_message,
+            self._channel.basic_publish(
+                exchange="",
                 routing_key=self._retry_routing_key,
+                body=body,
+                properties=retry_properties,
                 mandatory=True,
             )
         except Exception:
             logger.exception("Unable to republish judge job; sending it to the dead-letter queue")
-            await message.reject(requeue=False)
+            channel.basic_reject(delivery_tag=method.delivery_tag, requeue=False)
             return
-        await message.ack()
+        channel.basic_ack(delivery_tag=method.delivery_tag)
 
     @staticmethod
     def _retry_count(headers: Mapping[str, object]) -> int:
@@ -130,41 +114,38 @@ class RabbitMQWorker:
     def __init__(
         self,
         settings: Settings,
-        handler: Callable[[JudgeJob], Awaitable[JudgeResult]],
+        handler: Callable[[JudgeJob], JudgeResult],
     ) -> None:
         self._settings = settings
         self._handler = handler
-        self._connection: AbstractRobustConnection | None = None
-        self._channel: AbstractChannel | None = None
-        self._queue: AbstractQueue | None = None
-        self._consumer_tag: str | None = None
-        self._consumer: JudgeJobConsumer | None = None
+        self._connection: Any | None = None
+        self._channel: Any | None = None
 
-    async def start(self) -> None:
-        self._connection = await aio_pika.connect_robust(self._settings.rabbitmq_url)
-        channel = await self._connection.channel(publisher_confirms=True)
+    def run(self) -> None:
+        self._connection = pika.BlockingConnection(pika.URLParameters(self._settings.rabbitmq_url))
+        channel = self._connection.channel()
         self._channel = channel
-        await channel.set_qos(prefetch_count=self._settings.rabbitmq_prefetch)
+        channel.confirm_delivery()
+        channel.basic_qos(prefetch_count=self._settings.rabbitmq_prefetch)
 
-        result_exchange = await channel.declare_exchange(
-            self._settings.rabbitmq_result_exchange,
-            aio_pika.ExchangeType.DIRECT,
+        channel.exchange_declare(
+            exchange=self._settings.rabbitmq_result_exchange,
+            exchange_type="direct",
             durable=True,
         )
-        dead_exchange = await channel.declare_exchange(
-            self._settings.rabbitmq_dead_letter_exchange,
-            aio_pika.ExchangeType.DIRECT,
+        channel.exchange_declare(
+            exchange=self._settings.rabbitmq_dead_letter_exchange,
+            exchange_type="direct",
             durable=True,
         )
-        dead_queue = await channel.declare_queue(
-            self._settings.rabbitmq_dead_letter_queue, durable=True
-        )
-        await dead_queue.bind(
-            dead_exchange,
+        channel.queue_declare(queue=self._settings.rabbitmq_dead_letter_queue, durable=True)
+        channel.queue_bind(
+            queue=self._settings.rabbitmq_dead_letter_queue,
+            exchange=self._settings.rabbitmq_dead_letter_exchange,
             routing_key=self._settings.rabbitmq_dead_letter_routing_key,
         )
-        self._queue = await channel.declare_queue(
-            self._settings.rabbitmq_job_queue,
+        channel.queue_declare(
+            queue=self._settings.rabbitmq_job_queue,
             durable=True,
             arguments={
                 "x-dead-letter-exchange": self._settings.rabbitmq_dead_letter_exchange,
@@ -173,25 +154,30 @@ class RabbitMQWorker:
         )
 
         consumer = JudgeJobConsumer(
+            channel=channel,
             handler=self._handler,
             publisher=JudgeResultPublisher(
-                result_exchange, self._settings.rabbitmq_result_routing_key
+                channel,
+                self._settings.rabbitmq_result_exchange,
+                self._settings.rabbitmq_result_routing_key,
             ),
-            retry_exchange=channel.default_exchange,
             retry_routing_key=self._settings.rabbitmq_job_queue,
             max_retries=self._settings.rabbitmq_max_retries,
         )
-        self._consumer = consumer
-        self._consumer_tag = await self._queue.consume(consumer.process, no_ack=False)
+        channel.basic_consume(
+            queue=self._settings.rabbitmq_job_queue,
+            on_message_callback=consumer.process,
+            auto_ack=False,
+        )
         logger.info("Consuming judge jobs queue=%s", self._settings.rabbitmq_job_queue)
+        channel.start_consuming()
 
-    async def close(self) -> None:
-        if self._queue is not None and self._consumer_tag is not None:
-            await self._queue.cancel(self._consumer_tag)
-            self._consumer_tag = None
-        if self._consumer is not None:
-            await self._consumer.wait_idle()
-        if self._channel is not None and not self._channel.is_closed:
-            await self._channel.close()
-        if self._connection is not None and not self._connection.is_closed:
-            await self._connection.close()
+    def stop(self) -> None:
+        if self._connection is not None and self._connection.is_open and self._channel is not None:
+            self._connection.add_callback_threadsafe(self._channel.stop_consuming)
+
+    def close(self) -> None:
+        if self._channel is not None and self._channel.is_open:
+            self._channel.close()
+        if self._connection is not None and self._connection.is_open:
+            self._connection.close()

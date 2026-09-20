@@ -1,9 +1,11 @@
 import os
 
-import aiomysql
+import pymysql
 import pytest
 from pymysql import MySQLError
 
+from domain.errors import QueryTimeoutError
+from infrastructure.database.mysql_executor import MySQLExecutor
 from infrastructure.database.mysql_sandbox import MySQLSandbox
 from settings import Settings
 
@@ -27,36 +29,44 @@ def settings() -> Settings:
     )
 
 
-@pytest.mark.asyncio
-async def test_sandbox_resets_data_and_restricts_runner(settings: Settings) -> None:
+def test_sandbox_resets_data_and_restricts_runner(settings: Settings) -> None:
     manager = MySQLSandbox(settings)
-    async with manager.lifecycle(8801) as sandbox:
-        await manager.apply_schema(sandbox, "CREATE TABLE items (id INT PRIMARY KEY, name TEXT);")
-        await manager.truncate(sandbox)
-        await manager.apply_seed(sandbox, "INSERT INTO items VALUES (1, 'first');")
+    with manager.lifecycle(8801) as sandbox:
+        manager.apply_schema(sandbox, "CREATE TABLE items (id INT PRIMARY KEY, name TEXT);")
+        manager.truncate(sandbox)
+        manager.apply_seed(sandbox, "INSERT INTO items VALUES (1, 'first');")
 
-        connection = await aiomysql.connect(
+        connection = pymysql.connect(
             host=settings.mysql_host,
             port=settings.mysql_port,
             user=sandbox.runner_username,
             password=sandbox.runner_password,
-            db=sandbox.database_name,
+            database=sandbox.database_name,
         )
         try:
-            async with connection.cursor() as cursor:
-                await cursor.execute("SELECT name FROM items")
-                assert await cursor.fetchall() == (("first",),)
+            with connection.cursor() as cursor:
+                cursor.execute("SELECT name FROM items")
+                assert cursor.fetchall() == (("first",),)
                 with pytest.raises(MySQLError):
-                    await cursor.execute("INSERT INTO items VALUES (2, 'forbidden')")
+                    cursor.execute("INSERT INTO items VALUES (2, 'forbidden')")
         finally:
             connection.close()
 
-        await manager.truncate(sandbox)
-        await manager.apply_seed(sandbox, "INSERT INTO items VALUES (3, 'second');")
-        admin = await manager._admin_connection(sandbox.database_name)
+        manager.truncate(sandbox)
+        manager.apply_seed(sandbox, "INSERT INTO items VALUES (3, 'second');")
+        admin = manager._admin_connection(sandbox.database_name)
         try:
-            async with admin.cursor() as cursor:
-                await cursor.execute("SELECT id FROM items")
-                assert await cursor.fetchall() == ((3,),)
+            with admin.cursor() as cursor:
+                cursor.execute("SELECT id FROM items")
+                assert cursor.fetchall() == ((3,),)
         finally:
             admin.close()
+
+
+def test_executor_enforces_mysql_query_timeout(settings: Settings) -> None:
+    manager = MySQLSandbox(settings)
+    executor = MySQLExecutor(settings)
+
+    with manager.lifecycle(8802) as sandbox:
+        with pytest.raises(QueryTimeoutError):
+            executor.execute(sandbox, "SELECT SLEEP(1)", timeout_ms=50)

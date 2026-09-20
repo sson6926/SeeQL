@@ -1,5 +1,4 @@
 import logging
-from collections.abc import Awaitable
 from typing import Protocol
 
 from domain.comparator import ResultComparator
@@ -23,25 +22,23 @@ logger = logging.getLogger(__name__)
 
 
 class TextStore(Protocol):
-    def get_text(self, key: str) -> Awaitable[str]: ...
+    def get_text(self, key: str) -> str: ...
 
 
 class SandboxManager(Protocol):
-    def create(self, submission_id: int) -> Awaitable[Sandbox]: ...
+    def create(self, submission_id: int) -> Sandbox: ...
 
-    def apply_schema(self, sandbox: Sandbox, sql: str) -> Awaitable[None]: ...
+    def apply_schema(self, sandbox: Sandbox, sql: str) -> None: ...
 
-    def truncate(self, sandbox: Sandbox) -> Awaitable[None]: ...
+    def truncate(self, sandbox: Sandbox) -> None: ...
 
-    def apply_seed(self, sandbox: Sandbox, sql: str) -> Awaitable[None]: ...
+    def apply_seed(self, sandbox: Sandbox, sql: str) -> None: ...
 
-    def drop(self, sandbox: Sandbox) -> Awaitable[None]: ...
+    def drop(self, sandbox: Sandbox) -> None: ...
 
 
 class QueryExecutor(Protocol):
-    def execute(
-        self, sandbox: Sandbox, sql: str, timeout_ms: int
-    ) -> Awaitable[ExecutionResult]: ...
+    def execute(self, sandbox: Sandbox, sql: str, timeout_ms: int) -> ExecutionResult: ...
 
 
 class JudgeService:
@@ -57,10 +54,10 @@ class JudgeService:
         self._executor = executor
         self._comparator = comparator
 
-    async def judge(self, job: JudgeJob) -> JudgeResult:
+    def judge(self, job: JudgeJob) -> JudgeResult:
         test_cases = self._select_test_cases(job)
         try:
-            return await self._judge(job, test_cases)
+            return self._judge(job, test_cases)
         except Exception as error:
             logger.exception(
                 "Judge job failed jobId=%s submissionId=%s", job.job_id, job.submission_id
@@ -72,19 +69,19 @@ class JudgeService:
             return [case for case in job.test_cases if case.sample]
         return job.test_cases
 
-    async def _judge(self, job: JudgeJob, test_cases: list[TestCaseInput]) -> JudgeResult:
-        user_sql = await self._storage.get_text(job.query_key)
-        solution_sql = await self._storage.get_text(job.solution_key)
-        schema_sql = await self._storage.get_text(job.schema_key)
+    def _judge(self, job: JudgeJob, test_cases: list[TestCaseInput]) -> JudgeResult:
+        user_sql = self._storage.get_text(job.query_key)
+        solution_sql = self._storage.get_text(job.solution_key)
+        schema_sql = self._storage.get_text(job.schema_key)
 
-        sandbox = await self._sandbox_manager.create(job.submission_id)
+        sandbox = self._sandbox_manager.create(job.submission_id)
         try:
-            await self._sandbox_manager.apply_schema(sandbox, schema_sql)
-            return await self._judge_cases(job, test_cases, sandbox, solution_sql, user_sql)
+            self._sandbox_manager.apply_schema(sandbox, schema_sql)
+            return self._judge_cases(job, test_cases, sandbox, solution_sql, user_sql)
         finally:
-            await self._sandbox_manager.drop(sandbox)
+            self._sandbox_manager.drop(sandbox)
 
-    async def _judge_cases(
+    def _judge_cases(
         self,
         job: JudgeJob,
         test_cases: list[TestCaseInput],
@@ -97,12 +94,12 @@ class JudgeService:
         execution_time_ms = 0
 
         for test_case in test_cases:
-            await self._sandbox_manager.truncate(sandbox)
-            seed_sql = await self._storage.get_text(test_case.seed_key)
-            await self._sandbox_manager.apply_seed(sandbox, seed_sql)
+            self._sandbox_manager.truncate(sandbox)
+            seed_sql = self._storage.get_text(test_case.seed_key)
+            self._sandbox_manager.apply_seed(sandbox, seed_sql)
 
-            expected = await self._execute_solution(sandbox, solution_sql, job.time_limit_ms)
-            case_result = await self._execute_user(
+            expected = self._execute_solution(sandbox, solution_sql, job.time_limit_ms)
+            case_result = self._execute_user(
                 sandbox, test_case, user_sql, job.time_limit_ms, expected
             )
             case_results.append(case_result)
@@ -127,15 +124,13 @@ class JudgeService:
             preview=preview,
         )
 
-    async def _execute_solution(
-        self, sandbox: Sandbox, sql: str, timeout_ms: int
-    ) -> ExecutionResult:
+    def _execute_solution(self, sandbox: Sandbox, sql: str, timeout_ms: int) -> ExecutionResult:
         try:
-            return await self._executor.execute(sandbox, sql, timeout_ms)
+            return self._executor.execute(sandbox, sql, timeout_ms)
         except (QuerySyntaxError, QueryTimeoutError, QueryRuntimeError) as error:
             raise RuntimeError("Reference solution execution failed") from error
 
-    async def _execute_user(
+    def _execute_user(
         self,
         sandbox: Sandbox,
         test_case: TestCaseInput,
@@ -149,7 +144,7 @@ class JudgeService:
             (QueryRuntimeError, Verdict.RUNTIME_ERROR),
         ]
         try:
-            actual = await self._executor.execute(sandbox, sql, timeout_ms)
+            actual = self._executor.execute(sandbox, sql, timeout_ms)
             matched = self._comparator.compare(expected.result_set, actual.result_set)
             return CaseResult(
                 test_case_id=test_case.id,

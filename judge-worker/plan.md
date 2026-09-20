@@ -444,20 +444,12 @@ seed.sql
 Ví dụ:
 
 ```python
-query_sql = await storage.get_text(job.query_key)
-solution_sql = await storage.get_text(job.solution_key)
-schema_sql = await storage.get_text(job.schema_key)
+query_sql = storage.get_text(job.query_key)
+solution_sql = storage.get_text(job.solution_key)
+schema_sql = storage.get_text(job.schema_key)
 ```
 
-Nếu MinIO client sử dụng blocking I/O thì implementation không được block RabbitMQ event loop.
-
-Có thể sử dụng:
-
-```python
-await asyncio.to_thread(...)
-```
-
-cho operation blocking.
+Worker MVP xử lý tuần tự một job nên sử dụng trực tiếp MinIO client đồng bộ.
 
 Object không tồn tại hoặc lỗi đọc được map thành `StorageError`.
 
@@ -776,31 +768,31 @@ JudgeResult
 Pseudo:
 
 ```python
-sandbox = await sandbox_manager.create(job)
+sandbox = sandbox_manager.create(job)
 
 try:
-    await sandbox_manager.apply_schema(
+    sandbox_manager.apply_schema(
         sandbox,
         schema_sql,
     )
 
     for test_case in test_cases:
-        await sandbox_manager.truncate(sandbox)
+        sandbox_manager.truncate(sandbox)
 
-        seed_sql = await storage.get_text(test_case.seed_key)
+        seed_sql = storage.get_text(test_case.seed_key)
 
-        await sandbox_manager.apply_seed(
+        sandbox_manager.apply_seed(
             sandbox,
             seed_sql,
         )
 
-        expected = await executor.execute(
+        expected = executor.execute(
             sandbox,
             solution_sql,
             job.time_limit_ms,
         )
 
-        actual = await executor.execute(
+        actual = executor.execute(
             sandbox,
             user_sql,
             job.time_limit_ms,
@@ -812,7 +804,7 @@ try:
         )
 
 finally:
-    await sandbox_manager.drop(sandbox)
+    sandbox_manager.drop(sandbox)
 ```
 
 ---
@@ -1093,7 +1085,7 @@ judge_service = JudgeService(
 
 rabbitmq = RabbitMQ(...)
 
-await rabbitmq.consume(judge_service.judge)
+rabbitmq.run(judge_service.judge)
 ```
 
 Graceful shutdown:
@@ -1127,12 +1119,10 @@ Không log nội dung SQL của user.
 Chỉ là entry point:
 
 ```python
-import asyncio
-
-from .main import main
+from main import main
 
 if __name__ == "__main__":
-    asyncio.run(main())
+    main()
 ```
 
 Cho phép:
