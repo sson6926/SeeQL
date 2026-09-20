@@ -14,7 +14,11 @@ pytestmark = pytest.mark.skipif(
 
 @pytest.fixture
 def settings() -> Settings:
-    return Settings(_env_file=None)
+    return Settings(
+        _env_file=None,
+        mysql_host=os.getenv("MYSQL_HOST", "localhost"),
+        mysql_port=int(os.getenv("MYSQL_PORT", "33307")),
+    )
 
 
 @pytest.mark.asyncio

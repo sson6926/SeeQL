@@ -109,3 +109,18 @@ async def test_exhausted_failure_is_dead_lettered() -> None:
 
     incoming.reject.assert_awaited_once_with(requeue=False)
     incoming.ack.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_retry_publish_failure_is_dead_lettered() -> None:
+    handler = AsyncMock(return_value=result())
+    publisher = AsyncMock()
+    publisher.publish.side_effect = ConnectionError("result route down")
+    retry_exchange = AsyncMock()
+    retry_exchange.publish.side_effect = ConnectionError("retry route down")
+    incoming = message(job_body())
+
+    await consumer(handler, publisher, retry_exchange).process(incoming)
+
+    incoming.reject.assert_awaited_once_with(requeue=False)
+    incoming.ack.assert_not_awaited()

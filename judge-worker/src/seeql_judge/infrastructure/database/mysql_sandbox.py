@@ -50,11 +50,11 @@ class MySQLSandbox:
             async with connection.cursor() as cursor:
                 await cursor.execute(f"CREATE DATABASE `{database_name}`")
                 await cursor.execute(
-                    "CREATE USER %s@'%' IDENTIFIED BY %s",
+                    "CREATE USER %s@'%%' IDENTIFIED BY %s",
                     (runner_username, runner_password),
                 )
                 await cursor.execute(
-                    f"GRANT SELECT ON `{database_name}`.* TO %s@'%'",
+                    f"GRANT SELECT ON `{database_name}`.* TO %s@'%%'",
                     (runner_username,),
                 )
             return sandbox
@@ -130,7 +130,7 @@ class MySQLSandbox:
             connection = await self._admin_connection()
             async with connection.cursor() as cursor:
                 try:
-                    await cursor.execute("DROP USER IF EXISTS %s@'%'", (sandbox.runner_username,))
+                    await cursor.execute("DROP USER IF EXISTS %s@'%%'", (sandbox.runner_username,))
                 except Exception as error:
                     errors.append(error)
                 try:

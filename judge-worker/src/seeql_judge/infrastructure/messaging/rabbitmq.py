@@ -108,11 +108,16 @@ class JudgeJobConsumer:
             correlation_id=message.correlation_id,
             type=message.type,
         )
-        await self._retry_exchange.publish(
-            retry_message,
-            routing_key=self._retry_routing_key,
-            mandatory=True,
-        )
+        try:
+            await self._retry_exchange.publish(
+                retry_message,
+                routing_key=self._retry_routing_key,
+                mandatory=True,
+            )
+        except Exception:
+            logger.exception("Unable to republish judge job; sending it to the dead-letter queue")
+            await message.reject(requeue=False)
+            return
         await message.ack()
 
     @staticmethod
