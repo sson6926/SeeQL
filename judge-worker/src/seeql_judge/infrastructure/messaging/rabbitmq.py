@@ -1,3 +1,4 @@
+import asyncio
 import logging
 from collections.abc import Awaitable, Callable, Mapping
 from datetime import UTC, datetime
@@ -50,8 +51,21 @@ class JudgeJobConsumer:
         self._retry_exchange = retry_exchange
         self._retry_routing_key = retry_routing_key
         self._max_retries = max_retries
+        self._active = 0
+        self._idle = asyncio.Event()
+        self._idle.set()
 
     async def process(self, message: AbstractIncomingMessage) -> None:
+        self._active += 1
+        self._idle.clear()
+        try:
+            await self._process(message)
+        finally:
+            self._active -= 1
+            if self._active == 0:
+                self._idle.set()
+
+    async def _process(self, message: AbstractIncomingMessage) -> None:
         try:
             job = JudgeJob.model_validate_json(message.body)
         except (ValidationError, ValueError, TypeError):
@@ -72,6 +86,9 @@ class JudgeJobConsumer:
             return
 
         await message.ack()
+
+    async def wait_idle(self) -> None:
+        await self._idle.wait()
 
     async def _retry_or_reject(self, message: AbstractIncomingMessage) -> None:
         headers = dict(message.headers or {})
@@ -116,6 +133,7 @@ class RabbitMQWorker:
         self._channel: AbstractChannel | None = None
         self._queue: AbstractQueue | None = None
         self._consumer_tag: str | None = None
+        self._consumer: JudgeJobConsumer | None = None
 
     async def start(self) -> None:
         self._connection = await aio_pika.connect_robust(self._settings.rabbitmq_url)
@@ -158,6 +176,7 @@ class RabbitMQWorker:
             retry_routing_key=self._settings.rabbitmq_job_queue,
             max_retries=self._settings.rabbitmq_max_retries,
         )
+        self._consumer = consumer
         self._consumer_tag = await self._queue.consume(consumer.process, no_ack=False)
         logger.info("Consuming judge jobs queue=%s", self._settings.rabbitmq_job_queue)
 
@@ -165,6 +184,8 @@ class RabbitMQWorker:
         if self._queue is not None and self._consumer_tag is not None:
             await self._queue.cancel(self._consumer_tag)
             self._consumer_tag = None
+        if self._consumer is not None:
+            await self._consumer.wait_idle()
         if self._channel is not None and not self._channel.is_closed:
             await self._channel.close()
         if self._connection is not None and not self._connection.is_closed:
