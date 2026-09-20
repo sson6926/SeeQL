@@ -47,3 +47,6 @@ python_version = "3.11"
 strict = true
 packages = ["seeql_judge"]
 
+[[tool.mypy.overrides]]
+module = ["aiomysql", "aiomysql.*", "pymysql", "pymysql.*"]
+ignore_missing_imports = true
