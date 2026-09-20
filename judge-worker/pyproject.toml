@@ -1,6 +1,6 @@
 [build-system]
-requires = ["hatchling"]
-build-backend = "hatchling.build"
+requires = ["setuptools>=75"]
+build-backend = "setuptools.build_meta"
 
 [project]
 name = "seeql-judge"
@@ -25,8 +25,13 @@ dev = [
   "ruff>=0.9,<1",
 ]
 
-[tool.hatch.build.targets.wheel]
-packages = ["src/seeql_judge"]
+[tool.setuptools]
+package-dir = {"" = "src"}
+py-modules = ["main", "settings"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["application*", "domain*", "infrastructure*"]
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
@@ -46,7 +51,7 @@ select = ["E", "F", "I", "UP", "B", "ASYNC"]
 [tool.mypy]
 python_version = "3.11"
 strict = true
-packages = ["seeql_judge"]
+files = ["src"]
 
 [[tool.mypy.overrides]]
 module = ["aiomysql", "aiomysql.*", "pymysql", "pymysql.*"]

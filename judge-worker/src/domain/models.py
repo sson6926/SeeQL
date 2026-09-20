@@ -3,7 +3,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, PositiveInt, model_validator
 
-from seeql_judge.domain.enums import JobKind, JudgeStatus, QuestionType, Verdict
+from domain.enums import JobKind, JudgeStatus, QuestionType, Verdict
 
 
 class DomainModel(BaseModel):

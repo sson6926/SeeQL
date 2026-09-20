@@ -10,5 +10,4 @@ RUN useradd --create-home --uid 10001 judge
 COPY --from=builder /install /usr/local
 USER judge
 WORKDIR /app
-ENTRYPOINT ["python", "-m", "seeql_judge"]
-
+ENTRYPOINT ["python", "-m", "main"]

@@ -9,8 +9,8 @@ import pytest
 from aio_pika.abc import AbstractQueue
 from minio import Minio
 
-from seeql_judge.main import build_worker
-from seeql_judge.settings import Settings
+from main import build_worker
+from settings import Settings
 
 pytestmark = [
     pytest.mark.e2e,

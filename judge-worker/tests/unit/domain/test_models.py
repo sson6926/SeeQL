@@ -3,8 +3,8 @@ from uuid import UUID
 import pytest
 from pydantic import ValidationError
 
-from seeql_judge.domain.enums import JobKind, JudgeStatus, Verdict
-from seeql_judge.domain.models import JudgeJob, JudgeResult, ResultSet
+from domain.enums import JobKind, JudgeStatus, Verdict
+from domain.models import JudgeJob, JudgeResult, ResultSet
 
 JOB = {
     "jobId": "8b3d1c7a-0d9f-4c8a-a96e-9df012345678",

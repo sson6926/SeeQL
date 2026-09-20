@@ -4,8 +4,8 @@ import aiomysql
 import pytest
 from pymysql import MySQLError
 
-from seeql_judge.infrastructure.database.mysql_sandbox import MySQLSandbox
-from seeql_judge.settings import Settings
+from infrastructure.database.mysql_sandbox import MySQLSandbox
+from settings import Settings
 
 pytestmark = pytest.mark.skipif(
     os.getenv("JUDGE_INTEGRATION") != "1", reason="set JUDGE_INTEGRATION=1"

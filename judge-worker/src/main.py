@@ -4,13 +4,13 @@ import signal
 
 from minio import Minio
 
-from seeql_judge.application.judge_service import JudgeService
-from seeql_judge.domain.comparator import ResultComparator
-from seeql_judge.infrastructure.database.mysql_executor import MySQLExecutor
-from seeql_judge.infrastructure.database.mysql_sandbox import MySQLSandbox
-from seeql_judge.infrastructure.messaging.rabbitmq import RabbitMQWorker
-from seeql_judge.infrastructure.storage.minio_store import MinioStore
-from seeql_judge.settings import Settings, get_settings
+from application.judge_service import JudgeService
+from domain.comparator import ResultComparator
+from infrastructure.database.mysql_executor import MySQLExecutor
+from infrastructure.database.mysql_sandbox import MySQLSandbox
+from infrastructure.messaging.rabbitmq import RabbitMQWorker
+from infrastructure.storage.minio_store import MinioStore
+from settings import Settings, get_settings
 
 logger = logging.getLogger(__name__)
 
@@ -52,3 +52,7 @@ async def main() -> None:
         logger.info("Judge worker stopping")
         await worker.close()
         logger.info("Judge worker stopped")
+
+
+if __name__ == "__main__":
+    asyncio.run(main())

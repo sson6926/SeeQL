@@ -3,7 +3,7 @@ from collections.abc import Hashable
 from decimal import Decimal, InvalidOperation
 from typing import Any
 
-from seeql_judge.domain.models import ResultSet
+from domain.models import ResultSet
 
 
 class ResultComparator:

@@ -3,9 +3,9 @@ from unittest.mock import AsyncMock, Mock
 
 import pytest
 
-from seeql_judge.domain.enums import JobKind, JudgeStatus, Verdict
-from seeql_judge.domain.models import JudgeResult
-from seeql_judge.infrastructure.messaging.rabbitmq import JudgeJobConsumer
+from domain.enums import JobKind, JudgeStatus, Verdict
+from domain.models import JudgeResult
+from infrastructure.messaging.rabbitmq import JudgeJobConsumer
 
 
 def job_body() -> bytes:

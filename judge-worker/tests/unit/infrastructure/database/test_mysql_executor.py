@@ -3,11 +3,11 @@ from unittest.mock import AsyncMock
 import pytest
 from pymysql import err
 
-from seeql_judge.domain.errors import QueryRuntimeError, QuerySyntaxError, QueryTimeoutError
-from seeql_judge.domain.models import ResultSet
-from seeql_judge.infrastructure.database.mysql_executor import MySQLExecutor
-from seeql_judge.infrastructure.database.mysql_sandbox import Sandbox
-from seeql_judge.settings import Settings
+from domain.errors import QueryRuntimeError, QuerySyntaxError, QueryTimeoutError
+from domain.models import ResultSet
+from infrastructure.database.mysql_executor import MySQLExecutor
+from infrastructure.database.mysql_sandbox import Sandbox
+from settings import Settings
 
 
 @pytest.fixture

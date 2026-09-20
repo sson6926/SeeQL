@@ -2,12 +2,12 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from seeql_judge.application.judge_service import JudgeService
-from seeql_judge.domain.comparator import ResultComparator
-from seeql_judge.domain.enums import JudgeStatus, Verdict
-from seeql_judge.domain.errors import QuerySyntaxError, QueryTimeoutError
-from seeql_judge.domain.models import ExecutionResult, JudgeJob, ResultSet
-from seeql_judge.infrastructure.database.mysql_sandbox import Sandbox
+from application.judge_service import JudgeService
+from domain.comparator import ResultComparator
+from domain.enums import JudgeStatus, Verdict
+from domain.errors import QuerySyntaxError, QueryTimeoutError
+from domain.models import ExecutionResult, JudgeJob, ResultSet
+from infrastructure.database.mysql_sandbox import Sandbox
 
 
 def make_job(kind: str = "RUN") -> JudgeJob:

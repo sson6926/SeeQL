@@ -13,8 +13,8 @@ from aio_pika.abc import (
 )
 from pydantic import ValidationError
 
-from seeql_judge.domain.models import JudgeJob, JudgeResult
-from seeql_judge.settings import Settings
+from domain.models import JudgeJob, JudgeResult
+from settings import Settings
 
 logger = logging.getLogger(__name__)
 

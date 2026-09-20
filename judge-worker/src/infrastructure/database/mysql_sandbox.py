@@ -8,8 +8,8 @@ from typing import Any
 import aiomysql
 from pymysql.constants import CLIENT
 
-from seeql_judge.domain.errors import SandboxError
-from seeql_judge.settings import Settings
+from domain.errors import SandboxError
+from settings import Settings
 
 logger = logging.getLogger(__name__)
 

@@ -2,8 +2,8 @@ from decimal import Decimal
 
 import pytest
 
-from seeql_judge.domain.comparator import ResultComparator
-from seeql_judge.domain.models import ResultSet
+from domain.comparator import ResultComparator
+from domain.models import ResultSet
 
 
 @pytest.fixture

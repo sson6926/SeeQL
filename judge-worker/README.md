@@ -23,6 +23,6 @@ docker compose -f tests/e2e/compose.yml down -v
 Run the worker with the variables documented in `.env.example`:
 
 ```bash
-python -m seeql_judge
+python -m main
 ```
 

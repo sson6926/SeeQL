@@ -3,8 +3,8 @@ from unittest.mock import Mock
 
 import pytest
 
-from seeql_judge.domain.errors import StorageError
-from seeql_judge.infrastructure.storage.minio_store import MinioStore
+from domain.errors import StorageError
+from infrastructure.storage.minio_store import MinioStore
 
 
 @pytest.mark.asyncio

@@ -4,9 +4,9 @@ from unittest.mock import AsyncMock
 import pytest
 from aio_pika import DeliveryMode
 
-from seeql_judge.domain.enums import JobKind, JudgeStatus, Verdict
-from seeql_judge.domain.models import JudgeResult
-from seeql_judge.infrastructure.messaging.rabbitmq import JudgeResultPublisher
+from domain.enums import JobKind, JudgeStatus, Verdict
+from domain.models import JudgeResult
+from infrastructure.messaging.rabbitmq import JudgeResultPublisher
 
 
 @pytest.mark.asyncio

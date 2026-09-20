@@ -1,4 +1,4 @@
-from seeql_judge.settings import Settings
+from settings import Settings
 
 
 def test_settings_have_safe_worker_defaults() -> None:

@@ -2,14 +2,14 @@ import logging
 from collections.abc import Awaitable
 from typing import Protocol
 
-from seeql_judge.domain.comparator import ResultComparator
-from seeql_judge.domain.enums import JobKind, JudgeStatus, Verdict
-from seeql_judge.domain.errors import (
+from domain.comparator import ResultComparator
+from domain.enums import JobKind, JudgeStatus, Verdict
+from domain.errors import (
     QueryRuntimeError,
     QuerySyntaxError,
     QueryTimeoutError,
 )
-from seeql_judge.domain.models import (
+from domain.models import (
     CaseResult,
     ExecutionResult,
     JudgeJob,
@@ -17,7 +17,7 @@ from seeql_judge.domain.models import (
     RunPreview,
     TestCaseInput,
 )
-from seeql_judge.infrastructure.database.mysql_sandbox import Sandbox
+from infrastructure.database.mysql_sandbox import Sandbox
 
 logger = logging.getLogger(__name__)
 

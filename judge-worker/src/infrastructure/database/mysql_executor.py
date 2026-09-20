@@ -6,15 +6,15 @@ import aiomysql
 import sqlparse
 from pymysql import err
 
-from seeql_judge.domain.errors import (
+from domain.errors import (
     QueryRuntimeError,
     QuerySyntaxError,
     QueryTimeoutError,
     ResultLimitError,
 )
-from seeql_judge.domain.models import ExecutionResult, ResultSet
-from seeql_judge.infrastructure.database.mysql_sandbox import Sandbox
-from seeql_judge.settings import Settings
+from domain.models import ExecutionResult, ResultSet
+from infrastructure.database.mysql_sandbox import Sandbox
+from settings import Settings
 
 MYSQL_SYNTAX_ERROR = 1064
 MYSQL_INTERRUPTED_ERRORS = {1317, 3024}

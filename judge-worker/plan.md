@@ -183,38 +183,36 @@ judge-worker/
 ├── .env.example
 │
 ├── src/
-│   └── seeql_judge/
+│   ├── __main__.py
+│   ├── main.py
+│   ├── settings.py
+│   │
+│   ├── domain/
+│   │   ├── __init__.py
+│   │   ├── models.py
+│   │   ├── enums.py
+│   │   ├── errors.py
+│   │   └── comparator.py
+│   │
+│   ├── application/
+│   │   ├── __init__.py
+│   │   └── judge_service.py
+│   │
+│   └── infrastructure/
 │       ├── __init__.py
-│       ├── __main__.py
-│       ├── main.py
-│       ├── settings.py
 │       │
-│       ├── domain/
+│       ├── storage/
 │       │   ├── __init__.py
-│       │   ├── models.py
-│       │   ├── enums.py
-│       │   ├── errors.py
-│       │   └── comparator.py
+│       │   └── minio_store.py
 │       │
-│       ├── application/
+│       ├── database/
 │       │   ├── __init__.py
-│       │   └── judge_service.py
+│       │   ├── mysql_sandbox.py
+│       │   └── mysql_executor.py
 │       │
-│       └── infrastructure/
+│       └── messaging/
 │           ├── __init__.py
-│           │
-│           ├── storage/
-│           │   ├── __init__.py
-│           │   └── minio_store.py
-│           │
-│           ├── database/
-│           │   ├── __init__.py
-│           │   ├── mysql_sandbox.py
-│           │   └── mysql_executor.py
-│           │
-│           └── messaging/
-│               ├── __init__.py
-│               └── rabbitmq.py
+│           └── rabbitmq.py
 │
 └── tests/
     ├── unit/
@@ -1140,7 +1138,7 @@ if __name__ == "__main__":
 Cho phép:
 
 ```bash
-python -m seeql_judge
+python -m main
 ```
 
 ---

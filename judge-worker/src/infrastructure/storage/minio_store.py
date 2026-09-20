@@ -3,7 +3,7 @@ from typing import Any
 
 from minio import Minio
 
-from seeql_judge.domain.errors import StorageError
+from domain.errors import StorageError
 
 
 class MinioStore:
