@@ -6,6 +6,8 @@ const STUDENT_UI_PATH = "/student";
 
 export const ROOT_PATH = "/";
 
+export const PROFILE_PATH = "/profile";
+
 export const AUTH_PATHS = {
     SIGN_IN: `${AUTH_UI_PATH}/sign-in`,
     SIGN_OUT: `${AUTH_UI_PATH}/sign-out`,
@@ -28,6 +30,7 @@ export const ADMIN_PATHS = {
     PROBLEMS_DETAIL: `${ADMIN_UI_PATH}/problems/:id`,
     PROBLEMS_EDIT: `${ADMIN_UI_PATH}/problems/:id/edit`,
     USERS: `${ADMIN_UI_PATH}/users`,
+    USERS_DETAIL: `${ADMIN_UI_PATH}/users/:id`,
     ROLES: `${ADMIN_UI_PATH}/roles`,
     CONTESTS: `${ADMIN_UI_PATH}/contests`,
     SUBMISSIONS: `${ADMIN_UI_PATH}/submissions`,

@@ -96,10 +96,14 @@ export const useProblemList = () => {
         setQueryParams((prev) => ({...prev, page: newPage}));
     }, []);
 
-    const handleChangeRowsPerPage = useCallback((event) => {
+    const handleChangeRowsPerPage = useCallback((newRowsPerPageOrEvent) => {
+        const value = typeof newRowsPerPageOrEvent === "object"
+            ? newRowsPerPageOrEvent?.target?.value
+            : newRowsPerPageOrEvent;
+
         setQueryParams((prev) => ({
             ...prev,
-            rowsPerPage: parseInt(event.target.value, 10),
+            rowsPerPage: parseInt(value, 10) || 10,
             page: 0
         }));
     }, []);

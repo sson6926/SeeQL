@@ -158,52 +158,58 @@ export const ProblemListPage = () => {
                 elevation={0}
                 sx={{
                     p: 2,
+                    height: "100%",
                     borderRadius: 1,
                     border: "1px solid",
                     borderColor: "divider",
                     backgroundColor: "background.paper",
-                    position: "relative"
+                    position: "relative",
+                    display: "flex",
+                    flexDirection: "column",
+                    justifyContent: "space-between"
                 }}
             >
-                <Box sx={{display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 1, mb: 1.5}}>
-                    <Typography
-                        component={RouterLink}
-                        to={getProblemDetailUrl(problem.id, location.pathname)}
-                        sx={{
-                            color: "text.primary",
-                            textDecoration: "none",
-                            fontWeight: 600,
-                            fontSize: "0.9375rem",
-                            lineHeight: 1.4,
-                            "&:hover": {
-                                color: "primary.main",
-                                textDecoration: "underline"
-                            }
-                        }}
-                    >
-                        {problem.title}
-                    </Typography>
+                <Box>
+                    <Box sx={{display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 1, mb: 1.5}}>
+                        <Typography
+                            component={RouterLink}
+                            to={getProblemDetailUrl(problem.id, location.pathname)}
+                            sx={{
+                                color: "text.primary",
+                                textDecoration: "none",
+                                fontWeight: 600,
+                                fontSize: "0.9375rem",
+                                lineHeight: 1.4,
+                                "&:hover": {
+                                    color: "primary.main",
+                                    textDecoration: "underline"
+                                }
+                            }}
+                        >
+                            {problem.title}
+                        </Typography>
 
-                    <IconButton
-                        size="small"
-                        onClick={(e) => onAction && onAction(e, problem)}
-                        aria-label="Thao tác"
-                        sx={{color: "text.secondary", mt: -0.5, mr: -0.5}}
-                    >
-                        <MoreVert fontSize="small" />
-                    </IconButton>
+                        <IconButton
+                            size="small"
+                            onClick={(e) => onAction && onAction(e, problem)}
+                            aria-label="Thao tác"
+                            sx={{color: "text.secondary", mt: -0.5, mr: -0.5}}
+                        >
+                            <MoreVert fontSize="small" />
+                        </IconButton>
+                    </Box>
+
+                    <Box sx={{display: "flex", flexWrap: "wrap", alignItems: "center", gap: 1, mb: 1.5}}>
+                        <TagBadge color={diffProps.color} size="small">
+                            {diffProps.label}
+                        </TagBadge>
+                        <TagBadge color={statusProps.color} size="small">
+                            {statusProps.textLabel}
+                        </TagBadge>
+                    </Box>
                 </Box>
 
-                <Box sx={{display: "flex", flexWrap: "wrap", alignItems: "center", gap: 1, mb: 1.5}}>
-                    <TagBadge color={diffProps.color} size="small">
-                        {diffProps.label}
-                    </TagBadge>
-                    <TagBadge color={statusProps.color} size="small">
-                        {statusProps.textLabel}
-                    </TagBadge>
-                </Box>
-
-                <Box sx={{display: "flex", justifyContent: "space-between", alignItems: "center", pt: 1, borderTop: "1px solid", borderColor: "divider"}}>
+                <Box sx={{display: "flex", justifyContent: "space-between", alignItems: "center", mt: 1}}>
                     <Typography variant="caption" sx={{color: "text.secondary"}}>
                         Chủ đề: <Box component="span" sx={{color: "text.primary", fontWeight: 500}}>{getTopicLabel(problem.topic)}</Box>
                     </Typography>
@@ -305,6 +311,7 @@ export const ProblemListPage = () => {
                 <Grid container spacing={2} sx={{alignItems: "center"}}>
                     <Grid size={{xs: 12, md: 5}}>
                         <FormInput
+                            variant="outlined"
                             placeholder="Tìm kiếm bài tập theo tiêu đề..."
                             value={searchTerm}
                             onChange={(e) => {
@@ -361,21 +368,22 @@ export const ProblemListPage = () => {
                 anchorEl={actionAnchorEl}
                 open={Boolean(actionAnchorEl)}
                 onClose={handleActionMenuClose}
-                slotProps={{paper: {sx: {borderRadius: 1.5, minWidth: 150, mt: 0.5}}}}
+                slotProps={{paper: {sx: {borderRadius: 1.5, minWidth: 170, mt: 0.5}}}}
             >
                 <MenuItem
                     component={RouterLink}
                     to={selectedProblem ? getProblemDetailUrl(selectedProblem.id, location.pathname) : "#"}
                     onClick={handleActionMenuClose}
-                    sx={{fontSize: "0.8125rem", py: 1}}
+                    sx={{py: 1.25}}
                 >
-                    <ListItemIcon sx={{minWidth: 26}}>
-                        <VisibilityOutlined sx={{fontSize: 18}} />
+                    <ListItemIcon sx={{minWidth: 32}}>
+                        <VisibilityOutlined sx={{fontSize: 20}} />
                     </ListItemIcon>
-                    <ListItemText
-                        primary="Xem chi tiết"
-                        slotProps={{primary: {sx: {fontSize: "0.8125rem"}}}}
-                    />
+                    <ListItemText>
+                        <Typography variant="body2" sx={{fontWeight: 500}}>
+                            Xem chi tiết
+                        </Typography>
+                    </ListItemText>
                 </MenuItem>
 
                 {canEdit(selectedProblem) && (
@@ -383,15 +391,16 @@ export const ProblemListPage = () => {
                         component={RouterLink}
                         to={selectedProblem ? getProblemEditUrl(selectedProblem.id, location.pathname) : "#"}
                         onClick={handleActionMenuClose}
-                        sx={{fontSize: "0.8125rem", py: 1}}
+                        sx={{py: 1.25}}
                     >
-                        <ListItemIcon sx={{minWidth: 26}}>
-                            <EditOutlined sx={{fontSize: 18}} />
+                        <ListItemIcon sx={{minWidth: 32}}>
+                            <EditOutlined sx={{fontSize: 20}} />
                         </ListItemIcon>
-                        <ListItemText
-                            primary="Chỉnh sửa"
-                            slotProps={{primary: {sx: {fontSize: "0.8125rem"}}}}
-                        />
+                        <ListItemText>
+                            <Typography variant="body2" sx={{fontWeight: 500}}>
+                                Chỉnh sửa
+                            </Typography>
+                        </ListItemText>
                     </MenuItem>
                 )}
 
@@ -402,15 +411,16 @@ export const ProblemListPage = () => {
                             handleActionMenuClose();
                             deleteDialog.openDialog(target);
                         }}
-                        sx={{fontSize: "0.8125rem", py: 1, color: "error.main"}}
+                        sx={{py: 1.25, color: "error.main"}}
                     >
-                        <ListItemIcon sx={{minWidth: 26, color: "error.main"}}>
-                            <DeleteOutlined sx={{fontSize: 18}} />
+                        <ListItemIcon sx={{minWidth: 32, color: "error.main"}}>
+                            <DeleteOutlined sx={{fontSize: 20}} />
                         </ListItemIcon>
-                        <ListItemText
-                            primary="Xóa bài tập"
-                            slotProps={{primary: {sx: {fontSize: "0.8125rem"}}}}
-                        />
+                        <ListItemText>
+                            <Typography variant="body2" sx={{fontWeight: 500, color: "error.main"}}>
+                                Xóa bài tập
+                            </Typography>
+                        </ListItemText>
                     </MenuItem>
                 )}
             </Menu>

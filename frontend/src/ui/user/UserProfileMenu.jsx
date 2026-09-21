@@ -1,6 +1,8 @@
 import {useState} from "react";
+import {Link} from "react-router-dom";
 import {Avatar, Box, Divider, IconButton, ListItemIcon, ListItemText, Menu, MenuItem, Typography} from "@mui/material";
-import {AccountCircleOutlined, FeedbackOutlined, HelpOutlined, Logout} from "@mui/icons-material";
+import {AccountCircleOutlined, FeedbackOutlined, HelpOutlineOutlined, Logout} from "@mui/icons-material";
+import {PROFILE_PATH} from "@constants/routePaths.js";
 import {useAuth} from "@hooks/auth/useAuth.js";
 import {useLogout} from "@hooks/auth/useLogout.js";
 
@@ -85,7 +87,7 @@ export const UserProfileMenu = (props) => {
                 </Box>
                 <Divider/>
 
-                <MenuItem onClick={handleClose} sx={{py: 1}}>
+                <MenuItem component={Link} to={PROFILE_PATH} onClick={handleClose} sx={{py: 1}}>
                     <ListItemIcon>
                         <AccountCircleOutlined fontSize="small"/>
                     </ListItemIcon>
@@ -96,7 +98,7 @@ export const UserProfileMenu = (props) => {
 
                 <MenuItem onClick={handleClose} sx={{py: 1}}>
                     <ListItemIcon>
-                        <HelpOutlined fontSize="small"/>
+                        <HelpOutlineOutlined fontSize="small"/>
                     </ListItemIcon>
                     <ListItemText>
                         <Typography variant="body2">Hướng dẫn sử dụng</Typography>
