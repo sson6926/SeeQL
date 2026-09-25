@@ -10,14 +10,18 @@ class QuestionType(StrEnum):
     QUERY = "QUERY"
 
 
+class SqlDialect(StrEnum):
+    MYSQL = "MYSQL"
+
+
 class JudgeStatus(StrEnum):
-    DONE = "DONE"
-    ERROR = "ERROR"
+    COMPLETED = "COMPLETED"
+    FAILED = "FAILED"
 
 
 class Verdict(StrEnum):
     ACCEPTED = "ACCEPTED"
     WRONG_ANSWER = "WRONG_ANSWER"
-    TIME_LIMIT = "TIME_LIMIT"
-    COMPILE_ERROR = "COMPILE_ERROR"
+    TIME_LIMIT_EXCEEDED = "TIME_LIMIT_EXCEEDED"
     RUNTIME_ERROR = "RUNTIME_ERROR"
+    OUTPUT_LIMIT_EXCEEDED = "OUTPUT_LIMIT_EXCEEDED"

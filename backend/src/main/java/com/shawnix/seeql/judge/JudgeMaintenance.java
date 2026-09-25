@@ -45,11 +45,7 @@ public class JudgeMaintenance {
             new TransactionTemplate(transactionManager).executeWithoutResult(ignoredTransactionStatus ->
                     submissionRepository.findByIdForUpdate(submissionId)
                             .filter(submission -> !submission.isTerminal())
-                            .ifPresent(submission -> OutboxDispatch.markSubmissionAsFailed(
-                                    submission,
-                                    "JUDGE_DEADLINE_EXCEEDED",
-                                    "Judging could not complete before the job deadline"
-                            ))
+                            .ifPresent(OutboxDispatch::markSubmissionAsFailed)
             );
         }
     }

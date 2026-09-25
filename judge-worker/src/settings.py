@@ -13,12 +13,11 @@ class Settings(BaseSettings):
 
     # RabbitMQ
     rabbitmq_url: str
-    rabbitmq_job_queue: str = "seeql.judge.jobs"
-    rabbitmq_result_exchange: str = "seeql.judge.results"
-    rabbitmq_result_routing_key: str = "seeql.judge.result"
-    rabbitmq_dead_letter_exchange: str = "seeql.judge.dlx"
-    rabbitmq_dead_letter_routing_key: str = "seeql.judge.dead"
-    rabbitmq_dead_letter_queue: str = "seeql.judge.dead"
+    rabbitmq_run_queue: str = "judge.run"
+    rabbitmq_submit_queue: str = "judge.submit"
+    rabbitmq_result_exchange: str = "judge.results"
+    rabbitmq_result_routing_key: str = "result"
+    rabbitmq_retry_exchange: str = "judge.retry"
     rabbitmq_prefetch: PositiveInt = 1
     rabbitmq_max_retries: int = Field(default=3, ge=0)
 
@@ -36,7 +35,10 @@ class Settings(BaseSettings):
     mysql_admin_password: str
 
     # Judge
-    max_result_rows: PositiveInt = 1000
+    max_result_rows: PositiveInt = 100
+    max_result_columns: PositiveInt = 50
+    max_cell_length: PositiveInt = 1000
+    max_run_result_bytes: PositiveInt = 512000
 
     # Logging
     log_level: str = "INFO"

@@ -17,6 +17,8 @@ import com.shawnix.seeql.exception.AppException;
 import com.shawnix.seeql.exception.ErrorCode;
 import com.shawnix.seeql.judge.JudgeMessages;
 import com.shawnix.seeql.judge.JudgeStorage;
+import com.shawnix.seeql.judge.JudgeSubmissionCache;
+import com.shawnix.seeql.judge.JudgeSubmissionCacheService;
 import com.shawnix.seeql.judge.SubmissionRateLimiter;
 import com.shawnix.seeql.repository.JudgeOutboxRepository;
 import com.shawnix.seeql.repository.ProblemRepository;
@@ -36,7 +38,6 @@ import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import tools.jackson.databind.ObjectMapper;
 
-import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
@@ -65,6 +66,7 @@ public class SubmissionService {
     private final MinioService minioService;
     private final JudgeStorage judgeStorage;
     private final SubmissionRateLimiter submissionRateLimiter;
+    private final JudgeSubmissionCacheService judgeSubmissionCacheService;
     private final ObjectMapper objectMapper;
     private final EntityManager entityManager;
 
@@ -89,7 +91,7 @@ public class SubmissionService {
         String submissionObjectPrefix = createObjectPrefix(submissionKind);
         registerObjectCleanupAfterRollback(submissionObjectPrefix);
 
-        List<JudgeMessages.Test> testSnapshots = snapshotJudgingAssets(
+        List<JudgeMessages.TestCase> testSnapshots = snapshotJudgingAssets(
                 submissionRequest.sql(),
                 problem,
                 schema,
@@ -113,12 +115,21 @@ public class SubmissionService {
                 testSnapshots,
                 submissionObjectPrefix
         );
+        judgeSubmissionCacheService.putAfterCommit(JudgeSubmissionCache.from(submission, null));
 
         return SubmissionResponse.from(submission, null);
     }
 
     @Transactional(readOnly = true)
     public SubmissionResponse get(Long submissionId, SubmissionKind submissionKind, UserPrincipal authenticatedUser) {
+        var cached = judgeSubmissionCacheService.get(submissionId)
+                .filter(item -> item.kind() == submissionKind)
+                .filter(item -> item.userId().equals(authenticatedUser.id())
+                        || authenticatedUser.roles().contains("ADMIN"));
+        if (cached.isPresent()) {
+            return SubmissionResponse.from(cached.get());
+        }
+
         Submission submission = submissionRepository.findById(submissionId)
                 .filter(item -> item.getKind() == submissionKind)
                 .orElseThrow(() -> new AppException(ErrorCode.SUBMISSION_NOT_FOUND));
@@ -128,12 +139,9 @@ public class SubmissionService {
             throw new AppException(ErrorCode.SUBMISSION_NOT_FOUND);
         }
 
-        // Always authorize against DB before accessing a result; hidden outputs are never returned.
-        var runCases = submissionKind == SubmissionKind.RUN && submission.getResultKey() != null
-                ? objectMapper.readTree(minioService.readText(submission.getResultKey())).get("cases")
-                : null;
-
-        return SubmissionResponse.from(submission, runCases);
+        var value = JudgeSubmissionCache.from(submission, null);
+        judgeSubmissionCacheService.put(value);
+        return SubmissionResponse.from(value);
     }
 
     @Transactional(readOnly = true)
@@ -220,7 +228,7 @@ public class SubmissionService {
         });
     }
 
-    private List<JudgeMessages.Test> snapshotJudgingAssets(
+    private List<JudgeMessages.TestCase> snapshotJudgingAssets(
             String submittedSql,
             Problem problem,
             Schema schema,
@@ -232,14 +240,10 @@ public class SubmissionService {
         judgeStorage.copyObject(schema.getSchemaContentKey(), submissionObjectPrefix + "schema.sql");
         judgeStorage.copyObject(problem.getSolutionQueryKey(), submissionObjectPrefix + "solution.sql");
 
-        List<JudgeMessages.Test> testSnapshots = new ArrayList<>();
+        List<JudgeMessages.TestCase> testSnapshots = new ArrayList<>();
         for (TestCase testCase : selectedTests) {
             String seedDataSnapshotKey = snapshotSeedData(testCase, submissionObjectPrefix);
-            testSnapshots.add(new JudgeMessages.Test(
-                    testCase.getId(),
-                    seedDataSnapshotKey,
-                    Boolean.TRUE.equals(testCase.getIsSample())
-            ));
+            testSnapshots.add(new JudgeMessages.TestCase(testCase.getId(), seedDataSnapshotKey));
         }
 
         return testSnapshots;
@@ -282,25 +286,22 @@ public class SubmissionService {
             Problem problem,
             SubmissionKind submissionKind,
             SubmissionRequest submissionRequest,
-            List<JudgeMessages.Test> testSnapshots,
+            List<JudgeMessages.TestCase> testSnapshots,
             String submissionObjectPrefix
     ) {
         JudgeMessages.Job judgeJob = new JudgeMessages.Job(
-                submissionKind,
                 submission.getId(),
-                submission.getUser().getId(),
-                problem.getId(),
+                submissionKind,
                 submissionRequest.dialect(),
                 problem.getQuestionType(),
                 submission.getSqlQueryKey(),
                 submissionObjectPrefix + "schema.sql",
                 submissionObjectPrefix + "solution.sql",
                 testSnapshots,
-                problem.getTimeLimit(),
-                Instant.now()
+                problem.getTimeLimit()
         );
         LocalDateTime currentTime = LocalDateTime.now(ZoneOffset.UTC);
-        String routingKey = submissionKind == SubmissionKind.RUN ? "run.v1" : "submit.v1";
+        String routingKey = submissionKind == SubmissionKind.RUN ? "run" : "submit";
 
         judgeOutboxRepository.save(JudgeOutbox.builder()
                 .submission(submission)

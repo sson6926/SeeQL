@@ -29,12 +29,12 @@ class MySQLExecutor:
             result_set = self._execute(sandbox, sql, timeout_ms)
         except err.ProgrammingError as error:
             if self._mysql_error_code(error) == MYSQL_SYNTAX_ERROR:
-                raise QuerySyntaxError("SQL syntax error") from error
-            raise QueryRuntimeError("Query execution failed") from error
+                raise QuerySyntaxError(self._mysql_error_message(error)) from error
+            raise QueryRuntimeError(self._mysql_error_message(error)) from error
         except err.MySQLError as error:
             if self._mysql_error_code(error) in MYSQL_INTERRUPTED_ERRORS:
                 raise QueryTimeoutError("Query exceeded its time limit") from error
-            raise QueryRuntimeError("Query execution failed") from error
+            raise QueryRuntimeError(self._mysql_error_message(error)) from error
         except (QuerySyntaxError, QueryTimeoutError, QueryRuntimeError):
             raise
         except Exception as error:
@@ -65,14 +65,33 @@ class MySQLExecutor:
                 cursor.execute(sql)
                 if cursor.description is None:
                     raise QueryRuntimeError("SELECT did not return a result set")
+                if len(cursor.description) > self._settings.max_result_columns:
+                    raise ResultLimitError(
+                        f"Query returned more than {self._settings.max_result_columns} columns"
+                    )
                 rows = cursor.fetchmany(self._settings.max_result_rows + 1)
                 if len(rows) > self._settings.max_result_rows:
                     raise ResultLimitError(
                         f"Query returned more than {self._settings.max_result_rows} rows"
                     )
                 columns = [str(column[0]) for column in cursor.description]
+                if any(
+                    value is not None and len(str(value)) > self._settings.max_cell_length
+                    for row in rows
+                    for value in row
+                ):
+                    raise ResultLimitError(
+                        "Query returned a cell longer than "
+                        f"{self._settings.max_cell_length} characters"
+                    )
                 return ResultSet(columns=columns, rows=[list(row) for row in rows])
 
     @staticmethod
     def _mysql_error_code(error: err.MySQLError) -> int | None:
         return error.args[0] if error.args and isinstance(error.args[0], int) else None
+
+    @staticmethod
+    def _mysql_error_message(error: err.MySQLError) -> str:
+        if len(error.args) > 1 and isinstance(error.args[1], str):
+            return error.args[1]
+        return str(error)

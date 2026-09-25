@@ -8,94 +8,80 @@ import com.shawnix.seeql.repository.SubmissionRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
+import java.util.Objects;
 
 @Service
 @RequiredArgsConstructor
 public class JudgeResultService {
-    private static final int MAX_FAILURE_CODE_LENGTH = 50;
     private static final int MAX_ERROR_MESSAGE_LENGTH = 2_000;
 
     private final SubmissionRepository submissionRepository;
+    private final JudgeSubmissionCacheService cacheService;
 
     @Transactional
-    public void apply(JudgeMessages.Result judgeResult) {
-        if (judgeResult.submissionId() == null
-                || judgeResult.kind() == null
-                || judgeResult.status() == null) {
+    public void apply(JudgeMessages.Result result) {
+        if (result.submissionId() == null || result.status() == null) {
             throw new IllegalArgumentException("Missing result identity/status");
         }
-
-        var optionalSubmission = submissionRepository.findByIdForUpdate(judgeResult.submissionId());
+        var optionalSubmission = submissionRepository.findByIdForUpdate(result.submissionId());
         if (optionalSubmission.isEmpty()) {
-            return; // A late duplicate for an expired RUN.
-        }
-
-        Submission submission = optionalSubmission.get();
-        if (submission.getKind() != judgeResult.kind()) {
-            throw new IllegalArgumentException("Result kind mismatch");
-        }
-        if (submission.isTerminal()) {
-            return; // First final result wins, including concurrent deliveries.
-        }
-        if (judgeResult.status() == SubmissionStatus.RUNNING) {
-            submission.setStatus(SubmissionStatus.RUNNING);
             return;
         }
 
-        validateFinalResult(judgeResult, submission);
-        validateResultObjectKey(judgeResult, submission);
+        Submission submission = optionalSubmission.get();
+        validateFinalResult(result, submission);
+        if (submission.isTerminal()) {
+            if (matchesStoredResult(result, submission)) {
+                cacheService.putAfterCommit(JudgeSubmissionCache.from(submission, result.cases()));
+            }
+            return;
+        }
 
-        submission.setStatus(judgeResult.status());
-        submission.setVerdict(judgeResult.verdict());
-        submission.setExecutionTimeMs(judgeResult.executionTimeMs());
-        submission.setPassedCount(judgeResult.passedCount());
-        submission.setFailureCode(truncate(judgeResult.failureCode(), MAX_FAILURE_CODE_LENGTH));
-        submission.setErrorMessage(truncate(judgeResult.errorMessage(), MAX_ERROR_MESSAGE_LENGTH));
-        submission.setErrorLine(judgeResult.errorLine());
-        submission.setErrorColumn(judgeResult.errorColumn());
-        submission.setResultKey(judgeResult.resultKey());
-        submission.setFinishedAt(LocalDateTime.ofInstant(judgeResult.finishedAt(), ZoneOffset.UTC));
+        submission.setStatus(result.status());
+        submission.setVerdict(result.verdict());
+        submission.setExecutionTimeMs(result.executionTimeMs());
+        submission.setPassedCount(result.passedCount());
+        submission.setErrorMessage(truncate(result.errorMessage()));
+        submission.setFinishedAt(LocalDateTime.now(ZoneOffset.UTC));
+        cacheService.putAfterCommit(JudgeSubmissionCache.from(submission, result.cases()));
     }
 
-    private void validateFinalResult(JudgeMessages.Result judgeResult, Submission submission) {
-        boolean isCompleted = judgeResult.status() == SubmissionStatus.COMPLETED;
-        if ((!isCompleted && judgeResult.status() != SubmissionStatus.FAILED)
-                || (isCompleted && (judgeResult.verdict() == null || judgeResult.failureCode() != null))
-                || (!isCompleted && (judgeResult.verdict() != null || judgeResult.failureCode() == null))
-                || judgeResult.finishedAt() == null
-                || (judgeResult.errorLine() != null && judgeResult.errorLine() < 1)
-                || (judgeResult.errorColumn() != null
-                && (judgeResult.errorColumn() < 1 || judgeResult.errorLine() == null))
-                || (judgeResult.executionTimeMs() != null && judgeResult.executionTimeMs() < 0)) {
-            throw new IllegalArgumentException("Invalid result state");
+    private void validateFinalResult(JudgeMessages.Result result, Submission submission) {
+        boolean completed = result.status() == SubmissionStatus.COMPLETED;
+        boolean failed = result.status() == SubmissionStatus.FAILED;
+        boolean runtimeError = result.verdict() == Verdict.RUNTIME_ERROR;
+        if ((!completed && !failed)
+                || (completed && result.verdict() == null)
+                || (failed && result.verdict() != null)
+                || (failed && result.errorMessage() != null)
+                || (!runtimeError && result.errorMessage() != null)
+                || result.executionTimeMs() == null || result.executionTimeMs() < 0
+                || result.totalCount() == null || !result.totalCount().equals(submission.getTotalCount())
+                || result.passedCount() == null || result.passedCount() < 0
+                || result.passedCount() > result.totalCount()
+                || (result.verdict() == Verdict.ACCEPTED
+                && !result.passedCount().equals(result.totalCount()))) {
+            throw new IllegalArgumentException("Invalid final result");
         }
-        if (isCompleted && (judgeResult.totalCount() == null
-                || !judgeResult.totalCount().equals(submission.getTotalCount())
-                || judgeResult.passedCount() == null
-                || judgeResult.passedCount() < 0
-                || judgeResult.passedCount() > judgeResult.totalCount()
-                || (judgeResult.verdict() == Verdict.ACCEPTED
-                && !judgeResult.passedCount().equals(judgeResult.totalCount())))) {
-            throw new IllegalArgumentException("Invalid result counts");
-        }
-    }
-
-    private void validateResultObjectKey(JudgeMessages.Result judgeResult, Submission submission) {
-        String submissionObjectPrefix = submission.getSqlQueryKey()
-                .substring(0, submission.getSqlQueryKey().lastIndexOf('/') + 1);
-        if (judgeResult.resultKey() != null
-                && (submission.getKind() != SubmissionKind.RUN
-                || !judgeResult.resultKey().startsWith(submissionObjectPrefix + "results/")
-                || !judgeResult.resultKey().matches(
-                java.util.regex.Pattern.quote(submissionObjectPrefix) + "results/[a-f0-9-]{36}\\.json"
-        ))) {
-            throw new IllegalArgumentException("Invalid result object");
+        if ((submission.getKind() == SubmissionKind.RUN && completed && result.cases() == null)
+                || ((submission.getKind() == SubmissionKind.SUBMIT || failed) && result.cases() != null)) {
+            throw new IllegalArgumentException("Invalid result cases");
         }
     }
 
-    private String truncate(String value, int maximumLength) {
-        return value == null ? null : value.substring(0, Math.min(value.length(), maximumLength));
+    private boolean matchesStoredResult(JudgeMessages.Result result, Submission submission) {
+        return submission.getStatus() == result.status()
+                && submission.getVerdict() == result.verdict()
+                && Objects.equals(submission.getExecutionTimeMs(), result.executionTimeMs())
+                && Objects.equals(submission.getPassedCount(), result.passedCount())
+                && Objects.equals(submission.getTotalCount(), result.totalCount())
+                && Objects.equals(submission.getErrorMessage(), truncate(result.errorMessage()));
+    }
+
+    private String truncate(String value) {
+        return value == null ? null : value.substring(0, Math.min(value.length(), MAX_ERROR_MESSAGE_LENGTH));
     }
 }

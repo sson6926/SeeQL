@@ -90,12 +90,47 @@ services:
       SPRING_RABBITMQ_HOST: rabbitmq
       SPRING_RABBITMQ_USERNAME: judge
       SPRING_RABBITMQ_PASSWORD: judge
+      APP_JUDGE_ACTIVE_CACHE_TTL_SECONDS: 1800
+      APP_JUDGE_FINAL_CACHE_TTL_SECONDS: 3600
     ports:
       - "8080:8080"
     depends_on:
       mysql:
         condition: service_healthy
       redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      minio-init:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  judge-worker:
+    build:
+      context: ./judge-worker
+      dockerfile: Dockerfile
+    environment:
+      RABBITMQ_URL: amqp://judge:judge@rabbitmq:5672/
+      RABBITMQ_RUN_QUEUE: judge.run
+      RABBITMQ_SUBMIT_QUEUE: judge.submit
+      RABBITMQ_RESULT_EXCHANGE: judge.results
+      RABBITMQ_RESULT_ROUTING_KEY: result
+      RABBITMQ_RETRY_EXCHANGE: judge.retry
+      MINIO_ENDPOINT: minio:9000
+      MINIO_ACCESS_KEY: admin
+      MINIO_SECRET_KEY: admin123
+      MINIO_BUCKET: seeql
+      MINIO_SECURE: "false"
+      MYSQL_HOST: mysql
+      MYSQL_PORT: 3306
+      MYSQL_ADMIN_USER: root
+      MYSQL_ADMIN_PASSWORD: root
+      MAX_RESULT_ROWS: 100
+      MAX_RESULT_COLUMNS: 50
+      MAX_CELL_LENGTH: 1000
+      MAX_RUN_RESULT_BYTES: 512000
+    depends_on:
+      mysql:
         condition: service_healthy
       rabbitmq:
         condition: service_healthy

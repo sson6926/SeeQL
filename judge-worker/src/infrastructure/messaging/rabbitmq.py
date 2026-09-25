@@ -23,7 +23,7 @@ class JudgeResultPublisher:
             content_type="application/json",
             content_encoding="utf-8",
             delivery_mode=2,
-            message_id=str(result.job_id),
+            message_id=str(result.submission_id),
             timestamp=int(time.time()),
             type="JudgeResult",
         )
@@ -42,13 +42,13 @@ class JudgeJobConsumer:
         channel: Any,
         handler: Callable[[JudgeJob], JudgeResult],
         publisher: JudgeResultPublisher,
-        retry_routing_key: str,
+        retry_exchange: str,
         max_retries: int,
     ) -> None:
         self._channel = channel
         self._handler = handler
         self._publisher = publisher
-        self._retry_routing_key = retry_routing_key
+        self._retry_exchange = retry_exchange
         self._max_retries = max_retries
 
     def process(self, channel: Any, method: Any, properties: Any, body: bytes) -> None:
@@ -64,8 +64,7 @@ class JudgeJobConsumer:
             self._publisher.publish(result)
         except Exception:
             logger.exception(
-                "Judge message processing failed jobId=%s submissionId=%s",
-                job.job_id,
+                "Judge message processing failed submissionId=%s",
                 job.submission_id,
             )
             self._retry_or_reject(channel, method, properties, body)
@@ -80,7 +79,7 @@ class JudgeJobConsumer:
             channel.basic_reject(delivery_tag=method.delivery_tag, requeue=False)
             return
 
-        headers["x-seeql-retry"] = retry_count + 1
+        headers["judge-attempt"] = retry_count + 1
         retry_properties = pika.BasicProperties(
             headers=headers,
             content_type=properties.content_type or "application/json",
@@ -92,8 +91,8 @@ class JudgeJobConsumer:
         )
         try:
             self._channel.basic_publish(
-                exchange="",
-                routing_key=self._retry_routing_key,
+                exchange=self._retry_exchange,
+                routing_key=method.routing_key,
                 body=body,
                 properties=retry_properties,
                 mandatory=True,
@@ -106,7 +105,7 @@ class JudgeJobConsumer:
 
     @staticmethod
     def _retry_count(headers: Mapping[str, object]) -> int:
-        value = headers.get("x-seeql-retry", 0)
+        value = headers.get("judge-attempt", 0)
         return value if isinstance(value, int) and value >= 0 else 0
 
 
@@ -128,31 +127,6 @@ class RabbitMQWorker:
         channel.confirm_delivery()
         channel.basic_qos(prefetch_count=self._settings.rabbitmq_prefetch)
 
-        channel.exchange_declare(
-            exchange=self._settings.rabbitmq_result_exchange,
-            exchange_type="direct",
-            durable=True,
-        )
-        channel.exchange_declare(
-            exchange=self._settings.rabbitmq_dead_letter_exchange,
-            exchange_type="direct",
-            durable=True,
-        )
-        channel.queue_declare(queue=self._settings.rabbitmq_dead_letter_queue, durable=True)
-        channel.queue_bind(
-            queue=self._settings.rabbitmq_dead_letter_queue,
-            exchange=self._settings.rabbitmq_dead_letter_exchange,
-            routing_key=self._settings.rabbitmq_dead_letter_routing_key,
-        )
-        channel.queue_declare(
-            queue=self._settings.rabbitmq_job_queue,
-            durable=True,
-            arguments={
-                "x-dead-letter-exchange": self._settings.rabbitmq_dead_letter_exchange,
-                "x-dead-letter-routing-key": self._settings.rabbitmq_dead_letter_routing_key,
-            },
-        )
-
         consumer = JudgeJobConsumer(
             channel=channel,
             handler=self._handler,
@@ -161,15 +135,20 @@ class RabbitMQWorker:
                 self._settings.rabbitmq_result_exchange,
                 self._settings.rabbitmq_result_routing_key,
             ),
-            retry_routing_key=self._settings.rabbitmq_job_queue,
+            retry_exchange=self._settings.rabbitmq_retry_exchange,
             max_retries=self._settings.rabbitmq_max_retries,
         )
-        channel.basic_consume(
-            queue=self._settings.rabbitmq_job_queue,
-            on_message_callback=consumer.process,
-            auto_ack=False,
+        for queue in (self._settings.rabbitmq_run_queue, self._settings.rabbitmq_submit_queue):
+            channel.basic_consume(
+                queue=queue,
+                on_message_callback=consumer.process,
+                auto_ack=False,
+            )
+        logger.info(
+            "Consuming judge jobs queues=%s,%s",
+            self._settings.rabbitmq_run_queue,
+            self._settings.rabbitmq_submit_queue,
         )
-        logger.info("Consuming judge jobs queue=%s", self._settings.rabbitmq_job_queue)
         channel.start_consuming()
 
     def stop(self) -> None:

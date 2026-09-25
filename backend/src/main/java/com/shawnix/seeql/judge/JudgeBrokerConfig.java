@@ -22,8 +22,8 @@ public class JudgeBrokerConfig {
         topologyDeclarations.add(new DirectExchange("judge.dead", true, false));
         topologyDeclarations.add(new DirectExchange("judge.retry", true, false));
 
-        for (String routingKey : List.of("run.v1", "submit.v1", "result.v1")) {
-            String targetExchange = routingKey.equals("result.v1") ? "judge.results" : "judge.jobs";
+        for (String routingKey : List.of("run", "submit", "result")) {
+            String targetExchange = routingKey.equals("result") ? "judge.results" : "judge.jobs";
             String queueName = "judge." + routingKey;
 
             topologyDeclarations.add(QueueBuilder.durable(queueName)

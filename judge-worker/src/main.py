@@ -26,6 +26,7 @@ def build_worker(settings: Settings) -> RabbitMQWorker:
         sandbox_manager=MySQLSandbox(settings),
         executor=MySQLExecutor(settings),
         comparator=ResultComparator(),
+        max_run_result_bytes=settings.max_run_result_bytes,
     )
     return RabbitMQWorker(settings, service.judge)
 

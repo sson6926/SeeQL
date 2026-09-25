@@ -7,14 +7,14 @@ from domain.errors import (
     QueryRuntimeError,
     QuerySyntaxError,
     QueryTimeoutError,
+    ResultLimitError,
 )
 from domain.models import (
     CaseResult,
     ExecutionResult,
     JudgeJob,
     JudgeResult,
-    RunPreview,
-    TestCaseInput,
+    JudgeTestCase,
 )
 from infrastructure.database.mysql_sandbox import Sandbox
 
@@ -48,30 +48,26 @@ class JudgeService:
         sandbox_manager: SandboxManager,
         executor: QueryExecutor,
         comparator: ResultComparator,
+        max_run_result_bytes: int = 512_000,
     ) -> None:
         self._storage = storage
         self._sandbox_manager = sandbox_manager
         self._executor = executor
         self._comparator = comparator
+        self._max_run_result_bytes = max_run_result_bytes
 
     def judge(self, job: JudgeJob) -> JudgeResult:
-        test_cases = self._select_test_cases(job)
         try:
-            return self._judge(job, test_cases)
-        except Exception as error:
+            return self._judge(job, job.test_cases)
+        except Exception:
             logger.exception(
-                "Judge job failed jobId=%s submissionId=%s", job.job_id, job.submission_id
+                "Judge job failed submissionId=%s", job.submission_id
             )
-            return self._error_result(job, len(test_cases), str(error) or type(error).__name__)
+            return self._error_result(job, len(job.test_cases))
 
-    def _select_test_cases(self, job: JudgeJob) -> list[TestCaseInput]:
-        if job.kind is JobKind.RUN:
-            return [case for case in job.test_cases if case.sample]
-        return job.test_cases
-
-    def _judge(self, job: JudgeJob, test_cases: list[TestCaseInput]) -> JudgeResult:
-        user_sql = self._storage.get_text(job.query_key)
-        solution_sql = self._storage.get_text(job.solution_key)
+    def _judge(self, job: JudgeJob, test_cases: list[JudgeTestCase]) -> JudgeResult:
+        user_sql = self._storage.get_text(job.sql_query_key)
+        solution_sql = self._storage.get_text(job.solution_query_key)
         schema_sql = self._storage.get_text(job.schema_key)
 
         sandbox = self._sandbox_manager.create(job.submission_id)
@@ -84,7 +80,7 @@ class JudgeService:
     def _judge_cases(
         self,
         job: JudgeJob,
-        test_cases: list[TestCaseInput],
+        test_cases: list[JudgeTestCase],
         sandbox: Sandbox,
         solution_sql: str,
         user_sql: str,
@@ -95,8 +91,9 @@ class JudgeService:
 
         for test_case in test_cases:
             self._sandbox_manager.truncate(sandbox)
-            seed_sql = self._storage.get_text(test_case.seed_key)
-            self._sandbox_manager.apply_seed(sandbox, seed_sql)
+            if test_case.seed_data_key is not None:
+                seed_sql = self._storage.get_text(test_case.seed_data_key)
+                self._sandbox_manager.apply_seed(sandbox, seed_sql)
 
             expected = self._execute_solution(sandbox, solution_sql, job.time_limit_ms)
             case_result = self._execute_user(
@@ -111,18 +108,32 @@ class JudgeService:
                 break
 
         verdict = self._aggregate_verdict(case_results, passed_cases, len(test_cases))
-        preview = RunPreview(cases=case_results) if job.kind is JobKind.RUN else None
-        return JudgeResult(
-            job_id=job.job_id,
-            submission_id=job.submission_id,
-            kind=job.kind,
-            status=JudgeStatus.DONE,
-            verdict=verdict,
-            passed_cases=passed_cases,
-            total_cases=len(test_cases),
-            execution_time_ms=execution_time_ms,
-            preview=preview,
+        error_message = next(
+            (case.error_message for case in case_results if case.error_message is not None),
+            None,
         )
+        result = JudgeResult(
+            submission_id=job.submission_id,
+            status=JudgeStatus.COMPLETED,
+            verdict=verdict,
+            passed_count=passed_cases,
+            total_count=len(test_cases),
+            execution_time_ms=execution_time_ms,
+            error_message=error_message,
+            cases=case_results if job.kind is JobKind.RUN else None,
+        )
+        result_size = len(result.model_dump_json(by_alias=True).encode())
+        if job.kind is JobKind.RUN and result_size > self._max_run_result_bytes:
+            return JudgeResult(
+                submission_id=job.submission_id,
+                status=JudgeStatus.COMPLETED,
+                verdict=Verdict.OUTPUT_LIMIT_EXCEEDED,
+                passed_count=passed_cases,
+                total_count=len(test_cases),
+                execution_time_ms=execution_time_ms,
+                cases=[],
+            )
+        return result
 
     def _execute_solution(self, sandbox: Sandbox, sql: str, timeout_ms: int) -> ExecutionResult:
         try:
@@ -133,14 +144,15 @@ class JudgeService:
     def _execute_user(
         self,
         sandbox: Sandbox,
-        test_case: TestCaseInput,
+        test_case: JudgeTestCase,
         sql: str,
         timeout_ms: int,
         expected: ExecutionResult,
     ) -> CaseResult:
         mappings: list[tuple[type[Exception], Verdict]] = [
-            (QuerySyntaxError, Verdict.COMPILE_ERROR),
-            (QueryTimeoutError, Verdict.TIME_LIMIT),
+            (ResultLimitError, Verdict.OUTPUT_LIMIT_EXCEEDED),
+            (QuerySyntaxError, Verdict.RUNTIME_ERROR),
+            (QueryTimeoutError, Verdict.TIME_LIMIT_EXCEEDED),
             (QueryRuntimeError, Verdict.RUNTIME_ERROR),
         ]
         try:
@@ -148,10 +160,9 @@ class JudgeService:
             matched = self._comparator.compare(expected.result_set, actual.result_set)
             return CaseResult(
                 test_case_id=test_case.id,
-                name=test_case.name,
                 verdict=Verdict.ACCEPTED if matched else Verdict.WRONG_ANSWER,
                 execution_time_ms=actual.execution_time_ms,
-                user_output=actual.result_set,
+                actual_output=actual.result_set,
                 expected_output=expected.result_set,
             )
         except tuple(error for error, _ in mappings) as error:
@@ -160,18 +171,21 @@ class JudgeService:
             )
             return CaseResult(
                 test_case_id=test_case.id,
-                name=test_case.name,
                 verdict=verdict,
                 execution_time_ms=0,
                 expected_output=expected.result_set,
-                error_message=str(error),
+                error_message=str(error) if verdict is Verdict.RUNTIME_ERROR else None,
             )
 
     @staticmethod
     def _aggregate_verdict(
         case_results: list[CaseResult], passed_cases: int, total_cases: int
     ) -> Verdict:
-        priority = (Verdict.COMPILE_ERROR, Verdict.TIME_LIMIT, Verdict.RUNTIME_ERROR)
+        priority = (
+            Verdict.OUTPUT_LIMIT_EXCEEDED,
+            Verdict.TIME_LIMIT_EXCEEDED,
+            Verdict.RUNTIME_ERROR,
+        )
         for verdict in priority:
             if any(result.verdict is verdict for result in case_results):
                 return verdict
@@ -180,15 +194,13 @@ class JudgeService:
         return Verdict.WRONG_ANSWER
 
     @staticmethod
-    def _error_result(job: JudgeJob, total_cases: int, message: str) -> JudgeResult:
+    def _error_result(job: JudgeJob, total_cases: int) -> JudgeResult:
         return JudgeResult(
-            job_id=job.job_id,
             submission_id=job.submission_id,
-            kind=job.kind,
-            status=JudgeStatus.ERROR,
+            status=JudgeStatus.FAILED,
             verdict=None,
-            passed_cases=0,
-            total_cases=total_cases,
+            passed_count=0,
+            total_count=total_cases,
             execution_time_ms=0,
-            error_message=message,
+            error_message=None,
         )
