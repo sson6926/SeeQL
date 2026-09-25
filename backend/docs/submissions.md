@@ -154,9 +154,9 @@ Backend khai báo các exchange direct và queue durable sau:
 
 | Exchange | Routing key | Queue | Bên nhận |
 | --- | --- | --- | --- |
-| judge.jobs | run.v1 | judge.run.v1 | Worker |
-| judge.jobs | submit.v1 | judge.submit.v1 | Worker |
-| judge.results | result.v1 | judge.result.v1 | Backend |
+| judge.jobs | run | judge.run | Worker |
+| judge.jobs | submit | judge.submit | Worker |
+| judge.results | result | judge.result | Backend |
 
 Mỗi queue có `.retry` và `.dlq`; exchange `judge.retry` và `judge.dead`
 dùng cùng routing key. Queue retry có TTL 5000 ms rồi quay lại queue chính.
@@ -203,7 +203,7 @@ Ví dụ result:
   "executionTimeMs": 134,
   "passedCount": 0,
   "totalCount": 1,
-  "resultKey": null,
+  "cases": null,
   "failureCode": null,
   "errorMessage": "Output values differ.",
   "errorLine": null,
@@ -221,7 +221,7 @@ Ví dụ result:
   Nếu có errorColumn thì phải có errorLine. Không đoán vị trí lỗi logic.
 - Với RUN, lưu JSON `{"cases":[...]}` ở cùng namespace với SQL:
   `judge/runs/{uuid-của-job}/results/{uuid-của-lần-chấm}.json`.
-  Gửi key đó trong resultKey. SUBMIT giữ resultKey=null.
+  Backend cache chi tiết RUN trong Redis theo key `judge:submission:{submissionId}`. SUBMIT không chứa hidden cases.
 - Phải xử lý delivery lặp an toàn. Backend giữ kết quả cuối đầu tiên và bỏ qua
   kết quả cuối đến sau; mỗi lần chấm RUN cần key output riêng.
 - `JudgeMaintenance` là tác vụ backend: publish outbox, hết hạn job và dọn Run.
@@ -268,7 +268,7 @@ và số test từ 1 đến 100 khi tạo job.
   SUBMIT được giữ lại. Không xoá tài sản đề dùng chung.
 - POST chưa có Idempotency-Key: client gửi lại POST có thể tạo submission mới.
 - Người phụ trách worker có thể triển khai consumer riêng cho Run và Submit
-  bằng hai queue `judge.run.v1` và `judge.submit.v1`.
+  bằng hai queue `judge.run` và `judge.submit`.
 - Giám sát queue ready/unacked, các queue `judge.*.dlq` trong RabbitMQ UI;
   đối chiếu `judge_outbox.attempt_count/last_error/published_at` khi xử lý sự cố.
 

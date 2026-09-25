@@ -64,7 +64,7 @@ Job cần tham chiếu đúng bộ schema/test/solution tại thời điểm nh�
 
 ## RabbitMQ và payload
 
-Một exchange direct `judge.jobs` định tuyến hai routing key `run.v1`, `submit.v1` tới hai queue `judge.run.v1`, `judge.submit.v1`. Exchange `judge.results` định tuyến `result.v1` tới `judge.result.v1`. Queue durable, message persistent, publisher confirms và consumer ACK thủ công. Mỗi queue có dead-letter queue tương ứng. Tách Run/Submit để giới hạn worker và ưu tiên Submit độc lập; có thể dùng cùng loại worker đọc cả hai queue.
+Một exchange direct `judge.jobs` định tuyến hai routing key `run`, `submit` tới hai queue `judge.run`, `judge.submit`. Exchange `judge.results` định tuyến `result` tới `judge.result`. Queue durable, message persistent, publisher confirms và consumer ACK thủ công. Mỗi queue có dead-letter queue tương ứng. Tách Run/Submit để giới hạn worker và ưu tiên Submit độc lập; có thể dùng cùng loại worker đọc cả hai queue.
 
 Message giao việc có cùng hợp đồng; `kind` xác định quy tắc chấm. Ví dụ Submit:
 
@@ -90,7 +90,7 @@ Message giao việc có cùng hợp đồng; `kind` xác định quy tắc chấ
 
 Với Run, `kind = RUN`, `submissionId` vẫn là ID của dòng trong bảng `submission`, `sqlQueryKey` nằm dưới `runs/`, và `testCases` chỉ chứa test mẫu (`isSample = true`). Với Submit, `testCases` chứa toàn bộ test. Danh sách ID và key có thể nằm trong message; không nhét **nội dung** SQL, schema, seed, đáp án hoặc output lớn vào RabbitMQ. Không gửi JWT hay thông tin đăng nhập database qua message.
 
-Worker gửi **một kết quả cuối cùng** vào `judge.result.v1`:
+Worker gửi **một kết quả cuối cùng** vào `judge.result`:
 
 ```json
 {
@@ -101,7 +101,7 @@ Worker gửi **một kết quả cuối cùng** vào `judge.result.v1`:
   "executionTimeMs": 134,
   "passedCount": 1,
   "totalCount": 2,
-  "resultKey": null,
+  "cases": null,
   "failureCode": null,
   "finishedAt": "2026-09-13T14:30:02Z"
 }
@@ -120,13 +120,13 @@ Với Run, worker chạy SQL của user và `solutionQueryKey` trên **cùng m�
   "executionTimeMs": 42,
   "passedCount": 0,
   "totalCount": 1,
-  "resultKey": "runs/8801/result.json",
+  "cases": [],
   "failureCode": null,
   "finishedAt": "2026-09-13T14:30:02Z"
 }
 ```
 
-`GET /api/runs/{id}` lấy trạng thái từ MySQL, đọc `resultKey` và trả output của từng test mẫu. Ví dụ response khi Run đã chấm xong:
+`GET /api/runs/{id}` lấy summary bền vững từ MySQL và ưu tiên chi tiết test mẫu trong Redis. Ví dụ response khi Run đã chấm xong:
 
 ```json
 {
@@ -166,13 +166,13 @@ Nếu cần hiển thị `RUNNING`, worker gửi thêm event `status = RUNNING` 
 
 1. Client gọi `POST /api/problems/{problemId}/runs` với SQL và dialect. Backend xác thực, kiểm tra bài còn khả dụng, giới hạn độ dài SQL và rate limit theo user bằng Redis.
 2. Backend tạo object key ngẫu nhiên, upload SQL lên MinIO, chốt danh sách key của schema/solution/test mẫu. Trong một transaction, tạo dòng `submission(kind=RUN, status=PENDING)` và dòng outbox chứa payload đã chốt. API trả `202 Accepted` cùng `submissionId`.
-3. Outbox publisher gửi `judge.run.v1`. Worker ACK sau khi kết quả đã được RabbitMQ xác nhận nhận. Worker tạo DB sandbox mới, nạp schema/seed, chạy SQL và truy vấn chuẩn theo cùng điều kiện, thu verdict/output rồi xóa sandbox.
-4. Backend consume `judge.result.v1`, tìm dòng bằng `submissionId`, kiểm tra `kind` và trạng thái, cập nhật DB trong transaction, sau đó ACK. Có thể cập nhật cache Redis sau commit.
+3. Outbox publisher gửi `judge.run`. Worker ACK sau khi kết quả đã được RabbitMQ xác nhận nhận. Worker tạo DB sandbox mới, nạp schema/seed, chạy SQL và truy vấn chuẩn theo cùng điều kiện, thu verdict/output rồi xóa sandbox.
+4. Backend consume `judge.result`, tìm dòng bằng `submissionId`, cập nhật DB trong transaction, cache Redis sau commit rồi ACK.
 5. Client đọc `GET /api/runs/{id}` hoặc nhận thông báo SSE/WebSocket. Nếu Redis sập, API đọc MySQL. Chỉ trả output của test mẫu.
 
 ## Luồng Submit
 
-Các bước giống Run nhưng API là `POST /api/problems/{problemId}/submissions`, dòng DB có `kind=SUBMIT`, job vào `judge.submit.v1`, và `testCases` trong payload gồm tất cả test. API trả `202 Accepted`; client đọc `GET /api/submissions/{id}`. Chỉ trả verdict tổng, thời gian và số test đạt theo chính sách sản phẩm; không để lộ seed, truy vấn chuẩn hay output của test ẩn.
+Các bước giống Run nhưng API là `POST /api/problems/{problemId}/submissions`, dòng DB có `kind=SUBMIT`, job vào `judge.submit`, và `testCases` trong payload gồm tất cả test. API trả `202 Accepted`; client đọc `GET /api/submissions/{id}`. Chỉ trả verdict tổng, thời gian và số test đạt theo chính sách sản phẩm; không để lộ seed, truy vấn chuẩn hay output của test ẩn.
 
 Lịch sử `GET /api/runs` luôn lọc `kind=RUN`; lịch sử `GET /api/submissions` luôn lọc `kind=SUBMIT`. Mọi endpoint lấy theo ID phải kiểm tra chủ sở hữu hoặc quyền quản trị, đồng thời kiểm tra `kind` để không trả nhầm loại bài.
 

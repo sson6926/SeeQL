@@ -5,28 +5,26 @@ import pytest
 from application.judge_service import JudgeService
 from domain.comparator import ResultComparator
 from domain.enums import JudgeStatus, Verdict
-from domain.errors import QuerySyntaxError, QueryTimeoutError
+from domain.errors import QuerySyntaxError, QueryTimeoutError, ResultLimitError
 from domain.models import ExecutionResult, JudgeJob, ResultSet
 from infrastructure.database.mysql_sandbox import Sandbox
 
 
 def make_job(kind: str = "RUN") -> JudgeJob:
-    return JudgeJob.model_validate(
-        {
-            "jobId": "8b3d1c7a-0d9f-4c8a-a96e-9df012345678",
-            "submissionId": 8801,
-            "kind": kind,
-            "questionType": "QUERY",
-            "queryKey": "query.sql",
-            "solutionKey": "solution.sql",
-            "schemaKey": "schema.sql",
-            "testCases": [
-                {"id": 1, "name": "sample", "seedKey": "seed-1.sql", "sample": True},
-                {"id": 2, "name": "hidden", "seedKey": "seed-2.sql", "sample": False},
-            ],
-            "timeLimitMs": 1000,
-        }
-    )
+    return JudgeJob.model_validate({
+        "submissionId": 8801,
+        "kind": kind,
+        "dialect": "MYSQL",
+        "questionType": "QUERY",
+        "sqlQueryKey": "query.sql",
+        "solutionQueryKey": "solution.sql",
+        "schemaKey": "schema.sql",
+        "testCases": [
+            {"id": 1, "seedDataKey": "seed-1.sql"},
+            {"id": 2, "seedDataKey": None},
+        ],
+        "timeLimitMs": 1000,
+    })
 
 
 def execution(value: int) -> ExecutionResult:
@@ -35,78 +33,79 @@ def execution(value: int) -> ExecutionResult:
     )
 
 
-def build_service(
-    *executor_results: object,
-) -> tuple[JudgeService, Mock, Mock, Mock]:
+def build_service(*executor_results: object) -> tuple[JudgeService, Mock, Mock, Mock]:
     storage = Mock()
     storage.get_text.side_effect = lambda key: {
-        "query.sql": "SELECT user",
-        "solution.sql": "SELECT solution",
-        "schema.sql": "CREATE TABLE data (n INT)",
-        "seed-1.sql": "INSERT sample",
-        "seed-2.sql": "INSERT hidden",
+        "query.sql": "SELECT user", "solution.sql": "SELECT solution",
+        "schema.sql": "CREATE TABLE data (n INT)", "seed-1.sql": "INSERT sample",
     }[key]
-    sandbox_manager = Mock()
-    sandbox_manager.create.return_value = Sandbox("db", "runner", "password")
+    sandbox = Mock()
+    sandbox.create.return_value = Sandbox("db", "runner", "password")
     executor = Mock()
     executor.execute.side_effect = list(executor_results)
-    service = JudgeService(storage, sandbox_manager, executor, ResultComparator())
-    return service, storage, sandbox_manager, executor
+    return JudgeService(storage, sandbox, executor, ResultComparator()), storage, sandbox, executor
 
 
-def test_run_judges_samples_and_returns_preview() -> None:
-    service, storage, sandbox, executor = build_service(execution(1), execution(1))
-
+def test_run_returns_cases_and_supports_empty_seed() -> None:
+    service, storage, sandbox, executor = build_service(
+        execution(1), execution(1), execution(2), execution(3)
+    )
     result = service.judge(make_job("RUN"))
-
-    assert result.status is JudgeStatus.DONE
-    assert result.verdict is Verdict.ACCEPTED
-    assert result.total_cases == 1
-    assert result.preview is not None
-    assert result.preview.cases[0].expected_output is not None
-    storage.get_text.assert_any_call("seed-1.sql")
-    assert all(call.args[0] != "seed-2.sql" for call in storage.get_text.call_args_list)
-    sandbox.apply_schema.assert_called_once()
-    sandbox.drop.assert_called_once()
-    assert executor.execute.call_count == 2
-
-
-def test_submit_judges_all_cases_without_preview() -> None:
-    service, _, sandbox, _ = build_service(execution(1), execution(1), execution(2), execution(3))
-
-    result = service.judge(make_job("SUBMIT"))
-
+    assert result.status is JudgeStatus.COMPLETED
     assert result.verdict is Verdict.WRONG_ANSWER
-    assert result.passed_cases == 1
-    assert result.total_cases == 2
-    assert result.preview is None
+    assert result.total_count == 2
+    assert result.cases is not None and len(result.cases) == 2
+    storage.get_text.assert_any_call("seed-1.sql")
+    assert sandbox.apply_seed.call_count == 1
+    assert executor.execute.call_count == 4
+
+
+def test_submit_hides_cases() -> None:
+    service, _, sandbox, _ = build_service(execution(1), execution(1), execution(2), execution(3))
+    result = service.judge(make_job("SUBMIT"))
+    assert result.verdict is Verdict.WRONG_ANSWER
+    assert result.passed_count == 1
+    assert result.total_count == 2
+    assert result.cases is None
     assert sandbox.truncate.call_count == 2
 
 
-@pytest.mark.parametrize(
-    ("error", "verdict"),
-    [
-        (QuerySyntaxError("syntax"), Verdict.COMPILE_ERROR),
-        (QueryTimeoutError("slow"), Verdict.TIME_LIMIT),
-    ],
-)
-def test_user_errors_are_done_verdicts(error: Exception, verdict: Verdict) -> None:
+@pytest.mark.parametrize(("error", "verdict", "message"), [
+    (QuerySyntaxError("raw syntax"), Verdict.RUNTIME_ERROR, "raw syntax"),
+    (QueryTimeoutError("slow"), Verdict.TIME_LIMIT_EXCEEDED, None),
+    (ResultLimitError("large"), Verdict.OUTPUT_LIMIT_EXCEEDED, None),
+])
+def test_user_errors_are_completed_verdicts(
+    error: Exception, verdict: Verdict, message: str | None
+) -> None:
     service, _, sandbox, _ = build_service(execution(1), error)
-
-    result = service.judge(make_job("SUBMIT"))
-
-    assert result.status is JudgeStatus.DONE
+    payload = {
+        **make_job("SUBMIT").model_dump(by_alias=True),
+        "testCases": [{"id": 1, "seedDataKey": None}],
+    }
+    result = service.judge(JudgeJob.model_validate(payload))
+    assert result.status is JudgeStatus.COMPLETED
     assert result.verdict is verdict
-    assert result.preview is None
+    assert result.error_message == message
+    assert result.cases is None
     sandbox.drop.assert_called_once()
 
 
-def test_solution_failure_is_error_and_sandbox_is_dropped() -> None:
+def test_run_case_keeps_raw_database_error() -> None:
+    service, _, _, _ = build_service(execution(1), QuerySyntaxError("raw database error"))
+    payload = {
+        **make_job().model_dump(by_alias=True),
+        "testCases": [{"id": 1, "seedDataKey": None}],
+    }
+    result = service.judge(JudgeJob.model_validate(payload))
+    assert result.cases is not None
+    assert result.cases[0].error_message == "raw database error"
+
+
+def test_internal_failure_is_failed_without_details() -> None:
     service, _, sandbox, _ = build_service(QuerySyntaxError("broken solution"))
-
     result = service.judge(make_job())
-
-    assert result.status is JudgeStatus.ERROR
+    assert result.status is JudgeStatus.FAILED
     assert result.verdict is None
-    assert "solution" in (result.error_message or "").lower()
+    assert result.error_message is None
     sandbox.drop.assert_called_once()

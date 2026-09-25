@@ -7,7 +7,9 @@ from settings import Settings
 def test_settings_have_safe_worker_defaults(settings: Settings) -> None:
     assert settings.rabbitmq_prefetch == 1
     assert settings.rabbitmq_max_retries == 3
-    assert settings.max_result_rows == 1000
+    assert settings.max_result_rows == 100
+    assert settings.rabbitmq_run_queue == "judge.run"
+    assert settings.rabbitmq_submit_queue == "judge.submit"
 
 
 def test_connection_settings_are_required(monkeypatch: pytest.MonkeyPatch) -> None:

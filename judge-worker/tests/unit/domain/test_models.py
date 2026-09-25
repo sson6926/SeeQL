@@ -1,51 +1,37 @@
-from uuid import UUID
-
 import pytest
 from pydantic import ValidationError
 
-from domain.enums import JobKind, JudgeStatus, Verdict
+from domain.enums import JobKind, JudgeStatus
 from domain.models import JudgeJob, JudgeResult, ResultSet
 
 JOB = {
-    "jobId": "8b3d1c7a-0d9f-4c8a-a96e-9df012345678",
     "submissionId": 8801,
     "kind": "RUN",
+    "dialect": "MYSQL",
     "questionType": "QUERY",
-    "queryKey": "submissions/8801/query.sql",
-    "solutionKey": "problems/15/solution.sql",
-    "schemaKey": "problems/15/schema.sql",
-    "testCases": [
-        {
-            "id": 101,
-            "name": "Sample 1",
-            "seedKey": "problems/15/tests/101/seed.sql",
-            "sample": True,
-        }
-    ],
+    "sqlQueryKey": "judge/runs/x/query.sql",
+    "solutionQueryKey": "judge/runs/x/solution.sql",
+    "schemaKey": "judge/runs/x/schema.sql",
+    "testCases": [{"id": 101, "seedDataKey": None}],
     "timeLimitMs": 2000,
 }
 
 
 def test_job_parses_wire_contract() -> None:
     job = JudgeJob.model_validate(JOB)
-
     assert job.kind is JobKind.RUN
-    assert job.test_cases[0].seed_key.endswith("seed.sql")
-    assert job.model_dump(mode="json")["jobId"] == JOB["jobId"]
-
-
-def test_run_requires_sample_case() -> None:
-    payload = {**JOB, "testCases": [{**JOB["testCases"][0], "sample": False}]}
-
-    with pytest.raises(ValidationError, match="sample"):
-        JudgeJob.model_validate(payload)
+    assert job.test_cases[0].seed_data_key is None
+    assert job.model_dump(mode="json", by_alias=True)["sqlQueryKey"] == JOB["sqlQueryKey"]
 
 
 def test_job_rejects_duplicate_case_ids() -> None:
-    payload = {**JOB, "testCases": [JOB["testCases"][0], JOB["testCases"][0]]}
-
     with pytest.raises(ValidationError, match="unique"):
-        JudgeJob.model_validate(payload)
+        JudgeJob.model_validate({**JOB, "testCases": [JOB["testCases"][0]] * 2})
+
+
+def test_job_rejects_extra_legacy_fields() -> None:
+    with pytest.raises(ValidationError, match="extra"):
+        JudgeJob.model_validate({**JOB, "jobId": "legacy"})
 
 
 def test_result_set_requires_rectangular_rows() -> None:
@@ -53,16 +39,26 @@ def test_result_set_requires_rectangular_rows() -> None:
         ResultSet(columns=["one"], rows=[[1, 2]])
 
 
-def test_submit_result_does_not_allow_preview() -> None:
-    with pytest.raises(ValidationError, match="preview"):
+def test_failed_result_cannot_expose_details() -> None:
+    with pytest.raises(ValidationError, match="FAILED"):
         JudgeResult(
-            job_id=UUID(JOB["jobId"]),
             submission_id=8801,
-            kind=JobKind.SUBMIT,
-            status=JudgeStatus.DONE,
-            verdict=Verdict.ACCEPTED,
-            passed_cases=1,
-            total_cases=1,
-            execution_time_ms=5,
-            preview={"cases": []},
+            status=JudgeStatus.FAILED,
+            verdict=None,
+            passed_count=0,
+            total_count=1,
+            execution_time_ms=0,
+            error_message="internal",
+        )
+
+
+def test_completed_result_requires_verdict() -> None:
+    with pytest.raises(ValidationError, match="verdict"):
+        JudgeResult(
+            submission_id=8801,
+            status=JudgeStatus.COMPLETED,
+            verdict=None,
+            passed_count=0,
+            total_count=1,
+            execution_time_ms=0,
         )

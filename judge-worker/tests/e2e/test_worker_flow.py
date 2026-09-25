@@ -72,6 +72,8 @@ def test_worker_processes_run_and_submit_jobs() -> None:
     connection = pika.BlockingConnection(pika.URLParameters(settings.rabbitmq_url))
     channel = connection.channel()
     channel.confirm_delivery()
+    channel.exchange_declare(exchange="judge.jobs", exchange_type="direct", durable=True)
+    channel.exchange_declare(exchange="judge.retry", exchange_type="direct", durable=True)
     channel.exchange_declare(
         exchange=settings.rabbitmq_result_exchange, exchange_type="direct", durable=True
     )
@@ -81,6 +83,12 @@ def test_worker_processes_run_and_submit_jobs() -> None:
         exchange=settings.rabbitmq_result_exchange,
         routing_key=settings.rabbitmq_result_routing_key,
     )
+    for queue, routing_key in (
+        (settings.rabbitmq_run_queue, "run"),
+        (settings.rabbitmq_submit_queue, "submit"),
+    ):
+        channel.queue_declare(queue=queue, durable=True)
+        channel.queue_bind(queue=queue, exchange="judge.jobs", routing_key=routing_key)
 
     worker = build_worker(settings)
     worker_errors: list[BaseException] = []
@@ -95,47 +103,28 @@ def test_worker_processes_run_and_submit_jobs() -> None:
 
     thread = threading.Thread(target=run_worker, name="judge-e2e", daemon=True)
     thread.start()
-    deadline = time.monotonic() + 10
-    while time.monotonic() < deadline:
-        try:
-            channel.queue_declare(queue=settings.rabbitmq_job_queue, passive=True)
-            break
-        except pika.exceptions.ChannelClosedByBroker:
-            channel = connection.channel()
-            time.sleep(0.05)
-    else:
-        raise TimeoutError("Worker did not declare its job queue")
+    time.sleep(0.2)
 
     try:
-        for kind, expected_total, has_preview in (("RUN", 1, True), ("SUBMIT", 2, False)):
-            job_id = str(uuid4())
+        for kind, expected_total, has_cases in (("RUN", 1, True), ("SUBMIT", 2, False)):
+            test_cases = [
+                {"id": 1, "seedDataKey": f"{prefix}/seed-1.sql"},
+                {"id": 2, "seedDataKey": f"{prefix}/seed-2.sql"},
+            ]
             payload = {
-                "jobId": job_id,
                 "submissionId": 8801,
                 "kind": kind,
+                "dialect": "MYSQL",
                 "questionType": "QUERY",
-                "queryKey": f"{prefix}/query.sql",
-                "solutionKey": f"{prefix}/solution.sql",
+                "sqlQueryKey": f"{prefix}/query.sql",
+                "solutionQueryKey": f"{prefix}/solution.sql",
                 "schemaKey": f"{prefix}/schema.sql",
-                "testCases": [
-                    {
-                        "id": 1,
-                        "name": "sample",
-                        "seedKey": f"{prefix}/seed-1.sql",
-                        "sample": True,
-                    },
-                    {
-                        "id": 2,
-                        "name": "hidden",
-                        "seedKey": f"{prefix}/seed-2.sql",
-                        "sample": False,
-                    },
-                ],
+                "testCases": test_cases[:expected_total],
                 "timeLimitMs": 2000,
             }
             channel.basic_publish(
-                exchange="",
-                routing_key=settings.rabbitmq_job_queue,
+                exchange="judge.jobs",
+                routing_key="run" if kind == "RUN" else "submit",
                 body=json.dumps(payload).encode(),
                 properties=pika.BasicProperties(delivery_mode=2, content_type="application/json"),
                 mandatory=True,
@@ -144,12 +133,12 @@ def test_worker_processes_run_and_submit_jobs() -> None:
             result = json.loads(body)
             channel.basic_ack(delivery_tag=method.delivery_tag)
 
-            assert result["jobId"] == job_id
-            assert result["status"] == "DONE"
+            assert result["submissionId"] == 8801
+            assert result["status"] == "COMPLETED"
             assert result["verdict"] == "ACCEPTED"
-            assert result["passedCases"] == expected_total
-            assert result["totalCases"] == expected_total
-            assert (result["preview"] is not None) is has_preview
+            assert result["passedCount"] == expected_total
+            assert result["totalCount"] == expected_total
+            assert (result["cases"] is not None) is has_cases
     finally:
         worker.stop()
         thread.join(timeout=10)
