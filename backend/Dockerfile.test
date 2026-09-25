@@ -1,0 +1,6 @@
+# Integration tests reuse the locally verified jar; production uses Dockerfile.
+FROM eclipse-temurin:17-jre
+WORKDIR /app
+COPY target/SeeQL-0.0.1-SNAPSHOT.jar app.jar
+ENTRYPOINT ["java", "-jar", "/app/app.jar"]
+

@@ -139,6 +139,14 @@ public class ProblemService {
         problemRepository.save(problem);
     }
 
+    @Transactional
+    public void updateSolution(Long problemId, String solutionSql) {
+        Problem problem = lockProblem(problemId);
+        String solutionObjectKey = "problems/" + problemId + "/solutions/" + UUID.randomUUID() + ".sql";
+        minioService.saveText(solutionSql, solutionObjectKey);
+        problem.setSolutionQueryKey(solutionObjectKey);
+    }
+
     private Problem getProblemEntity(Long id) {
         return problemRepository.findByIdAndDeletedAtIsNull(id)
                 .orElseThrow(() -> new AppException(ErrorCode.PROBLEM_NOT_FOUND));
