@@ -244,7 +244,7 @@ class SeeQlApplicationTests {
         var login = new LoginRequest();
         login.setEmail("creator@example.com");
         login.setPassword("Password123!");
-        assertThat(auth.login(login).response().getRoles()).containsExactly("ADMIN", "USER");
+        assertThat(auth.login(login).response().getAccessToken()).isNotBlank();
         assertThat(userDetails.loadUserByUsername(login.getEmail()).getAuthorities())
                 .extracting("authority").containsExactly("ROLE_ADMIN", "ROLE_USER");
         assertThatThrownBy(() -> jdbc.update("INSERT INTO user_role(user_id, role_id) VALUES (?, ?)", creatorId, normal.getId()))

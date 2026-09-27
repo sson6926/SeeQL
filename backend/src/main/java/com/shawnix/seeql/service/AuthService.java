@@ -47,7 +47,7 @@ public class AuthService {
         AuthResponse response = AuthResponse.builder()
                 .accessToken(jwtService.generateToken(principal))
                 .expiresIn(jwtService.getExpirationMs() / 1000)
-                .userId(principal.id()).roles(principal.roles()).build();
+                .build();
         return new AuthResult(response, grant.refreshToken(), grant.expiresAt());
     }
 

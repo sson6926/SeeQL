@@ -10,6 +10,4 @@ public class AuthResponse {
     @Builder.Default
     private String tokenType = "Bearer";
     private long expiresIn;
-    private Long userId;
-    private java.util.List<String> roles;
 }
