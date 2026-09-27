@@ -65,6 +65,7 @@ public class SubmissionService {
     private final MinioService minioService;
     private final JudgeStorage judgeStorage;
     private final SubmissionRateLimiter submissionRateLimiter;
+    private final SubmissionResultCache submissionResultCache;
     private final ObjectMapper objectMapper;
     private final EntityManager entityManager;
 
@@ -119,6 +120,18 @@ public class SubmissionService {
 
     @Transactional(readOnly = true)
     public SubmissionResponse get(Long submissionId, SubmissionKind submissionKind, UserPrincipal authenticatedUser) {
+        SubmissionResponse cached = submissionResultCache.get(submissionId);
+        if (cached != null) {
+            if (cached.kind() != submissionKind) {
+                throw new AppException(ErrorCode.SUBMISSION_NOT_FOUND);
+            }
+            if (!cached.userId().equals(authenticatedUser.id())
+                    && !authenticatedUser.roles().contains("ADMIN")) {
+                throw new AppException(ErrorCode.SUBMISSION_NOT_FOUND);
+            }
+            return cached;
+        }
+
         Submission submission = submissionRepository.findById(submissionId)
                 .filter(item -> item.getKind() == submissionKind)
                 .orElseThrow(() -> new AppException(ErrorCode.SUBMISSION_NOT_FOUND));
@@ -128,12 +141,13 @@ public class SubmissionService {
             throw new AppException(ErrorCode.SUBMISSION_NOT_FOUND);
         }
 
-        // Always authorize against DB before accessing a result; hidden outputs are never returned.
         var runCases = submissionKind == SubmissionKind.RUN && submission.getResultKey() != null
                 ? objectMapper.readTree(minioService.readText(submission.getResultKey())).get("cases")
                 : null;
 
-        return SubmissionResponse.from(submission, runCases);
+        SubmissionResponse response = SubmissionResponse.from(submission, runCases);
+        submissionResultCache.put(response);
+        return response;
     }
 
     @Transactional(readOnly = true)

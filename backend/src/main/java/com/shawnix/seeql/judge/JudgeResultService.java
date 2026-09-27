@@ -5,6 +5,7 @@ import com.shawnix.seeql.enums.SubmissionKind;
 import com.shawnix.seeql.enums.SubmissionStatus;
 import com.shawnix.seeql.enums.Verdict;
 import com.shawnix.seeql.repository.SubmissionRepository;
+import com.shawnix.seeql.service.SubmissionResultCache;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -18,6 +19,7 @@ public class JudgeResultService {
     private static final int MAX_ERROR_MESSAGE_LENGTH = 2_000;
 
     private final SubmissionRepository submissionRepository;
+    private final SubmissionResultCache submissionResultCache;
 
     @Transactional
     public void apply(JudgeMessages.Result judgeResult) {
@@ -41,6 +43,7 @@ public class JudgeResultService {
         }
         if (judgeResult.status() == SubmissionStatus.RUNNING) {
             submission.setStatus(SubmissionStatus.RUNNING);
+            submissionResultCache.evictAfterCommit(submission.getId());
             return;
         }
 
@@ -57,6 +60,7 @@ public class JudgeResultService {
         submission.setErrorColumn(judgeResult.errorColumn());
         submission.setResultKey(judgeResult.resultKey());
         submission.setFinishedAt(LocalDateTime.ofInstant(judgeResult.finishedAt(), ZoneOffset.UTC));
+        submissionResultCache.evictAfterCommit(submission.getId());
     }
 
     private void validateFinalResult(JudgeMessages.Result judgeResult, Submission submission) {

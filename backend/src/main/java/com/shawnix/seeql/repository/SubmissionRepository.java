@@ -16,6 +16,9 @@ public interface SubmissionRepository extends JpaRepository<Submission, Long> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select s from Submission s where s.id = :id")
     Optional<Submission> findByIdForUpdate(@Param("id") Long submissionId);
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select s from Submission s where s.id in :ids order by s.id")
+    List<Submission> findAllByIdForUpdate(@Param("ids") List<Long> submissionIds);
     @Query(value = "select id from submission where status in ('PENDING','RUNNING') and submitted_at < :cutoff order by id limit 100", nativeQuery = true)
     List<Long> findStaleSubmissionIds(@Param("cutoff") LocalDateTime staleBefore);
     @Query(value = "select id from submission where kind = 'RUN' and status in ('COMPLETED','FAILED') and finished_at < :cutoff order by id limit 100", nativeQuery = true)
