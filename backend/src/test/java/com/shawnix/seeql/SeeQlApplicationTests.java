@@ -77,6 +77,7 @@ class SeeQlApplicationTests {
     @MockitoBean MinioService minio;
     @MockitoBean com.shawnix.seeql.judge.JudgeStorage judgeStorage;
     @MockitoBean com.shawnix.seeql.judge.SubmissionRateLimiter submissionRateLimiter;
+    @MockitoBean SubmissionResultCache submissionResultCache;
     @MockitoBean com.shawnix.seeql.judge.ConfirmedPublisher judgePublisher;
     @Autowired com.shawnix.seeql.service.SubmissionService submissions;
     @Autowired com.shawnix.seeql.repository.SubmissionRepository submissionRepository;

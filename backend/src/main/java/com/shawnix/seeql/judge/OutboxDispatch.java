@@ -3,6 +3,7 @@ package com.shawnix.seeql.judge;
 import com.shawnix.seeql.entity.Submission;
 import com.shawnix.seeql.enums.SubmissionStatus;
 import com.shawnix.seeql.repository.JudgeOutboxRepository;
+import com.shawnix.seeql.service.SubmissionResultCache;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -16,6 +17,7 @@ import java.time.ZoneOffset;
 public class OutboxDispatch {
     private final JudgeOutboxRepository judgeOutboxRepository;
     private final ConfirmedPublisher confirmedPublisher;
+    private final SubmissionResultCache submissionResultCache;
 
     @Transactional
     public boolean dispatchNextPendingEvent() {
@@ -52,6 +54,7 @@ public class OutboxDispatch {
                         "PUBLISH_FAILED",
                         "Unable to queue judging job"
                 );
+                submissionResultCache.evictAfterCommit(outboxEvent.getSubmission().getId());
             }
         }
 
