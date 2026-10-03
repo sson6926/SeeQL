@@ -1,5 +1,6 @@
 package com.shawnix.seeql.judge;
 
+import com.shawnix.seeql.dto.response.submission.SubmissionResponse;
 import com.shawnix.seeql.repository.SubmissionRepository;
 import com.shawnix.seeql.service.SubmissionResultCache;
 import com.shawnix.seeql.enums.SubmissionKind;
@@ -64,7 +65,7 @@ public class JudgeMaintenance {
                         "JUDGE_DEADLINE_EXCEEDED",
                         "Judging could not complete before the job deadline"
                 );
-                submissionResultCache.evictAfterCommit(submission.getId());
+                submissionResultCache.putAfterCommit(SubmissionResponse.from(submission, null));
             }
         });
     }

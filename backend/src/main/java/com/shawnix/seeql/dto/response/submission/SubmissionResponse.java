@@ -10,6 +10,12 @@ public record SubmissionResponse(Long id, Long userId, Long problemId, Submissio
         Integer passedCount, Integer totalCount, String failureCode, String errorMessage,
         Integer errorLine, Integer errorColumn, LocalDateTime submittedAt, LocalDateTime finishedAt,
         JsonNode cases) {
+    public SubmissionResponse withCases(JsonNode runCases) {
+        return new SubmissionResponse(id, userId, problemId, kind, dialect, status, verdict,
+                executionTimeMs, passedCount, totalCount, failureCode, errorMessage,
+                errorLine, errorColumn, submittedAt, finishedAt, runCases);
+    }
+
     public static SubmissionResponse from(Submission submission, JsonNode runCases) {
         return new SubmissionResponse(
                 submission.getId(),

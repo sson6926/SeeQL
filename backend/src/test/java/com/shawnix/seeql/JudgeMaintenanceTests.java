@@ -1,6 +1,8 @@
 package com.shawnix.seeql;
 
 import com.shawnix.seeql.entity.Submission;
+import com.shawnix.seeql.entity.User;
+import com.shawnix.seeql.entity.Problem;
 import com.shawnix.seeql.enums.SubmissionStatus;
 import com.shawnix.seeql.enums.SubmissionKind;
 import com.shawnix.seeql.judge.JudgeMaintenance;
@@ -35,7 +37,12 @@ class JudgeMaintenanceTests {
     void staleBatchUsesOneTransactionAndSkipsAlreadyFinishedSubmissions() {
         Submission stale = mock(Submission.class);
         Submission finished = mock(Submission.class);
+        User owner = mock(User.class);
+        Problem problem = mock(Problem.class);
         when(stale.getId()).thenReturn(1L);
+        when(stale.getStatus()).thenReturn(SubmissionStatus.FAILED);
+        when(stale.getUser()).thenReturn(owner);
+        when(stale.getProblem()).thenReturn(problem);
         when(finished.isTerminal()).thenReturn(true);
         when(submissions.findStaleSubmissionIds(any())).thenReturn(List.of(1L, 2L));
         when(submissions.findAllByIdForUpdate(List.of(1L, 2L))).thenReturn(List.of(stale, finished));
@@ -45,7 +52,8 @@ class JudgeMaintenanceTests {
 
         verify(transactionManager, times(1)).commit(any());
         verify(stale).setStatus(SubmissionStatus.FAILED);
-        verify(cache).evictAfterCommit(1L);
+        verify(cache).putAfterCommit(argThat(response -> response.id().equals(1L)
+                && response.status() == SubmissionStatus.FAILED));
         verify(finished, never()).setStatus(any());
     }
 
