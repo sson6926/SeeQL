@@ -115,7 +115,9 @@ public class SubmissionService {
                 submissionObjectPrefix
         );
 
-        return SubmissionResponse.from(submission, null);
+        SubmissionResponse response = SubmissionResponse.from(submission, null);
+        submissionResultCache.putAfterCommit(response);
+        return response;
     }
 
     @Transactional(readOnly = true)

@@ -262,7 +262,12 @@ và số test từ 1 đến 100 khi tạo job.
 - Reconciler mỗi phút chuyển job quá `app.judge.stale-minutes=15` sang FAILED.
   Result DLQ cần được vận hành kiểm tra; reconciler tránh bài treo vô hạn.
 - Rate limit mặc định 20 request/user/phút bằng Redis Lua; Redis mất kết nối/timeout
-  thì đếm từ MySQL dưới khóa user. Các GET đọc trực tiếp MySQL, chưa dùng cache trạng thái.
+  thì đếm từ MySQL dưới khóa user. Sau khi tạo RUN/SUBMIT, backend ghi trạng thái
+  `PENDING` vào Redis sau khi transaction commit; event `RUNNING` và kết quả
+  `COMPLETED`/`FAILED` cũng cập nhật cache sau commit. GET đọc cache trước,
+  cache miss hoặc Redis lỗi thì đọc MySQL rồi làm ấm cache. RUN hoàn tất có thêm
+  chi tiết test mẫu từ MinIO. Cache active có TTL 1 phút, kết quả cuối 10 phút;
+  bản ghi DB vẫn là nguồn dữ liệu chính.
 - RUN terminal được giữ 14 ngày (`app.judge.run-retention-days`).
   Sweep MinIO dọn namespace không còn submission sau ít nhất 1 ngày.
   SUBMIT được giữ lại. Không xoá tài sản đề dùng chung.

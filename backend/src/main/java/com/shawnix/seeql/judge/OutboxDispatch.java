@@ -1,5 +1,6 @@
 package com.shawnix.seeql.judge;
 
+import com.shawnix.seeql.dto.response.submission.SubmissionResponse;
 import com.shawnix.seeql.entity.Submission;
 import com.shawnix.seeql.enums.SubmissionStatus;
 import com.shawnix.seeql.repository.JudgeOutboxRepository;
@@ -54,7 +55,8 @@ public class OutboxDispatch {
                         "PUBLISH_FAILED",
                         "Unable to queue judging job"
                 );
-                submissionResultCache.evictAfterCommit(outboxEvent.getSubmission().getId());
+                submissionResultCache.putAfterCommit(
+                        SubmissionResponse.from(outboxEvent.getSubmission(), null));
             }
         }
 

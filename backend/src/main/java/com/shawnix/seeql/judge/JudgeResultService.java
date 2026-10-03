@@ -1,5 +1,6 @@
 package com.shawnix.seeql.judge;
 
+import com.shawnix.seeql.dto.response.submission.SubmissionResponse;
 import com.shawnix.seeql.entity.Submission;
 import com.shawnix.seeql.enums.SubmissionKind;
 import com.shawnix.seeql.enums.SubmissionStatus;
@@ -43,7 +44,7 @@ public class JudgeResultService {
         }
         if (judgeResult.status() == SubmissionStatus.RUNNING) {
             submission.setStatus(SubmissionStatus.RUNNING);
-            submissionResultCache.evictAfterCommit(submission.getId());
+            submissionResultCache.putAfterCommit(SubmissionResponse.from(submission, null));
             return;
         }
 
@@ -60,7 +61,8 @@ public class JudgeResultService {
         submission.setErrorColumn(judgeResult.errorColumn());
         submission.setResultKey(judgeResult.resultKey());
         submission.setFinishedAt(LocalDateTime.ofInstant(judgeResult.finishedAt(), ZoneOffset.UTC));
-        submissionResultCache.evictAfterCommit(submission.getId());
+        submissionResultCache.putAfterCommit(
+                SubmissionResponse.from(submission, null), submission.getResultKey());
     }
 
     private void validateFinalResult(JudgeMessages.Result judgeResult, Submission submission) {

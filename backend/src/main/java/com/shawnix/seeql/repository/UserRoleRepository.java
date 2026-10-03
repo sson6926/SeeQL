@@ -11,8 +11,6 @@ public interface UserRoleRepository extends JpaRepository<UserRole, Long> {
     @EntityGraph(attributePaths = "role")
     List<UserRole> findAllByUser_Id(Long userId);
 
-    boolean existsByUser_IdAndRole_Id(Long userId, Long roleId);
-
     @EntityGraph(attributePaths = "role")
     List<UserRole> findAllByUser_IdIn(Collection<Long> userIds);
 
