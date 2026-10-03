@@ -36,22 +36,12 @@ public class Submission {
 
     private LocalDateTime finishedAt;
 
-    @Column(length = 50)
-    private String failureCode;
-
     private Integer passedCount;
 
     private Integer totalCount;
 
-    @Column(length = 512)
-    private String resultKey;
-
     @Column(length = 2000)
     private String errorMessage;
-
-    private Integer errorLine;
-
-    private Integer errorColumn;
 
     public boolean isTerminal() {
         return status == SubmissionStatus.COMPLETED || status == SubmissionStatus.FAILED;

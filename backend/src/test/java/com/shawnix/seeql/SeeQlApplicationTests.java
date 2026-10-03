@@ -437,9 +437,9 @@ class SeeQlApplicationTests {
     }
 
     @Test
-    void schemaMigrationsContainUserFilterIndexes() {
+    void initialSchemaContainsUserFilterIndexes() {
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM flyway_schema_history WHERE success = 1", Long.class))
-                .isEqualTo(2);
+                .isEqualTo(1);
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM information_schema.columns "
                 + "WHERE table_schema = DATABASE() AND table_name = 'problem' AND column_name = 'slug' "
                 + "AND is_nullable = 'NO'", Long.class)).isEqualTo(1);
@@ -466,23 +466,23 @@ class SeeQlApplicationTests {
     }
 
     @Test
-    void resultsAreIdempotentAndPersistDiagnosticsWithoutHiddenObjects() {
+    void resultsAreIdempotentWithoutHiddenObjects() {
         Long id = submissions.create(judgeProblem(), SubmissionKind.SUBMIT, query(), principal(), null).id();
-        judgeResults.apply(result(id, Verdict.WRONG_ANSWER, "Output values differ.", null));
+        judgeResults.apply(result(id, Verdict.WRONG_ANSWER, null, null));
         judgeResults.apply(result(id, Verdict.ACCEPTED, null, null));
         var response = submissions.get(id, SubmissionKind.SUBMIT, principal());
         assertThat(response.verdict()).isEqualTo(Verdict.WRONG_ANSWER);
-        assertThat(response.errorMessage()).isEqualTo("Output values differ.");
-        assertThat(response.errorLine()).isNull();
+        assertThat(response.errorMessage()).isNull();
         assertThat(response.cases()).isNull();
         assertThat(response.status()).isEqualTo(SubmissionStatus.COMPLETED);
     }
 
     @Test
-    void sqlErrorPositionAndSubmissionOwnershipAreEnforced() {
+    void databaseErrorAndSubmissionOwnershipAreEnforced() {
         Long id = submissions.create(judgeProblem(), SubmissionKind.SUBMIT, query(), principal(), null).id();
         judgeResults.apply(result(id, Verdict.RUNTIME_ERROR, "Unknown column in query.", 3));
-        assertThat(submissions.get(id, SubmissionKind.SUBMIT, principal()).errorLine()).isEqualTo(3);
+        assertThat(submissions.get(id, SubmissionKind.SUBMIT, principal()).errorMessage())
+                .isEqualTo("Unknown column in query.");
         var other = new com.shawnix.seeql.security.UserPrincipal(-5L, "other", "", java.util.List.of("USER"));
         assertThatThrownBy(() -> submissions.get(id, SubmissionKind.SUBMIT, other))
                 .isInstanceOf(AppException.class);
@@ -505,14 +505,14 @@ class SeeQlApplicationTests {
     }
 
     @Test
-    void runSnapshotsOnlySampleTestsAndResultKeysCannotEscapeSubmission() {
+    void runSnapshotsOnlySampleTestsAndRequiresCases() {
         Long problem = judgeProblem();
         testCases.addTestCaseFromText(problem, AddTestCaseRequest.builder().seed("select 1").isSample(false).build());
         Long id = submissions.create(problem, SubmissionKind.RUN, query(), principal(), null).id();
         String payload = jdbc.queryForObject("select payload_json from judge_outbox", String.class);
         assertThat(payload).doesNotContain("\"isSample\":false");
-        var bad = new com.shawnix.seeql.judge.JudgeMessages.Result(SubmissionKind.RUN, id, SubmissionStatus.COMPLETED,
-                Verdict.ACCEPTED, 1L, 1, 1, "problems/1/solution.sql", null, null, null, null, java.time.Instant.now());
+        var bad = new com.shawnix.seeql.judge.JudgeMessages.Result(id, SubmissionStatus.COMPLETED,
+                Verdict.ACCEPTED, 1L, 1, 1, null, null);
         assertThatThrownBy(() -> judgeResults.apply(bad)).isInstanceOf(IllegalArgumentException.class);
         assertThat(submissionRepository.findById(id).orElseThrow().getStatus()).isEqualTo(SubmissionStatus.PENDING);
     }
@@ -523,7 +523,7 @@ class SeeQlApplicationTests {
         var pool = Executors.newFixedThreadPool(2);
         try {
             var a = pool.submit(() -> judgeResults.apply(result(id, Verdict.ACCEPTED, null, null)));
-            var b = pool.submit(() -> judgeResults.apply(result(id, Verdict.WRONG_ANSWER, "Output differs.", null)));
+            var b = pool.submit(() -> judgeResults.apply(result(id, Verdict.WRONG_ANSWER, null, null)));
             a.get(10, TimeUnit.SECONDS);
             b.get(10, TimeUnit.SECONDS);
             var before = submissions.get(id, SubmissionKind.SUBMIT, principal());
@@ -550,8 +550,8 @@ class SeeQlApplicationTests {
         return new com.shawnix.seeql.dto.request.submission.SubmissionRequest("SELECT n FROM numbers", SqlDialect.MYSQL);
     }
     private com.shawnix.seeql.judge.JudgeMessages.Result result(Long id, Verdict verdict, String error, Integer line) {
-        return new com.shawnix.seeql.judge.JudgeMessages.Result(SubmissionKind.SUBMIT, id, SubmissionStatus.COMPLETED,
-                verdict, 10L, verdict == Verdict.ACCEPTED ? 1 : 0, 1, null, null, error, line, null, java.time.Instant.now());
+        return new com.shawnix.seeql.judge.JudgeMessages.Result(id, SubmissionStatus.COMPLETED,
+                verdict, 10L, verdict == Verdict.ACCEPTED ? 1 : 0, 1, error, null);
     }
 
     private CreateProblemRequest problemRequest(String title, String slug) {

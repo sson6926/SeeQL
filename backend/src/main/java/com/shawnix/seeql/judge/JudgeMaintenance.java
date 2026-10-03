@@ -60,11 +60,7 @@ public class JudgeMaintenance {
                 if (submission.isTerminal()) {
                     continue;
                 }
-                OutboxDispatch.markSubmissionAsFailed(
-                        submission,
-                        "JUDGE_DEADLINE_EXCEEDED",
-                        "Judging could not complete before the job deadline"
-                );
+                OutboxDispatch.markSubmissionAsFailed(submission);
                 submissionResultCache.putAfterCommit(SubmissionResponse.from(submission, null));
             }
         });

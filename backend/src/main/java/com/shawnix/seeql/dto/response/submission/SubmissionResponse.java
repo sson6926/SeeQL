@@ -3,20 +3,14 @@ package com.shawnix.seeql.dto.response.submission;
 import com.shawnix.seeql.entity.Submission;
 import com.shawnix.seeql.enums.*;
 import java.time.LocalDateTime;
-import tools.jackson.databind.JsonNode;
+import java.util.List;
+import com.shawnix.seeql.judge.JudgeMessages;
 
 public record SubmissionResponse(Long id, Long userId, Long problemId, SubmissionKind kind,
         SqlDialect dialect, SubmissionStatus status, Verdict verdict, Long executionTimeMs,
-        Integer passedCount, Integer totalCount, String failureCode, String errorMessage,
-        Integer errorLine, Integer errorColumn, LocalDateTime submittedAt, LocalDateTime finishedAt,
-        JsonNode cases) {
-    public SubmissionResponse withCases(JsonNode runCases) {
-        return new SubmissionResponse(id, userId, problemId, kind, dialect, status, verdict,
-                executionTimeMs, passedCount, totalCount, failureCode, errorMessage,
-                errorLine, errorColumn, submittedAt, finishedAt, runCases);
-    }
-
-    public static SubmissionResponse from(Submission submission, JsonNode runCases) {
+        Integer passedCount, Integer totalCount, String errorMessage,
+        LocalDateTime submittedAt, LocalDateTime finishedAt, List<JudgeMessages.Case> cases) {
+    public static SubmissionResponse from(Submission submission, List<JudgeMessages.Case> runCases) {
         return new SubmissionResponse(
                 submission.getId(),
                 submission.getUser().getId(),
@@ -28,13 +22,11 @@ public record SubmissionResponse(Long id, Long userId, Long problemId, Submissio
                 submission.getExecutionTimeMs(),
                 submission.getPassedCount(),
                 submission.getTotalCount(),
-                submission.getFailureCode(),
                 submission.getErrorMessage(),
-                submission.getErrorLine(),
-                submission.getErrorColumn(),
                 submission.getSubmittedAt(),
                 submission.getFinishedAt(),
                 runCases
         );
     }
+
 }

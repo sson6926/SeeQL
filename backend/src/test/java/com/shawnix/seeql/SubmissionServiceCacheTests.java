@@ -36,7 +36,7 @@ class SubmissionServiceCacheTests {
     void cacheHitSkipsDatabaseButStillChecksOwnerAndKind() {
         SubmissionResponse response = new SubmissionResponse(42L, 7L, 3L, SubmissionKind.RUN,
                 null, SubmissionStatus.RUNNING, null, null, null, null, null, null,
-                null, null, null, null, null);
+                null, null);
         when(cache.get(42L)).thenReturn(response);
 
         assertThat(service.get(42L, SubmissionKind.RUN, owner)).isSameAs(response);

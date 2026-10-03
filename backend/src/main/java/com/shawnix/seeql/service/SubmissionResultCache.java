@@ -1,7 +1,6 @@
 package com.shawnix.seeql.service;
 
 import com.shawnix.seeql.dto.response.submission.SubmissionResponse;
-import com.shawnix.seeql.enums.SubmissionKind;
 import com.shawnix.seeql.enums.SubmissionStatus;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -30,7 +29,6 @@ public class SubmissionResultCache {
 
     private final StringRedisTemplate redis;
     private final ObjectMapper objectMapper;
-    private final MinioService minioService;
 
     public SubmissionResponse get(Long id) {
         try {
@@ -56,23 +54,7 @@ public class SubmissionResultCache {
     }
 
     public void putAfterCommit(SubmissionResponse response) {
-        putAfterCommit(response, null);
-    }
-
-    public void putAfterCommit(SubmissionResponse response, String runResultKey) {
-        Runnable write = () -> {
-            if (response.kind() == SubmissionKind.RUN && runResultKey != null) {
-                try {
-                    var cases = objectMapper.readTree(minioService.readText(runResultKey)).get("cases");
-                    put(response.withCases(cases));
-                } catch (RuntimeException exception) {
-                    log.warn("Cannot cache detailed RUN result for {}", response.id(), exception);
-                    evict(response.id());
-                }
-            } else {
-                put(response);
-            }
-        };
+        Runnable write = () -> put(response);
         if (!TransactionSynchronizationManager.isSynchronizationActive()) {
             write.run();
             return;
@@ -112,10 +94,10 @@ public class SubmissionResultCache {
     }
 
     private String key(Long id) {
-        return "submission:result:v2:" + id;
+        return "submission:result:" + id;
     }
 
     private String rankKey(Long id) {
-        return "submission:result:rank:v2:" + id;
+        return "submission:result:rank:" + id;
     }
 }

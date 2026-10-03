@@ -18,7 +18,7 @@ public class JudgeResultListener {
     private final JudgeResultService judgeResultService;
     private final ConfirmedPublisher confirmedPublisher;
 
-    @RabbitListener(queues = "judge.result.v1", ackMode = "MANUAL",
+    @RabbitListener(queues = "judge.result", ackMode = "MANUAL",
             autoStartup = "${app.judge.enabled:true}")
     public void receive(Message resultMessage, Channel rabbitChannel) throws Exception {
         long deliveryTag = resultMessage.getMessageProperties().getDeliveryTag();
@@ -43,7 +43,7 @@ public class JudgeResultListener {
             }
 
             resultMessage.getMessageProperties().setHeader("judge-attempt", deliveryAttempt + 1);
-            confirmedPublisher.send("judge.retry", "result.v1", resultMessage);
+            confirmedPublisher.send("judge.retry", "result", resultMessage);
             rabbitChannel.basicAck(deliveryTag, false);
             return;
         }

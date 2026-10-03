@@ -13,12 +13,11 @@ import com.shawnix.seeql.repository.SubmissionRepository;
 import com.shawnix.seeql.service.SubmissionResultCache;
 import org.junit.jupiter.api.Test;
 
-import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.argThat;
-import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.*;
 
 class JudgeResultCacheTests {
@@ -27,29 +26,25 @@ class JudgeResultCacheTests {
     private final JudgeResultService service = new JudgeResultService(submissions, cache);
 
     @Test
-    void runningAndFinalResultsScheduleFreshCacheEntries() {
+    void finalResultSchedulesCacheEntryWithWorkerCases() {
         Submission submission = Submission.builder()
                 .id(42L)
                 .user(User.builder().id(7L).build())
                 .problem(Problem.builder().id(3L).build())
-                .kind(SubmissionKind.SUBMIT)
+                .kind(SubmissionKind.RUN)
                 .status(SubmissionStatus.PENDING)
                 .sqlQueryKey("judge/submissions/42/query.sql")
                 .totalCount(1)
                 .build();
         when(submissions.findByIdForUpdate(42L)).thenReturn(Optional.of(submission));
 
-        service.apply(new JudgeMessages.Result(SubmissionKind.SUBMIT, 42L,
-                SubmissionStatus.RUNNING, null, null, null, null, null, null,
-                null, null, null, Instant.now()));
-        assertThat(submission.getStatus()).isEqualTo(SubmissionStatus.RUNNING);
-        verify(cache).putAfterCommit(argThat(response -> response.status() == SubmissionStatus.RUNNING));
-
-        service.apply(new JudgeMessages.Result(SubmissionKind.SUBMIT, 42L,
-                SubmissionStatus.COMPLETED, Verdict.ACCEPTED, 15L, 1, 1, null, null,
-                null, null, null, Instant.now()));
+        var cases = List.of(new JudgeMessages.Case(1L, Verdict.ACCEPTED, 15L,
+                null, null, null));
+        service.apply(new JudgeMessages.Result(42L, SubmissionStatus.COMPLETED,
+                Verdict.ACCEPTED, 15L, 1, 1, null, cases));
         assertThat(submission.getStatus()).isEqualTo(SubmissionStatus.COMPLETED);
         verify(cache).putAfterCommit(argThat(response -> response.status() == SubmissionStatus.COMPLETED
-                && response.verdict() == Verdict.ACCEPTED), isNull());
+                && response.verdict() == Verdict.ACCEPTED
+                && response.cases().equals(cases)));
     }
 }

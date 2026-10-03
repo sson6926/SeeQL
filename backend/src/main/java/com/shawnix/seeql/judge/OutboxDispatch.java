@@ -50,11 +50,7 @@ public class OutboxDispatch {
                     Math.min(60, 1L << Math.min(6, outboxEvent.getAttemptCount()))
             ));
             if (outboxEvent.getAttemptCount() >= 10) {
-                markSubmissionAsFailed(
-                        outboxEvent.getSubmission(),
-                        "PUBLISH_FAILED",
-                        "Unable to queue judging job"
-                );
+                markSubmissionAsFailed(outboxEvent.getSubmission());
                 submissionResultCache.putAfterCommit(
                         SubmissionResponse.from(outboxEvent.getSubmission(), null));
             }
@@ -63,15 +59,10 @@ public class OutboxDispatch {
         return true;
     }
 
-    public static void markSubmissionAsFailed(
-            Submission submission,
-            String failureCode,
-            String failureMessage
-    ) {
+    public static void markSubmissionAsFailed(Submission submission) {
         submission.setStatus(SubmissionStatus.FAILED);
         submission.setVerdict(null);
-        submission.setFailureCode(failureCode);
-        submission.setErrorMessage(failureMessage);
+        submission.setErrorMessage(null);
         submission.setFinishedAt(LocalDateTime.now(ZoneOffset.UTC));
     }
 }
