@@ -5,7 +5,6 @@ import com.shawnix.seeql.enums.*;
 import java.time.LocalDateTime;
 import java.util.List;
 import com.shawnix.seeql.judge.JudgeMessages;
-import com.shawnix.seeql.judge.JudgeSubmissionCache;
 
 public record SubmissionResponse(Long id, Long userId, Long problemId, SubmissionKind kind,
         SqlDialect dialect, SubmissionStatus status, Verdict verdict, Long executionTimeMs,
@@ -30,11 +29,4 @@ public record SubmissionResponse(Long id, Long userId, Long problemId, Submissio
         );
     }
 
-    public static SubmissionResponse from(JudgeSubmissionCache cached) {
-        return new SubmissionResponse(
-                cached.submissionId(), cached.userId(), cached.problemId(), cached.kind(), cached.dialect(),
-                cached.status(), cached.verdict(), cached.executionTimeMs(), cached.passedCount(),
-                cached.totalCount(), cached.errorMessage(), cached.submittedAt(), cached.finishedAt(), cached.cases()
-        );
-    }
 }

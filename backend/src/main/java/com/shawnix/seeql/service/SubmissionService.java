@@ -17,8 +17,6 @@ import com.shawnix.seeql.exception.AppException;
 import com.shawnix.seeql.exception.ErrorCode;
 import com.shawnix.seeql.judge.JudgeMessages;
 import com.shawnix.seeql.judge.JudgeStorage;
-import com.shawnix.seeql.judge.JudgeSubmissionCache;
-import com.shawnix.seeql.judge.JudgeSubmissionCacheService;
 import com.shawnix.seeql.judge.SubmissionRateLimiter;
 import com.shawnix.seeql.repository.JudgeOutboxRepository;
 import com.shawnix.seeql.repository.ProblemRepository;
@@ -66,7 +64,7 @@ public class SubmissionService {
     private final MinioService minioService;
     private final JudgeStorage judgeStorage;
     private final SubmissionRateLimiter submissionRateLimiter;
-    private final JudgeSubmissionCacheService judgeSubmissionCacheService;
+    private final SubmissionResultCache submissionResultCache;
     private final ObjectMapper objectMapper;
     private final EntityManager entityManager;
 
@@ -115,19 +113,23 @@ public class SubmissionService {
                 testSnapshots,
                 submissionObjectPrefix
         );
-        judgeSubmissionCacheService.putAfterCommit(JudgeSubmissionCache.from(submission, null));
-
-        return SubmissionResponse.from(submission, null);
+        SubmissionResponse response = SubmissionResponse.from(submission, null);
+        submissionResultCache.putAfterCommit(response);
+        return response;
     }
 
     @Transactional(readOnly = true)
     public SubmissionResponse get(Long submissionId, SubmissionKind submissionKind, UserPrincipal authenticatedUser) {
-        var cached = judgeSubmissionCacheService.get(submissionId)
-                .filter(item -> item.kind() == submissionKind)
-                .filter(item -> item.userId().equals(authenticatedUser.id())
-                        || authenticatedUser.roles().contains("ADMIN"));
-        if (cached.isPresent()) {
-            return SubmissionResponse.from(cached.get());
+        SubmissionResponse cached = submissionResultCache.get(submissionId);
+        if (cached != null) {
+            if (cached.kind() != submissionKind) {
+                throw new AppException(ErrorCode.SUBMISSION_NOT_FOUND);
+            }
+            if (!cached.userId().equals(authenticatedUser.id())
+                    && !authenticatedUser.roles().contains("ADMIN")) {
+                throw new AppException(ErrorCode.SUBMISSION_NOT_FOUND);
+            }
+            return cached;
         }
 
         Submission submission = submissionRepository.findById(submissionId)
@@ -139,9 +141,9 @@ public class SubmissionService {
             throw new AppException(ErrorCode.SUBMISSION_NOT_FOUND);
         }
 
-        var value = JudgeSubmissionCache.from(submission, null);
-        judgeSubmissionCacheService.put(value);
-        return SubmissionResponse.from(value);
+        SubmissionResponse response = SubmissionResponse.from(submission, null);
+        submissionResultCache.put(response);
+        return response;
     }
 
     @Transactional(readOnly = true)

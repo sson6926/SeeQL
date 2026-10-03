@@ -1,10 +1,12 @@
 package com.shawnix.seeql.judge;
 
+import com.shawnix.seeql.dto.response.submission.SubmissionResponse;
 import com.shawnix.seeql.entity.Submission;
 import com.shawnix.seeql.enums.SubmissionKind;
 import com.shawnix.seeql.enums.SubmissionStatus;
 import com.shawnix.seeql.enums.Verdict;
 import com.shawnix.seeql.repository.SubmissionRepository;
+import com.shawnix.seeql.service.SubmissionResultCache;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -19,7 +21,7 @@ public class JudgeResultService {
     private static final int MAX_ERROR_MESSAGE_LENGTH = 2_000;
 
     private final SubmissionRepository submissionRepository;
-    private final JudgeSubmissionCacheService cacheService;
+    private final SubmissionResultCache submissionResultCache;
 
     @Transactional
     public void apply(JudgeMessages.Result result) {
@@ -28,14 +30,14 @@ public class JudgeResultService {
         }
         var optionalSubmission = submissionRepository.findByIdForUpdate(result.submissionId());
         if (optionalSubmission.isEmpty()) {
-            return;
+            return; // A late duplicate for an expired RUN.
         }
 
         Submission submission = optionalSubmission.get();
         validateFinalResult(result, submission);
         if (submission.isTerminal()) {
             if (matchesStoredResult(result, submission)) {
-                cacheService.putAfterCommit(JudgeSubmissionCache.from(submission, result.cases()));
+                submissionResultCache.putAfterCommit(SubmissionResponse.from(submission, result.cases()));
             }
             return;
         }
@@ -46,7 +48,7 @@ public class JudgeResultService {
         submission.setPassedCount(result.passedCount());
         submission.setErrorMessage(truncate(result.errorMessage()));
         submission.setFinishedAt(LocalDateTime.now(ZoneOffset.UTC));
-        cacheService.putAfterCommit(JudgeSubmissionCache.from(submission, result.cases()));
+        submissionResultCache.putAfterCommit(SubmissionResponse.from(submission, result.cases()));
     }
 
     private void validateFinalResult(JudgeMessages.Result result, Submission submission) {

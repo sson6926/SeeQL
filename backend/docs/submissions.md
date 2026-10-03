@@ -10,8 +10,8 @@ bởi người phụ trách worker. Hợp đồng tích hợp nằm ở phần b
 MinIO và RabbitMQ. Compose không khởi động máy chấm hoặc database sandbox.
 
 Backend vẫn nhận bài và publish job khi chưa có worker. Bài chưa được chấm sẽ ở
-`PENDING`; sau mặc định 15 phút, reconciler chuyển sang
-`FAILED/JUDGE_DEADLINE_EXCEEDED`. Chỉ có kết quả chấm khi worker bên ngoài
+`PENDING`; sau mặc định 15 phút, reconciler chuyển sang `FAILED`.
+Chỉ có kết quả chấm khi worker bên ngoài
 kết nối RabbitMQ/MinIO và gửi result đúng hợp đồng.
 
 Backend chạy ngoài Docker dùng MySQL `localhost:3307`, Redis `localhost:6379`,
@@ -30,11 +30,10 @@ Môi trường test sử dụng database riêng; không chạy migration này l�
 - `User.submissions`, `Problem.submissions`: `@OneToMany(mappedBy=...)`.
 - `JudgeOutbox.submission`: `@OneToOne`, unique một job/lần nộp.
 - Không cascade xoá user/problem từ submission. API trả DTO, không serialize entity graph.
-- Thêm `kind`, `finished_at`, `passed_count`, `total_count`, `failure_code`,
-  `result_key`, `error_message`, `error_line`, `error_column`.
+- Thêm `kind`, `finished_at`, `passed_count`, `total_count` và `error_message`.
 
 `status` mô tả tiến trình; `verdict` mô tả kết quả chấm. Bản này chuyển
-`PENDING → COMPLETED/FAILED`; result consumer cũng nhận được `RUNNING` nếu bổ sung worker gửi tiến độ.
+`PENDING → COMPLETED/FAILED`.
 
 ## Chuẩn bị đề (ADMIN)
 
@@ -80,7 +79,7 @@ POST body:
 POST trả `202 Accepted`, `Location` trỏ đến API lấy kết quả; `data.id` là ID cần poll.
 GET trả HTTP 200 kể cả khi bài sai. API giữ wrapper hiện có: `{"code":200,"message":"Success","data":{...}}`.
 
-Ví dụ phần `data` khi worker gửi lỗi SQL có vị trí do parser/database cung cấp:
+Ví dụ phần `data` khi worker gửi lỗi SQL:
 
 ```json
 {
@@ -89,25 +88,15 @@ Ví dụ phần `data` khi worker gửi lỗi SQL có vị trí do parser/databa
   "status": "COMPLETED",
   "verdict": "RUNTIME_ERROR",
   "errorMessage": "Unknown column in query.",
-  "errorLine": 2,
-  "errorColumn": 3,
-  "failureCode": null,
   "cases": null
 }
 ```
 
-Dòng/cột bắt đầu từ **1** trong SQL gốc. Một số lỗi MySQL chỉ có dòng; nhiều lỗi
-thực thi không có vị trí đáng tin cậy, khi đó các field tương ứng là `null`.
-Không đoán vị trí từ giá trị của dữ liệu test.
-
 Với `WRONG_ANSWER`, `errorMessage` nêu lệch số cột, số dòng, giá trị hoặc thứ tự.
-`errorLine/errorColumn = null`: khác đáp án không chứng minh được dòng SQL nào sai.
-Trong RUN, `cases[].mismatch.resultRow/resultColumn` chỉ ra **dòng/cột của kết quả**
-khác đầu tiên khi đề yêu cầu thứ tự. Đây không phải vị trí trong mã SQL.
 Khi bỏ qua thứ tự, trả lý do khác tập dòng/số lần lặp thay vì ghép dòng tuỳ ý.
 
 SUBMIT không trả output, đáp án, test ID hay giá trị test ẩn. RUN trả
-`cases[].userOutput`, `expectedOutput`, `error`, `mismatch` cho test mẫu.
+`cases[].actualOutput`, `expectedOutput` và `errorMessage` cho test mẫu.
 Worker phải chuyển lỗi DB sang thông báo công khai, loại bỏ raw error chứa
 seed, đường dẫn hoặc dữ liệu hệ thống trước khi gửi backend.
 
@@ -144,8 +133,8 @@ sequenceDiagram
 Mỗi submission có namespace `judge/{runs|submissions}/{uuid}/`.
 Backend khóa problem khi copy schema/test/solution để cùng snapshot không bị thay đổi
 bởi các API sửa đề. UUID chỉ định danh object; ID job vẫn là `submission.id`.
-Output RUN có UUID riêng cho mỗi lần worker thực thi, tránh lần giao trùng ghi đè
-output mà backend đã chấp nhận.
+Worker gửi chi tiết RUN trực tiếp trong result message; backend cache phần chi tiết
+trong Redis và không ghi result trở lại MinIO.
 
 ## Hợp đồng tích hợp worker bên ngoài
 
@@ -169,8 +158,6 @@ Ví dụ job:
 {
   "kind": "SUBMIT",
   "submissionId": 123,
-  "userId": 42,
-  "problemId": 15,
   "dialect": "MYSQL",
   "questionType": "QUERY",
   "sqlQueryKey": "judge/submissions/11111111-1111-4111-8111-111111111111/query.sql",
@@ -179,12 +166,10 @@ Ví dụ job:
   "testCases": [
     {
       "id": 101,
-      "seedDataKey": "judge/submissions/11111111-1111-4111-8111-111111111111/tests/101.sql",
-      "isSample": false
+      "seedDataKey": "judge/submissions/11111111-1111-4111-8111-111111111111/tests/101.sql"
     }
   ],
-  "timeLimitMs": 2000,
-  "createdAt": "2026-09-20T00:00:00Z"
+  "timeLimitMs": 2000
 }
 ```
 
@@ -196,34 +181,26 @@ Ví dụ result:
 
 ```json
 {
-  "kind": "SUBMIT",
   "submissionId": 123,
   "status": "COMPLETED",
   "verdict": "WRONG_ANSWER",
   "executionTimeMs": 134,
   "passedCount": 0,
   "totalCount": 1,
-  "cases": null,
-  "failureCode": null,
   "errorMessage": "Output values differ.",
-  "errorLine": null,
-  "errorColumn": null,
-  "finishedAt": "2026-09-20T00:00:02Z"
+  "cases": null
 }
 ```
 
-- `kind`, `submissionId` phải khớp job; `totalCount` của kết quả COMPLETED
+- `submissionId` phải khớp job; `totalCount` của kết quả COMPLETED
   phải bằng số test trong job; `0 <= passedCount <= totalCount`.
-- `COMPLETED` cần verdict, `failureCode=null`; ACCEPTED cần passedCount=totalCount.
-- `FAILED` dành cho lỗi hạ tầng/dữ liệu đề: `verdict=null`, có `failureCode`.
-  Kết quả cuối cần `finishedAt` ở dạng ISO-8601 có timezone.
-- `errorMessage` tối đa 2000 ký tự; dòng/cột bắt đầu từ 1 và được phép null.
-  Nếu có errorColumn thì phải có errorLine. Không đoán vị trí lỗi logic.
-- Với RUN, lưu JSON `{"cases":[...]}` ở cùng namespace với SQL:
-  `judge/runs/{uuid-của-job}/results/{uuid-của-lần-chấm}.json`.
-  Backend cache chi tiết RUN trong Redis theo key `judge:submission:{submissionId}`. SUBMIT không chứa hidden cases.
+- `COMPLETED` cần verdict; ACCEPTED cần passedCount=totalCount.
+- `FAILED` dành cho lỗi hạ tầng/dữ liệu đề và có `verdict=null`.
+- `errorMessage` tối đa 2000 ký tự và chỉ dùng cho lỗi thực thi công khai.
+- RUN gửi `cases` trực tiếp trong result message; backend cache chi tiết này trong
+  Redis. SUBMIT luôn có `cases=null` để không lộ hidden cases.
 - Phải xử lý delivery lặp an toàn. Backend giữ kết quả cuối đầu tiên và bỏ qua
-  kết quả cuối đến sau; mỗi lần chấm RUN cần key output riêng.
+  kết quả cuối đến sau.
 - `JudgeMaintenance` là tác vụ backend: publish outbox, hết hạn job và dọn Run.
   Đây không phải máy chấm và vẫn được giữ nguyên.
 
@@ -253,7 +230,7 @@ và số test từ 1 đến 100 khi tạo job.
 
 - Job/result durable + persistent. Publisher kiểm tra cả confirm và returned message:
   broker ACK không đồng nghĩa message đã route tới queue.
-- Outbox retry tối đa 10 lần với backoff tới 60 giây; hết retry → `FAILED/PUBLISH_FAILED`.
+- Outbox retry tối đa 10 lần với backoff tới 60 giây; hết retry → `FAILED`.
 - Backend khai báo queue retry có delay 5 giây. Worker bên ngoài cần tự giới hạn
   số lần retry lỗi MinIO/sandbox; khi hết retry, gửi result FAILED và chuyển job vào DLQ.
 - Result consumer retry lỗi tạm thời tối đa 5 lần; payload sai vào DLQ ngay.
@@ -262,7 +239,12 @@ và số test từ 1 đến 100 khi tạo job.
 - Reconciler mỗi phút chuyển job quá `app.judge.stale-minutes=15` sang FAILED.
   Result DLQ cần được vận hành kiểm tra; reconciler tránh bài treo vô hạn.
 - Rate limit mặc định 20 request/user/phút bằng Redis Lua; Redis mất kết nối/timeout
-  thì đếm từ MySQL dưới khóa user. Các GET đọc trực tiếp MySQL, chưa dùng cache trạng thái.
+  thì đếm từ MySQL dưới khóa user. Sau khi tạo RUN/SUBMIT, backend ghi trạng thái
+  `PENDING` vào Redis sau khi transaction commit; kết quả `COMPLETED`/`FAILED`
+  cũng cập nhật cache sau commit. GET đọc cache trước, cache miss hoặc Redis lỗi
+  thì đọc MySQL rồi làm ấm cache. Chi tiết RUN chỉ tồn tại trong cache và có thể
+  là `null` sau cache miss. Cache active có TTL 1 phút, kết quả cuối 10 phút;
+  bản ghi DB vẫn là nguồn dữ liệu chính.
 - RUN terminal được giữ 14 ngày (`app.judge.run-retention-days`).
   Sweep MinIO dọn namespace không còn submission sau ít nhất 1 ngày.
   SUBMIT được giữ lại. Không xoá tài sản đề dùng chung.
@@ -276,7 +258,7 @@ và số test từ 1 đến 100 khi tạo job.
 
 Backend: từ `backend` chạy `./mvnw test` (Windows: `mvnw.cmd test`).
 Tests dùng MySQL Testcontainers mới, kiểm tra V1, transaction/outbox, retry, duplicate,
-đồng thời, phân quyền, test mẫu và kiểm tra result key.
+đồng thời, phân quyền, test mẫu và submission cache.
 
 Chạy backend với hạ tầng test riêng, cổng host được cấp ngẫu nhiên:
 

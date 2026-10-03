@@ -76,11 +76,6 @@ public class AuthController {
         return response(200, "All sessions logged out successfully", null);
     }
 
-    @GetMapping("/me")
-    public ApiResponse<UserResponse> me(@AuthenticationPrincipal UserPrincipal principal) {
-        return response(200, "Current user", userService.getUser(principal.id()));
-    }
-
     @PutMapping("/me/password")
     public ApiResponse<Void> changePassword(@AuthenticationPrincipal UserPrincipal principal,
                                              @Valid @RequestBody ChangePasswordRequest request,

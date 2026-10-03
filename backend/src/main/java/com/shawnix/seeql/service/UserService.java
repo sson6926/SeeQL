@@ -8,19 +8,25 @@ import com.shawnix.seeql.entity.*;
 import com.shawnix.seeql.exception.AppException;
 import com.shawnix.seeql.exception.ErrorCode;
 import com.shawnix.seeql.repository.*;
+import jakarta.persistence.criteria.Predicate;
+import jakarta.persistence.criteria.Subquery;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.LocalDateTime;
 import java.time.Clock;
+import java.time.LocalDateTime;
 import java.time.ZoneOffset;
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.ArrayList;
+import java.util.Objects;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 @Service
@@ -37,24 +43,53 @@ public class UserService {
 
     @Transactional
     public CreateUserResponse createUser(CreateUserRequest request) {
+        RoleEntity role = defaultRole();
+        User saved = createUserWithRoles(request, List.of(role));
+        return toCreateResponse(saved, List.of(role));
+    }
+
+    @Transactional
+    public CreateUserResponse createAdminUser(AdminCreateUserRequest request) {
+        List<RoleEntity> roles = resolveRoles(request.getRoleIds());
+        return toCreateResponse(createUserWithRoles(request, roles), roles);
+    }
+
+    private User createUserWithRoles(CreateUserRequest request, List<RoleEntity> roles) {
         String email = request.getEmail().trim().toLowerCase(Locale.ROOT);
         if (userRepository.existsByEmail(email)) throw new AppException(ErrorCode.USER_EXISTED);
         User saved = userRepository.save(User.builder()
                 .name(request.getName().trim()).email(email)
                 .password(passwordEncoder.encode(request.getPassword())).build());
+        for (RoleEntity role : roles) {
+            userRoleRepository.save(UserRole.builder().user(saved).role(role).build());
+        }
+        return saved;
+    }
 
-        RoleEntity role = roleRepository.findByNameIgnoreCase(DEFAULT_ROLE)
+    private List<RoleEntity> resolveRoles(List<Long> roleIds) {
+        if (roleIds == null || roleIds.isEmpty()) return List.of(defaultRole());
+        if (roleIds.stream().anyMatch(Objects::isNull)) throw new AppException(ErrorCode.ROLE_NOT_FOUND);
+        var uniqueIds = new LinkedHashSet<>(roleIds);
+        List<RoleEntity> roles = roleRepository.findAllById(uniqueIds);
+        if (roles.size() != uniqueIds.size()) throw new AppException(ErrorCode.ROLE_NOT_FOUND);
+        return roles;
+    }
+
+    private RoleEntity defaultRole() {
+        return roleRepository.findByNameIgnoreCase(DEFAULT_ROLE)
                 .orElseThrow(() -> new AppException(ErrorCode.ROLE_NOT_FOUND));
-        userRoleRepository.save(UserRole.builder()
-                .user(saved)
-                .role(role)
-                .build());
+    }
 
+    private CreateUserResponse toCreateResponse(User user, List<RoleEntity> roles) {
+        List<RoleEntity> sorted = roles.stream()
+                .sorted(java.util.Comparator.comparing(RoleEntity::getName)).toList();
         return CreateUserResponse.builder()
-                .id(saved.getId())
-                .name(saved.getName())
-                .email(saved.getEmail())
-                .role(role.getName())
+                .id(user.getId())
+                .name(user.getName())
+                .email(user.getEmail())
+                .role(sorted.get(0).getName())
+                .roleIds(sorted.stream().map(RoleEntity::getId).toList())
+                .roles(sorted.stream().map(RoleEntity::getName).toList())
                 .build();
     }
 
@@ -63,12 +98,52 @@ public class UserService {
 
     @Transactional(readOnly = true)
     public PaginationResponse<UserResponse> getUsers(Pageable pageable) {
-        var page = userRepository.findAllByDeletedAtIsNull(pageable);
+        return getUsers(pageable, UserFilter.empty());
+    }
+
+    @Transactional(readOnly = true)
+    public PaginationResponse<UserResponse> getUsers(Pageable pageable, UserFilter filter) {
+        validateRange(filter.createdFrom(), filter.createdTo());
+        validateRange(filter.updatedFrom(), filter.updatedTo());
+        String role = filter.role() == null ? null : filter.role().trim();
+        Specification<User> specification = (root, query, builder) -> {
+            List<Predicate> predicates = new ArrayList<>();
+            predicates.add(builder.isNull(root.get("deletedAt")));
+            if (filter.createdFrom() != null) {
+                predicates.add(builder.greaterThanOrEqualTo(root.get("createdAt"), filter.createdFrom()));
+            }
+            if (filter.createdTo() != null) {
+                predicates.add(builder.lessThanOrEqualTo(root.get("createdAt"), filter.createdTo()));
+            }
+            if (filter.updatedFrom() != null) {
+                predicates.add(builder.greaterThanOrEqualTo(root.get("updatedAt"), filter.updatedFrom()));
+            }
+            if (filter.updatedTo() != null) {
+                predicates.add(builder.lessThanOrEqualTo(root.get("updatedAt"), filter.updatedTo()));
+            }
+            if (role != null && !role.isEmpty()) {
+                Subquery<Long> matchingRole = query.subquery(Long.class);
+                var relation = matchingRole.from(UserRole.class);
+                matchingRole.select(relation.get("user").get("id"))
+                        .where(builder.equal(relation.get("user").get("id"), root.get("id")),
+                                builder.equal(builder.upper(relation.get("role").get("name")),
+                                        role.toUpperCase(Locale.ROOT)));
+                predicates.add(builder.exists(matchingRole));
+            }
+            return builder.and(predicates.toArray(Predicate[]::new));
+        };
+        var page = userRepository.findAll(specification, pageable);
         Map<Long, List<RoleEntity>> roles = page.isEmpty() ? Map.of() : userRoleRepository
                 .findAllByUser_IdIn(page.getContent().stream().map(User::getId).toList()).stream()
                 .collect(Collectors.groupingBy(relation -> relation.getUser().getId(),
                         Collectors.mapping(UserRole::getRole, Collectors.toList())));
         return PaginationResponse.from(page, user -> toResponse(user, roles.getOrDefault(user.getId(), List.of())));
+    }
+
+    private void validateRange(LocalDateTime from, LocalDateTime to) {
+        if (from != null && to != null && from.isAfter(to)) {
+            throw new AppException(ErrorCode.INVALID_USER_FILTER);
+        }
     }
 
     @Transactional
@@ -99,13 +174,32 @@ public class UserService {
     @Transactional
     public UserResponse assignRole(Long userId, AssignRoleRequest request) {
         User user = getActiveUserForUpdate(userId);
-        RoleEntity role = roleRepository.findById(request.getRoleId())
-                .orElseThrow(() -> new AppException(ErrorCode.ROLE_NOT_FOUND));
-        if (!userRoleRepository.existsByUser_IdAndRole_Id(userId, role.getId())) {
-            userRoleRepository.save(UserRole.builder().user(user).role(role).build());
+        if (request.getRoleIds() == null || request.getRoleIds().isEmpty()) {
+            throw new AppException(ErrorCode.INVALID_ROLE_SELECTION);
+        }
+        List<RoleEntity> requestedRoles = resolveRoles(request.getRoleIds());
+        Set<Long> requestedIds = requestedRoles.stream().map(RoleEntity::getId)
+                .collect(Collectors.toSet());
+        List<UserRole> currentRoles = userRoleRepository.findAllByUser_Id(userId);
+        Set<Long> currentIds = currentRoles.stream().map(relation -> relation.getRole().getId())
+                .collect(Collectors.toSet());
+        List<UserRole> otherRoles = currentRoles.stream()
+                .filter(relation -> !requestedIds.contains(relation.getRole().getId()))
+                .toList();
+        if (!otherRoles.isEmpty()) {
+            userRoleRepository.deleteAll(otherRoles);
+        }
+        List<UserRole> newRoles = requestedRoles.stream()
+                .filter(role -> !currentIds.contains(role.getId()))
+                .map(role -> UserRole.builder().user(user).role(role).build())
+                .toList();
+        if (!newRoles.isEmpty()) {
+            userRoleRepository.saveAll(newRoles);
+        }
+        if (!otherRoles.isEmpty() || !newRoles.isEmpty()) {
             revokeRefreshTokens(userId);
         }
-        return toResponse(user);
+        return toResponse(user, requestedRoles);
     }
 
     @Transactional

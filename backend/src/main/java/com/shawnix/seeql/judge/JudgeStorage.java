@@ -35,6 +35,7 @@ public class JudgeStorage {
         }
     }
 
+    // Xóa toàn bộ file trong thư mục snapshot của một submission.
     public void deleteObjectsByPrefix(String objectPrefix) {
         if (!objectPrefix.matches("judge/(runs|submissions)/[a-f0-9-]{36}/")) {
             throw new IllegalArgumentException("Invalid judge object prefix");
@@ -56,6 +57,13 @@ public class JudgeStorage {
     }
 
     // Only this module's UUID namespaces are eligible. Never touch problem assets.
+    /*
+    * Một snapshot bị orphan khi file còn trong MinIO nhưng submission tương ứng không tồn tại trong database. Trường hợp này có thể xảy ra khi:
+      1. Backend copy file snapshot lên MinIO
+      2. Transaction database rollback / lỗi trước khi lưu submission
+      3. File MinIO vẫn còn
+      4. Bảng submission không có record tương ứng
+    * */
     public void deleteOrphanedObjects(Instant orphanedBefore, Predicate<String> submissionSnapshotExists) {
         try {
             Set<String> checkedObjectPrefixes = new HashSet<>();

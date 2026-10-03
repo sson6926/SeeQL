@@ -3,7 +3,10 @@ package com.shawnix.seeql;
 import com.shawnix.seeql.dto.request.auth.LoginRequest;
 import com.shawnix.seeql.dto.request.problem.*;
 import com.shawnix.seeql.dto.request.user.AssignRoleRequest;
+import com.shawnix.seeql.dto.request.user.AdminCreateUserRequest;
+import com.shawnix.seeql.dto.request.user.ChangePasswordRequest;
 import com.shawnix.seeql.dto.request.user.CreateUserRequest;
+import com.shawnix.seeql.dto.request.user.UserFilter;
 import com.shawnix.seeql.entity.*;
 import com.shawnix.seeql.enums.*;
 import com.shawnix.seeql.exception.AppException;
@@ -31,6 +34,8 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.mysql.MySQLContainer;
 
 import java.util.Map;
+import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CountDownLatch;
@@ -77,6 +82,7 @@ class SeeQlApplicationTests {
     @MockitoBean MinioService minio;
     @MockitoBean com.shawnix.seeql.judge.JudgeStorage judgeStorage;
     @MockitoBean com.shawnix.seeql.judge.SubmissionRateLimiter submissionRateLimiter;
+    @MockitoBean SubmissionResultCache submissionResultCache;
     @MockitoBean com.shawnix.seeql.judge.ConfirmedPublisher judgePublisher;
     @Autowired com.shawnix.seeql.service.SubmissionService submissions;
     @Autowired com.shawnix.seeql.repository.SubmissionRepository submissionRepository;
@@ -230,23 +236,26 @@ class SeeQlApplicationTests {
     }
 
     @Test
-    void assigningAnotherRolePreservesExistingRoleAndAuthenticationUsesBoth() {
+    void assigningRoleReplacesExistingRolesAndAuthenticationUsesOnlyTheNewRole() {
         var admin = roleRepository.findByNameIgnoreCase("ADMIN").orElseThrow();
         var normal = roleRepository.findByNameIgnoreCase("USER").orElseThrow();
-        Long linkId = jdbc.queryForObject("SELECT id FROM user_role WHERE user_id = ? AND role_id = ?", Long.class, creatorId, normal.getId());
         var request = new AssignRoleRequest();
-        request.setRoleId(admin.getId());
-        users.assignRole(creatorId, request);
-        users.assignRole(creatorId, request);
-        assertThat(jdbc.queryForObject("SELECT id FROM user_role WHERE user_id = ? AND role_id = ?", Long.class, creatorId, normal.getId())).isEqualTo(linkId);
+        request.setRoleIds(java.util.List.of(admin.getId(), normal.getId(), admin.getId()));
+        assertThat(users.assignRole(creatorId, request).getRoles()).containsExactly("ADMIN", "USER");
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM user_role WHERE user_id = ?", Long.class, creatorId)).isEqualTo(2);
+        request.setRoleIds(java.util.List.of(admin.getId()));
+        assertThat(users.assignRole(creatorId, request).getRoles()).containsExactly("ADMIN");
+        assertThat(users.assignRole(creatorId, request).getRoles()).containsExactly("ADMIN");
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM user_role WHERE user_id = ? AND role_id = ?",
+                Long.class, creatorId, normal.getId())).isZero();
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM user_role WHERE user_id = ?", Long.class, creatorId)).isEqualTo(1);
         var login = new LoginRequest();
         login.setEmail("creator@example.com");
         login.setPassword("Password123!");
-        assertThat(auth.login(login).response().getRoles()).containsExactly("ADMIN", "USER");
+        assertThat(auth.login(login).response().getAccessToken()).isNotBlank();
         assertThat(userDetails.loadUserByUsername(login.getEmail()).getAuthorities())
-                .extracting("authority").containsExactly("ROLE_ADMIN", "ROLE_USER");
-        assertThatThrownBy(() -> jdbc.update("INSERT INTO user_role(user_id, role_id) VALUES (?, ?)", creatorId, normal.getId()))
+                .extracting("authority").containsExactly("ROLE_ADMIN");
+        assertThatThrownBy(() -> jdbc.update("INSERT INTO user_role(user_id, role_id) VALUES (?, ?)", creatorId, admin.getId()))
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
 
@@ -262,6 +271,80 @@ class SeeQlApplicationTests {
         users.softDelete(creatorId, -1L);
         assertThatThrownBy(() -> userDetails.loadUserByUsername("creator@example.com"))
                 .isInstanceOf(org.springframework.security.core.userdetails.UsernameNotFoundException.class);
+    }
+
+    @Test
+    void adminCanCreateUserWithMultipleRolesAndRegistrationKeepsDefaultRole() {
+        var admin = roleRepository.findByNameIgnoreCase("ADMIN").orElseThrow();
+        var normal = roleRepository.findByNameIgnoreCase("USER").orElseThrow();
+        var request = new AdminCreateUserRequest();
+        request.setName("New administrator");
+        request.setEmail("NEW-ADMIN@example.com");
+        request.setPassword("Password123!");
+        request.setRoleIds(List.of(admin.getId(), normal.getId(), admin.getId()));
+
+        var created = users.createAdminUser(request);
+        assertThat(created.getEmail()).isEqualTo("new-admin@example.com");
+        assertThat(created.getRoles()).containsExactly("ADMIN", "USER");
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM user_role WHERE user_id = ?", Long.class, created.getId()))
+                .isEqualTo(2);
+
+        var registered = createUser("registered@example.com");
+        assertThat(users.getUser(registered).getRoles()).containsExactly("USER");
+
+        request.setEmail("missing-role@example.com");
+        request.setRoleIds(List.of(admin.getId(), Long.MAX_VALUE));
+        assertError(() -> users.createAdminUser(request), ErrorCode.ROLE_NOT_FOUND);
+        assertThat(userRepository.findByEmailIgnoreCaseAndDeletedAtIsNull("missing-role@example.com")).isEmpty();
+    }
+
+    @Test
+    void userListFiltersByAnyAssignedRoleAndTimestampRanges() {
+        var admin = roleRepository.findByNameIgnoreCase("ADMIN").orElseThrow();
+        Long secondId = createUser("second@example.com");
+        var roleRequest = new AssignRoleRequest();
+        roleRequest.setRoleIds(java.util.List.of(admin.getId()));
+        users.assignRole(creatorId, roleRequest);
+        jdbc.update("UPDATE users SET created_at = ?, updated_at = ? WHERE id = ?",
+                LocalDateTime.of(2026, 1, 10, 10, 0), LocalDateTime.of(2026, 2, 10, 10, 0), creatorId);
+        jdbc.update("UPDATE users SET created_at = ?, updated_at = ? WHERE id = ?",
+                LocalDateTime.of(2026, 3, 10, 10, 0), LocalDateTime.of(2026, 4, 10, 10, 0), secondId);
+
+        var page = PageRequest.of(0, 10, Sort.by("id"));
+        var adminOnly = users.getUsers(page, new UserFilter(" admin ", null, null, null, null));
+        assertThat(adminOnly.getTotalElements()).isEqualTo(1);
+        assertThat(adminOnly.getContent()).extracting("id").containsExactly(creatorId);
+
+        var filtered = users.getUsers(page, new UserFilter("ADMIN",
+                LocalDateTime.of(2026, 1, 1, 0, 0), LocalDateTime.of(2026, 1, 31, 23, 59),
+                LocalDateTime.of(2026, 2, 1, 0, 0), LocalDateTime.of(2026, 2, 28, 23, 59)));
+        assertThat(filtered.getContent()).extracting("id").containsExactly(creatorId);
+        assertThat(filtered.getTotalElements()).isEqualTo(1);
+
+        var updatedOnly = users.getUsers(page, new UserFilter(null, null, null,
+                LocalDateTime.of(2026, 4, 1, 0, 0), LocalDateTime.of(2026, 4, 30, 23, 59)));
+        assertThat(updatedOnly.getContent()).extracting("id").containsExactly(secondId);
+        assertThat(updatedOnly.getTotalElements()).isEqualTo(1);
+
+        assertError(() -> users.getUsers(page, new UserFilter(null,
+                LocalDateTime.of(2026, 2, 1, 0, 0), LocalDateTime.of(2026, 1, 1, 0, 0), null, null)),
+                ErrorCode.INVALID_USER_FILTER);
+        assertError(() -> users.getUsers(page, new UserFilter(null, null, null,
+                LocalDateTime.of(2026, 5, 1, 0, 0), LocalDateTime.of(2026, 4, 1, 0, 0))),
+                ErrorCode.INVALID_USER_FILTER);
+    }
+
+    @Test
+    void selfDeletionAndWrongCurrentPasswordAreRejected() {
+        assertError(() -> users.softDelete(creatorId, creatorId), ErrorCode.CANNOT_DELETE_SELF);
+        var request = new ChangePasswordRequest();
+        request.setCurrentPassword("wrong-password");
+        request.setNewPassword("NewPassword123!");
+        assertError(() -> users.changePassword(creatorId, request), ErrorCode.INVALID_CREDENTIALS);
+        var login = new LoginRequest();
+        login.setEmail("creator@example.com");
+        login.setPassword("Password123!");
+        assertThat(auth.login(login).response().getAccessToken()).isNotBlank();
     }
 
     @Test
@@ -354,7 +437,7 @@ class SeeQlApplicationTests {
     }
 
     @Test
-    void initialSchemaContainsSlugAndOnlyOneMigration() {
+    void initialSchemaContainsUserFilterIndexes() {
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM flyway_schema_history WHERE success = 1", Long.class))
                 .isEqualTo(1);
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM information_schema.columns "

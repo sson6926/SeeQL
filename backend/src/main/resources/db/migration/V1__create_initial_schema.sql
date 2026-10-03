@@ -199,3 +199,6 @@ VALUES (1, 'SeeQL System', 'system@seeql.local', 'LOGIN_DISABLED', CURRENT_TIMES
 
 INSERT INTO user_role (user_id, role_id)
 SELECT 1, id FROM role WHERE name = 'USER';
+
+CREATE INDEX idx_users_active_created ON users (deleted_at, created_at);
+CREATE INDEX idx_users_active_updated ON users (deleted_at, updated_at);
