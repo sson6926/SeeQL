@@ -1,0 +1,12 @@
+pika<2,>=1.3
+PyMySQL<2,>=1.1
+cryptography<47,>=44
+minio<8,>=7.2
+pydantic<3,>=2.10
+pydantic-settings<3,>=2.7
+sqlparse<1,>=0.5
+
+[dev]
+mypy<2,>=1.14
+pytest<9,>=8.3
+ruff<1,>=0.9

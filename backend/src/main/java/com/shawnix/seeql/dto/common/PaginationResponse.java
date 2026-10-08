@@ -20,8 +20,12 @@ public class PaginationResponse<T> {
     public static <S, T> PaginationResponse<T> from(Page<S> source, Function<S, T> mapper) {
         return PaginationResponse.<T>builder()
                 .content(source.getContent().stream().map(mapper).toList())
-                .page(source.getNumber()).size(source.getSize())
-                .totalElements(source.getTotalElements()).totalPages(source.getTotalPages())
-                .first(source.isFirst()).last(source.isLast()).build();
+                .page(source.getNumber())
+                .size(source.getSize())
+                .totalElements(source.getTotalElements())
+                .totalPages(source.getTotalPages())
+                .first(source.isFirst())
+                .last(source.isLast())
+                .build();
     }
 }

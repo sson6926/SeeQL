@@ -1,0 +1,16 @@
+Metadata-Version: 2.4
+Name: seeql-judge
+Version: 0.1.0
+Summary: Isolated MySQL query judge worker for SeeQL
+Requires-Python: >=3.11
+Requires-Dist: pika<2,>=1.3
+Requires-Dist: PyMySQL<2,>=1.1
+Requires-Dist: cryptography<47,>=44
+Requires-Dist: minio<8,>=7.2
+Requires-Dist: pydantic<3,>=2.10
+Requires-Dist: pydantic-settings<3,>=2.7
+Requires-Dist: sqlparse<1,>=0.5
+Provides-Extra: dev
+Requires-Dist: mypy<2,>=1.14; extra == "dev"
+Requires-Dist: pytest<9,>=8.3; extra == "dev"
+Requires-Dist: ruff<1,>=0.9; extra == "dev"

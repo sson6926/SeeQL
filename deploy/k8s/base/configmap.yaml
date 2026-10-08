@@ -1,0 +1,28 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: seeql-config
+  namespace: seeql
+data:
+  # MySQL Config
+  MYSQL_DATABASE: "seeql"
+  MYSQL_USER: "root"
+
+  # MinIO Config
+  MINIO_URL: "http://minio:9000"
+  MINIO_ACCESS_KEY: "admin"
+  MINIO_BUCKET_NAME: "seeql"
+
+  # Redis Config
+  REDIS_HOST: "redis"
+  REDIS_PORT: "6379"
+
+  # RabbitMQ Config
+  SPRING_RABBITMQ_HOST: "rabbitmq"
+  SPRING_RABBITMQ_PORT: "5672"
+  SPRING_RABBITMQ_USERNAME: "judge"
+
+  # Backend Datasource Config
+  SPRING_DATASOURCE_URL: "jdbc:mysql://mysql:3306/seeql?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true"
+  SPRING_DATASOURCE_USERNAME: "root"
+
