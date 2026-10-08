@@ -116,7 +116,7 @@ class SeeQlApplicationTests {
         var second = schemas.addSchemaFromText(problemId, schema("second"));
         assertThat(second.getId()).isEqualTo(first.getId());
         assertThat(second.getCreatedAt()).isEqualTo(first.getCreatedAt());
-        assertThat(objects).containsEntry(second.getSchemaContentKey(), "second");
+        assertThat(objects).containsEntry(schemaKey(problemId), "second");
         assertThat(count("problem_schema")).isEqualTo(1);
     }
 
@@ -129,8 +129,9 @@ class SeeQlApplicationTests {
             throw new IllegalStateException("Simulated DB transaction failure");
         })).isInstanceOf(IllegalStateException.class);
         var restored = schemas.getSchemaByProblemId(problemId);
-        assertThat(restored.getSchemaContentKey()).isEqualTo(first.getSchemaContentKey());
+        assertThat(restored.getId()).isEqualTo(first.getId());
         assertThat(restored.getName()).isEqualTo(first.getName());
+        assertThat(objects.get(schemaKey(problemId))).isEqualTo("first");
     }
 
     @Test
@@ -141,7 +142,6 @@ class SeeQlApplicationTests {
         doThrow(new AppException(ErrorCode.MINIO_OPERATION_FAILED)).when(minio).saveText(eq("broken"), anyString());
         assertError(() -> schemas.addSchemaFromText(problemId, schema("broken")), ErrorCode.MINIO_OPERATION_FAILED);
         assertThat(schemas.getSchemaByProblemId(problemId).getId()).isEqualTo(first.getId());
-        assertThat(schemas.getSchemaByProblemId(problemId).getSchemaContentKey()).isEqualTo(first.getSchemaContentKey());
         assertThat(objects).isEqualTo(before);
     }
 
@@ -191,11 +191,12 @@ class SeeQlApplicationTests {
             testCases.updateTestCase(owner, first.getId(), update);
             throw new IllegalStateException("rollback");
         })).isInstanceOf(IllegalStateException.class);
-        assertThat(testCases.getTestCaseById(owner, first.getId()).getSeedDataKey()).isEqualTo(first.getSeedDataKey());
+        assertThat(jdbc.queryForObject("SELECT seed_data_key FROM test_case WHERE id = ?", String.class, first.getId()))
+                .isEqualTo(seedKey(owner, first.getId()));
         assertThat(testCases.getTestCaseById(owner, first.getId()).getIsSample()).isFalse();
         var updated = testCases.updateTestCase(owner, first.getId(), update);
         assertThat(updated.getIsSample()).isTrue();
-        assertThat(objects).containsEntry(updated.getSeedDataKey(), "updated");
+        assertThat(objects).containsEntry(seedKey(owner, first.getId()), "updated");
         testCases.deleteTestCase(owner, first.getId());
         assertError(() -> testCases.getTestCaseById(owner, first.getId()), ErrorCode.TEST_CASE_NOT_FOUND);
     }
@@ -656,6 +657,16 @@ class SeeQlApplicationTests {
         request.setName(name);
         request.setContent(content);
         return request;
+    }
+
+    // Storage keys are internal to the service layer; assertions resolve them the
+    // same way the services do instead of reading them off a response.
+    private String schemaKey(Long problemId) {
+        return "problems/" + problemId + "/schema/schema.sql";
+    }
+
+    private String seedKey(Long problemId, Long testCaseId) {
+        return "problems/" + problemId + "/testcases/" + testCaseId + "/seed.txt";
     }
 
     private UpdateProblemRequest withTopics(Set<Long> ids) {
