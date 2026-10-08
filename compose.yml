@@ -5,7 +5,7 @@ services:
       MYSQL_DATABASE: seeql
       MYSQL_ROOT_PASSWORD: root
     ports:
-      - "3307:3306"
+      - "127.0.0.1:3307:3306"
     volumes:
       - mysql_data:/var/lib/mysql
     healthcheck:
@@ -20,7 +20,7 @@ services:
     image: redis:7-alpine
     command: redis-server --appendonly yes --requirepass redis
     ports:
-      - "6379:6379"
+      - "127.0.0.1:6379:6379"
     volumes:
       - redis_data:/data
     healthcheck:
@@ -32,27 +32,51 @@ services:
     restart: unless-stopped
 
   minio:
-    image: quay.io/minio/minio:RELEASE.2025-09-07T16-13-09Z
+    image: alpine/minio@sha256:cf23643a6cf9ce159c57643ceb88279e431262282428c9e0bf3a7ef1a97e84b4
     command: server /data --console-address ":9001"
     environment:
       MINIO_ROOT_USER: admin
       MINIO_ROOT_PASSWORD: admin123
-    ports:
-      - "9000:9000"
-      - "9001:9001"
+    expose:
+      - "9000"
+      - "9001"
     volumes:
       - minio_data:/data
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:9000/minio/health/live"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
     restart: unless-stopped
 
   minio-init:
-    image: quay.io/minio/mc:RELEASE.2025-08-13T08-35-41Z
+    image: seeql-judge-worker:latest
     depends_on:
-      - minio
-    entrypoint: >
-      /bin/sh -c "
-      until mc alias set local http://minio:9000 admin admin123; do sleep 2; done;
-      mc mb --ignore-existing local/seeql;
-      "
+      minio:
+        condition: service_healthy
+    entrypoint:
+      - python
+      - -c
+      - |
+        import time
+        from minio import Minio
+
+        client = Minio(
+            "minio:9000",
+            access_key="admin",
+            secret_key="admin123",
+            secure=False,
+        )
+        for attempt in range(60):
+            try:
+                if not client.bucket_exists("seeql"):
+                    client.make_bucket("seeql")
+                break
+            except Exception:
+                if attempt == 59:
+                    raise
+                time.sleep(2)
     restart: "no"
 
   rabbitmq:
@@ -90,10 +114,13 @@ services:
       SPRING_RABBITMQ_HOST: rabbitmq
       SPRING_RABBITMQ_USERNAME: judge
       SPRING_RABBITMQ_PASSWORD: judge
+      APP_JUDGE_ENABLED: "true"
       APP_JUDGE_ACTIVE_CACHE_TTL_SECONDS: 1800
       APP_JUDGE_FINAL_CACHE_TTL_SECONDS: 3600
+      AUTH_COOKIE_SECURE: "true"
+      AUTH_ALLOWED_ORIGINS: https://seeql.sonlab
     ports:
-      - "8080:8080"
+      - "100.99.204.46:8080:8080"
     depends_on:
       mysql:
         condition: service_healthy
@@ -103,6 +130,12 @@ services:
         condition: service_healthy
       minio-init:
         condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8080"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
     restart: unless-stopped
 
   judge-worker:
@@ -136,6 +169,16 @@ services:
         condition: service_healthy
       minio-init:
         condition: service_completed_successfully
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import socket; socket.create_connection(('rabbitmq', 5672), 3).close(); socket.create_connection(('minio', 9000), 3).close()"
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
     restart: unless-stopped
 
 volumes:

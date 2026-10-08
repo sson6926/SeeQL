@@ -100,7 +100,8 @@ public class TestCaseService {
 
     private TestCaseResponse toResponse(TestCase testCase) {
         return TestCaseResponse.builder().id(testCase.getId())
-                .seedDataKey(testCase.getSeedDataKey()).isSample(testCase.getIsSample())
+                .isSample(testCase.getIsSample())
+                .seed(minioService.readText(testCase.getSeedDataKey()))
                 .problemId(testCase.getProblem().getId()).createdAt(testCase.getCreatedAt()).build();
     }
 }
