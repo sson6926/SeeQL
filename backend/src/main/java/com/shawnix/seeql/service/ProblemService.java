@@ -5,7 +5,8 @@ import com.shawnix.seeql.dto.request.problem.UpdateProblemRequest;
 import com.shawnix.seeql.dto.common.PaginationResponse;
 import com.shawnix.seeql.dto.response.problem.ProblemResponse;
 import com.shawnix.seeql.dto.response.problem.ProblemSummaryResponse;
-import com.shawnix.seeql.dto.response.topic.TopicSummaryResponse;
+import com.shawnix.seeql.dto.response.topic.TopicRefResponse;
+import com.shawnix.seeql.dto.response.user.UserRefResponse;
 import com.shawnix.seeql.entity.Problem;
 import com.shawnix.seeql.entity.ProblemTopic;
 import com.shawnix.seeql.entity.Topic;
@@ -181,12 +182,15 @@ public class ProblemService {
                 .status(problem.getStatus())
                 .timeLimit(problem.getTimeLimit())
                 .createdAt(problem.getCreatedAt())
-                .createdById(problem.getCreatedBy().getId())
+                .author(UserRefResponse.builder()
+                        .id(problem.getCreatedBy().getId())
+                        .name(problem.getCreatedBy().getName())
+                        .build())
                 .topics(getTopicSummaries(List.of(problem.getId())).getOrDefault(problem.getId(), List.of()))
                 .build();
     }
 
-    private ProblemSummaryResponse toSummary(Problem problem, List<TopicSummaryResponse> topics) {
+    private ProblemSummaryResponse toSummary(Problem problem, List<TopicRefResponse> topics) {
         return ProblemSummaryResponse.builder()
                 .id(problem.getId())
                 .title(problem.getTitle())
@@ -197,12 +201,12 @@ public class ProblemService {
                 .build();
     }
 
-    private Map<Long, List<TopicSummaryResponse>> getTopicSummaries(List<Long> problemIds) {
+    private Map<Long, List<TopicRefResponse>> getTopicSummaries(List<Long> problemIds) {
         if (problemIds.isEmpty()) return Map.of();
         return problemTopicRepository.findWithTopicsByProblemIds(problemIds).stream()
                 .sorted(Comparator.comparing(pt -> pt.getTopic().getName(), String.CASE_INSENSITIVE_ORDER))
                 .collect(Collectors.groupingBy(pt -> pt.getProblem().getId(), Collectors.mapping(
-                        pt -> TopicSummaryResponse.builder().id(pt.getTopic().getId())
+                        pt -> TopicRefResponse.builder().id(pt.getTopic().getId())
                                 .name(pt.getTopic().getName()).build(), Collectors.toList())));
     }
 }

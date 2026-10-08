@@ -351,7 +351,7 @@ class SeeQlApplicationTests {
     void historicalProblemRetainsDeletedCreatorAndMissingSchemaHasItsOwnError() {
         Long problemId = createProblem("History");
         users.softDelete(creatorId, -1L);
-        assertThat(problems.getProblemById(problemId).getCreatedById()).isEqualTo(creatorId);
+        assertThat(problems.getProblemById(problemId).getAuthor().getId()).isEqualTo(creatorId);
         assertError(() -> schemas.getSchemaByProblemId(problemId), ErrorCode.SCHEMA_NOT_FOUND);
     }
 
@@ -366,7 +366,7 @@ class SeeQlApplicationTests {
         request.setTimeLimit(1000L);
         var created = problems.createProblem(request, creatorId);
         assertThat(created.getContent()).isEqualTo("Initial content");
-        assertThat(created.getCreatedById()).isEqualTo(creatorId);
+        assertThat(created.getAuthor().getId()).isEqualTo(creatorId);
         var update = new UpdateProblemRequest();
         update.setContent("Updated content");
         problems.updateProblem(created.getId(), update);

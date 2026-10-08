@@ -3,7 +3,8 @@ package com.shawnix.seeql.dto.response.problem;
 import com.shawnix.seeql.enums.Difficulty;
 import com.shawnix.seeql.enums.QuestionStatus;
 import com.shawnix.seeql.enums.QuestionType;
-import com.shawnix.seeql.dto.response.topic.TopicSummaryResponse;
+import com.shawnix.seeql.dto.response.topic.TopicRefResponse;
+import com.shawnix.seeql.dto.response.user.UserRefResponse;
 import lombok.Builder;
 import lombok.Data;
 
@@ -22,6 +23,6 @@ public class ProblemResponse {
     private QuestionStatus status;
     private Long timeLimit;
     private LocalDateTime createdAt;
-    private Long createdById;
-    private List<TopicSummaryResponse> topics;
+    private UserRefResponse author;
+    private List<TopicRefResponse> topics;
 }
