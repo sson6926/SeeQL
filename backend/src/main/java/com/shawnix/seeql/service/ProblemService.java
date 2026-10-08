@@ -161,9 +161,24 @@ public class ProblemService {
     @Transactional
     public void updateSolution(Long problemId, String solutionSql) {
         Problem problem = lockProblem(problemId);
-        String solutionObjectKey = "problems/" + problemId + "/solutions/" + UUID.randomUUID() + ".sql";
+        // A fixed key keeps the write idempotent: overwriting the same object
+        // instead of leaving the previous one orphaned in the bucket.
+        String solutionObjectKey = solutionKey(problemId);
         minioService.saveText(solutionSql, solutionObjectKey);
         problem.setSolutionQueryKey(solutionObjectKey);
+    }
+
+    public String getSolution(Long problemId) {
+        Problem problem = getProblemEntity(problemId);
+        String key = problem.getSolutionQueryKey();
+        if (key == null) {
+            throw new AppException(ErrorCode.SOLUTION_NOT_FOUND);
+        }
+        return minioService.readText(key);
+    }
+
+    private String solutionKey(Long problemId) {
+        return "problems/" + problemId + "/solutions/solution.sql";
     }
 
     private Problem getProblemEntity(Long id) {

@@ -39,6 +39,16 @@ public class ProblemController {
         return ApiResponse.<Void>builder().code(200).message("Solution saved").build();
     }
 
+    @GetMapping("/{id}/solution")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ApiResponse<SolutionRequest> getSolution(@PathVariable("id") Long problemId) {
+        return ApiResponse.<SolutionRequest>builder()
+                .code(HttpStatus.OK.value())
+                .message("Solution fetched successfully")
+                .data(new SolutionRequest(problemService.getSolution(problemId)))
+                .build();
+    }
+
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public ApiResponse<ProblemResponse> createProblem(

@@ -23,6 +23,7 @@ public enum ErrorCode {
     SLUG_CONFLICT(409, "Slug already exists"),
     SCHEMA_NOT_FOUND(404, "Schema not found"),
     TEST_CASE_NOT_FOUND(404, "Test case not found"),
+    SOLUTION_NOT_FOUND(404, "Solution not found"),
     TOPIC_NOT_FOUND(404, "Topic not found"),
     TOPIC_EXISTED(409, "Topic already exists"),
     LANGUAGE_NOT_SUPPORTED(404, "Language not supported"),
