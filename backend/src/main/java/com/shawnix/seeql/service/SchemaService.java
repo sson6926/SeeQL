@@ -77,6 +77,7 @@ public class SchemaService {
     private SchemaResponse toResponse(Schema schema) {
         return SchemaResponse.builder()
                 .id(schema.getId()).name(schema.getName())
+                .content(minioService.readText(schema.getSchemaContentKey()))
                 .problemId(schema.getProblem().getId()).createdAt(schema.getCreatedAt())
                 .build();
     }

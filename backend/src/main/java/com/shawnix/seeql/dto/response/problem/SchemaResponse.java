@@ -15,6 +15,7 @@ public class SchemaResponse {
 
     private Long id;
     private String name;
+    private String content;
     private Long problemId;
     private LocalDateTime createdAt;
 }

@@ -62,9 +62,15 @@ public class MinioService {
 
     public String readText(String objectKey) {
         if (objectKey == null) return null;
+        return new String(readBytes(objectKey), StandardCharsets.UTF_8);
+    }
+
+    /** Reads the raw object bytes so callers can decide how to decode them. */
+    public byte[] readBytes(String objectKey) {
+        if (objectKey == null) return null;
         try (var input = minioClient.getObject(GetObjectArgs.builder()
                 .bucket(bucket).object(objectKey).build())) {
-            return new String(input.readAllBytes(), StandardCharsets.UTF_8);
+            return input.readAllBytes();
         } catch (Exception e) {
             throw new AppException(ErrorCode.MINIO_OPERATION_FAILED);
         }

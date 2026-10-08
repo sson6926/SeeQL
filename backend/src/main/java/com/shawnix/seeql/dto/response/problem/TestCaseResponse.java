@@ -14,6 +14,7 @@ import java.time.LocalDateTime;
 public class TestCaseResponse {
     private Long id;
     private Boolean isSample;
+    private String seed;
     private Long problemId;
     private LocalDateTime createdAt;
 }
