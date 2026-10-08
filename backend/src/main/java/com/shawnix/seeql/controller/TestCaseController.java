@@ -63,7 +63,7 @@ public class TestCaseController {
 
     @PatchMapping("/{id}")
     public ApiResponse<TestCaseResponse> updateTestCase(@PathVariable Long problemId, @PathVariable Long id,
-							@RequestBody UpdateTestCaseRequest request) {
+							@Valid @RequestBody UpdateTestCaseRequest request) {
 	return ApiResponse.<TestCaseResponse>builder()
 		.code(HttpStatus.OK.value())
 		.message("Test case updated successfully")
