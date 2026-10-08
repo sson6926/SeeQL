@@ -14,10 +14,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.nio.ByteBuffer;
-import java.nio.charset.CharacterCodingException;
-import java.nio.charset.CodingErrorAction;
-import java.nio.charset.StandardCharsets;
 import java.util.List;
 
 @Service
@@ -34,16 +30,12 @@ public class TestCaseService {
         TestCase testCase = TestCase.builder().problem(problem)
                 .isSample(Boolean.TRUE.equals(isSample)).build();
         testCaseRepository.save(testCase);
-        String uploadedSeed = null;
         if (seedFile != null) {
             String key = seedKey(testCase);
             minioService.uploadFile(seedFile, key);
             testCase.setSeedDataKey(key);
-            // Read back through MinIO so the response shows exactly what was stored,
-            // and a binary upload surfaces as null instead of a mojibake string.
-            uploadedSeed = readSeedText(key);
         }
-        return toResponse(testCase, uploadedSeed);
+        return toResponse(testCase);
     }
 
     @Transactional
@@ -107,32 +99,9 @@ public class TestCaseService {
     }
 
     private TestCaseResponse toResponse(TestCase testCase) {
-        return toResponse(testCase, readSeedText(testCase.getSeedDataKey()));
-    }
-
-    private TestCaseResponse toResponse(TestCase testCase, String seed) {
         return TestCaseResponse.builder().id(testCase.getId())
-                .isSample(testCase.getIsSample()).seed(seed)
+                .isSample(testCase.getIsSample())
+                .seed(minioService.readText(testCase.getSeedDataKey()))
                 .problemId(testCase.getProblem().getId()).createdAt(testCase.getCreatedAt()).build();
-    }
-
-    // Seed files are text SQL; anything that is not valid UTF-8 is treated as absent
-    // rather than returned as a broken string.
-    private String readSeedText(String seedDataKey) {
-        if (seedDataKey == null) {
-            return null;
-        }
-        byte[] bytes = minioService.readBytes(seedDataKey);
-        if (bytes == null) {
-            return null;
-        }
-        var decoder = StandardCharsets.UTF_8.newDecoder()
-                .onMalformedInput(CodingErrorAction.REPORT)
-                .onUnmappableCharacter(CodingErrorAction.REPORT);
-        try {
-            return decoder.decode(ByteBuffer.wrap(bytes)).toString();
-        } catch (CharacterCodingException e) {
-            return null;
-        }
     }
 }
