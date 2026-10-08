@@ -4,6 +4,8 @@ import com.shawnix.seeql.dto.request.problem.CreateProblemRequest;
 import com.shawnix.seeql.dto.request.problem.UpdateProblemRequest;
 import com.shawnix.seeql.dto.common.PaginationResponse;
 import com.shawnix.seeql.dto.response.problem.ProblemResponse;
+import com.shawnix.seeql.dto.response.problem.ProblemDetailResponse;
+import com.shawnix.seeql.dto.response.problem.ProblemSampleCase;
 import com.shawnix.seeql.dto.response.problem.ProblemSummaryResponse;
 import com.shawnix.seeql.dto.response.topic.TopicRefResponse;
 import com.shawnix.seeql.dto.response.user.UserRefResponse;
@@ -11,10 +13,13 @@ import com.shawnix.seeql.entity.Problem;
 import com.shawnix.seeql.entity.ProblemTopic;
 import com.shawnix.seeql.entity.Topic;
 import com.shawnix.seeql.entity.User;
+import com.shawnix.seeql.enums.QuestionStatus;
 import com.shawnix.seeql.exception.AppException;
 import com.shawnix.seeql.exception.ErrorCode;
 import com.shawnix.seeql.repository.ProblemRepository;
 import com.shawnix.seeql.repository.ProblemTopicRepository;
+import com.shawnix.seeql.repository.SchemaRepository;
+import com.shawnix.seeql.repository.TestCaseRepository;
 import com.shawnix.seeql.repository.UserRepository;
 import com.shawnix.seeql.repository.TopicRepository;
 import lombok.RequiredArgsConstructor;
@@ -42,6 +47,8 @@ public class ProblemService {
     private final MinioService minioService;
     private final TopicRepository topicRepository;
     private final ProblemTopicRepository problemTopicRepository;
+    private final SchemaRepository schemaRepository;
+    private final TestCaseRepository testCaseRepository;
 
     @Transactional
     public ProblemResponse createProblem(CreateProblemRequest request, Long creatorId) {
@@ -91,12 +98,23 @@ public class ProblemService {
     }
 
     public ProblemResponse getProblemById(Long id) {
-        return toResponse(getProblemEntity(id));
+        Problem problem = getProblemEntity(id);
+        requirePublished(problem);
+        return toResponse(problem);
     }
 
-    public ProblemResponse getProblemBySlug(String slug) {
-        return toResponse(problemRepository.findBySlugAndDeletedAtIsNull(slug)
-                .orElseThrow(() -> new AppException(ErrorCode.PROBLEM_NOT_FOUND)));
+    public ProblemDetailResponse getProblemBySlug(String slug) {
+        Problem problem = problemRepository.findBySlugAndDeletedAtIsNull(slug)
+                .orElseThrow(() -> new AppException(ErrorCode.PROBLEM_NOT_FOUND));
+        requirePublished(problem);
+        return toDetail(problem);
+    }
+
+    // Unpublished problems must be indistinguishable from missing ones.
+    private void requirePublished(Problem problem) {
+        if (problem.getStatus() != QuestionStatus.PUBLISHED) {
+            throw new AppException(ErrorCode.PROBLEM_NOT_FOUND);
+        }
     }
 
     @Transactional
@@ -187,6 +205,40 @@ public class ProblemService {
                         .name(problem.getCreatedBy().getName())
                         .build())
                 .topics(getTopicSummaries(List.of(problem.getId())).getOrDefault(problem.getId(), List.of()))
+                .build();
+    }
+
+    private ProblemDetailResponse toDetail(Problem problem) {
+        String schema = schemaRepository.findByProblem_Id(problem.getId())
+                .map(entity -> minioService.readText(entity.getSchemaContentKey()))
+                .orElse(null);
+
+        List<ProblemSampleCase> sampleTestCases = testCaseRepository
+                .findByProblem_IdAndIsSampleTrueOrderById(problem.getId()).stream()
+                .map(testCase -> ProblemSampleCase.builder()
+                        .id(testCase.getId())
+                        .seed(testCase.getSeedDataKey() == null
+                                ? null : minioService.readText(testCase.getSeedDataKey()))
+                        .build())
+                .toList();
+
+        return ProblemDetailResponse.builder()
+                .id(problem.getId())
+                .title(problem.getTitle())
+                .slug(problem.getSlug())
+                .content(minioService.readText(problem.getContentKey()))
+                .questionType(problem.getQuestionType())
+                .difficulty(problem.getDifficulty())
+                .status(problem.getStatus())
+                .timeLimit(problem.getTimeLimit())
+                .createdAt(problem.getCreatedAt())
+                .author(UserRefResponse.builder()
+                        .id(problem.getCreatedBy().getId())
+                        .name(problem.getCreatedBy().getName())
+                        .build())
+                .topics(getTopicSummaries(List.of(problem.getId())).getOrDefault(problem.getId(), List.of()))
+                .schema(schema)
+                .sampleTestCases(sampleTestCases)
                 .build();
     }
 

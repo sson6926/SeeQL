@@ -362,7 +362,7 @@ class SeeQlApplicationTests {
         request.setContent("Initial content");
         request.setQuestionType(QuestionType.QUERY);
         request.setDifficulty(Difficulty.EASY);
-        request.setStatus(QuestionStatus.DRAFT);
+        request.setStatus(QuestionStatus.PUBLISHED);
         request.setTimeLimit(1000L);
         var created = problems.createProblem(request, creatorId);
         assertThat(created.getContent()).isEqualTo("Initial content");
@@ -383,7 +383,8 @@ class SeeQlApplicationTests {
 
     @Test
     void generatedSlugsNormalizeVietnameseAndRemainStableAfterRename() {
-        var created = problems.createProblem(problemRequest("Đếm Đơn Hàng & Nhân Viên!", null), creatorId);
+        var created = problems.createProblem(
+                published(problemRequest("Đếm Đơn Hàng & Nhân Viên!", null)), creatorId);
         assertThat(created.getSlug()).isEqualTo("dem-don-hang-nhan-vien-" + created.getId());
         var update = new UpdateProblemRequest();
         update.setTitle("A different title");
@@ -423,7 +424,7 @@ class SeeQlApplicationTests {
 
     @Test
     void slugEndpointReturnsTheProblemAnd404AfterDeletion() throws Exception {
-        var created = problems.createProblem(problemRequest("HTTP slug", "lookup-me"), creatorId);
+        var created = problems.createProblem(published(problemRequest("HTTP slug", "lookup-me")), creatorId);
         var mvc = org.springframework.test.web.servlet.setup.MockMvcBuilders
                 .standaloneSetup(new com.shawnix.seeql.controller.ProblemController(problems))
                 .setControllerAdvice(new com.shawnix.seeql.exception.GlobalExceptionHandler()).build();
@@ -434,6 +435,59 @@ class SeeQlApplicationTests {
         problems.deleteProblem(created.getId());
         mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/problems/slug/lookup-me"))
                 .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isNotFound());
+    }
+
+    @Test
+    void unpublishedProblemsAreHiddenFromPublicReadEndpoints() {
+        var request = problemRequest("Draft only", "draft-only-probe");
+        request.setStatus(QuestionStatus.DRAFT);
+        var draft = problems.createProblem(request, creatorId);
+        assertError(() -> problems.getProblemById(draft.getId()), ErrorCode.PROBLEM_NOT_FOUND);
+        assertError(() -> problems.getProblemBySlug(draft.getSlug()), ErrorCode.PROBLEM_NOT_FOUND);
+
+        var archived = problemRequest("Archived only", "archived-only-probe");
+        archived.setStatus(QuestionStatus.ARCHIVED);
+        var hidden = problems.createProblem(archived, creatorId);
+        assertError(() -> problems.getProblemById(hidden.getId()), ErrorCode.PROBLEM_NOT_FOUND);
+        assertError(() -> problems.getProblemBySlug(hidden.getSlug()), ErrorCode.PROBLEM_NOT_FOUND);
+
+        var published = problemRequest("Published only", "published-only-probe");
+        published.setStatus(QuestionStatus.PUBLISHED);
+        var visible = problems.createProblem(published, creatorId);
+        assertThat(problems.getProblemById(visible.getId()).getSlug()).isEqualTo(visible.getSlug());
+        assertThat(problems.getProblemBySlug(visible.getSlug()).getId()).isEqualTo(visible.getId());
+    }
+
+    @Test
+    void slugDetailExposesSchemaAndOnlySampleTestCases() {
+        var request = problemRequest("Detail contract", "detail-contract");
+        request.setStatus(QuestionStatus.PUBLISHED);
+        var created = problems.createProblem(request, creatorId);
+        schemas.addSchemaFromText(created.getId(), schema("CREATE TABLE detail_probe(n INT);"));
+        testCases.addTestCaseFromText(created.getId(),
+                AddTestCaseRequest.builder().seed("INSERT INTO detail_probe VALUES (1)").isSample(true).build());
+        testCases.addTestCaseFromText(created.getId(),
+                AddTestCaseRequest.builder().seed("SECRET_HIDDEN_SEED_DATA").isSample(false).build());
+
+        var detail = problems.getProblemBySlug(created.getSlug());
+        assertThat(detail.getSchema()).contains("CREATE TABLE detail_probe");
+        assertThat(detail.getSampleTestCases()).hasSize(1);
+        assertThat(detail.getSampleTestCases().get(0).getSeed()).contains("INSERT INTO detail_probe VALUES (1)");
+        assertThat(detail.getSampleTestCases())
+                .extracting(com.shawnix.seeql.dto.response.problem.ProblemSampleCase::getSeed)
+                .allMatch(seed -> seed == null || !seed.contains("SECRET_HIDDEN_SEED_DATA"));
+
+        // The by-id and list contracts deliberately stay free of schema/testcase payloads.
+        assertThat(problems.getProblemById(created.getId()).getSlug()).isEqualTo(created.getSlug());
+        assertThat(problems.searchProblems(null, null, null, PageRequest.of(0, 10)).getContent())
+                .extracting("slug").contains(created.getSlug());
+
+        var noSchema = problemRequest("No schema detail", "no-schema-detail");
+        noSchema.setStatus(QuestionStatus.PUBLISHED);
+        var bare = problems.createProblem(noSchema, creatorId);
+        var bareDetail = problems.getProblemBySlug(bare.getSlug());
+        assertThat(bareDetail.getSchema()).isNull();
+        assertThat(bareDetail.getSampleTestCases()).isEmpty();
     }
 
     @Test
@@ -566,6 +620,13 @@ class SeeQlApplicationTests {
         return request;
     }
 
+    // Fixture helper: problemRequest defaults to DRAFT (drafts are hidden from the
+    // public read endpoints), so tests about the public contract opt in via this.
+    private CreateProblemRequest published(CreateProblemRequest request) {
+        request.setStatus(QuestionStatus.PUBLISHED);
+        return request;
+    }
+
     private Long createUser(String email) {
         var request = new CreateUserRequest();
         request.setName("Test User");
@@ -575,8 +636,14 @@ class SeeQlApplicationTests {
     }
 
     private Long createProblem(String title) {
+        return createProblem(title, QuestionStatus.PUBLISHED);
+    }
+
+    // Unpublished problems are invisible to the public read endpoints, so tests
+    // that only need a readable fixture get a PUBLISHED row.
+    private Long createProblem(String title, QuestionStatus status) {
         return problemRepository.save(Problem.builder().title(title).slug("fixture-" + java.util.UUID.randomUUID()).questionType(QuestionType.QUERY)
-                .difficulty(Difficulty.EASY).status(QuestionStatus.DRAFT).timeLimit(1000L)
+                .difficulty(Difficulty.EASY).status(status).timeLimit(1000L)
                 .createdBy(userRepository.findById(creatorId).orElseThrow()).build()).getId();
     }
 

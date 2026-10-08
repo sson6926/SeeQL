@@ -4,6 +4,7 @@ import com.shawnix.seeql.dto.common.ApiResponse;
 import com.shawnix.seeql.dto.request.problem.CreateProblemRequest;
 import com.shawnix.seeql.dto.request.problem.UpdateProblemRequest;
 import com.shawnix.seeql.dto.response.problem.ProblemResponse;
+import com.shawnix.seeql.dto.response.problem.ProblemDetailResponse;
 import com.shawnix.seeql.dto.response.problem.ProblemSummaryResponse;
 import com.shawnix.seeql.dto.common.PaginationResponse;
 import com.shawnix.seeql.enums.Difficulty;
@@ -65,8 +66,8 @@ public class ProblemController {
     }
 
     @GetMapping("/slug/{slug}")
-    public ApiResponse<ProblemResponse> getProblemBySlug(@PathVariable String slug) {
-        return ApiResponse.<ProblemResponse>builder()
+    public ApiResponse<ProblemDetailResponse> getProblemBySlug(@PathVariable String slug) {
+        return ApiResponse.<ProblemDetailResponse>builder()
                 .code(HttpStatus.OK.value())
                 .message("Problem fetched successfully")
                 .data(problemService.getProblemBySlug(slug))

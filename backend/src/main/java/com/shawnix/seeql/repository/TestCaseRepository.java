@@ -7,5 +7,6 @@ import java.util.Optional;
 
 public interface TestCaseRepository extends JpaRepository<TestCase, Long> {
     List<TestCase> findByProblem_Id(Long problemId);
+    List<TestCase> findByProblem_IdAndIsSampleTrueOrderById(Long problemId);
     Optional<TestCase> findByIdAndProblem_Id(Long id, Long problemId);
 }
