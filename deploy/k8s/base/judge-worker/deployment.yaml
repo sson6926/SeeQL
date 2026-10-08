@@ -58,6 +58,29 @@ spec:
                 configMapKeyRef:
                   name: seeql-config
                   key: MINIO_BUCKET_NAME
+            - name: MINIO_SECURE
+              value: "false"
+            # Database Sandbox Connection
+            - name: MYSQL_HOST
+              valueFrom:
+                configMapKeyRef:
+                  name: seeql-config
+                  key: MYSQL_SANDBOX_HOST
+            - name: MYSQL_PORT
+              valueFrom:
+                configMapKeyRef:
+                  name: seeql-config
+                  key: MYSQL_SANDBOX_PORT
+            - name: MYSQL_ADMIN_USER
+              valueFrom:
+                configMapKeyRef:
+                  name: seeql-config
+                  key: MYSQL_SANDBOX_ADMIN_USER
+            - name: MYSQL_ADMIN_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: seeql-secrets
+                  key: MYSQL_SANDBOX_ROOT_PASSWORD
           resources:
             requests:
               cpu: 200m

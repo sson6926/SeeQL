@@ -11,6 +11,9 @@ resources:
   - mysql/pvc.yaml
   - mysql/service.yaml
   - mysql/statefulset.yaml
+  - mysql-sandbox/pvc.yaml
+  - mysql-sandbox/service.yaml
+  - mysql-sandbox/statefulset.yaml
   - redis/pvc.yaml
   - redis/service.yaml
   - redis/deployment.yaml

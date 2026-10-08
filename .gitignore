@@ -37,5 +37,6 @@ node_modules/
 __pycache__/
 *.pyc
 
-### Kubernetes ###
+### Kubernetes & Docker Compose Deploy ###
 deploy/k8s/**/secret.yaml
+deploy/compose/.env
