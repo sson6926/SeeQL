@@ -2,6 +2,8 @@ package com.shawnix.seeql;
 
 import com.shawnix.seeql.dto.request.auth.LoginRequest;
 import com.shawnix.seeql.dto.request.problem.*;
+import com.shawnix.seeql.dto.request.topic.CreateTopicRequest;
+import com.shawnix.seeql.dto.request.topic.UpdateTopicRequest;
 import com.shawnix.seeql.dto.request.user.AssignRoleRequest;
 import com.shawnix.seeql.dto.request.user.AdminCreateUserRequest;
 import com.shawnix.seeql.dto.request.user.ChangePasswordRequest;
@@ -214,10 +216,6 @@ class SeeQlApplicationTests {
         assertThat(problems.getProblemById(problemId).getTopics()).hasSize(2);
         problems.updateProblem(problemId, withTopics(Set.of(second.getId())));
         assertThat(problems.getProblemById(problemId).getTopics()).extracting("id").containsExactly(second.getId());
-        assertError(() -> topics.addProblems(second.getId(), Set.of(problemId)), ErrorCode.PROBLEM_ALREADY_IN_TOPIC);
-        topics.removeProblem(second.getId(), problemId);
-        topics.addProblems(second.getId(), Set.of(problemId));
-        assertThat(count("problem_topic")).isEqualTo(1);
     }
 
     @Test
@@ -225,7 +223,7 @@ class SeeQlApplicationTests {
         var topic = topicRepository.save(Topic.builder().name("SQL").build());
         for (int i = 0; i < 5; i++) {
             Long id = createProblem("Problem " + i);
-            topics.addProblems(topic.getId(), Set.of(id));
+            problems.updateProblem(id, withTopics(Set.of(topic.getId())));
         }
         var stats = entityManagerFactory.unwrap(SessionFactory.class).getStatistics();
         stats.clear();
@@ -234,6 +232,31 @@ class SeeQlApplicationTests {
         assertThat(page.getContent()).hasSize(3).allSatisfy(problem -> assertThat(problem.getTopics()).hasSize(1));
         assertThat(stats.getPrepareStatementCount()).isEqualTo(3); // page + count + topics
         assertThat(problems.searchProblems(topic.getId(), Difficulty.EASY, "Problem", PageRequest.of(1, 3)).getContent()).hasSize(2);
+    }
+
+    @Test
+    void topicCrudWorkflow() {
+        var createRequest = new CreateTopicRequest();
+        createRequest.setName("Joins");
+        var created = topics.createTopic(createRequest);
+        assertThat(created.getId()).isNotNull();
+        assertThat(created.getName()).isEqualTo("Joins");
+
+        // Duplicate create throws error
+        assertError(() -> topics.createTopic(createRequest), ErrorCode.TOPIC_EXISTED);
+
+        // List topics
+        assertThat(topics.getAllTopics()).extracting("name").contains("Joins");
+
+        // Update topic
+        var updateRequest = new UpdateTopicRequest();
+        updateRequest.setName("SQL Joins");
+        var updated = topics.updateTopic(created.getId(), updateRequest);
+        assertThat(updated.getName()).isEqualTo("SQL Joins");
+
+        // Delete topic
+        topics.deleteTopic(created.getId());
+        assertThat(topicRepository.findById(created.getId())).isEmpty();
     }
 
     @Test

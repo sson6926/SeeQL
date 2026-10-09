@@ -9,9 +9,6 @@ import java.util.List;
 
 public interface ProblemTopicRepository extends JpaRepository<ProblemTopic, Long> {
     List<ProblemTopic> findAllByProblem_Id(Long problemId);
-    boolean existsByProblem_IdAndTopic_Id(Long problemId, Long topicId);
-    boolean existsByTopic_IdAndProblem_IdIn(Long topicId, Collection<Long> problemIds);
-    long deleteByProblem_IdAndTopic_Id(Long problemId, Long topicId);
     long deleteAllByTopic_Id(Long topicId);
 
     @Query("select pt from ProblemTopic pt join fetch pt.topic where pt.problem.id in :problemIds")
