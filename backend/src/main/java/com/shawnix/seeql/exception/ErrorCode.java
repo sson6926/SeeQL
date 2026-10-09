@@ -16,8 +16,6 @@ public enum ErrorCode {
     ROLE_IN_USE(409, "Role is assigned to users"),
     CANNOT_DELETE_SELF(409, "You cannot delete your own account"),
     INVALID_USER_FILTER(400, "Filter start time must not be after end time"),
-    PROBLEM_ALREADY_IN_TOPIC(409, "Problem already belongs to topic"),
-    PROBLEM_NOT_IN_TOPIC(404, "Problem does not belong to topic"),
     PROBLEM_NOT_FOUND(404, "Problem not found"),
     INVALID_SLUG(400, "Slug must contain letters or digits and must not exceed 300 characters"),
     SLUG_CONFLICT(409, "Slug already exists"),

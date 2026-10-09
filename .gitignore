@@ -39,3 +39,6 @@ __pycache__/
 
 ### Local Maven repository used by the Docker build ###
 .m2repo/
+
+### Local Compose Override ###
+compose.override.yml
