@@ -5,14 +5,22 @@ import com.shawnix.seeql.dto.request.contest.CreateContestRequest;
 import com.shawnix.seeql.dto.request.contest.UpdateContestRequest;
 import com.shawnix.seeql.dto.response.contest.AdminContestDetailResponse;
 import com.shawnix.seeql.dto.response.contest.AdminContestSummaryResponse;
+import com.shawnix.seeql.dto.request.contest.AddContestProblemRequest;
+import com.shawnix.seeql.dto.request.contest.UpdateContestProblemRequest;
+import com.shawnix.seeql.dto.response.contest.ContestProblemAdminResponse;
 import com.shawnix.seeql.dto.response.user.UserRefResponse;
 import com.shawnix.seeql.entity.Contest;
+import com.shawnix.seeql.entity.ContestProblem;
+import com.shawnix.seeql.entity.Problem;
 import com.shawnix.seeql.entity.User;
 import com.shawnix.seeql.enums.ContestStatus;
 import com.shawnix.seeql.enums.ContestVisibility;
 import com.shawnix.seeql.exception.AppException;
 import com.shawnix.seeql.exception.ErrorCode;
+import com.shawnix.seeql.repository.ContestProblemRepository;
 import com.shawnix.seeql.repository.ContestRepository;
+import com.shawnix.seeql.repository.ProblemRepository;
+import com.shawnix.seeql.repository.SubmissionRepository;
 import com.shawnix.seeql.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -21,6 +29,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -28,6 +37,9 @@ public class AdminContestService {
 
     private final ContestRepository contestRepository;
     private final UserRepository userRepository;
+    private final ContestProblemRepository contestProblemRepository;
+    private final ProblemRepository problemRepository;
+    private final SubmissionRepository submissionRepository;
 
     @Transactional
     public AdminContestDetailResponse createContest(CreateContestRequest request, Long creatorId) {
@@ -135,6 +147,95 @@ public class AdminContestService {
                 .orElseThrow(() -> new AppException(ErrorCode.CONTEST_NOT_FOUND));
         contest.setDeletedAt(LocalDateTime.now());
         contestRepository.save(contest);
+    }
+
+    @Transactional(readOnly = true)
+    public List<ContestProblemAdminResponse> getContestProblems(Long contestId) {
+        if (!contestRepository.existsById(contestId)) {
+            throw new AppException(ErrorCode.CONTEST_NOT_FOUND);
+        }
+        return contestProblemRepository.findByContestIdOrderByLabelAsc(contestId).stream()
+                .map(this::toContestProblemResponse)
+                .toList();
+    }
+
+    @Transactional
+    public ContestProblemAdminResponse addContestProblem(Long contestId, AddContestProblemRequest request) {
+        Contest contest = contestRepository.findByIdAndDeletedAtIsNull(contestId)
+                .orElseThrow(() -> new AppException(ErrorCode.CONTEST_NOT_FOUND));
+
+        if (contest.getStatus() == ContestStatus.ENDED) {
+            throw new AppException(ErrorCode.CONTEST_ALREADY_ENDED);
+        }
+
+        Problem problem = problemRepository.findByIdAndDeletedAtIsNull(request.getProblemId())
+                .orElseThrow(() -> new AppException(ErrorCode.PROBLEM_NOT_FOUND));
+
+        if (contestProblemRepository.existsByContestIdAndProblemId(contestId, request.getProblemId())) {
+            throw new AppException(ErrorCode.CONTEST_PROBLEM_ALREADY_EXISTS);
+        }
+
+        String label = request.getLabel().trim();
+        if (contestProblemRepository.existsByContestIdAndLabelIgnoreCase(contestId, label)) {
+            throw new AppException(ErrorCode.CONTEST_PROBLEM_LABEL_CONFLICT);
+        }
+
+        ContestProblem contestProblem = ContestProblem.builder()
+                .contest(contest)
+                .problem(problem)
+                .label(label)
+                .point(request.getPoint())
+                .build();
+
+        return toContestProblemResponse(contestProblemRepository.save(contestProblem));
+    }
+
+    @Transactional
+    public ContestProblemAdminResponse updateContestProblem(Long contestId, Long contestProblemId, UpdateContestProblemRequest request) {
+        Contest contest = contestRepository.findByIdAndDeletedAtIsNull(contestId)
+                .orElseThrow(() -> new AppException(ErrorCode.CONTEST_NOT_FOUND));
+
+        if (contest.getStatus() == ContestStatus.ENDED) {
+            throw new AppException(ErrorCode.CONTEST_ALREADY_ENDED);
+        }
+
+        ContestProblem contestProblem = contestProblemRepository.findByIdAndContestId(contestProblemId, contestId)
+                .orElseThrow(() -> new AppException(ErrorCode.CONTEST_PROBLEM_NOT_FOUND));
+
+        String label = request.getLabel().trim();
+        if (contestProblemRepository.existsByContestIdAndLabelIgnoreCaseAndIdNot(contestId, label, contestProblemId)) {
+            throw new AppException(ErrorCode.CONTEST_PROBLEM_LABEL_CONFLICT);
+        }
+
+        contestProblem.setLabel(label);
+        contestProblem.setPoint(request.getPoint());
+
+        return toContestProblemResponse(contestProblemRepository.save(contestProblem));
+    }
+
+    @Transactional
+    public void deleteContestProblem(Long contestId, Long contestProblemId) {
+        if (!contestRepository.existsById(contestId)) {
+            throw new AppException(ErrorCode.CONTEST_NOT_FOUND);
+        }
+
+        ContestProblem contestProblem = contestProblemRepository.findByIdAndContestId(contestProblemId, contestId)
+                .orElseThrow(() -> new AppException(ErrorCode.CONTEST_PROBLEM_NOT_FOUND));
+
+        if (submissionRepository.existsByContestProblem_Id(contestProblemId)) {
+            throw new AppException(ErrorCode.CANNOT_REMOVE_PROBLEM_WITH_SUBMISSIONS);
+        }
+
+        contestProblemRepository.delete(contestProblem);
+    }
+
+    private ContestProblemAdminResponse toContestProblemResponse(ContestProblem cp) {
+        return ContestProblemAdminResponse.builder()
+                .id(cp.getId())
+                .problemId(cp.getProblem().getId())
+                .label(cp.getLabel())
+                .point(cp.getPoint())
+                .build();
     }
 
     private void validateTimes(LocalDateTime start, LocalDateTime end, LocalDateTime freeze) {

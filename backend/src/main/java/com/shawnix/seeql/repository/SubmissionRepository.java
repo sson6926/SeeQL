@@ -13,6 +13,7 @@ public interface SubmissionRepository extends JpaRepository<Submission, Long> {
     Page<Submission> findByUser_IdAndKind(Long userId, SubmissionKind submissionKind, Pageable pageable);
     long countByUser_IdAndSubmittedAtAfter(Long userId, LocalDateTime since);
     boolean existsBySqlQueryKey(String sqlQueryKey);
+    boolean existsByContestProblem_Id(Long contestProblemId);
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select s from Submission s where s.id = :id")
     Optional<Submission> findByIdForUpdate(@Param("id") Long submissionId);
