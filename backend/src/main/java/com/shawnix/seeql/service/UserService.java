@@ -239,7 +239,6 @@ public class UserService {
                 .id(user.getId())
                 .name(user.getName())
                 .email(user.getEmail())
-                .roleIds(roles.stream().map(RoleEntity::getId).toList())
                 .roles(roles.stream().map(RoleEntity::getName).toList())
                 .createdAt(user.getCreatedAt())
                 .updatedAt(user.getUpdatedAt())
