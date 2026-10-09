@@ -36,7 +36,14 @@ public enum ErrorCode {
     INVALID_SUBMISSION_PAGE(400, "page >= 0 and size between 1 and 100 required"),
     INVALID_SUBMISSION_SORT(400, "Unsupported submission sort"),
     SUBMISSION_RATE_LIMITED(429, "Too many judging requests; retry in one minute"),
-    JUDGING_SNAPSHOT_UNAVAILABLE(503, "Cannot snapshot judging data");
+    JUDGING_SNAPSHOT_UNAVAILABLE(503, "Cannot snapshot judging data"),
+    CONTEST_NOT_FOUND(404, "Contest not found"),
+    INVALID_CONTEST_TIME(400, "Contest start time must be before end time"),
+    INVALID_FREEZE_TIME(400, "Freeze time must be between start time and end time"),
+    CONTEST_PASSWORD_REQUIRED(400, "Password is required for private contests"),
+    CONTEST_NOT_STARTED(403, "Contest has not started yet"),
+    CONTEST_ALREADY_ENDED(409, "Contest has already ended"),
+    CANNOT_EDIT_STARTED_CONTEST(409, "Cannot modify start time for an ongoing or ended contest");
 
     private final int code;
     private final String message;

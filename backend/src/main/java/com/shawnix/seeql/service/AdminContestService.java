@@ -1,0 +1,187 @@
+package com.shawnix.seeql.service;
+
+import com.shawnix.seeql.dto.common.PaginationResponse;
+import com.shawnix.seeql.dto.request.contest.CreateContestRequest;
+import com.shawnix.seeql.dto.request.contest.UpdateContestRequest;
+import com.shawnix.seeql.dto.response.contest.AdminContestDetailResponse;
+import com.shawnix.seeql.dto.response.contest.AdminContestSummaryResponse;
+import com.shawnix.seeql.dto.response.user.UserRefResponse;
+import com.shawnix.seeql.entity.Contest;
+import com.shawnix.seeql.entity.User;
+import com.shawnix.seeql.enums.ContestStatus;
+import com.shawnix.seeql.enums.ContestVisibility;
+import com.shawnix.seeql.exception.AppException;
+import com.shawnix.seeql.exception.ErrorCode;
+import com.shawnix.seeql.repository.ContestRepository;
+import com.shawnix.seeql.repository.UserRepository;
+import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.LocalDateTime;
+
+@Service
+@RequiredArgsConstructor
+public class AdminContestService {
+
+    private final ContestRepository contestRepository;
+    private final UserRepository userRepository;
+
+    @Transactional
+    public AdminContestDetailResponse createContest(CreateContestRequest request, Long creatorId) {
+        validateTimes(request.getStartTime(), request.getEndTime(), request.getFreezeTime());
+
+        if (request.getVisibility() == ContestVisibility.PRIVATE) {
+            if (request.getPassword() == null || request.getPassword().isBlank()) {
+                throw new AppException(ErrorCode.CONTEST_PASSWORD_REQUIRED);
+            }
+        }
+
+        User creator = userRepository.findByIdAndDeletedAtIsNull(creatorId)
+                .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));
+
+        String slug = request.getSlug() != null ? request.getSlug().trim() : "";
+        if (slug.isBlank()) {
+            throw new AppException(ErrorCode.INVALID_SLUG);
+        }
+        if (contestRepository.existsBySlug(slug)) {
+            throw new AppException(ErrorCode.SLUG_CONFLICT);
+        }
+
+        Contest contest = Contest.builder()
+                .title(request.getTitle().trim())
+                .slug(slug)
+                .description(request.getDescription())
+                .mode(request.getMode())
+                .status(ContestStatus.UPCOMING)
+                .visibility(request.getVisibility())
+                .password(request.getVisibility() == ContestVisibility.PRIVATE ? request.getPassword().trim() : null)
+                .startTime(request.getStartTime())
+                .endTime(request.getEndTime())
+                .freezeTime(request.getFreezeTime())
+                .createdBy(creator)
+                .build();
+
+        return toDetailResponse(contestRepository.save(contest));
+    }
+
+    @Transactional(readOnly = true)
+    public PaginationResponse<AdminContestSummaryResponse> getContests(
+            ContestStatus status,
+            String keyword,
+            Pageable pageable
+    ) {
+        String normalizedKeyword = (keyword == null || keyword.isBlank()) ? null : keyword.trim();
+        Page<Contest> page = contestRepository.searchAdmin(status, normalizedKeyword, pageable);
+        return PaginationResponse.from(page, this::toSummaryResponse);
+    }
+
+    @Transactional(readOnly = true)
+    public AdminContestDetailResponse getContestById(Long id) {
+        Contest contest = contestRepository.findByIdAndDeletedAtIsNull(id)
+                .orElseThrow(() -> new AppException(ErrorCode.CONTEST_NOT_FOUND));
+        return toDetailResponse(contest);
+    }
+
+    @Transactional
+    public AdminContestDetailResponse updateContest(Long id, UpdateContestRequest request) {
+        Contest contest = contestRepository.findByIdAndDeletedAtIsNull(id)
+                .orElseThrow(() -> new AppException(ErrorCode.CONTEST_NOT_FOUND));
+
+        validateTimes(request.getStartTime(), request.getEndTime(), request.getFreezeTime());
+
+        if (contest.getStatus() == ContestStatus.ONGOING || contest.getStatus() == ContestStatus.ENDED) {
+            if (!contest.getStartTime().isEqual(request.getStartTime())) {
+                throw new AppException(ErrorCode.CANNOT_EDIT_STARTED_CONTEST);
+            }
+        }
+
+        String slug = request.getSlug() != null ? request.getSlug().trim() : "";
+        if (slug.isBlank()) {
+            throw new AppException(ErrorCode.INVALID_SLUG);
+        }
+        if (contestRepository.existsBySlugAndIdNot(slug, id)) {
+            throw new AppException(ErrorCode.SLUG_CONFLICT);
+        }
+
+        if (request.getVisibility() == ContestVisibility.PRIVATE) {
+            String password = request.getPassword() != null ? request.getPassword().trim() : contest.getPassword();
+            if (password == null || password.isBlank()) {
+                throw new AppException(ErrorCode.CONTEST_PASSWORD_REQUIRED);
+            }
+            contest.setPassword(password);
+        } else {
+            contest.setPassword(null);
+        }
+
+        contest.setTitle(request.getTitle().trim());
+        contest.setSlug(slug);
+        contest.setDescription(request.getDescription());
+        contest.setMode(request.getMode());
+        contest.setStatus(request.getStatus());
+        contest.setVisibility(request.getVisibility());
+        contest.setStartTime(request.getStartTime());
+        contest.setEndTime(request.getEndTime());
+        contest.setFreezeTime(request.getFreezeTime());
+
+        return toDetailResponse(contestRepository.save(contest));
+    }
+
+    @Transactional
+    public void deleteContest(Long id) {
+        Contest contest = contestRepository.findByIdAndDeletedAtIsNull(id)
+                .orElseThrow(() -> new AppException(ErrorCode.CONTEST_NOT_FOUND));
+        contest.setDeletedAt(LocalDateTime.now());
+        contestRepository.save(contest);
+    }
+
+    private void validateTimes(LocalDateTime start, LocalDateTime end, LocalDateTime freeze) {
+        if (!start.isBefore(end)) {
+            throw new AppException(ErrorCode.INVALID_CONTEST_TIME);
+        }
+        if (freeze != null) {
+            if (freeze.isBefore(start) || freeze.isAfter(end)) {
+                throw new AppException(ErrorCode.INVALID_FREEZE_TIME);
+            }
+        }
+    }
+
+    private AdminContestDetailResponse toDetailResponse(Contest contest) {
+        return AdminContestDetailResponse.builder()
+                .id(contest.getId())
+                .title(contest.getTitle())
+                .slug(contest.getSlug())
+                .description(contest.getDescription())
+                .mode(contest.getMode())
+                .status(contest.getStatus())
+                .visibility(contest.getVisibility())
+                .password(contest.getPassword())
+                .startTime(contest.getStartTime())
+                .endTime(contest.getEndTime())
+                .freezeTime(contest.getFreezeTime())
+                .createdBy(UserRefResponse.builder()
+                        .id(contest.getCreatedBy().getId())
+                        .name(contest.getCreatedBy().getName())
+                        .build())
+                .createdAt(contest.getCreatedAt())
+                .updatedAt(contest.getUpdatedAt())
+                .build();
+    }
+
+    private AdminContestSummaryResponse toSummaryResponse(Contest contest) {
+        return AdminContestSummaryResponse.builder()
+                .id(contest.getId())
+                .title(contest.getTitle())
+                .slug(contest.getSlug())
+                .mode(contest.getMode())
+                .status(contest.getStatus())
+                .visibility(contest.getVisibility())
+                .startTime(contest.getStartTime())
+                .endTime(contest.getEndTime())
+                .createdAt(contest.getCreatedAt())
+                .build();
+    }
+}
+
