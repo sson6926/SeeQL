@@ -26,6 +26,19 @@ public interface ContestRepository extends JpaRepository<Contest, Long> {
             Pageable pageable
     );
 
+    @Query("""
+        SELECT c FROM Contest c
+        WHERE c.deletedAt IS NULL
+          AND (:status IS NULL OR c.status = :status)
+          AND (:status IS NOT NULL OR c.status != com.shawnix.seeql.enums.ContestStatus.CANCELLED)
+          AND (:keyword IS NULL OR LOWER(c.title) LIKE LOWER(CONCAT('%', :keyword, '%')))
+    """)
+    Page<Contest> searchPublic(
+            @Param("status") ContestStatus status,
+            @Param("keyword") String keyword,
+            Pageable pageable
+    );
+
     Optional<Contest> findByIdAndDeletedAtIsNull(Long id);
 
     Optional<Contest> findBySlugAndDeletedAtIsNull(String slug);
@@ -34,4 +47,3 @@ public interface ContestRepository extends JpaRepository<Contest, Long> {
 
     boolean existsBySlugAndIdNot(String slug, Long id);
 }
-

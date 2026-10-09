@@ -36,8 +36,8 @@ import java.util.List;
 public class AdminContestService {
 
     private final ContestRepository contestRepository;
-    private final UserRepository userRepository;
     private final ContestProblemRepository contestProblemRepository;
+    private final UserRepository userRepository;
     private final ProblemRepository problemRepository;
     private final SubmissionRepository submissionRepository;
 

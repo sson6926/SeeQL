@@ -1,0 +1,127 @@
+package com.shawnix.seeql.service;
+
+import com.shawnix.seeql.dto.common.PaginationResponse;
+import com.shawnix.seeql.dto.request.contest.RegisterContestRequest;
+import com.shawnix.seeql.dto.response.contest.ContestDetailResponse;
+import com.shawnix.seeql.dto.response.contest.ContestSummaryResponse;
+import com.shawnix.seeql.entity.Contest;
+import com.shawnix.seeql.entity.ContestParticipant;
+import com.shawnix.seeql.entity.User;
+import com.shawnix.seeql.enums.ContestStatus;
+import com.shawnix.seeql.enums.ContestVisibility;
+import com.shawnix.seeql.enums.ParticipantStatus;
+import com.shawnix.seeql.exception.AppException;
+import com.shawnix.seeql.exception.ErrorCode;
+import com.shawnix.seeql.repository.ContestParticipantRepository;
+import com.shawnix.seeql.repository.ContestRepository;
+import com.shawnix.seeql.repository.UserRepository;
+import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.Collections;
+import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
+
+@Service
+@RequiredArgsConstructor
+public class ContestService {
+
+    private final ContestRepository contestRepository;
+    private final ContestParticipantRepository contestParticipantRepository;
+    private final UserRepository userRepository;
+
+    @Transactional(readOnly = true)
+    public PaginationResponse<ContestSummaryResponse> getPublicContests(
+            ContestStatus status,
+            String keyword,
+            Long currentUserId,
+            Pageable pageable
+    ) {
+        String normalizedKeyword = (keyword == null || keyword.isBlank()) ? null : keyword.trim();
+        Page<Contest> page = contestRepository.searchPublic(status, normalizedKeyword, pageable);
+
+        Set<Long> registeredContestIds;
+        if (currentUserId != null && !page.isEmpty()) {
+            List<Long> contestIds = page.getContent().stream().map(Contest::getId).toList();
+            registeredContestIds = contestParticipantRepository.findByUserIdAndContestIdIn(currentUserId, contestIds)
+                    .stream()
+                    .map(cp -> cp.getContest().getId())
+                    .collect(Collectors.toSet());
+        } else {
+            registeredContestIds = Collections.emptySet();
+        }
+
+        return PaginationResponse.from(page, c -> ContestSummaryResponse.builder()
+                .id(c.getId())
+                .title(c.getTitle())
+                .slug(c.getSlug())
+                .mode(c.getMode())
+                .status(c.getStatus())
+                .visibility(c.getVisibility())
+                .startTime(c.getStartTime())
+                .endTime(c.getEndTime())
+                .isRegistered(currentUserId != null ? registeredContestIds.contains(c.getId()) : false)
+                .build());
+    }
+
+    @Transactional(readOnly = true)
+    public ContestDetailResponse getContestBySlug(String slug, Long currentUserId) {
+        Contest contest = contestRepository.findBySlugAndDeletedAtIsNull(slug)
+                .orElseThrow(() -> new AppException(ErrorCode.CONTEST_NOT_FOUND));
+
+        boolean isRegistered = false;
+        if (currentUserId != null) {
+            isRegistered = contestParticipantRepository.existsByContestIdAndUserId(contest.getId(), currentUserId);
+        }
+
+        return ContestDetailResponse.builder()
+                .id(contest.getId())
+                .title(contest.getTitle())
+                .slug(contest.getSlug())
+                .description(contest.getDescription())
+                .mode(contest.getMode())
+                .status(contest.getStatus())
+                .visibility(contest.getVisibility())
+                .startTime(contest.getStartTime())
+                .endTime(contest.getEndTime())
+                .freezeTime(contest.getFreezeTime())
+                .isRegistered(isRegistered)
+                .build();
+    }
+
+    @Transactional
+    public void registerContest(Long contestId, RegisterContestRequest request, Long currentUserId) {
+        Contest contest = contestRepository.findByIdAndDeletedAtIsNull(contestId)
+                .orElseThrow(() -> new AppException(ErrorCode.CONTEST_NOT_FOUND));
+
+        if (contest.getStatus() == ContestStatus.ENDED) {
+            throw new AppException(ErrorCode.CONTEST_ALREADY_ENDED);
+        }
+
+        if (contest.getVisibility() == ContestVisibility.PRIVATE) {
+            String submittedPassword = request != null && request.getPassword() != null ? request.getPassword().trim() : "";
+            if (submittedPassword.isEmpty() || !submittedPassword.equals(contest.getPassword())) {
+                throw new AppException(ErrorCode.INVALID_CONTEST_PASSWORD);
+            }
+        }
+
+        if (contestParticipantRepository.existsByContestIdAndUserId(contestId, currentUserId)) {
+            throw new AppException(ErrorCode.ALREADY_REGISTERED_FOR_CONTEST);
+        }
+
+        User user = userRepository.findByIdAndDeletedAtIsNull(currentUserId)
+                .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));
+
+        ContestParticipant participant = ContestParticipant.builder()
+                .contest(contest)
+                .user(user)
+                .status(ParticipantStatus.REGISTERED)
+                .build();
+
+        contestParticipantRepository.save(participant);
+    }
+}

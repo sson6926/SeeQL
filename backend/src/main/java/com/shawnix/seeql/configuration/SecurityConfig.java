@@ -90,7 +90,7 @@ public class SecurityConfig {
                         .requestMatchers("/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
                         // Authoring endpoints expose hidden test cases and storage keys; admins only.
                         .requestMatchers("/api/problems/*/testcases/**", "/api/problems/*/schemas/**", "/api/problems/*/solution").hasRole("ADMIN")
-                        .requestMatchers(HttpMethod.GET, "/api/problems/**", "/api/topics/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/problems/**", "/api/topics/**", "/api/v1/contests/**").permitAll()
                         .requestMatchers("/api/roles/**").hasRole("ADMIN")
                         .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
                         .requestMatchers("/api/v1/submissions/**").authenticated()
