@@ -4,6 +4,7 @@ import com.shawnix.seeql.dto.common.ApiResponse;
 import com.shawnix.seeql.dto.common.PaginationResponse;
 import com.shawnix.seeql.dto.request.contest.RegisterContestRequest;
 import com.shawnix.seeql.dto.response.contest.ContestDetailResponse;
+import com.shawnix.seeql.dto.response.contest.ContestParticipantResponse;
 import com.shawnix.seeql.dto.response.contest.ContestSummaryResponse;
 import com.shawnix.seeql.enums.ContestStatus;
 import com.shawnix.seeql.security.UserPrincipal;
@@ -64,6 +65,32 @@ public class ContestController {
         return ApiResponse.<Void>builder()
                 .code(HttpStatus.OK.value())
                 .message("Successfully registered for contest")
+                .build();
+    }
+
+    @DeleteMapping("/{id}/register")
+    public ApiResponse<Void> unregisterContest(
+            @PathVariable Long id,
+            @AuthenticationPrincipal UserPrincipal authenticatedUser
+    ) {
+        contestService.unregisterContest(id, authenticatedUser.id());
+        return ApiResponse.<Void>builder()
+                .code(HttpStatus.OK.value())
+                .message("Successfully unregistered from contest")
+                .build();
+    }
+
+    @GetMapping("/{slug}/participants")
+    public ApiResponse<PaginationResponse<ContestParticipantResponse>> getContestParticipants(
+            @PathVariable String slug,
+            @RequestParam(required = false) String keyword,
+            @PageableDefault(sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable
+    ) {
+        PaginationResponse<ContestParticipantResponse> response = contestService.getContestParticipants(slug, keyword, pageable);
+        return ApiResponse.<PaginationResponse<ContestParticipantResponse>>builder()
+                .code(HttpStatus.OK.value())
+                .message("Contest participants fetched successfully")
+                .data(response)
                 .build();
     }
 }
