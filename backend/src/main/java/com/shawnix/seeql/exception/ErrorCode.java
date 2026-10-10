@@ -49,7 +49,13 @@ public enum ErrorCode {
     CONTEST_PROBLEM_LABEL_CONFLICT(409, "Contest problem label already exists"),
     CANNOT_REMOVE_PROBLEM_WITH_SUBMISSIONS(409, "Cannot remove contest problem that already has submissions"),
     INVALID_CONTEST_PASSWORD(400, "Invalid contest password"),
-    ALREADY_REGISTERED_FOR_CONTEST(409, "Already registered for this contest");
+    ALREADY_REGISTERED_FOR_CONTEST(409, "Already registered for this contest"),
+    CONTEST_REQUIRES_INVITATION(409, "This operation is only available for invitation contests"),
+    CONTEST_PARTICIPANT_ALREADY_EXISTS(409, "One or more users are already participants"),
+    CONTEST_PARTICIPANT_NOT_FOUND(404, "Contest participant not found"),
+    CANNOT_REMOVE_STARTED_CONTEST_PARTICIPANT(409, "Participants cannot be removed after the contest has started"),
+    PARTICIPANT_NOT_DISQUALIFIED(409, "Participant is not disqualified"),
+    PARTICIPANT_ALREADY_DISQUALIFIED(409, "Participant is already disqualified");
 
     private final int code;
     private final String message;

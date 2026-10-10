@@ -8,17 +8,21 @@ import com.shawnix.seeql.dto.response.contest.AdminContestSummaryResponse;
 import com.shawnix.seeql.dto.request.contest.AddContestProblemRequest;
 import com.shawnix.seeql.dto.request.contest.UpdateContestProblemRequest;
 import com.shawnix.seeql.dto.response.contest.ContestProblemAdminResponse;
+import com.shawnix.seeql.dto.response.contest.ContestParticipantAdminResponse;
 import com.shawnix.seeql.dto.response.user.UserRefResponse;
 import com.shawnix.seeql.entity.Contest;
 import com.shawnix.seeql.entity.ContestProblem;
+import com.shawnix.seeql.entity.ContestParticipant;
 import com.shawnix.seeql.entity.Problem;
 import com.shawnix.seeql.entity.User;
 import com.shawnix.seeql.enums.ContestStatus;
 import com.shawnix.seeql.enums.ContestVisibility;
+import com.shawnix.seeql.enums.ParticipantStatus;
 import com.shawnix.seeql.exception.AppException;
 import com.shawnix.seeql.exception.ErrorCode;
 import com.shawnix.seeql.repository.ContestProblemRepository;
 import com.shawnix.seeql.repository.ContestRepository;
+import com.shawnix.seeql.repository.ContestParticipantRepository;
 import com.shawnix.seeql.repository.ProblemRepository;
 import com.shawnix.seeql.repository.SubmissionRepository;
 import com.shawnix.seeql.repository.UserRepository;
@@ -37,9 +41,115 @@ public class AdminContestService {
 
     private final ContestRepository contestRepository;
     private final ContestProblemRepository contestProblemRepository;
+    private final ContestParticipantRepository contestParticipantRepository;
     private final UserRepository userRepository;
     private final ProblemRepository problemRepository;
     private final SubmissionRepository submissionRepository;
+
+    @Transactional(readOnly = true)
+    public List<ContestParticipantAdminResponse> getContestParticipants(Long contestId) {
+        if (!contestRepository.existsById(contestId)) {
+            throw new AppException(ErrorCode.CONTEST_NOT_FOUND);
+        }
+        return contestParticipantRepository.findByContestIdOrderByIdAsc(contestId).stream()
+                .map(this::toContestParticipantResponse)
+                .toList();
+    }
+
+    @Transactional
+    public List<ContestParticipantAdminResponse> addContestParticipants(Long contestId, List<Long> userIds) {
+        Contest contest = contestRepository.findByIdAndDeletedAtIsNull(contestId)
+                .orElseThrow(() -> new AppException(ErrorCode.CONTEST_NOT_FOUND));
+        ensureInvitationContest(contest);
+        if (contest.getStatus() == ContestStatus.ENDED || contest.getStatus() == ContestStatus.CANCELLED) {
+            throw new AppException(ErrorCode.CONTEST_ALREADY_ENDED);
+        }
+
+        if (userIds.stream().distinct().count() != userIds.size()) {
+            throw new AppException(ErrorCode.CONTEST_PARTICIPANT_ALREADY_EXISTS);
+        }
+        List<User> users = userIds.stream()
+                .map(userId -> userRepository.findByIdAndDeletedAtIsNull(userId)
+                        .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND)))
+                .toList();
+        if (!contestParticipantRepository.findByContestIdAndUserIdIn(contestId, userIds).isEmpty()) {
+            throw new AppException(ErrorCode.CONTEST_PARTICIPANT_ALREADY_EXISTS);
+        }
+
+        List<ContestParticipant> participants = users.stream()
+                .map(user -> ContestParticipant.builder()
+                        .contest(contest)
+                        .user(user)
+                        .status(ParticipantStatus.REGISTERED)
+                        .build())
+                .toList();
+        return contestParticipantRepository.saveAll(participants).stream()
+                .map(this::toContestParticipantResponse)
+                .toList();
+    }
+
+    @Transactional
+    public void removeContestParticipants(Long contestId, List<Long> userIds) {
+        Contest contest = contestRepository.findByIdAndDeletedAtIsNull(contestId)
+                .orElseThrow(() -> new AppException(ErrorCode.CONTEST_NOT_FOUND));
+        ensureInvitationContest(contest);
+        if (contest.getStatus() != ContestStatus.UPCOMING || !LocalDateTime.now().isBefore(contest.getStartTime())) {
+            throw new AppException(ErrorCode.CANNOT_REMOVE_STARTED_CONTEST_PARTICIPANT);
+        }
+        if (userIds.stream().distinct().count() != userIds.size()) {
+            throw new AppException(ErrorCode.CONTEST_PARTICIPANT_NOT_FOUND);
+        }
+
+        List<ContestParticipant> participants = contestParticipantRepository.findByContestIdAndUserIdIn(contestId, userIds);
+        if (participants.size() != userIds.size()) {
+            throw new AppException(ErrorCode.CONTEST_PARTICIPANT_NOT_FOUND);
+        }
+        contestParticipantRepository.deleteAll(participants);
+    }
+
+    @Transactional
+    public ContestParticipantAdminResponse disqualifyContestParticipant(Long contestId, Long participantId) {
+        ContestParticipant participant = getParticipant(contestId, participantId);
+        if (participant.getStatus() == ParticipantStatus.DISQUALIFIED) {
+            throw new AppException(ErrorCode.PARTICIPANT_ALREADY_DISQUALIFIED);
+        }
+        participant.setStatus(ParticipantStatus.DISQUALIFIED);
+        return toContestParticipantResponse(participant);
+    }
+
+    @Transactional
+    public ContestParticipantAdminResponse restoreContestParticipant(Long contestId, Long participantId) {
+        ContestParticipant participant = getParticipant(contestId, participantId);
+        if (participant.getStatus() != ParticipantStatus.DISQUALIFIED) {
+            throw new AppException(ErrorCode.PARTICIPANT_NOT_DISQUALIFIED);
+        }
+        participant.setStatus(ParticipantStatus.REGISTERED);
+        return toContestParticipantResponse(participant);
+    }
+
+    private ContestParticipant getParticipant(Long contestId, Long participantId) {
+        if (!contestRepository.existsById(contestId)) {
+            throw new AppException(ErrorCode.CONTEST_NOT_FOUND);
+        }
+        return contestParticipantRepository.findByIdAndContestId(participantId, contestId)
+                .orElseThrow(() -> new AppException(ErrorCode.CONTEST_PARTICIPANT_NOT_FOUND));
+    }
+
+    private void ensureInvitationContest(Contest contest) {
+        if (contest.getVisibility() != ContestVisibility.PRIVATE) {
+            throw new AppException(ErrorCode.CONTEST_REQUIRES_INVITATION);
+        }
+    }
+
+    private ContestParticipantAdminResponse toContestParticipantResponse(ContestParticipant participant) {
+        return ContestParticipantAdminResponse.builder()
+                .id(participant.getId())
+                .userId(participant.getUser().getId())
+                .name(participant.getUser().getName())
+                .email(participant.getUser().getEmail())
+                .status(participant.getStatus())
+                .build();
+    }
 
     @Transactional
     public AdminContestDetailResponse createContest(CreateContestRequest request, Long creatorId) {

@@ -3,12 +3,14 @@ package com.shawnix.seeql.controller;
 import com.shawnix.seeql.dto.common.ApiResponse;
 import com.shawnix.seeql.dto.common.PaginationResponse;
 import com.shawnix.seeql.dto.request.contest.AddContestProblemRequest;
+import com.shawnix.seeql.dto.request.contest.ContestParticipantIdsRequest;
 import com.shawnix.seeql.dto.request.contest.CreateContestRequest;
 import com.shawnix.seeql.dto.request.contest.UpdateContestProblemRequest;
 import com.shawnix.seeql.dto.request.contest.UpdateContestRequest;
 import com.shawnix.seeql.dto.response.contest.AdminContestDetailResponse;
 import com.shawnix.seeql.dto.response.contest.AdminContestSummaryResponse;
 import com.shawnix.seeql.dto.response.contest.ContestProblemAdminResponse;
+import com.shawnix.seeql.dto.response.contest.ContestParticipantAdminResponse;
 import com.shawnix.seeql.enums.ContestStatus;
 
 import java.util.List;
@@ -139,6 +141,68 @@ public class AdminContestController {
         return ApiResponse.<Void>builder()
                 .code(HttpStatus.OK.value())
                 .message("Problem removed from contest successfully")
+                .build();
+    }
+
+    @GetMapping("/{contestId}/participants")
+    public ApiResponse<List<ContestParticipantAdminResponse>> getContestParticipants(@PathVariable Long contestId) {
+        List<ContestParticipantAdminResponse> response = adminContestService.getContestParticipants(contestId);
+        return ApiResponse.<List<ContestParticipantAdminResponse>>builder()
+                .code(HttpStatus.OK.value())
+                .message("Contest participants fetched successfully")
+                .data(response)
+                .build();
+    }
+
+    @PostMapping("/{contestId}/participants")
+    @ResponseStatus(HttpStatus.CREATED)
+    public ApiResponse<List<ContestParticipantAdminResponse>> addContestParticipants(
+            @PathVariable Long contestId,
+            @Valid @RequestBody ContestParticipantIdsRequest request
+    ) {
+        List<ContestParticipantAdminResponse> response = adminContestService.addContestParticipants(contestId, request.getUserIds());
+        return ApiResponse.<List<ContestParticipantAdminResponse>>builder()
+                .code(HttpStatus.CREATED.value())
+                .message("Contest participants added successfully")
+                .data(response)
+                .build();
+    }
+
+    @DeleteMapping("/{contestId}/participants")
+    public ApiResponse<Void> removeContestParticipants(
+            @PathVariable Long contestId,
+            @Valid @RequestBody ContestParticipantIdsRequest request
+    ) {
+        adminContestService.removeContestParticipants(contestId, request.getUserIds());
+        return ApiResponse.<Void>builder()
+                .code(HttpStatus.OK.value())
+                .message("Contest participants removed successfully")
+                .build();
+    }
+
+    @PostMapping("/{contestId}/participants/{participantId}/disqualify")
+    public ApiResponse<ContestParticipantAdminResponse> disqualifyContestParticipant(
+            @PathVariable Long contestId,
+            @PathVariable Long participantId
+    ) {
+        ContestParticipantAdminResponse response = adminContestService.disqualifyContestParticipant(contestId, participantId);
+        return ApiResponse.<ContestParticipantAdminResponse>builder()
+                .code(HttpStatus.OK.value())
+                .message("Contest participant disqualified successfully")
+                .data(response)
+                .build();
+    }
+
+    @PostMapping("/{contestId}/participants/{participantId}/restore")
+    public ApiResponse<ContestParticipantAdminResponse> restoreContestParticipant(
+            @PathVariable Long contestId,
+            @PathVariable Long participantId
+    ) {
+        ContestParticipantAdminResponse response = adminContestService.restoreContestParticipant(contestId, participantId);
+        return ApiResponse.<ContestParticipantAdminResponse>builder()
+                .code(HttpStatus.OK.value())
+                .message("Contest participant restored successfully")
+                .data(response)
                 .build();
     }
 }

@@ -109,7 +109,11 @@ public class ContestService {
             }
         }
 
-        if (contestParticipantRepository.existsByContestIdAndUserId(contestId, currentUserId)) {
+        var existingParticipant = contestParticipantRepository.findByContestIdAndUserId(contestId, currentUserId);
+        if (existingParticipant.isPresent()) {
+            if (existingParticipant.get().getStatus() == ParticipantStatus.DISQUALIFIED) {
+                throw new AppException(ErrorCode.PARTICIPANT_ALREADY_DISQUALIFIED);
+            }
             throw new AppException(ErrorCode.ALREADY_REGISTERED_FOR_CONTEST);
         }
 
