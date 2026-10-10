@@ -3,6 +3,7 @@ package com.shawnix.seeql.service;
 import com.shawnix.seeql.dto.common.PaginationResponse;
 import com.shawnix.seeql.dto.request.contest.RegisterContestRequest;
 import com.shawnix.seeql.dto.response.contest.ContestDetailResponse;
+import com.shawnix.seeql.dto.response.contest.ContestParticipantResponse;
 import com.shawnix.seeql.dto.response.contest.ContestSummaryResponse;
 import com.shawnix.seeql.entity.Contest;
 import com.shawnix.seeql.entity.ContestParticipant;
@@ -21,6 +22,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
 import java.util.Collections;
 import java.util.List;
 import java.util.Set;
@@ -123,5 +125,45 @@ public class ContestService {
                 .build();
 
         contestParticipantRepository.save(participant);
+    }
+
+    @Transactional(readOnly = true)
+    public PaginationResponse<ContestParticipantResponse> getContestParticipants(
+            String slug,
+            String keyword,
+            Pageable pageable
+    ) {
+        Contest contest = contestRepository.findBySlugAndDeletedAtIsNull(slug)
+                .orElseThrow(() -> new AppException(ErrorCode.CONTEST_NOT_FOUND));
+
+        String normalizedKeyword = (keyword == null || keyword.isBlank()) ? null : keyword.trim();
+        Page<ContestParticipant> page = contestParticipantRepository.findByContestIdWithUser(
+                contest.getId(),
+                normalizedKeyword,
+                pageable
+        );
+
+        return PaginationResponse.from(page, cp -> ContestParticipantResponse.builder()
+                .id(cp.getId())
+                .userId(cp.getUser().getId())
+                .name(cp.getUser().getName())
+                .status(cp.getStatus())
+                .registeredAt(cp.getCreatedAt())
+                .build());
+    }
+
+    @Transactional
+    public void unregisterContest(Long contestId, Long currentUserId) {
+        Contest contest = contestRepository.findByIdAndDeletedAtIsNull(contestId)
+                .orElseThrow(() -> new AppException(ErrorCode.CONTEST_NOT_FOUND));
+
+        if (contest.getStatus() != ContestStatus.UPCOMING || LocalDateTime.now().isAfter(contest.getStartTime())) {
+            throw new AppException(ErrorCode.CANNOT_UNREGISTER_STARTED_CONTEST);
+        }
+
+        ContestParticipant participant = contestParticipantRepository.findByContestIdAndUserId(contestId, currentUserId)
+                .orElseThrow(() -> new AppException(ErrorCode.NOT_REGISTERED_FOR_CONTEST));
+
+        contestParticipantRepository.delete(participant);
     }
 }

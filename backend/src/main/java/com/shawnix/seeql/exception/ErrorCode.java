@@ -49,7 +49,9 @@ public enum ErrorCode {
     CONTEST_PROBLEM_LABEL_CONFLICT(409, "Contest problem label already exists"),
     CANNOT_REMOVE_PROBLEM_WITH_SUBMISSIONS(409, "Cannot remove contest problem that already has submissions"),
     INVALID_CONTEST_PASSWORD(400, "Invalid contest password"),
-    ALREADY_REGISTERED_FOR_CONTEST(409, "Already registered for this contest");
+    ALREADY_REGISTERED_FOR_CONTEST(409, "Already registered for this contest"),
+    NOT_REGISTERED_FOR_CONTEST(400, "You are not registered for this contest"),
+    CANNOT_UNREGISTER_STARTED_CONTEST(409, "Cannot unregister once the contest has started or ended");
 
     private final int code;
     private final String message;

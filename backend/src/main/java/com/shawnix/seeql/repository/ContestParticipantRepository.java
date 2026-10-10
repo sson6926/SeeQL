@@ -1,7 +1,11 @@
 package com.shawnix.seeql.repository;
 
 import com.shawnix.seeql.entity.ContestParticipant;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.util.Collection;
@@ -16,4 +20,23 @@ public interface ContestParticipantRepository extends JpaRepository<ContestParti
     Optional<ContestParticipant> findByContestIdAndUserId(Long contestId, Long userId);
 
     List<ContestParticipant> findByUserIdAndContestIdIn(Long userId, Collection<Long> contestIds);
+
+    @Query(
+        value = """
+            SELECT cp FROM ContestParticipant cp
+            JOIN FETCH cp.user u
+            WHERE cp.contest.id = :contestId
+              AND (:keyword IS NULL OR LOWER(u.name) LIKE LOWER(CONCAT('%', :keyword, '%')))
+        """,
+        countQuery = """
+            SELECT COUNT(cp) FROM ContestParticipant cp
+            WHERE cp.contest.id = :contestId
+              AND (:keyword IS NULL OR LOWER(cp.user.name) LIKE LOWER(CONCAT('%', :keyword, '%')))
+        """
+    )
+    Page<ContestParticipant> findByContestIdWithUser(
+        @Param("contestId") Long contestId,
+        @Param("keyword") String keyword,
+        Pageable pageable
+    );
 }
