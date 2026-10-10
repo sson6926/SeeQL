@@ -5,6 +5,8 @@ import com.shawnix.seeql.dto.request.contest.RegisterContestRequest;
 import com.shawnix.seeql.dto.response.contest.ContestDetailResponse;
 import com.shawnix.seeql.dto.response.contest.ContestParticipantResponse;
 import com.shawnix.seeql.dto.response.contest.ContestSummaryResponse;
+import com.shawnix.seeql.dto.response.contest.ContestProblemResponse;
+import com.shawnix.seeql.dto.response.problem.ProblemDetailResponse;
 import com.shawnix.seeql.entity.Contest;
 import com.shawnix.seeql.entity.ContestParticipant;
 import com.shawnix.seeql.entity.User;
@@ -15,6 +17,7 @@ import com.shawnix.seeql.exception.AppException;
 import com.shawnix.seeql.exception.ErrorCode;
 import com.shawnix.seeql.repository.ContestParticipantRepository;
 import com.shawnix.seeql.repository.ContestRepository;
+import com.shawnix.seeql.repository.ContestProblemRepository;
 import com.shawnix.seeql.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -35,6 +38,43 @@ public class ContestService {
     private final ContestRepository contestRepository;
     private final ContestParticipantRepository contestParticipantRepository;
     private final UserRepository userRepository;
+    private final ContestProblemRepository contestProblemRepository;
+    private final ProblemService problemService;
+
+    @Transactional(readOnly = true)
+    public List<ContestProblemResponse> getContestProblems(String slug) {
+        if (contestRepository.findBySlugAndDeletedAtIsNull(slug).isEmpty()) {
+            throw new AppException(ErrorCode.CONTEST_NOT_FOUND);
+        }
+        return contestProblemRepository
+                .findByContest_SlugAndContest_DeletedAtIsNullAndProblem_DeletedAtIsNullOrderByLabelAsc(slug)
+                .stream()
+                .filter(cp -> cp.getProblem().getStatus() == com.shawnix.seeql.enums.QuestionStatus.PUBLISHED)
+                .map(cp -> ContestProblemResponse.builder()
+                        .label(cp.getLabel())
+                        .problemId(cp.getProblem().getId())
+                        .title(cp.getProblem().getTitle())
+                        .slug(cp.getProblem().getSlug())
+                        .questionType(cp.getProblem().getQuestionType())
+                        .difficulty(cp.getProblem().getDifficulty())
+                        .point(cp.getPoint())
+                        .build())
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public ProblemDetailResponse getContestProblem(String slug, String label) {
+        if (contestRepository.findBySlugAndDeletedAtIsNull(slug).isEmpty()) {
+            throw new AppException(ErrorCode.CONTEST_NOT_FOUND);
+        }
+        var contestProblem = contestProblemRepository
+                .findByContest_SlugAndLabelIgnoreCaseAndContest_DeletedAtIsNullAndProblem_DeletedAtIsNull(slug, label)
+                .orElseThrow(() -> new AppException(ErrorCode.CONTEST_PROBLEM_NOT_FOUND));
+        if (contestProblem.getProblem().getStatus() != com.shawnix.seeql.enums.QuestionStatus.PUBLISHED) {
+            throw new AppException(ErrorCode.CONTEST_PROBLEM_NOT_FOUND);
+        }
+        return problemService.getProblemBySlug(contestProblem.getProblem().getSlug());
+    }
 
     @Transactional(readOnly = true)
     public PaginationResponse<ContestSummaryResponse> getPublicContests(

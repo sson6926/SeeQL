@@ -14,6 +14,8 @@ import com.shawnix.seeql.exception.ErrorCode;
 import com.shawnix.seeql.repository.ContestParticipantRepository;
 import com.shawnix.seeql.repository.ContestRepository;
 import com.shawnix.seeql.repository.UserRepository;
+import com.shawnix.seeql.repository.ContestProblemRepository;
+import com.shawnix.seeql.service.ProblemService;
 import com.shawnix.seeql.service.ContestService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -41,7 +43,8 @@ class ContestServiceTests {
         contestRepository = mock(ContestRepository.class);
         contestParticipantRepository = mock(ContestParticipantRepository.class);
         userRepository = mock(UserRepository.class);
-        contestService = new ContestService(contestRepository, contestParticipantRepository, userRepository);
+        contestService = new ContestService(contestRepository, contestParticipantRepository, userRepository,
+                mock(ContestProblemRepository.class), mock(ProblemService.class));
     }
 
     @Test

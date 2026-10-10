@@ -12,6 +12,10 @@ public interface ContestProblemRepository extends JpaRepository<ContestProblem, 
 
     List<ContestProblem> findByContestIdOrderByLabelAsc(Long contestId);
 
+    Optional<ContestProblem> findByContest_SlugAndLabelIgnoreCaseAndContest_DeletedAtIsNullAndProblem_DeletedAtIsNull(String slug, String label);
+
+    List<ContestProblem> findByContest_SlugAndContest_DeletedAtIsNullAndProblem_DeletedAtIsNullOrderByLabelAsc(String slug);
+
     Optional<ContestProblem> findByIdAndContestId(Long id, Long contestId);
 
     boolean existsByContestIdAndProblemId(Long contestId, Long problemId);

@@ -19,6 +19,9 @@ public interface ContestParticipantRepository extends JpaRepository<ContestParti
 
     Optional<ContestParticipant> findByContestIdAndUserId(Long contestId, Long userId);
 
+    @Query("select cp from ContestParticipant cp where cp.contest.id = :contestId and cp.user.id = :userId")
+    Optional<ContestParticipant> findParticipant(@Param("contestId") Long contestId, @Param("userId") Long userId);
+
     List<ContestParticipant> findByUserIdAndContestIdIn(Long userId, Collection<Long> contestIds);
 
     @Query(

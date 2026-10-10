@@ -43,6 +43,7 @@ public enum ErrorCode {
     CONTEST_PASSWORD_REQUIRED(400, "Password is required for private contests"),
     CONTEST_NOT_STARTED(403, "Contest has not started yet"),
     CONTEST_ALREADY_ENDED(409, "Contest has already ended"),
+    CONTEST_NOT_ONGOING(409, "Contest is not ongoing"),
     CANNOT_EDIT_STARTED_CONTEST(409, "Cannot modify start time for an ongoing or ended contest"),
     CONTEST_PROBLEM_NOT_FOUND(404, "Contest problem not found"),
     CONTEST_PROBLEM_ALREADY_EXISTS(409, "Problem already added to this contest"),
