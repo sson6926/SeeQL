@@ -1,10 +1,6 @@
 import {ROOT_PATH} from "@constants/routePaths.js";
 import {ROLE_LIST} from "@constants/userRoles.js";
-import {
-    ACTION_BREADCRUMB_LABELS,
-    RESOURCE_BREADCRUMB_LABELS,
-    STATIC_BREADCRUMB_MAP
-} from "@constants/breadcrumbMap.js";
+import {ACTION_BREADCRUMB_LABELS, RESOURCE_BREADCRUMB_LABELS, STATIC_BREADCRUMB_MAP} from "@constants/breadcrumbMap.js";
 
 const resolveBreadcrumbLabel = (accumulatedPath, segment, prevSegment) => {
     if (STATIC_BREADCRUMB_MAP[accumulatedPath]) {

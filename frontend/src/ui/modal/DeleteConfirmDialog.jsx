@@ -1,13 +1,5 @@
 import {useNavigate} from "react-router-dom";
-import {
-    Button,
-    Dialog,
-    DialogActions,
-    DialogContent,
-    DialogContentText,
-    DialogTitle,
-    Typography
-} from "@mui/material";
+import {Button, Dialog, DialogActions, DialogContent, DialogContentText, DialogTitle, Typography} from "@mui/material";
 import {DeleteOutlined} from "@mui/icons-material";
 
 export const DeleteConfirmDialog = ({
@@ -28,7 +20,7 @@ export const DeleteConfirmDialog = ({
     const dialogTitle = title || (entityLabel ? `Xác nhận xóa ${entityLabel}?` : "Xác nhận xóa?");
     const dialogDescription =
         description ||
-        `Dữ liệu này cùng toàn bộ thông tin và bản ghi liên quan sẽ bị xóa vĩnh viễn khỏi hệ thống.`;
+        "Dữ liệu này cùng toàn bộ thông tin và bản ghi liên quan sẽ bị xóa vĩnh viễn khỏi hệ thống.";
     const displayConfirmText = confirmText || (entityLabel ? `Xóa ${entityLabel}` : "Xóa");
 
     const handleConfirm = () => {
@@ -50,7 +42,7 @@ export const DeleteConfirmDialog = ({
                 paper: {
                     sx: {
                         borderRadius: 2.5,
-                        maxWidth: 480,
+                        maxWidth: 520,
                         width: "100%",
                         p: 3,
                         backgroundColor: "background.paper",
@@ -158,4 +150,3 @@ export const DeleteConfirmDialog = ({
 };
 
 export default DeleteConfirmDialog;
-

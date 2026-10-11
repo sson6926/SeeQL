@@ -15,3 +15,13 @@ export const getRoleById = async (id) => {
     const {data} = await v1HttpClient.get(ROLE_ENDPOINTS.DETAIL(id));
     return data;
 };
+
+export const updateRole = async (id, formData) => {
+    const {data} = await v1HttpClient.put(ROLE_ENDPOINTS.UPDATE(id), formData);
+    return data;
+};
+
+export const deleteRole = async (id) => {
+    const {data} = await v1HttpClient.delete(ROLE_ENDPOINTS.DELETE(id));
+    return data;
+};

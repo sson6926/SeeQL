@@ -1,15 +1,15 @@
 import {useCallback, useMemo, useState} from "react";
 import {useMutation, useQuery, useQueryClient} from "@tanstack/react-query";
-import {deleteUser, getUsers, updateUser, updateUserRoles} from "@services/userService.js";
-import {getRoles} from "@services/roleService.js";
-import {useDialog} from "@hooks/useDialog.js";
 import {useAppSnackbar} from "@hooks/useAppSnackbar.js";
-
-import {USER_ROLE_OPTIONS} from "@constants/userRoles.js";
+import {useDialog} from "@hooks/useDialog.js";
+import {useAuthStore} from "@stores/useAuthStore.js";
+import {createUser, deleteUser, getUsers, updateUser, updateUserRoles} from "@services/userService.js";
+import {getRoles} from "@services/roleService.js";
 
 export const useUserList = () => {
     const queryClient = useQueryClient();
     const {showSuccess, showError} = useAppSnackbar();
+    const currentUser = useAuthStore((state) => state.user);
 
     const [actionAnchorEl, setActionAnchorEl] = useState(null);
     const [selectedUser, setSelectedUser] = useState(null);
@@ -17,35 +17,38 @@ export const useUserList = () => {
     const deleteDialog = useDialog();
     const editRoleDialog = useDialog();
     const editUserDialog = useDialog();
+    const createDialog = useDialog();
 
     const [queryParams, setQueryParams] = useState({
         searchTerm: "",
         selectedRole: "",
-        orderBy: "createdAt",
-        order: "desc",
+        orderBy: "name",
+        order: "asc",
         page: 0,
         rowsPerPage: 10
     });
 
-    const updateQueryParams = useCallback((patch) => {
-        setQueryParams((prev) => ({...prev, ...patch}));
-    }, []);
+    const {data: usersData, isLoading, isFetching} = useQuery({
+        queryKey: ["users", queryParams],
+        queryFn: () => {
+            const role = queryParams.selectedRole || undefined;
 
-    const pageableParams = useMemo(() => {
-        const params = {
-            page: queryParams.page,
-            size: queryParams.rowsPerPage
-        };
-        if (queryParams.orderBy) {
-            params.sort = `${queryParams.orderBy},${queryParams.order}`;
-        }
-        return params;
-    }, [queryParams.page, queryParams.rowsPerPage, queryParams.orderBy, queryParams.order]);
+            const params = {
+                page: queryParams.page,
+                size: queryParams.rowsPerPage
+            };
 
-    const {data: responseData, isLoading, isFetching} = useQuery({
-        queryKey: ["users", pageableParams],
-        queryFn: () => getUsers(pageableParams),
-        placeholderData: (previousData) => previousData
+            if (role) {
+                params.role = role;
+            }
+
+            if (queryParams.orderBy) {
+                params.sort = `${queryParams.orderBy},${queryParams.order}`;
+            }
+
+            return getUsers(params);
+        },
+        keepPreviousData: true
     });
 
     const {data: rolesData} = useQuery({
@@ -53,68 +56,35 @@ export const useUserList = () => {
         queryFn: getRoles
     });
 
-    const allRoles = useMemo(() => rolesData?.data || [], [rolesData]);
+    const rawUsers = useMemo(() => {
+        if (Array.isArray(usersData)) return usersData;
+        if (Array.isArray(usersData?.users)) return usersData.users;
+        if (Array.isArray(usersData?.data?.users)) return usersData.data.users;
+        if (Array.isArray(usersData?.data?.content)) return usersData.data.content;
+        if (Array.isArray(usersData?.content)) return usersData.content;
+        if (Array.isArray(usersData?.data)) return usersData.data;
+        return [];
+    }, [usersData]);
 
-    const deleteMutation = useMutation({
-        mutationFn: deleteUser,
-        onSuccess: () => {
-            queryClient.invalidateQueries({queryKey: ["users"]});
-            showSuccess("Đã xóa người dùng thành công!");
-            deleteDialog.closeDialog();
-            setSelectedUser(null);
-        },
-        onError: () => {
-            showError("Có lỗi xảy ra khi xóa người dùng!");
-        }
-    });
+    const totalCount = useMemo(() => {
+        if (usersData?.totalCount !== undefined) return usersData.totalCount;
+        if (usersData?.data?.totalCount !== undefined) return usersData.data.totalCount;
+        if (usersData?.totalElements !== undefined) return usersData.totalElements;
+        if (usersData?.data?.totalElements !== undefined) return usersData.data.totalElements;
+        return rawUsers.length;
+    }, [usersData, rawUsers.length]);
 
-    const updateUserMutation = useMutation({
-        mutationFn: ({id, formData}) => updateUser(id, formData),
-        onSuccess: () => {
-            queryClient.invalidateQueries({queryKey: ["users"]});
-            showSuccess("Đã cập nhật thông tin người dùng thành công!");
-            editUserDialog.closeDialog();
-            setSelectedUser(null);
-        },
-        onError: () => {
-            showError("Có lỗi xảy ra khi cập nhật thông tin người dùng!");
-        }
-    });
+    const allRoles = useMemo(() => {
+        if (Array.isArray(rolesData)) return rolesData;
+        if (Array.isArray(rolesData?.data)) return rolesData.data;
+        if (Array.isArray(rolesData?.roles)) return rolesData.roles;
+        if (Array.isArray(rolesData?.data?.roles)) return rolesData.data.roles;
+        return [];
+    }, [rolesData]);
 
-    const updateRoleMutation = useMutation({
-        mutationFn: ({id, roleIds}) => updateUserRoles(id, roleIds),
-        onSuccess: () => {
-            queryClient.invalidateQueries({queryKey: ["users"]});
-            showSuccess("Đã phân vai trò người dùng thành công!");
-            editRoleDialog.closeDialog();
-            setSelectedUser(null);
-        },
-        onError: () => {
-            showError("Có lỗi xảy ra khi phân vai trò!");
-        }
-    });
-
-    const pageData = responseData?.data || {};
-    const rawUsers = pageData?.content || [];
-    const totalCount = pageData?.totalElements || 0;
-
-    const filteredUsers = useMemo(() => {
-        const {searchTerm, selectedRole} = queryParams;
-        if (!searchTerm && !selectedRole) {
-            return rawUsers;
-        }
-
-        return rawUsers.filter((user) => {
-            const matchesSearch = !searchTerm ||
-                user.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                user.email?.toLowerCase().includes(searchTerm.toLowerCase());
-
-            const matchesRole = !selectedRole ||
-                user.roles?.some((role) => role.toUpperCase() === selectedRole.toUpperCase());
-
-            return matchesSearch && matchesRole;
-        });
-    }, [rawUsers, queryParams]);
+    const updateQueryParams = useCallback((patch) => {
+        setQueryParams((prev) => ({...prev, ...patch}));
+    }, []);
 
     const handleActionMenuOpen = useCallback((event, user) => {
         setActionAnchorEl(event.currentTarget);
@@ -125,19 +95,90 @@ export const useUserList = () => {
         setActionAnchorEl(null);
     }, []);
 
+    const deleteMutation = useMutation({
+        mutationFn: deleteUser,
+        onSuccess: () => {
+            queryClient.invalidateQueries({queryKey: ["users"]});
+            showSuccess("Xóa người dùng thành công!");
+            deleteDialog.closeDialog();
+            setSelectedUser(null);
+        },
+        onError: () => {
+            showError("Có lỗi xảy ra khi xóa người dùng!");
+        }
+    });
+
+    const updateUserMutation = useMutation({
+        mutationFn: ({userId, data}) => updateUser(userId, data),
+        onSuccess: () => {
+            queryClient.invalidateQueries({queryKey: ["users"]});
+            showSuccess("Cập nhật thông tin người dùng thành công!");
+            editUserDialog.closeDialog();
+            setSelectedUser(null);
+        },
+        onError: () => {
+            showError("Có lỗi xảy ra khi cập nhật thông tin người dùng!");
+        }
+    });
+
+    const createUserMutation = useMutation({
+        mutationFn: (formData) => createUser(formData),
+        onSuccess: () => {
+            queryClient.invalidateQueries({queryKey: ["users"]});
+            showSuccess("Tạo người dùng mới thành công!");
+            createDialog.closeDialog();
+        },
+        onError: (err) => {
+            const message = err?.response?.data?.message || "Có lỗi xảy ra khi tạo người dùng!";
+            showError(message);
+        }
+    });
+
+    const updateRoleMutation = useMutation({
+        mutationFn: ({userId, roles}) => updateUserRoles(userId, roles),
+        onSuccess: () => {
+            queryClient.invalidateQueries({queryKey: ["users"]});
+            showSuccess("Cập nhật vai trò người dùng thành công!");
+            editRoleDialog.closeDialog();
+            setSelectedUser(null);
+        },
+        onError: () => {
+            showError("Có lỗi xảy ra khi cập nhật vai trò!");
+        }
+    });
+
+    const handleCreateUser = useCallback((formData) => {
+        createUserMutation.mutate(formData);
+    }, [createUserMutation]);
+
     const handleDeleteUser = useCallback(() => {
         const userToDelete = deleteDialog.data || selectedUser;
         if (!userToDelete) return;
+
+        if (currentUser && ((userToDelete.id && userToDelete.id === currentUser.id) || (userToDelete.email && userToDelete.email === currentUser.email))) {
+            showError("Bạn không thể tự xóa tài khoản đang đăng nhập hiện tại!");
+            deleteDialog.closeDialog();
+            return;
+        }
+
         deleteMutation.mutate(userToDelete.id);
-    }, [deleteDialog.data, deleteMutation, selectedUser]);
+    }, [currentUser, deleteDialog, deleteMutation, selectedUser, showError]);
 
-    const handleSaveUser = useCallback((userId, formData) => {
-        updateUserMutation.mutate({id: userId, formData});
-    }, [updateUserMutation]);
+    const handleSaveUser = useCallback((userIdOrData, maybeData) => {
+        const targetUser = editUserDialog.data || selectedUser;
+        const targetId = maybeData !== undefined ? userIdOrData : targetUser?.id;
+        const data = maybeData !== undefined ? maybeData : userIdOrData;
+        if (!targetId) return;
+        updateUserMutation.mutate({userId: targetId, data});
+    }, [editUserDialog.data, selectedUser, updateUserMutation]);
 
-    const handleSaveRoles = useCallback((userId, roleIds) => {
-        updateRoleMutation.mutate({id: userId, roleIds});
-    }, [updateRoleMutation]);
+    const handleSaveRoles = useCallback((userIdOrRoles, maybeRoles) => {
+        const targetUser = editRoleDialog.data || selectedUser;
+        const targetId = maybeRoles !== undefined ? userIdOrRoles : targetUser?.id;
+        const roles = maybeRoles !== undefined ? maybeRoles : userIdOrRoles;
+        if (!targetId) return;
+        updateRoleMutation.mutate({userId: targetId, roles});
+    }, [editRoleDialog.data, selectedUser, updateRoleMutation]);
 
     const handleRequestSort = useCallback((property) => {
         setQueryParams((prev) => ({
@@ -148,7 +189,10 @@ export const useUserList = () => {
         }));
     }, []);
 
-    const handleChangePage = useCallback((_, newPage) => {
+    const handleChangePage = useCallback((eventOrNewPage, maybeNewPage) => {
+        const newPage = typeof maybeNewPage === "number"
+            ? maybeNewPage
+            : (typeof eventOrNewPage === "number" ? eventOrNewPage : 0);
         setQueryParams((prev) => ({...prev, page: newPage}));
     }, []);
 
@@ -157,42 +201,75 @@ export const useUserList = () => {
             ? newRowsPerPageOrEvent?.target?.value
             : newRowsPerPageOrEvent;
 
+        const rows = parseInt(value, 10) || 10;
         setQueryParams((prev) => ({
             ...prev,
-            rowsPerPage: parseInt(value, 10) || 10,
+            rowsPerPage: rows,
             page: 0
         }));
     }, []);
 
+    const filteredUsers = useMemo(() => {
+        const {searchTerm} = queryParams;
+        if (!searchTerm) return rawUsers;
+
+        const term = searchTerm.toLowerCase();
+        return rawUsers.filter((user) => {
+            const matchName = user.name && user.name.toLowerCase().includes(term);
+            const matchEmail = user.email && user.email.toLowerCase().includes(term);
+            return matchName || matchEmail;
+        });
+    }, [queryParams.searchTerm, rawUsers]);
+
     return {
-        actionAnchorEl,
-        selectedUser,
-        deleteDialog,
-        editRoleDialog,
-        editUserDialog,
-        allRoles,
-        searchTerm: queryParams.searchTerm,
-        setSearchTerm: (val) => updateQueryParams({searchTerm: val, page: 0}),
-        selectedRole: queryParams.selectedRole,
-        setSelectedRole: (val) => updateQueryParams({selectedRole: val, page: 0}),
-        orderBy: queryParams.orderBy,
-        order: queryParams.order,
-        page: queryParams.page,
-        rowsPerPage: queryParams.rowsPerPage,
-        users: filteredUsers,
-        totalCount,
-        isLoading,
-        isFetching,
-        isDeleting: deleteMutation.isPending,
-        isUpdatingRoles: updateRoleMutation.isPending,
-        isUpdatingUser: updateUserMutation.isPending,
-        handleActionMenuOpen,
-        handleActionMenuClose,
-        handleDeleteUser,
-        handleSaveUser,
-        handleSaveRoles,
-        handleRequestSort,
-        handleChangePage,
-        handleChangeRowsPerPage
+        data: {
+            users: filteredUsers,
+            totalCount,
+            allRoles,
+            isLoading,
+            isFetching,
+            isDeleting: deleteMutation.isPending,
+            isUpdatingRoles: updateRoleMutation.isPending,
+            isUpdatingUser: updateUserMutation.isPending,
+            isCreatingUser: createUserMutation.isPending
+        },
+        filters: {
+            searchTerm: queryParams.searchTerm,
+            onSearchChange: (val) => updateQueryParams({searchTerm: val, page: 0}),
+            selectedRole: queryParams.selectedRole,
+            onRoleChange: (val) => updateQueryParams({selectedRole: val, page: 0})
+        },
+        pagination: {
+            page: queryParams.page,
+            rowsPerPage: queryParams.rowsPerPage,
+            totalCount,
+            onPageChange: handleChangePage,
+            onRowsPerPageChange: handleChangeRowsPerPage
+        },
+        sorting: {
+            orderBy: queryParams.orderBy,
+            order: queryParams.order,
+            onRequestSort: handleRequestSort
+        },
+        menus: {
+            actionMenu: {
+                anchorEl: actionAnchorEl,
+                selectedUser,
+                onOpen: handleActionMenuOpen,
+                onClose: handleActionMenuClose
+            }
+        },
+        dialogs: {
+            createDialog,
+            deleteDialog,
+            editRoleDialog,
+            editUserDialog
+        },
+        actions: {
+            handleCreateUser,
+            handleDeleteUser,
+            handleSaveUser,
+            handleSaveRoles
+        }
     };
 };

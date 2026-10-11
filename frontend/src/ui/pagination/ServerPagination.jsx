@@ -1,14 +1,5 @@
 import {useState} from "react";
-import {
-    Box,
-    FormControl,
-    InputLabel,
-    MenuItem,
-    Pagination,
-    Select,
-    TextField,
-    Typography
-} from "@mui/material";
+import {Box, FormControl, InputLabel, MenuItem, Pagination, Select, TextField, Typography} from "@mui/material";
 
 export const ServerPagination = ({
     page = 0,
@@ -42,7 +33,7 @@ export const ServerPagination = ({
                 display: "flex",
                 justifyContent: "center",
                 alignItems: "center",
-                gap: {xs: 1.5, sm: 2.5},
+                gap: {xs: 1.5, sm: 2},
                 flexWrap: "wrap",
                 p: {xs: 1, sm: 1.5},
                 ...sx
@@ -63,27 +54,47 @@ export const ServerPagination = ({
                 }}
             />
 
-            <TextField
-                size="small"
-                type="number"
-                label="Đi đến trang"
-                value={goto}
-                onChange={(e) => setGoto(e.target.value)}
-                onKeyDown={handleGotoKeyDown}
-                slotProps={{
-                    input: {
-                        sx: {borderRadius: 1.5, fontSize: "0.8125rem"},
-                        inputProps: {min: 1, max: totalPages}
-                    },
-                    inputLabel: {
-                        sx: {fontSize: "0.8125rem"}
-                    }
-                }}
-                sx={{width: 110}}
-            />
+            <Box sx={{display: "flex", alignItems: "center", gap: 0.75}}>
+                <Typography variant="body2" sx={{color: "text.secondary", fontSize: "0.8125rem", whiteSpace: "nowrap"}}>
+                    Đến trang:
+                </Typography>
+                <TextField
+                    size="small"
+                    type="number"
+                    placeholder={`1-${totalPages}`}
+                    value={goto}
+                    onChange={(e) => setGoto(e.target.value)}
+                    onKeyDown={handleGotoKeyDown}
+                    slotProps={{
+                        input: {
+                            sx: {
+                                borderRadius: 1.5,
+                                fontSize: "0.8125rem",
+                                height: 32,
+                                width: 64,
+                                "& input": {
+                                    textAlign: "center",
+                                    py: 0.5,
+                                    px: 0.75,
+                                    "&::-webkit-outer-spin-button, &::-webkit-inner-spin-button": {
+                                        WebkitAppearance: "none",
+                                        margin: 0
+                                    },
+                                    MozAppearance: "textfield"
+                                }
+                            }
+                        },
+                        htmlInput: {
+                            min: 1,
+                            max: totalPages,
+                            "aria-label": "Đi đến trang"
+                        }
+                    }}
+                />
+            </Box>
 
-            <Typography variant="body2" sx={{color: "text.secondary"}}>
-                Tổng: <Box component="span" sx={{color: "text.primary"}}>{rowCount}</Box> bản ghi
+            <Typography variant="body2" sx={{color: "text.secondary", fontSize: "0.8125rem", whiteSpace: "nowrap"}}>
+                Tổng: <Box component="span" sx={{fontWeight: 600, color: "text.primary"}}>{rowCount}</Box> bản ghi
             </Typography>
 
             <FormControl size="small">
@@ -91,15 +102,12 @@ export const ServerPagination = ({
                 <Select
                     value={pageSize}
                     label="Số dòng"
-                    onChange={(e) => {
-                        onPageSizeChange(Number(e.target.value));
-                        onPageChange(0);
-                    }}
+                    onChange={(e) => onPageSizeChange(Number(e.target.value))}
                     slotProps={{
-                        input: {sx: {borderRadius: 1.5, fontSize: "0.8125rem"}},
+                        input: {sx: {borderRadius: 1.5, fontSize: "0.8125rem", height: 32}},
                         paper: {sx: {borderRadius: 1.5}}
                     }}
-                    sx={{width: 115, fontSize: "0.8125rem"}}
+                    sx={{width: 115, fontSize: "0.8125rem", height: 32}}
                 >
                     {pageSizeOptions.map((size) => (
                         <MenuItem key={size} value={size} sx={{fontSize: "0.8125rem"}}>

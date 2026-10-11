@@ -33,7 +33,7 @@ export default function CancelConfirmDialog({
                 paper: {
                     sx: {
                         borderRadius: 2.5,
-                        maxWidth: 480,
+                        maxWidth: 520,
                         width: "100%",
                         p: 3,
                         backgroundColor: "background.paper",

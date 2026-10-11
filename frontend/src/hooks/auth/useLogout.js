@@ -27,7 +27,7 @@ export const useLogout = () => {
             navigate(ROOT_PATH, {replace: true});
             clearAuth();
             showSuccess(DefaultStrings.LOGOUT_SUCCESS);
-        } catch (_error) {
+        } catch {
             navigate(ROOT_PATH, {replace: true});
             clearAuth();
             showError(DefaultStrings.LOGOUT_FAILED);

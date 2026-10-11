@@ -1,5 +1,5 @@
 import {Button} from "@mui/material";
-import {Link as RouterLink} from "react-router-dom";
+import {Link} from "react-router-dom";
 import {AUTH_PATHS} from "@constants/routePaths.js";
 import {buildNavbarFromItems} from "@constants/defaultNavbar.js";
 
@@ -16,7 +16,7 @@ export const LANDING_WIDGETS = [
             <Button
                 variant="outlined"
                 color="primary"
-                component={RouterLink}
+                component={Link}
                 to={AUTH_PATHS.SIGN_UP}
                 {...props}
             >
@@ -31,7 +31,7 @@ export const LANDING_WIDGETS = [
             <Button
                 variant="contained"
                 color="primary"
-                component={RouterLink}
+                component={Link}
                 to={AUTH_PATHS.SIGN_IN}
                 {...props}
             >

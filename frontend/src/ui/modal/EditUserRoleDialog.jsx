@@ -1,18 +1,7 @@
 import {useEffect, useState} from "react";
-import {
-    Button,
-    Checkbox,
-    Dialog,
-    DialogActions,
-    DialogContent,
-    DialogTitle,
-    FormControlLabel,
-    FormGroup,
-    Typography
-} from "@mui/material";
+import {Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, Typography} from "@mui/material";
 import {AdminPanelSettingsOutlined} from "@mui/icons-material";
-import {TagBadge} from "@ui/badge/TagBadge.jsx";
-import {getRoleTagProps} from "@utils/user/userHelpers.js";
+import {RoleCheckboxList} from "@ui/form/RoleCheckboxList.jsx";
 
 export const EditUserRoleDialog = ({
     open = false,
@@ -26,10 +15,11 @@ export const EditUserRoleDialog = ({
 
     useEffect(() => {
         if (user) {
+            const roleList = Array.isArray(availableRoles) ? availableRoles : [];
             if (user.roleIds && Array.isArray(user.roleIds) && user.roleIds.length > 0) {
                 setSelectedRoleIds(user.roleIds);
             } else if (user.roles && Array.isArray(user.roles) && user.roles.length > 0) {
-                const matchedIds = availableRoles
+                const matchedIds = roleList
                     .filter((r) => user.roles.includes(r.name))
                     .map((r) => r.id);
                 setSelectedRoleIds(matchedIds);
@@ -38,12 +28,6 @@ export const EditUserRoleDialog = ({
             }
         }
     }, [user, availableRoles, open]);
-
-    const handleToggleRole = (roleId) => {
-        setSelectedRoleIds((prev) =>
-            prev.includes(roleId) ? prev.filter((id) => id !== roleId) : [...prev, roleId]
-        );
-    };
 
     const handleConfirm = () => {
         if (onConfirm && user) {
@@ -58,9 +42,14 @@ export const EditUserRoleDialog = ({
             aria-labelledby="edit-role-dialog-title"
             slotProps={{
                 paper: {
+                    component: "form",
+                    onSubmit: (e) => {
+                        e.preventDefault();
+                        handleConfirm();
+                    },
                     sx: {
                         borderRadius: 2.5,
-                        maxWidth: 480,
+                        maxWidth: 560,
                         width: "100%",
                         p: 3,
                         backgroundColor: "background.paper",
@@ -109,45 +98,19 @@ export const EditUserRoleDialog = ({
                     Chọn các vai trò áp dụng cho người dùng này:
                 </Typography>
 
-                <FormGroup sx={{gap: 0.5}}>
-                    {availableRoles.map((role) => {
-                        const tagProps = getRoleTagProps(role.name);
-                        const isChecked = selectedRoleIds.includes(role.id);
-
-                        return (
-                            <FormControlLabel
-                                key={role.id}
-                                control={
-                                    <Checkbox
-                                        checked={isChecked}
-                                        onChange={() => handleToggleRole(role.id)}
-                                        size="small"
-                                    />
-                                }
-                                label={
-                                    <TagBadge color={tagProps.color} size="small">
-                                        {tagProps.label} ({role.name})
-                                    </TagBadge>
-                                }
-                                sx={{
-                                    m: 0,
-                                    px: 1,
-                                    py: 0.5,
-                                    borderRadius: 1,
-                                    "&:hover": {
-                                        backgroundColor: "action.hover"
-                                    }
-                                }}
-                            />
-                        );
-                    })}
-                </FormGroup>
+                <RoleCheckboxList
+                    availableRoles={availableRoles}
+                    selectedRoleIds={selectedRoleIds}
+                    onChange={setSelectedRoleIds}
+                    maxHeight={220}
+                />
             </DialogContent>
 
             <DialogActions sx={{p: 0, justifyContent: "flex-end", gap: 1.25}}>
                 <Button
                     onClick={onClose}
                     variant="text"
+                    type="button"
                     disabled={loading}
                     sx={{
                         borderRadius: 1.5,
@@ -159,7 +122,7 @@ export const EditUserRoleDialog = ({
                     Hủy
                 </Button>
                 <Button
-                    onClick={handleConfirm}
+                    type="submit"
                     variant="contained"
                     color="primary"
                     disabled={loading}

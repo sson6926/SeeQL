@@ -63,13 +63,10 @@ export const useSignIn = () => {
 
             const customUser = authData?.roles ? {
                 id: authData.userId,
-                roles: authData.roles.map((r) => {
-                    const normalized = String(r).toLowerCase().replace(/^role_/, "");
-                    return normalized === "user" ? USER_ROLES.STUDENT : normalized;
-                }),
+                roles: authData.roles.map((r) => String(r).toLowerCase().replace(/^role_/, "")),
                 activeRole: (() => {
                     const firstRole = String(authData.roles[0] || "").toLowerCase().replace(/^role_/, "");
-                    return firstRole === "user" || !firstRole ? USER_ROLES.STUDENT : firstRole;
+                    return firstRole || USER_ROLES.USER;
                 })()
             } : null;
 

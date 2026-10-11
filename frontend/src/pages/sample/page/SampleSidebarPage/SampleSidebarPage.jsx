@@ -1,24 +1,17 @@
-import { useState } from "react";
+import {useState} from "react";
 import {
-    Accordion,
-    AccordionDetails,
-    AccordionSummary,
-    Box,
-    Button,
-    Card,
-    Chip,
-    Grid,
-    Typography
+    Accordion, AccordionDetails, AccordionSummary, Box, Button,
+    Card, Chip, Grid, Typography
 } from "@mui/material";
-import { ArrowBack, CheckCircle, KeyboardArrowDown } from "@mui/icons-material";
-import { TEST_SIDEBAR_SECTIONS, PROBLEM_CREATION_STEPS } from "./SampleSidebarConfig.jsx";
-import { SAMPLE_NAVBAR_CONFIG } from "./SampleNavbarConfig.jsx";
-import { SidebarLayout } from "@layouts/SidebarLayout.jsx";
-import { MarkdownEditorCard } from "@ui/editor/markdown/MarkdownEditorCard.jsx";
-import { StepCardGroup } from "@ui/card/StepCardItem.jsx";
-import { FormSelect } from "@ui/form/FormSelect.jsx";
-import { FormInput } from "@ui/form/FormInput.jsx";
-import { TooltipButton } from "@ui/button/TooltipButton.jsx";
+import {ArrowBack, CheckCircle, KeyboardArrowDown} from "@mui/icons-material";
+import {TEST_SIDEBAR_SECTIONS, PROBLEM_CREATION_STEPS} from "./SampleSidebarConfig.jsx";
+import {SAMPLE_NAVBAR_CONFIG} from "./SampleNavbarConfig.jsx";
+import {SidebarLayout} from "@layouts/SidebarLayout.jsx";
+import {MarkdownEditorCard} from "@ui/editor/markdown/MarkdownEditorCard.jsx";
+import {StepCardGroup} from "@ui/card/StepCardItem.jsx";
+import {FormSelect} from "@ui/form/FormSelect.jsx";
+import {FormInput} from "@ui/form/FormInput.jsx";
+import {TooltipButton} from "@ui/button/TooltipButton.jsx";
 
 const DEFAULT_MARKDOWN = `# Nhân viên có lương cao hơn quản lý
 
@@ -62,13 +55,13 @@ export const SampleSidebarPage = () => {
 
     return (
         <SidebarLayout sidebarSections={TEST_SIDEBAR_SECTIONS} navbarConfig={SAMPLE_NAVBAR_CONFIG}>
-            <Box sx={{ maxWidth: 1400, mx: "auto", pb: 6 }}>
+            <Box sx={{maxWidth: 1400, mx: "auto", pb: 6}}>
                 <Box
                     sx={{
                         display: "flex",
-                        flexDirection: { xs: "column", md: "row" },
+                        flexDirection: {xs: "column", md: "row"},
                         justifyContent: "space-between",
-                        alignItems: { xs: "stretch", md: "center" },
+                        alignItems: {xs: "stretch", md: "center"},
                         gap: 2,
                         mb: 3
                     }}
@@ -76,8 +69,8 @@ export const SampleSidebarPage = () => {
                     <Box
                         sx={{
                             display: "flex",
-                            flexDirection: { xs: "column", sm: "row" },
-                            alignItems: { xs: "flex-start", sm: "center" },
+                            flexDirection: {xs: "column", sm: "row"},
+                            alignItems: {xs: "flex-start", sm: "center"},
                             gap: 2,
                             minWidth: 0
                         }}
@@ -96,21 +89,21 @@ export const SampleSidebarPage = () => {
                                 flexShrink: 0
                             }}
                         >
-                            <ArrowBack sx={{ fontSize: 20 }} />
+                            <ArrowBack sx={{fontSize: 20}} />
                         </TooltipButton>
-                        <Box sx={{ minWidth: 0 }}>
-                            <Box sx={{ display: "flex", alignItems: "center", gap: 1, flexWrap: "wrap" }}>
-                                <Typography variant="h5" sx={{ fontWeight: 700, fontSize: { xs: "1.25rem", sm: "1.5rem" } }}>
+                        <Box sx={{minWidth: 0}}>
+                            <Box sx={{display: "flex", alignItems: "center", gap: 1, flexWrap: "wrap"}}>
+                                <Typography variant="h5" sx={{fontWeight: 700, fontSize: {xs: "1.25rem", sm: "1.5rem"}}}>
                                     Thêm bài tập mới
                                 </Typography>
                                 <Chip
                                     label="BẢN NHÁP"
                                     size="small"
                                     variant="outlined"
-                                    sx={{ borderRadius: 1, fontWeight: 600, height: 20, fontSize: 10 }}
+                                    sx={{borderRadius: 1, fontWeight: 600, height: 20, fontSize: 10}}
                                 />
                             </Box>
-                            <Typography variant="body2" sx={{ color: "text.secondary", mt: 0.5 }}>
+                            <Typography variant="body2" sx={{color: "text.secondary", mt: 0.5}}>
                                 Tạo bài tập SQL mới cho nền tảng học tập.
                             </Typography>
                         </Box>
@@ -119,7 +112,7 @@ export const SampleSidebarPage = () => {
                     <Box
                         sx={{
                             display: "flex",
-                            flexDirection: { xs: "column", sm: "row" },
+                            flexDirection: {xs: "column", sm: "row"},
                             alignItems: "stretch",
                             gap: 1.5,
                             flexShrink: 0
@@ -156,7 +149,7 @@ export const SampleSidebarPage = () => {
                 <StepCardGroup steps={PROBLEM_CREATION_STEPS} />
 
                 <Grid container spacing={3} alignItems="stretch">
-                    <Grid size={{ xs: 12, md: 7 }} sx={{ display: "flex", flexDirection: "column" }}>
+                    <Grid size={{xs: 12, md: 7}} sx={{display: "flex", flexDirection: "column"}}>
                         <MarkdownEditorCard
                             value={markdownContent}
                             onChange={(val) => setMarkdownContent(val || "")}
@@ -164,9 +157,9 @@ export const SampleSidebarPage = () => {
                         />
                     </Grid>
 
-                    <Grid size={{ xs: 12, md: 5 }} sx={{ display: "flex", flexDirection: "column" }}>
-                        <Card elevation={0} sx={{ p: 3, borderRadius: 1.5, border: "1px solid", borderColor: "divider", height: "100%", display: "flex", flexDirection: "column" }}>
-                            <Typography variant="subtitle1" sx={{ fontWeight: 700, mb: 3 }}>
+                    <Grid size={{xs: 12, md: 5}} sx={{display: "flex", flexDirection: "column"}}>
+                        <Card elevation={0} sx={{p: 3, borderRadius: 1.5, border: "1px solid", borderColor: "divider", height: "100%", display: "flex", flexDirection: "column"}}>
+                            <Typography variant="subtitle1" sx={{fontWeight: 700, mb: 3}}>
                                 Thông tin cơ bản
                             </Typography>
 
@@ -184,52 +177,52 @@ export const SampleSidebarPage = () => {
                                         label="Chủ đề"
                                         defaultValue="select"
                                         options={[
-                                            { value: "select", label: "Chọn chủ đề" },
-                                            { value: "sql", label: "Truy vấn SQL Select" },
-                                            { value: "joins", label: "Kết nối bảng (Joins)" },
-                                            { value: "aggregates", label: "Hàm tổng hợp (Aggregates)" }
+                                            {value: "select", label: "Chọn chủ đề"},
+                                            {value: "sql", label: "Truy vấn SQL Select"},
+                                            {value: "joins", label: "Kết nối bảng (Joins)"},
+                                            {value: "aggregates", label: "Hàm tổng hợp (Aggregates)"}
                                         ]}
                                     />
                                 </Grid>
 
-                                <Grid size={{ xs: 12, sm: 6 }}>
+                                <Grid size={{xs: 12, sm: 6}}>
                                     <FormSelect
                                         label="Loại câu hỏi"
                                         required
                                         defaultValue="query"
                                         options={[
-                                            { value: "query", label: "VIẾT TRUY VẤN" },
-                                            { value: "multiple", label: "TRẮC NGHIỆM" }
+                                            {value: "query", label: "VIẾT TRUY VẤN"},
+                                            {value: "multiple", label: "TRẮC NGHIỆM"}
                                         ]}
                                     />
                                 </Grid>
 
-                                <Grid size={{ xs: 12, sm: 6 }}>
+                                <Grid size={{xs: 12, sm: 6}}>
                                     <FormSelect
                                         label="Độ khó"
                                         required
                                         defaultValue="easy"
                                         options={[
-                                            { value: "easy", label: "DỄ" },
-                                            { value: "medium", label: "TRUNG BÌNH" },
-                                            { value: "hard", label: "KHÓ" }
+                                            {value: "easy", label: "DỄ"},
+                                            {value: "medium", label: "TRUNG BÌNH"},
+                                            {value: "hard", label: "KHÓ"}
                                         ]}
                                     />
                                 </Grid>
 
-                                <Grid size={{ xs: 12, sm: 6 }}>
+                                <Grid size={{xs: 12, sm: 6}}>
                                     <FormSelect
                                         label="Trạng thái"
                                         required
                                         defaultValue="draft"
                                         options={[
-                                            { value: "draft", label: "BẢN NHÁP" },
-                                            { value: "published", label: "ĐÃ XUẤT BẢN" }
+                                            {value: "draft", label: "BẢN NHÁP"},
+                                            {value: "published", label: "ĐÃ XUẤT BẢN"}
                                         ]}
                                     />
                                 </Grid>
 
-                                <Grid size={{ xs: 12, sm: 6 }}>
+                                <Grid size={{xs: 12, sm: 6}}>
                                     <FormInput
                                         label="Giới hạn thời gian (ms)"
                                         required
@@ -265,16 +258,16 @@ export const SampleSidebarPage = () => {
                                     border: "1px solid",
                                     borderColor: "divider",
                                     borderRadius: 1.5,
-                                    "&:before": { display: "none" }
+                                    "&:before": {display: "none"}
                                 }}
                             >
                                 <AccordionSummary expandIcon={<KeyboardArrowDown />}>
-                                    <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                                    <Typography variant="body2" sx={{fontWeight: 600}}>
                                         Cài đặt nâng cao
                                     </Typography>
                                 </AccordionSummary>
                                 <AccordionDetails>
-                                    <Typography variant="caption" sx={{ color: "text.secondary" }}>
+                                    <Typography variant="caption" sx={{color: "text.secondary"}}>
                                         Cấu hình công cụ cơ sở dữ liệu tùy chỉnh, quyền truy cập sandbox lược đồ SQL hoặc kết nối cơ sở dữ liệu mẫu.
                                     </Typography>
                                 </AccordionDetails>
@@ -290,22 +283,22 @@ export const SampleSidebarPage = () => {
                         borderTop: "1px solid",
                         borderColor: "divider",
                         display: "flex",
-                        flexDirection: { xs: "column", sm: "row" },
+                        flexDirection: {xs: "column", sm: "row"},
                         justifyContent: "space-between",
-                        alignItems: { xs: "stretch", sm: "center" },
+                        alignItems: {xs: "stretch", sm: "center"},
                         gap: 2
                     }}
                 >
-                    <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-                        <CheckCircle sx={{ color: "success.main", fontSize: 20 }} />
-                        <Typography variant="body2" sx={{ color: "text.secondary" }}>
+                    <Box sx={{display: "flex", alignItems: "center", gap: 1}}>
+                        <CheckCircle sx={{color: "success.main", fontSize: 20}} />
+                        <Typography variant="body2" sx={{color: "text.secondary"}}>
                             Đã lưu tất cả thay đổi • 2 phút trước
                         </Typography>
                     </Box>
                     <Box
                         sx={{
                             display: "flex",
-                            flexDirection: { xs: "column", sm: "row" },
+                            flexDirection: {xs: "column", sm: "row"},
                             alignItems: "stretch",
                             gap: 1.5
                         }}

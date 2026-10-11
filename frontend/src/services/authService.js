@@ -21,7 +21,7 @@ export const logout = async () => {
     return data;
 };
 
-export const getMe = async () => {
-    const {data} = await v1HttpClient.get(AUTH_ENDPOINTS.ME);
+export const changePassword = async (payload) => {
+    const {data} = await v1HttpClient.put(AUTH_ENDPOINTS.CHANGE_PASSWORD, payload);
     return data;
 };

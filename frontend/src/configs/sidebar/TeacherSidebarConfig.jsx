@@ -3,6 +3,6 @@ import {buildSidebarSection} from "@utils/navigation/sidebarHelper.js";
 
 export const TEACHER_SIDEBAR_SECTIONS = [
     buildSidebarSection(USER_ROLES.TEACHER, "Chính", ["DASHBOARD"]),
-    buildSidebarSection(USER_ROLES.TEACHER, "Bài tập", ["PROBLEMS", "TOPICS"]),
+    buildSidebarSection(USER_ROLES.TEACHER, "Bài tập", ["PROBLEMS", "TOPICS", "SUBMISSIONS"]),
     buildSidebarSection(USER_ROLES.TEACHER, "Kỳ thi", ["CONTESTS", "SUBMISSIONS"])
 ];

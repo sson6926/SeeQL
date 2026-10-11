@@ -1,4 +1,4 @@
-import {Link as RouterLink, useNavigate} from "react-router-dom";
+import {Link, useNavigate} from "react-router-dom";
 import {ArrowBack, FiberManualRecord, HomeOutlined, Refresh} from "@mui/icons-material";
 import {IndicatorBadge} from "@ui/badge/IndicatorBadge.jsx";
 import {Box, Button, Typography} from "@mui/material";
@@ -175,9 +175,9 @@ export const ErrorPage = ({errorCode = 404}) => {
 
                 <Button
                     variant="contained"
-                    component={RouterLink}
+                    component={Link}
                     to={ROOT_PATH}
-                    startIcon={<HomeOutlined sx={{fontSize: 18}}/>}
+                    startIcon={<HomeOutlined sx={{fontSize: 18}} />}
                     sx={{
                         borderRadius: 1.5,
                         textTransform: "none",

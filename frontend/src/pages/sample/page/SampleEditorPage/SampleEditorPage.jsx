@@ -70,7 +70,7 @@ export const SampleEditorPage = () => {
     const [studentSql, setStudentSql] = useState(SAMPLE_STUDENT_QUERY);
     const [runOutput, setRunOutput] = useState(null);
 
-    const handleRunSql = (code) => {
+    const handleRunSql = () => {
         setRunOutput({
             status: "success",
             message: "Truy vấn thực thi thành công! Khớp 100% kết quả kiểm thử mẫu.",

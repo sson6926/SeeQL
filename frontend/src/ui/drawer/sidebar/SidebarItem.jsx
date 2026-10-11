@@ -1,4 +1,4 @@
-import {Link as RouterLink, useLocation} from "react-router-dom";
+import {Link, useLocation} from "react-router-dom";
 import {ListItem, ListItemButton, ListItemIcon, Typography, useTheme} from "@mui/material";
 import {alpha} from "@mui/material/styles";
 
@@ -28,7 +28,7 @@ export const SidebarItem = ({item, isTransitioningCollapsed, isMobile, onMobileC
     return (
         <ListItem disablePadding sx={{mb: 0.5, display: "flex"}}>
             <ListItemButton
-                component={RouterLink}
+                component={Link}
                 to={item.path}
                 selected={isActive}
                 onClick={() => {

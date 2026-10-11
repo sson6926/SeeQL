@@ -1,68 +1,61 @@
 import {
-    Assessment,
-    Assignment,
-    Category,
-    Dashboard,
-    EmojiEvents,
-    History,
-    People,
-    Security,
-    Settings
+    AssessmentOutlined, AssignmentOutlined, CategoryOutlined, DashboardOutlined,
+    EmojiEventsOutlined, HistoryOutlined, PeopleOutlined, SecurityOutlined, SettingsOutlined
 } from "@mui/icons-material";
 
 export const NAVIGATION_FEATURES = {
     DASHBOARD: {
         id: "dashboard",
         label: "Tổng quan",
-        icon: <Dashboard/>,
+        icon: <DashboardOutlined />,
         subPath: "/dashboard"
     },
     USERS: {
         id: "users",
         label: "Danh sách người dùng",
-        icon: <People/>,
+        icon: <PeopleOutlined />,
         subPath: "/users"
     },
     ROLES: {
         id: "roles",
         label: "Quản lý vai trò",
-        icon: <Security/>,
+        icon: <SecurityOutlined />,
         subPath: "/roles"
     },
     PROBLEMS: {
         id: "problems",
         label: "Danh sách bài tập",
-        icon: <Assignment/>,
+        icon: <AssignmentOutlined />,
         subPath: "/problems"
     },
     TOPICS: {
         id: "topics",
         label: "Danh sách chủ đề",
-        icon: <Category/>,
+        icon: <CategoryOutlined />,
         subPath: "/topics"
     },
     CONTESTS: {
         id: "contests",
         label: "Danh sách kỳ thi",
-        icon: <EmojiEvents/>,
+        icon: <EmojiEventsOutlined />,
         subPath: "/contests"
     },
     SUBMISSIONS: {
         id: "submissions",
         label: "Danh sách bài nộp",
-        icon: <History/>,
+        icon: <HistoryOutlined />,
         subPath: "/submissions"
     },
     SETTINGS: {
         id: "settings",
         label: "Cài đặt hệ thống",
-        icon: <Settings/>,
+        icon: <SettingsOutlined />,
         subPath: "/settings"
     },
     AUDIT_LOGS: {
         id: "audit-logs",
         label: "Nhật ký hoạt động",
-        icon: <Assessment/>,
+        icon: <AssessmentOutlined />,
         subPath: "/audit-logs"
     }
 };

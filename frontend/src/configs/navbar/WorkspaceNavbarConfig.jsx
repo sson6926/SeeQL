@@ -1,0 +1,18 @@
+import {UserProfileMenu} from "@ui/user/UserProfileMenu.jsx";
+import {buildNavbarFromItems} from "@constants/defaultNavbar.js";
+
+export const WORKSPACE_NAVBAR_WIDGETS = [
+    {
+        key: "profile",
+        render: () => <UserProfileMenu/>
+    }
+];
+
+export const WORKSPACE_NAVBAR_ITEMS = [
+    {type: "menu", position: "left", order: {left: 0}},
+    {type: "breadcrumbs", position: "left", order: {left: 1}},
+    {type: "widgets", items: WORKSPACE_NAVBAR_WIDGETS, position: ["right", "drawer"]},
+    {type: "themeToggle", position: "right"},
+];
+
+export const WORKSPACE_NAVBAR_CONFIG = buildNavbarFromItems(WORKSPACE_NAVBAR_ITEMS);

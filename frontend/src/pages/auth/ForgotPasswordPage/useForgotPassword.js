@@ -5,57 +5,10 @@ import {zodResolver} from "@hookform/resolvers/zod";
 import {useAppSnackbar} from "@hooks/useAppSnackbar.js";
 import {useLoadingBackdrop} from "@stores/useLoadingBackdropStore.js";
 import {useEmailCooldown} from "@hooks/useEmailCooldown.js";
-import {z} from "zod";
-
-const COOLDOWNS_KEY = "forgot_password_cooldown_s";
-
-const verifySchema = z.object({
-    email: z.email({message: "Email không đúng định dạng"})
-        .trim()
-        .toLowerCase()
-        .min(1, "Vui lòng nhập email"),
-    code: z.string().trim(),
-});
-
-const resetPasswordSchema = z.object({
-    password: z.string()
-        .trim()
-        .min(8, "Mật khẩu phải tối thiểu 8 ký tự"),
-    confirmPassword: z.string()
-        .trim()
-        .min(1, "Vui lòng xác nhận mật khẩu mới"),
-}).refine((data) => data.password === data.confirmPassword, {
-    message: "Mật khẩu xác nhận không khớp",
-    path: ["confirmPassword"],
-});
-
-const initialState = {
-    step: 1,
-    email: "",
-    loading: false,
-};
-
-const forgotPasswordReducer = (state, action) => {
-    switch (action.type) {
-        case "START_SUBMIT":
-            return {...state, loading: true,};
-        case "SUBMIT_FAILURE":
-            return {...state, loading: false,};
-        case "SEND_CODE_SUCCESS":
-            return {...state, loading: false, email: action.payload.email,};
-        case "RESTORE_SESSION":
-            return {...state, email: action.payload.email,};
-        case "VERIFY_CODE_SUCCESS":
-            return {...state, loading: false, step: 2, email: action.payload.email,};
-        case "RESET_PASSWORD_SUCCESS":
-            return {...state, loading: false,};
-        default:
-            return state;
-    }
-};
+import {COOLDOWNS_KEY, forgotPasswordReducer, initialForgotPasswordState, resetPasswordSchema, verifySchema} from "./forgotPasswordSchema.js";
 
 export const useForgotPassword = () => {
-    const [state, dispatch] = useReducer(forgotPasswordReducer, initialState);
+    const [state, dispatch] = useReducer(forgotPasswordReducer, initialForgotPasswordState);
     const {step, email, loading} = state;
     const isSubmitting = useRef(false);
 
@@ -65,28 +18,27 @@ export const useForgotPassword = () => {
 
     const {
         timeLeft: cooldown,
-        activeEmail,
         setActiveEmail,
         startCooldown,
         clearCooldown,
         isCooldownActive,
-        getEmailTimeLeft,
+        getEmailTimeLeft
     } = useEmailCooldown(COOLDOWNS_KEY);
 
     const verifyForm = useForm({
         resolver: zodResolver(verifySchema),
-        defaultValues: {email: "", code: "",},
+        defaultValues: {email: "", code: ""}
     });
 
     const resetForm = useForm({
         resolver: zodResolver(resetPasswordSchema),
-        defaultValues: {password: "", confirmPassword: "",},
+        defaultValues: {password: "", confirmPassword: ""}
     });
 
     const currentEmailValue = useWatch({
         control: verifyForm.control,
         name: "email",
-        defaultValue: "",
+        defaultValue: ""
     });
 
     useEffect(() => {
@@ -100,10 +52,11 @@ export const useForgotPassword = () => {
                 const cooldowns = JSON.parse(cooldownsStr);
                 const active = Object.keys(cooldowns).find((mail) => cooldowns[mail] > Date.now());
                 if (active) {
-                    dispatch({type: "RESTORE_SESSION", payload: {email: active},});
+                    dispatch({type: "RESTORE_SESSION", payload: {email: active}});
                     verifyForm.setValue("email", active);
                 }
             } catch {
+                // Ignore parse error
             }
         }
     }, [verifyForm]);
@@ -128,10 +81,7 @@ export const useForgotPassword = () => {
         if (isCooldownActive(emailValue)) {
             const timeLeft = getEmailTimeLeft(emailValue);
             showError(`Vui lòng đợi ${timeLeft} giây trước khi yêu cầu gửi lại mã.`);
-            dispatch({
-                type: "SEND_CODE_SUCCESS",
-                payload: {email: emailValue},
-            });
+            dispatch({type: "SEND_CODE_SUCCESS", payload: {email: emailValue}});
             return;
         }
 
@@ -141,12 +91,8 @@ export const useForgotPassword = () => {
 
         try {
             await new Promise((resolve) => setTimeout(resolve, 1500));
-
             startCooldown(emailValue);
-            dispatch({
-                type: "SEND_CODE_SUCCESS",
-                payload: {email: emailValue},
-            });
+            dispatch({type: "SEND_CODE_SUCCESS", payload: {email: emailValue}});
             showSuccess("Mã xác thực đã được gửi tới email của bạn!");
         } catch (error) {
             const message = error.response?.data?.message || "Gửi mã xác thực thất bại";
@@ -178,7 +124,7 @@ export const useForgotPassword = () => {
             startCooldown(targetEmail);
             dispatch({type: "SUBMIT_FAILURE"});
             showSuccess("Mã xác thực mới đã được gửi!");
-        } catch (error) {
+        } catch {
             showError("Gửi lại mã xác thực thất bại");
             dispatch({type: "SUBMIT_FAILURE"});
         } finally {
@@ -198,15 +144,10 @@ export const useForgotPassword = () => {
 
         try {
             await new Promise((resolve) => setTimeout(resolve, 1200));
-
             clearCooldown(data.email);
-
-            dispatch({
-                type: "VERIFY_CODE_SUCCESS",
-                payload: {email: data.email},
-            });
+            dispatch({type: "VERIFY_CODE_SUCCESS", payload: {email: data.email}});
             showSuccess("Xác thực mã thành công!");
-        } catch (error) {
+        } catch {
             showError("Mã xác thực không chính xác");
             dispatch({type: "SUBMIT_FAILURE"});
         } finally {
@@ -214,7 +155,7 @@ export const useForgotPassword = () => {
         }
     };
 
-    const handleResetPassword = async (data) => {
+    const handleResetPassword = async (_data) => {
         if (isSubmitting.current) return;
         isSubmitting.current = true;
         dispatch({type: "START_SUBMIT"});
@@ -239,20 +180,18 @@ export const useForgotPassword = () => {
         }
     };
 
-    const isSendDisabled = loading || isCooldownActive(currentEmailValue);
-
     return {
         step,
         isCodeSent: isCodeSentToCurrentEmail,
         email: email || currentEmailValue,
         cooldown,
-        isSendDisabled,
+        isSendDisabled: loading || isCooldownActive(currentEmailValue),
         loading,
         verifyForm,
         resetForm,
         handleSendCodeSubmit,
         handleResendCode,
         handleVerifyCodeSubmit,
-        handleResetPassword,
+        handleResetPassword
     };
 };

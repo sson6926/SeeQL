@@ -23,10 +23,6 @@ const signUpSchema = z.object({
         .regex(/[a-z]/, "Mật khẩu phải chứa ít nhất 1 chữ cái thường")
         .regex(/[0-9]/, "Mật khẩu phải chứa ít nhất 1 chữ số")
         .regex(/[^A-Za-z0-9]/, "Mật khẩu phải chứa ít nhất 1 ký tự đặc biệt"),
-    role: z.string()
-        .trim()
-        .toUpperCase()
-        .min(1, "Vui lòng chọn vai trò"),
 });
 
 export const useSignUp = () => {
@@ -46,7 +42,6 @@ export const useSignUp = () => {
             name: "",
             email: "",
             password: "",
-            role: "",
         },
     });
 

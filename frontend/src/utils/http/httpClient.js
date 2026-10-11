@@ -1,33 +1,29 @@
 import axios from "axios";
 import {useAuthStore} from "@stores/useAuthStore.js";
 import {AUTH_ENDPOINTS} from "@constants/apiEndpoints.js";
-import {extractUserFromToken} from "@utils/auth/jwtHelper.js";
+import {isTokenExpired} from "@utils/auth/jwtHelper.js";
 
 const ROOT_URL = import.meta.env.VITE_BASE_API_URL;
-
-let isRefreshing = false;
-let failedQueue = [];
-
-const processQueue = (error, token = null) => {
-    failedQueue.forEach((prom) => {
-        if (error) {
-            prom.reject(error);
-        } else {
-            prom.resolve(token);
-        }
-    });
-    failedQueue = [];
-};
 
 export const createHttpClient = (baseURL) => {
     const client = axios.create({baseURL, withCredentials: true});
 
     client.interceptors.request.use(
-        (config) => {
-            const token = useAuthStore.getState().token;
-            if (token && !config.headers.Authorization) {
+        async (config) => {
+            const isAuthEndpoint = config.url?.includes(AUTH_ENDPOINTS.REFRESH_TOKEN) ||
+                                  config.url?.includes(AUTH_ENDPOINTS.SIGN_IN) ||
+                                  config.url?.includes(AUTH_ENDPOINTS.SIGN_UP);
+
+            let token = useAuthStore.getState().token;
+
+            if (token && !isAuthEndpoint && isTokenExpired(token)) {
+                token = await useAuthStore.getState().refreshAuth();
+            }
+
+            if (token && !isAuthEndpoint) {
                 config.headers.Authorization = `Bearer ${token}`;
             }
+
             return config;
         },
         (error) => Promise.reject(error)
@@ -48,52 +44,16 @@ export const createHttpClient = (baseURL) => {
                                   originalRequest.url?.includes(AUTH_ENDPOINTS.SIGN_UP);
 
             if (status === 401 && !originalRequest._retry && !isAuthEndpoint) {
-                if (isRefreshing) {
-                    return new Promise((resolve, reject) => {
-                        failedQueue.push({resolve, reject});
-                    })
-                        .then((token) => {
-                            originalRequest.headers.Authorization = `Bearer ${token}`;
-                            return client(originalRequest);
-                        })
-                        .catch((err) => Promise.reject(err));
-                }
-
                 originalRequest._retry = true;
-                isRefreshing = true;
 
-                try {
-                    const response = await axios.post(
-                        `${ROOT_URL}${AUTH_ENDPOINTS.REFRESH_TOKEN}`,
-                        {},
-                        {withCredentials: true}
-                    );
+                const newToken = await useAuthStore.getState().refreshAuth();
 
-                    const authData = response?.data?.data;
-                    const newToken = authData?.accessToken || authData?.token || (typeof authData === "string" ? authData : null);
-
-                    if (newToken) {
-                        const extracted = extractUserFromToken(newToken);
-                        useAuthStore.setState((state) => ({
-                            token: newToken,
-                            user: extracted ? {...(state.user || {}), ...extracted} : state.user,
-                            isInitialized: true
-                        }));
-
-                        processQueue(null, newToken);
-
-                        originalRequest.headers.Authorization = `Bearer ${newToken}`;
-                        return client(originalRequest);
-                    } else {
-                        throw new Error("No token returned from refresh API");
-                    }
-                } catch (refreshError) {
-                    processQueue(refreshError, null);
-                    useAuthStore.getState().clearAuth();
-                    return Promise.reject(refreshError);
-                } finally {
-                    isRefreshing = false;
+                if (newToken) {
+                    originalRequest.headers.Authorization = `Bearer ${newToken}`;
+                    return client(originalRequest);
                 }
+
+                return Promise.reject(error);
             }
 
             return Promise.reject(error);

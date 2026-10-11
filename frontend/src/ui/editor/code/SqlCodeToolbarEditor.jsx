@@ -1,11 +1,6 @@
 import {useState, useRef, useEffect} from "react";
 import {Box, Card, Divider} from "@mui/material";
-import {
-    Fullscreen,
-    FullscreenExit,
-    Redo,
-    Undo
-} from "@mui/icons-material";
+import {Fullscreen, FullscreenExit, Redo, Undo} from "@mui/icons-material";
 import {TooltipButton} from "@ui/button/TooltipButton.jsx";
 import {MonacoCodeEditor} from "@ui/editor/code/MonacoCodeEditor.jsx";
 import {EditorZoomControls} from "@ui/editor/markdown/EditorZoomControls.jsx";

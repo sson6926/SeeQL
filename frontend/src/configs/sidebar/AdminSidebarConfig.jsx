@@ -3,7 +3,7 @@ import {buildSidebarSection} from "@utils/navigation/sidebarHelper.js";
 
 export const ADMIN_SIDEBAR_SECTIONS = [
     buildSidebarSection(USER_ROLES.ADMIN, "Chính", ["DASHBOARD"]),
-    buildSidebarSection(USER_ROLES.ADMIN, "Người dùng", ["USERS", "ROLES"]),
+    buildSidebarSection(USER_ROLES.ADMIN, "Người dùng", ["USERS"]),
     buildSidebarSection(USER_ROLES.ADMIN, "Bài tập", ["PROBLEMS", "TOPICS"]),
     buildSidebarSection(USER_ROLES.ADMIN, "Kỳ thi", ["CONTESTS", "SUBMISSIONS"]),
     buildSidebarSection(USER_ROLES.ADMIN, "Hệ thống", ["SETTINGS", "AUDIT_LOGS"])

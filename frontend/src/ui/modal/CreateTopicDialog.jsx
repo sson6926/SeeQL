@@ -1,45 +1,54 @@
 import {useState} from "react";
-import {
-    Button,
-    Dialog,
-    DialogActions,
-    DialogContent,
-    DialogTitle,
-    Typography
-} from "@mui/material";
-import {AddModeratorOutlined} from "@mui/icons-material";
+import {Button, Dialog, DialogActions, DialogContent, DialogTitle, Stack} from "@mui/material";
+import {CategoryOutlined} from "@mui/icons-material";
+import {z} from "zod";
 import {FormInput} from "@ui/form/FormInput.jsx";
 
-export const CreateRoleDialog = ({
+const createTopicSchema = z.object({
+    name: z.string().trim().min(1, "Tên chủ đề không được để trống")
+});
+
+export const CreateTopicDialog = ({
     open = false,
     onClose,
     onConfirm,
     loading = false
 }) => {
     const [name, setName] = useState("");
+    const [error, setError] = useState("");
 
     const handleClose = () => {
         setName("");
+        setError("");
         onClose?.();
     };
 
     const handleConfirm = () => {
-        if (name.trim() && onConfirm) {
-            onConfirm(name.trim());
-            setName("");
+        const result = createTopicSchema.safeParse({name});
+        if (!result.success) {
+            setError(result.error.issues[0]?.message || "Tên chủ đề không hợp lệ");
+            return;
         }
+
+        onConfirm?.({name: name.trim()});
+        handleClose();
     };
 
     return (
         <Dialog
             open={open}
             onClose={handleClose}
-            aria-labelledby="create-role-dialog-title"
+            aria-labelledby="create-topic-dialog-title"
             slotProps={{
                 paper: {
+                    component: "form",
+                    onSubmit: (e) => {
+                        e.preventDefault();
+                        handleConfirm();
+                    },
                     sx: {
                         borderRadius: 2.5,
-                        maxWidth: 440,
+                        maxWidth: 520,
                         width: "100%",
                         p: 3,
                         backgroundColor: "background.paper",
@@ -51,7 +60,7 @@ export const CreateRoleDialog = ({
             }}
         >
             <DialogTitle
-                id="create-role-dialog-title"
+                id="create-topic-dialog-title"
                 sx={{
                     display: "flex",
                     alignItems: "center",
@@ -59,33 +68,37 @@ export const CreateRoleDialog = ({
                     fontWeight: 700,
                     fontSize: "1.125rem",
                     p: 0,
-                    mb: 2,
+                    mb: 2.5,
                     color: "text.primary"
                 }}
             >
-                <AddModeratorOutlined sx={{color: "primary.main", fontSize: 24}} />
-                Thêm vai trò mới
+                <CategoryOutlined sx={{color: "primary.main", fontSize: 24}} />
+                Tạo chủ đề mới
             </DialogTitle>
 
             <DialogContent sx={{p: 0, mb: 3}}>
-                <Typography variant="body2" sx={{color: "text.secondary", mb: 2}}>
-                    Nhập tên định danh cho vai trò mới trong hệ thống (ví dụ: MANAGER, MODERATOR,...)
-                </Typography>
-
-                <FormInput
-                    label="Tên vai trò"
-                    required
-                    placeholder="Nhập mã vai trò (vd: MODERATOR)..."
-                    value={name}
-                    onChange={(e) => setName(e.target.value.toUpperCase())}
-                    autoFocus
-                />
+                <Stack spacing={2}>
+                    <FormInput
+                        label="Tên chủ đề"
+                        value={name}
+                        onChange={(e) => {
+                            setName(e.target.value);
+                            if (error) setError("");
+                        }}
+                        error={Boolean(error)}
+                        helperText={error}
+                        placeholder="Ví dụ: SELECT, JOIN, GROUP BY..."
+                        fullWidth
+                        autoFocus
+                    />
+                </Stack>
             </DialogContent>
 
             <DialogActions sx={{p: 0, justifyContent: "flex-end", gap: 1.25}}>
                 <Button
                     onClick={handleClose}
                     variant="text"
+                    type="button"
                     disabled={loading}
                     sx={{
                         borderRadius: 1.5,
@@ -97,10 +110,10 @@ export const CreateRoleDialog = ({
                     Hủy
                 </Button>
                 <Button
-                    onClick={handleConfirm}
+                    type="submit"
                     variant="contained"
                     color="primary"
-                    disabled={loading || !name.trim()}
+                    disabled={loading}
                     sx={{
                         borderRadius: 1.5,
                         textTransform: "none",
@@ -109,11 +122,11 @@ export const CreateRoleDialog = ({
                         px: 2.5
                     }}
                 >
-                    {loading ? "Đang tạo..." : "Tạo vai trò"}
+                    {loading ? "Đang tạo..." : "Tạo chủ đề"}
                 </Button>
             </DialogActions>
         </Dialog>
     );
 };
 
-export default CreateRoleDialog;
+export default CreateTopicDialog;

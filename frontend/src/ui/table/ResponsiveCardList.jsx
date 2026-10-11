@@ -1,10 +1,4 @@
-import {
-    Box,
-    Card,
-    IconButton,
-    Typography
-} from "@mui/material";
-import {Grid} from "@mui/material";
+import {Box, Card, Grid, IconButton, Typography} from "@mui/material";
 import {MoreVert} from "@mui/icons-material";
 
 export const ResponsiveCardList = ({

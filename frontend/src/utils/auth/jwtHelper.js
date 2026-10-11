@@ -29,19 +29,18 @@ export const decodeJwt = (token) => {
     }
 };
 
-export const isTokenExpired = (token) => {
+export const isTokenExpired = (token, bufferSeconds = 30) => {
     const decoded = decodeJwt(token);
     if (!decoded || !decoded.exp) {
         return true;
     }
 
     const currentTime = Date.now() / 1000;
-    return decoded.exp < currentTime;
+    return decoded.exp - bufferSeconds < currentTime;
 };
 
 const normalizeRole = (role) => {
-    const r = String(role).toLowerCase().replace(/^role_/, "");
-    return r === "user" ? "student" : r;
+    return String(role).toLowerCase().replace(/^role_/, "");
 };
 
 export const getHighestPriorityRole = (roles = []) => {

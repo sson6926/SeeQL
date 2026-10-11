@@ -1,13 +1,6 @@
 import {
-    IconButton,
-    Table,
-    TableBody,
-    TableCell,
-    TableContainer,
-    TableHead,
-    TableRow,
-    TableSortLabel,
-    Typography
+    IconButton, Table, TableBody, TableCell, TableContainer,
+    TableHead, TableRow, TableSortLabel, Typography
 } from "@mui/material";
 import {MoreVert} from "@mui/icons-material";
 

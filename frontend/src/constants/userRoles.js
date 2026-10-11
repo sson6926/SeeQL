@@ -1,33 +1,40 @@
-export const USER_ROLES = {
-    ADMIN: "admin",
-    TEACHER: "teacher",
-    STUDENT: "student",
-};
-
-export const ROLE_CONFIG_MAP = {
+export const ROLE_DEFINITIONS = {
     ADMIN: {
+        value: "admin",
         label: "Quản trị viên",
         color: "error"
     },
     TEACHER: {
+        value: "teacher",
         label: "Giáo viên",
         color: "warning"
     },
-    STUDENT: {
-        label: "Sinh viên",
-        color: "info"
+    MODERATOR: {
+        value: "moderator",
+        label: "Điều phối viên",
+        color: "success"
     },
     USER: {
-        label: "Sinh viên",
+        value: "user",
+        label: "Học viên",
         color: "info"
     }
 };
 
+export const USER_ROLES = Object.fromEntries(
+    Object.entries(ROLE_DEFINITIONS).map(([key, def]) => [key, def.value])
+);
+
+export const ROLE_CONFIG_MAP = Object.fromEntries(
+    Object.entries(ROLE_DEFINITIONS).map(([key, def]) => [key, {label: def.label, color: def.color}])
+);
+
 export const USER_ROLE_OPTIONS = [
     {value: "", label: "Tất cả vai trò"},
-    {value: "ADMIN", label: "Quản trị viên (ADMIN)"},
-    {value: "TEACHER", label: "Giáo viên (TEACHER)"},
-    {value: "STUDENT", label: "Sinh viên (STUDENT)"}
+    ...Object.entries(ROLE_DEFINITIONS).map(([key, def]) => ({
+        value: key,
+        label: def.label
+    }))
 ];
 
 export const ROLE_LIST = Object.values(USER_ROLES);
@@ -35,5 +42,6 @@ export const ROLE_LIST = Object.values(USER_ROLES);
 export const ROLE_HIERARCHY = [
     USER_ROLES.ADMIN,
     USER_ROLES.TEACHER,
-    USER_ROLES.STUDENT,
+    USER_ROLES.MODERATOR,
+    USER_ROLES.USER
 ];

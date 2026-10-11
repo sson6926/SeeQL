@@ -36,7 +36,9 @@ const SearchInputField = ({inputRef, placeholder, shortcut, onClose, isPopup = f
                 inputRef={inputRef}
                 placeholder={placeholder}
                 sx={{fontSize: 13, flex: 1, minWidth: 60}}
-                inputProps={{"aria-label": placeholder.toLowerCase()}}
+                slotProps={{
+                    input: {"aria-label": placeholder.toLowerCase()}
+                }}
                 onKeyDown={(e) => {
                     if (e.key === "Escape" && onClose) onClose();
                 }}

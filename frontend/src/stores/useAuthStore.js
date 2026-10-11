@@ -1,13 +1,21 @@
 import {create} from "zustand";
-import {extractUserFromToken} from "@utils/auth/jwtHelper.js";
-import {getMe, refreshToken} from "@services/authService.js";
+import {decodeJwt, extractUserFromToken} from "@utils/auth/jwtHelper.js";
+import {refreshToken} from "@services/authService.js";
+import {getMe} from "@services/userService.js";
 import {USER_ROLES} from "@constants/userRoles.js";
 
+let refreshTimer = null;
+let refreshPromise = null;
+
+const clearRefreshTimer = () => {
+    if (refreshTimer) {
+        clearTimeout(refreshTimer);
+        refreshTimer = null;
+    }
+};
+
 const normalizeRoles = (roles = []) => {
-    return roles.map((r) => {
-        const normalized = String(r).toLowerCase().replace(/^role_/, "");
-        return normalized === "user" ? USER_ROLES.STUDENT : normalized;
-    });
+    return roles.map((r) => String(r).toLowerCase().replace(/^role_/, ""));
 };
 
 export const useAuthStore = create((set, get) => ({
@@ -15,8 +23,25 @@ export const useAuthStore = create((set, get) => ({
     user: null,
     isInitialized: false,
 
+    scheduleTokenRefresh: (token) => {
+        clearRefreshTimer();
+        if (!token) return;
+
+        const decoded = decodeJwt(token);
+        if (!decoded?.exp) return;
+
+        const expiresInMs = decoded.exp * 1000 - Date.now();
+        const refreshBufferMs = 60 * 1000;
+        const delay = Math.max(expiresInMs - refreshBufferMs, 5000);
+
+        refreshTimer = setTimeout(() => {
+            get().refreshAuth();
+        }, delay);
+    },
+
     setAuth: (token, customUser = null) => {
         if (!token) {
+            clearRefreshTimer();
             set({token: null, user: null, isInitialized: true});
             return null;
         }
@@ -25,13 +50,13 @@ export const useAuthStore = create((set, get) => ({
         const user = customUser ? {...extracted, ...customUser} : extracted;
 
         if (!user) {
+            clearRefreshTimer();
             set({token: null, user: null, isInitialized: true});
             return null;
         }
 
         set({token, user, isInitialized: true});
-
-        // Asynchronously fetch full profile
+        get().scheduleTokenRefresh(token);
         get().fetchProfile();
 
         return user;
@@ -57,12 +82,12 @@ export const useAuthStore = create((set, get) => ({
                             name: profileData.name ?? state.user.name,
                             email: profileData.email ?? state.user.email,
                             roles,
-                            activeRole: state.user.activeRole || roles[0] || USER_ROLES.STUDENT,
+                            activeRole: state.user.activeRole || roles[0] || USER_ROLES.USER,
                         }
                     };
                 });
             }
-        } catch (_error) {
+        } catch {
             // Keep existing extracted info if profile fetch fails
         }
     },
@@ -88,29 +113,53 @@ export const useAuthStore = create((set, get) => ({
     },
 
     clearAuth: () => {
+        clearRefreshTimer();
         set({token: null, user: null, isInitialized: true});
     },
 
-    checkAuth: async () => {
-        try {
-            const response = await refreshToken();
-            const authData = response?.data;
-
-            if (authData?.accessToken) {
-                const extracted = extractUserFromToken(authData.accessToken);
-                if (extracted) {
-                    set({token: authData.accessToken, user: extracted, isInitialized: true});
-                    get().fetchProfile();
-                    return extracted;
-                }
-            }
-
-            set({token: null, user: null, isInitialized: true});
-            return null;
-        } catch (_error) {
-            set({token: null, user: null, isInitialized: true});
-            return null;
+    refreshAuth: async () => {
+        if (refreshPromise) {
+            return refreshPromise;
         }
+
+        refreshPromise = (async () => {
+            try {
+                const response = await refreshToken();
+                const authData = response?.data;
+                const newToken = authData?.accessToken || authData?.token || (typeof authData === "string" ? authData : null);
+
+                if (newToken) {
+                    const extracted = extractUserFromToken(newToken);
+                    if (extracted) {
+                        set((state) => ({
+                            token: newToken,
+                            user: state.user ? {...state.user, ...extracted} : extracted,
+                            isInitialized: true
+                        }));
+                        get().scheduleTokenRefresh(newToken);
+                        return newToken;
+                    }
+                }
+
+                get().clearAuth();
+                return null;
+            } catch {
+                get().clearAuth();
+                return null;
+            } finally {
+                refreshPromise = null;
+            }
+        })();
+
+        return refreshPromise;
+    },
+
+    checkAuth: async () => {
+        const token = await get().refreshAuth();
+        if (token) {
+            get().fetchProfile();
+        }
+        return token;
     }
 }));
 

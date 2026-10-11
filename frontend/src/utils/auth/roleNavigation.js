@@ -9,7 +9,7 @@ export const getRedirectPathByRole = (role) => {
     if (normalizedRole === USER_ROLES.TEACHER) {
         return TEACHER_PATHS.DASHBOARD;
     }
-    if (normalizedRole === USER_ROLES.STUDENT || normalizedRole === "user") {
+    if (normalizedRole === USER_ROLES.USER) {
         return STUDENT_PATHS.DASHBOARD;
     }
     return ROOT_PATH;

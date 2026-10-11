@@ -1,6 +1,6 @@
 import {Navigate, Outlet} from "react-router-dom";
 import {useAuth} from "@hooks/auth/useAuth.js";
-import {ERROR_PATHS, ROOT_PATH} from "@constants/routePaths.js";
+import {AUTH_PATHS, ROOT_PATH} from "@constants/routePaths.js";
 
 export const ProtectedRoute = ({allowedRoles = []}) => {
     const {isAuthenticated, isInitialized, hasAnyRole} = useAuth();

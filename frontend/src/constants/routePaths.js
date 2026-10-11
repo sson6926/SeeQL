@@ -25,6 +25,7 @@ export const ERROR_PATHS = {
 export const ADMIN_PATHS = {
     DASHBOARD: `${ADMIN_UI_PATH}/dashboard`,
     TOPICS: `${ADMIN_UI_PATH}/topics`,
+    TOPICS_DETAIL: `${ADMIN_UI_PATH}/topics/:id`,
     PROBLEMS: `${ADMIN_UI_PATH}/problems`,
     PROBLEMS_CREATE: `${ADMIN_UI_PATH}/problems/create`,
     PROBLEMS_DETAIL: `${ADMIN_UI_PATH}/problems/:id`,

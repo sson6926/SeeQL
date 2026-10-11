@@ -4,7 +4,7 @@ import {USER_ROLES} from "@constants/userRoles.js";
 import {ADMIN_SIDEBAR_SECTIONS} from "@configs/sidebar/AdminSidebarConfig.jsx";
 import {TEACHER_SIDEBAR_SECTIONS} from "@configs/sidebar/TeacherSidebarConfig.jsx";
 import {STUDENT_SIDEBAR_SECTIONS} from "@configs/sidebar/StudentSidebarConfig.jsx";
-import {ADMIN_NAVBAR_CONFIG} from "@configs/navbar/AdminNavbarConfig.jsx";
+import {WORKSPACE_NAVBAR_CONFIG} from "@configs/navbar/WorkspaceNavbarConfig.jsx";
 import {SidebarLayout} from "@layouts/SidebarLayout.jsx";
 import {ProfilePage} from "@pages/user/ProfilePage/ProfilePage.jsx";
 import {ProtectedRoute} from "@routes/guards/ProtectedRoute.jsx";
@@ -22,7 +22,7 @@ const AuthenticatedSidebarLayout = () => {
     return (
         <SidebarLayout
             sidebarSections={sidebarSections}
-            navbarConfig={ADMIN_NAVBAR_CONFIG}
+            navbarConfig={WORKSPACE_NAVBAR_CONFIG}
         />
     );
 };

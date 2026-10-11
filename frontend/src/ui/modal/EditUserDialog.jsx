@@ -1,14 +1,13 @@
 import {useEffect, useState} from "react";
-import {
-    Button,
-    Dialog,
-    DialogActions,
-    DialogContent,
-    DialogTitle,
-    Stack
-} from "@mui/material";
+import {Button, Dialog, DialogActions, DialogContent, DialogTitle, Stack} from "@mui/material";
 import {EditOutlined} from "@mui/icons-material";
+import {z} from "zod";
 import {FormInput} from "@ui/form/FormInput.jsx";
+
+const editUserSchema = z.object({
+    name: z.string().trim().min(1, "Họ và tên không được để trống"),
+    email: z.string().trim().min(1, "Email không được để trống").email("Email không hợp lệ")
+});
 
 export const EditUserDialog = ({
     open = false,
@@ -30,17 +29,22 @@ export const EditUserDialog = ({
     }, [user, open]);
 
     const validate = () => {
-        const newErrors = {};
-        if (!name.trim()) {
-            newErrors.name = "Họ và tên không được để trống";
+        const result = editUserSchema.safeParse({name, email});
+
+        if (!result.success) {
+            const fieldErrors = {};
+            result.error.issues.forEach((issue) => {
+                const field = issue.path[0];
+                if (!fieldErrors[field]) {
+                    fieldErrors[field] = issue.message;
+                }
+            });
+            setErrors(fieldErrors);
+            return false;
         }
-        if (!email.trim()) {
-            newErrors.email = "Email không được để trống";
-        } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
-            newErrors.email = "Email không hợp lệ";
-        }
-        setErrors(newErrors);
-        return Object.keys(newErrors).length === 0;
+
+        setErrors({});
+        return true;
     };
 
     const handleConfirm = () => {
@@ -60,9 +64,14 @@ export const EditUserDialog = ({
             aria-labelledby="edit-user-dialog-title"
             slotProps={{
                 paper: {
+                    component: "form",
+                    onSubmit: (e) => {
+                        e.preventDefault();
+                        handleConfirm();
+                    },
                     sx: {
                         borderRadius: 2.5,
-                        maxWidth: 480,
+                        maxWidth: 560,
                         width: "100%",
                         p: 3,
                         backgroundColor: "background.paper",
@@ -91,7 +100,7 @@ export const EditUserDialog = ({
             </DialogTitle>
 
             <DialogContent sx={{p: 0, mb: 3}}>
-                <Stack spacing={2} sx={{mt: 1}}>
+                <Stack spacing={3} sx={{mt: 1}}>
                     <FormInput
                         label="Họ và tên"
                         required
@@ -130,6 +139,7 @@ export const EditUserDialog = ({
                 <Button
                     onClick={onClose}
                     variant="text"
+                    type="button"
                     disabled={loading}
                     sx={{
                         borderRadius: 1.5,
@@ -141,7 +151,7 @@ export const EditUserDialog = ({
                     Hủy
                 </Button>
                 <Button
-                    onClick={handleConfirm}
+                    type="submit"
                     variant="contained"
                     color="primary"
                     disabled={loading}

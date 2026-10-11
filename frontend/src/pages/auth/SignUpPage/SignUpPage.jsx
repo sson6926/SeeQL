@@ -1,4 +1,4 @@
-import {Box, Button, Card, Link, MenuItem, TextField, Typography} from "@mui/material";
+import {Box, Button, Card, Link, TextField, Typography} from "@mui/material";
 import {Link as RouterLink} from "react-router-dom";
 import {AUTH_PATHS} from "@constants/routePaths.js";
 import {useSignUp} from "@pages/auth/SignUpPage/useSignUp.js";
@@ -69,25 +69,6 @@ export const SignUpPage = () => {
                         helperText={errors.password?.message}
                         {...register("password")}
                     />
-
-                    <TextField
-                        select
-                        variant="standard"
-                        fullWidth
-                        label="Vai trò mong muốn"
-                        disabled={loading}
-                        margin="normal"
-                        defaultValue=""
-                        error={!!errors.role}
-                        helperText={errors.role?.message}
-                        {...register("role")}
-                    >
-                        <MenuItem value="" disabled sx={{display: "none"}}>
-                            Chọn vai trò...
-                        </MenuItem>
-                        <MenuItem value="USER">Học viên</MenuItem>
-                        <MenuItem value="TEACHER">Giảng viên</MenuItem>
-                    </TextField>
 
                     <Box sx={{display: "flex", justifyContent: "center", mt: 4, mb: 3}}>
                         <Button
