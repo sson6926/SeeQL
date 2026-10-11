@@ -2,7 +2,7 @@ import {Route} from "react-router-dom";
 import {ERROR_PATHS} from "@constants/routePaths.js";
 import {ErrorPage} from "@pages/public/ErrorPage/ErrorPage.jsx";
 import {NavbarLayout} from "@layouts/NavbarLayout.jsx";
-import {PUBLIC_NAVBAR_CONFIG} from "@configs/navbar/PublicNavbarConfig.js";
+import {PUBLIC_NAVBAR_CONFIG} from "@configs/navbar/PublicNavbarConfig.jsx";
 import {SCROLL_OFFSET} from "@configs/components/scroll.config.js";
 
 export const ErrorRoutes = () => {

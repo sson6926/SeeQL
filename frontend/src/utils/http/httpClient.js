@@ -64,4 +64,3 @@ export const createHttpClient = (baseURL) => {
 };
 
 export const v1HttpClient = createHttpClient(`${ROOT_URL}`);
-

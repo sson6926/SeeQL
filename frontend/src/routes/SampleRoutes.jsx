@@ -3,7 +3,7 @@ import {SampleComponentPage} from "@pages/sample/page/SampleComponentPage/Sample
 import {SampleSidebarPage} from "@pages/sample/page/SampleSidebarPage/SampleSidebarPage.jsx";
 import {SampleEditorPage} from "@pages/sample/page/SampleEditorPage/SampleEditorPage.jsx";
 import {NavbarLayout} from "@layouts/NavbarLayout";
-import {PUBLIC_NAVBAR_CONFIG} from "@configs/navbar/PublicNavbarConfig.js";
+import {PUBLIC_NAVBAR_CONFIG} from "@configs/navbar/PublicNavbarConfig.jsx";
 
 export const SampleRoutes = () => {
     return (
