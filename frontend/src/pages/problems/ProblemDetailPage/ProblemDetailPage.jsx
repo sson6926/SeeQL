@@ -1,5 +1,5 @@
 import {lazy, Suspense} from "react";
-import {Link as RouterLink} from "react-router-dom";
+import {Link} from "react-router-dom";
 import {Box, Button, Typography} from "@mui/material";
 import {ArrowBack, DeleteOutlined, EditOutlined} from "@mui/icons-material";
 import {ADMIN_PATHS} from "@constants/routePaths.js";
@@ -13,6 +13,7 @@ const DeleteConfirmDialog = lazy(() => import("@ui/modal/DeleteConfirmDialog.jsx
 export const ProblemDetailPage = () => {
     const {
         problem,
+        isLoading,
         statusProps,
         editUrl,
         previewFormData,
@@ -26,6 +27,10 @@ export const ProblemDetailPage = () => {
         handleDelete
     } = useProblemDetail();
 
+    if (isLoading) {
+        return null;
+    }
+
     if (!problem) {
         return (
             <Box sx={{maxWidth: 1400, mx: "auto", pb: 6, textAlign: "center", py: 8}}>
@@ -34,9 +39,9 @@ export const ProblemDetailPage = () => {
                 </Typography>
                 <Button
                     variant="contained"
-                    component={RouterLink}
+                    component={Link}
                     to={ADMIN_PATHS.PROBLEMS}
-                    startIcon={<ArrowBack/>}
+                    startIcon={<ArrowBack />}
                 >
                     Về danh sách bài tập
                 </Button>
@@ -116,7 +121,7 @@ export const ProblemDetailPage = () => {
                             variant="contained"
                             color="primary"
                             startIcon={<EditOutlined />}
-                            component={RouterLink}
+                            component={Link}
                             to={editUrl}
                             sx={{borderRadius: 1.5, textTransform: "none", boxShadow: "none", px: 2.5}}
                         >

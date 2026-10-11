@@ -237,22 +237,30 @@ export const useProblemEditor = () => {
     }, [handlePublish]);
 
     return {
-        id,
-        isEditMode,
-        activeStep,
-        setActiveStep,
-        cancelDialog,
-        uploadDialog,
-        formData,
-        errors,
-        updateField,
-        setFields,
-        handleDownloadTemplate,
-        handleFileSelected,
-        handleNextStep,
-        handlePrevStep,
-        handlePublish: () => handlePublish(formData.problemStatus || PROBLEM_STATUS.PUBLISHED),
-        handleSaveDraft,
-        isLastStep: activeStep === 4
+        form: {
+            id,
+            isEditMode,
+            formData,
+            errors,
+            updateField,
+            setFields
+        },
+        stepper: {
+            activeStep,
+            setActiveStep,
+            isLastStep: activeStep === 4,
+            onNextStep: handleNextStep,
+            onPrevStep: handlePrevStep
+        },
+        dialogs: {
+            cancelDialog,
+            uploadDialog
+        },
+        actions: {
+            handleDownloadTemplate,
+            handleFileSelected,
+            handlePublish: () => handlePublish(formData.problemStatus || PROBLEM_STATUS.PUBLISHED),
+            handleSaveDraft
+        }
     };
 };

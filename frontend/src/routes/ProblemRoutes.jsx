@@ -4,7 +4,7 @@ import {USER_ROLES} from "@constants/userRoles.js";
 import {ADMIN_SIDEBAR_SECTIONS} from "@configs/sidebar/AdminSidebarConfig.jsx";
 import {TEACHER_SIDEBAR_SECTIONS} from "@configs/sidebar/TeacherSidebarConfig.jsx";
 import {STUDENT_SIDEBAR_SECTIONS} from "@configs/sidebar/StudentSidebarConfig.jsx";
-import {ADMIN_NAVBAR_CONFIG} from "@configs/navbar/AdminNavbarConfig.jsx";
+import {WORKSPACE_NAVBAR_CONFIG} from "@configs/navbar/WorkspaceNavbarConfig.jsx";
 import {SidebarLayout} from "@layouts/SidebarLayout.jsx";
 import {ProblemListPage} from "@pages/problems/ProblemListPage/ProblemListPage.jsx";
 import {ProblemEditorPage} from "@pages/problems/ProblemEditorPage/ProblemEditorPage.jsx";
@@ -18,7 +18,7 @@ export const ProblemRoutes = () => (
             element={
                 <SidebarLayout
                     sidebarSections={ADMIN_SIDEBAR_SECTIONS}
-                    navbarConfig={ADMIN_NAVBAR_CONFIG}
+                    navbarConfig={WORKSPACE_NAVBAR_CONFIG}
                 />
             }
         >
@@ -36,7 +36,7 @@ export const ProblemRoutes = () => (
             element={
                 <SidebarLayout
                     sidebarSections={TEACHER_SIDEBAR_SECTIONS}
-                    navbarConfig={ADMIN_NAVBAR_CONFIG}
+                    navbarConfig={WORKSPACE_NAVBAR_CONFIG}
                 />
             }
         >
@@ -54,7 +54,7 @@ export const ProblemRoutes = () => (
             element={
                 <SidebarLayout
                     sidebarSections={STUDENT_SIDEBAR_SECTIONS}
-                    navbarConfig={ADMIN_NAVBAR_CONFIG}
+                    navbarConfig={WORKSPACE_NAVBAR_CONFIG}
                 />
             }
         >

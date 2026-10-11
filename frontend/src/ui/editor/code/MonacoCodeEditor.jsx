@@ -3,12 +3,8 @@ import Editor from "@monaco-editor/react";
 import {Box} from "@mui/material";
 import {useIsDarkMode} from "@stores/useThemeStore.js";
 import {MARKDOWN_SNIPPETS} from "@ui/editor/markdown/MarkdownTemplates.jsx";
-import {
-    toggleFormatting,
-    autoUppercaseSqlKeywords,
-    getSqlKeywordSuggestions,
-    isCursorInsideSqlBlock
-} from "@ui/editor/markdown/markdownHelper.js";
+import {formatMarkdownTable, toggleFormatting} from "@ui/editor/markdown/markdownHelper.js";
+import {autoUppercaseSqlKeywords, getSqlKeywordSuggestions, isCursorInsideSqlBlock} from "@ui/editor/code/sqlEditorHelper.js";
 import {handleImagePasteOrDrop} from "@ui/editor/markdown/imageHelper.js";
 
 let isCustomProvidersRegistered = false;

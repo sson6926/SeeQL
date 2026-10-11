@@ -1,17 +1,12 @@
 import {useCallback, useMemo, useState} from "react";
-import {useLocation, useNavigate} from "react-router-dom";
 import {useMutation, useQuery, useQueryClient} from "@tanstack/react-query";
 import {DIFFICULTY_WEIGHT, PROBLEM_STATUS} from "@constants/problemConstants.js";
 import {deleteProblem, getProblems} from "@services/problemService.js";
 import {useDialog} from "@hooks/useDialog.js";
 import {useAppSnackbar} from "@hooks/useAppSnackbar.js";
 import {useProblemPermission} from "@pages/problems/hooks/useProblemPermission.js";
-import {getProblemCreateUrl} from "@utils/problem/problemHelpers.js";
-import sampleMarkdownTemplate from "@assets/files/problem-template.md?raw";
 
 export const useProblemList = () => {
-    const navigate = useNavigate();
-    const location = useLocation();
     const queryClient = useQueryClient();
     const {showSuccess, showError} = useAppSnackbar();
     const {canCreate, canEdit, canDelete, canViewDraft} = useProblemPermission();
@@ -33,10 +28,18 @@ export const useProblemList = () => {
         rowsPerPage: 5
     });
 
-    const {data: problems = [], isLoading} = useQuery({
+    const {data: problemsData, isLoading} = useQuery({
         queryKey: ["problems"],
         queryFn: getProblems
     });
+
+    const rawProblems = useMemo(() => {
+        if (Array.isArray(problemsData)) return problemsData;
+        if (Array.isArray(problemsData?.data)) return problemsData.data;
+        if (Array.isArray(problemsData?.problems)) return problemsData.problems;
+        if (Array.isArray(problemsData?.data?.problems)) return problemsData.data.problems;
+        return [];
+    }, [problemsData]);
 
     const deleteMutation = useMutation({
         mutationFn: deleteProblem,
@@ -85,83 +88,69 @@ export const useProblemList = () => {
     }, [canDelete, deleteDialog.data, deleteMutation, selectedProblem, showError]);
 
     const handleRequestSort = useCallback((property) => {
-        setQueryParams((prev) => ({
-            ...prev,
-            order: prev.orderBy === property && prev.order === "asc" ? "desc" : "asc",
-            orderBy: property
-        }));
+        setQueryParams((prev) => {
+            const isAsc = prev.orderBy === property && prev.order === "asc";
+            return {
+                ...prev,
+                order: isAsc ? "desc" : "asc",
+                orderBy: property,
+                page: 0
+            };
+        });
     }, []);
 
-    const handleChangePage = useCallback((_, newPage) => {
+    const handleChangePage = useCallback((eventOrNewPage, maybeNewPage) => {
+        const newPage = typeof maybeNewPage === "number"
+            ? maybeNewPage
+            : (typeof eventOrNewPage === "number" ? eventOrNewPage : 0);
         setQueryParams((prev) => ({...prev, page: newPage}));
     }, []);
 
-    const handleChangeRowsPerPage = useCallback((newRowsPerPageOrEvent) => {
-        const value = typeof newRowsPerPageOrEvent === "object"
-            ? newRowsPerPageOrEvent?.target?.value
-            : newRowsPerPageOrEvent;
+    const handleChangeRowsPerPage = useCallback((eventOrValue) => {
+        const value = typeof eventOrValue === "object"
+            ? eventOrValue?.target?.value
+            : eventOrValue;
 
+        const rows = parseInt(value, 10) || 10;
         setQueryParams((prev) => ({
             ...prev,
-            rowsPerPage: parseInt(value, 10) || 10,
+            rowsPerPage: rows,
             page: 0
         }));
     }, []);
 
-    const handleDownloadTemplate = useCallback(() => {
-        const blob = new Blob([sampleMarkdownTemplate], {type: "text/markdown;charset=utf-8"});
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement("a");
-        link.href = url;
-        link.download = "problem-template.md";
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-        URL.revokeObjectURL(url);
-    }, []);
-
-    const handleFileSelected = useCallback((file) => {
-        const reader = new FileReader();
-        reader.onload = (event) => {
-            const content = event.target?.result;
-            if (typeof content === "string") {
-                sessionStorage.setItem("imported_problem_markdown", content);
-                navigate(getProblemCreateUrl(location.pathname));
-            }
-        };
-        reader.readAsText(file);
-    }, [location.pathname, navigate]);
-
     const filteredAndSortedProblems = useMemo(() => {
         const {searchTerm, selectedTopic, selectedDifficulty, orderBy, order} = queryParams;
 
-        return problems.filter((problem) => {
-            if (problem.status === PROBLEM_STATUS.DRAFT && !canViewDraft(problem)) {
+        let result = rawProblems.filter((problem) => {
+            if (!canViewDraft && problem.status === PROBLEM_STATUS.DRAFT) {
                 return false;
             }
 
-            const matchesSearch = problem.title.toLowerCase().includes(searchTerm.toLowerCase());
-            const matchesTopic = !selectedTopic || problem.topic === selectedTopic || problem.topic.includes(selectedTopic);
-            const matchesDiff = !selectedDifficulty || problem.difficulty === selectedDifficulty;
-            return matchesSearch && matchesTopic && matchesDiff;
-        }).sort((a, b) => {
-            let valueA = a[orderBy];
-            let valueB = b[orderBy];
+            const matchSearch = !searchTerm ||
+                problem.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                problem.topic.toLowerCase().includes(searchTerm.toLowerCase());
+
+            const matchTopic = !selectedTopic || problem.topic === selectedTopic;
+            const matchDifficulty = !selectedDifficulty || problem.difficulty === selectedDifficulty;
+
+            return matchSearch && matchTopic && matchDifficulty;
+        });
+
+        return result.sort((a, b) => {
+            let valueA = a[orderBy] || "";
+            let valueB = b[orderBy] || "";
 
             if (orderBy === "difficulty") {
                 valueA = DIFFICULTY_WEIGHT[a.difficulty] || 0;
                 valueB = DIFFICULTY_WEIGHT[b.difficulty] || 0;
             }
 
-            if (valueA < valueB) {
-                return order === "asc" ? -1 : 1;
-            }
-            if (valueA > valueB) {
-                return order === "asc" ? 1 : -1;
-            }
+            if (valueA < valueB) return order === "asc" ? -1 : 1;
+            if (valueA > valueB) return order === "asc" ? 1 : -1;
             return 0;
         });
-    }, [canViewDraft, problems, queryParams]);
+    }, [canViewDraft, queryParams, rawProblems]);
 
     const paginatedProblems = useMemo(() => {
         const {page, rowsPerPage} = queryParams;
@@ -169,37 +158,56 @@ export const useProblemList = () => {
     }, [filteredAndSortedProblems, queryParams]);
 
     return {
-        createAnchorEl,
-        actionAnchorEl,
-        selectedProblem,
-        importDialog,
-        deleteDialog,
-        canCreate,
-        canEdit,
-        canDelete,
-        searchTerm: queryParams.searchTerm,
-        setSearchTerm: (val) => updateQueryParams({searchTerm: val, page: 0}),
-        selectedTopic: queryParams.selectedTopic,
-        setSelectedTopic: (val) => updateQueryParams({selectedTopic: val, page: 0}),
-        selectedDifficulty: queryParams.selectedDifficulty,
-        setSelectedDifficulty: (val) => updateQueryParams({selectedDifficulty: val, page: 0}),
-        orderBy: queryParams.orderBy,
-        order: queryParams.order,
-        page: queryParams.page,
-        rowsPerPage: queryParams.rowsPerPage,
-        paginatedProblems,
-        totalProblems: filteredAndSortedProblems.length,
-        isLoading,
-        isDeleting: deleteMutation.isPending,
-        handleCreateMenuOpen,
-        handleCreateMenuClose,
-        handleActionMenuOpen,
-        handleActionMenuClose,
-        handleDeleteProblem,
-        handleRequestSort,
-        handleChangePage,
-        handleChangeRowsPerPage,
-        handleDownloadTemplate,
-        handleFileSelected
+        data: {
+            problems: paginatedProblems,
+            totalCount: filteredAndSortedProblems.length,
+            isLoading,
+            isDeleting: deleteMutation.isPending
+        },
+        filters: {
+            searchTerm: queryParams.searchTerm,
+            onSearchChange: (val) => updateQueryParams({searchTerm: val, page: 0}),
+            selectedTopic: queryParams.selectedTopic,
+            onTopicChange: (val) => updateQueryParams({selectedTopic: val, page: 0}),
+            selectedDifficulty: queryParams.selectedDifficulty,
+            onDifficultyChange: (val) => updateQueryParams({selectedDifficulty: val, page: 0})
+        },
+        pagination: {
+            page: queryParams.page,
+            rowsPerPage: queryParams.rowsPerPage,
+            totalCount: filteredAndSortedProblems.length,
+            onPageChange: handleChangePage,
+            onRowsPerPageChange: handleChangeRowsPerPage
+        },
+        sorting: {
+            orderBy: queryParams.orderBy,
+            order: queryParams.order,
+            onRequestSort: handleRequestSort
+        },
+        menus: {
+            createMenu: {
+                anchorEl: createAnchorEl,
+                onOpen: handleCreateMenuOpen,
+                onClose: handleCreateMenuClose
+            },
+            actionMenu: {
+                anchorEl: actionAnchorEl,
+                selectedProblem,
+                onOpen: handleActionMenuOpen,
+                onClose: handleActionMenuClose
+            }
+        },
+        dialogs: {
+            importDialog,
+            deleteDialog
+        },
+        permissions: {
+            canCreate,
+            canEdit,
+            canDelete
+        },
+        actions: {
+            handleDeleteProblem
+        }
     };
 };

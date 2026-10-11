@@ -1,14 +1,6 @@
 import {useState} from "react";
-import {
-    Menu,
-    MenuItem,
-    ListItemIcon,
-    Typography
-} from "@mui/material";
-import {
-    AutoAwesome,
-    KeyboardArrowDown
-} from "@mui/icons-material";
+import {ListItemIcon, Menu, MenuItem, Typography} from "@mui/material";
+import {AutoAwesome, KeyboardArrowDown} from "@mui/icons-material";
 import {TooltipButton} from "@ui/button/TooltipButton.jsx";
 import {MARKDOWN_TEMPLATES} from "@ui/editor/markdown/MarkdownTemplates.jsx";
 

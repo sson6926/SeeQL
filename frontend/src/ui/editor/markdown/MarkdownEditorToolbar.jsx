@@ -1,17 +1,7 @@
 import {Box, Divider} from "@mui/material";
 import {
-    Code,
-    FormatBold,
-    FormatItalic,
-    FormatListBulleted,
-    FormatListNumbered,
-    FormatUnderlined,
-    GridOn,
-    Image,
-    Link,
-    Redo,
-    StrikethroughS,
-    Undo
+    Code, FormatBold, FormatItalic, FormatListBulleted,
+    FormatListNumbered, FormatUnderlined, GridOn, Image, Link, Redo, StrikethroughS, Undo
 } from "@mui/icons-material";
 import {TooltipButton} from "@ui/button/TooltipButton.jsx";
 import {MarkdownTemplateMenu} from "@ui/editor/markdown/MarkdownTemplateMenu.jsx";

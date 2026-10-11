@@ -1,8 +1,9 @@
-import {useCallback, useMemo} from "react";
+import {useCallback, useEffect, useMemo} from "react";
 import {useLocation, useNavigate, useParams} from "react-router-dom";
 import {useMutation, useQuery, useQueryClient} from "@tanstack/react-query";
 import {useDialog} from "@hooks/useDialog.js";
 import {useAppSnackbar} from "@hooks/useAppSnackbar.js";
+import {useLoadingBackdrop} from "@stores/useLoadingBackdropStore.js";
 import {deleteProblem, getProblemDetail} from "@services/problemService.js";
 import {getProblemEditUrl, getProblemRoutePrefix, getStatusTagProps} from "@utils/problem/problemHelpers.js";
 import {PROBLEM_STATUS} from "@constants/problemConstants.js";
@@ -14,6 +15,7 @@ export const useProblemDetail = () => {
     const location = useLocation();
     const queryClient = useQueryClient();
     const {showSuccess, showError} = useAppSnackbar();
+    const {showLoadingBackdrop, hideLoadingBackdrop} = useLoadingBackdrop();
     const {
         canEdit: checkCanEdit,
         canDelete: checkCanDelete,
@@ -29,6 +31,15 @@ export const useProblemDetail = () => {
         queryKey: ["problem", id],
         queryFn: () => getProblemDetail(id || "1")
     });
+
+    useEffect(() => {
+        if (isLoading) {
+            showLoadingBackdrop();
+        } else {
+            hideLoadingBackdrop();
+        }
+        return () => hideLoadingBackdrop();
+    }, [isLoading, showLoadingBackdrop, hideLoadingBackdrop]);
 
     const canEdit = useMemo(() => checkCanEdit(problem), [checkCanEdit, problem]);
     const canDelete = useMemo(() => checkCanDelete(problem), [checkCanDelete, problem]);

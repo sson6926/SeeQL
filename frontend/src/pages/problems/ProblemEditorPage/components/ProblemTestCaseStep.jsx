@@ -1,14 +1,5 @@
-import {
-    Box,
-    Button,
-    Card,
-    Checkbox,
-    Divider,
-    FormControlLabel,
-    IconButton,
-    Typography
-} from "@mui/material";
-import {Add, DeleteOutlined, Visibility, VisibilityOff} from "@mui/icons-material";
+import {Box, Button, Card, Checkbox, Divider, FormControlLabel, IconButton, Typography} from "@mui/material";
+import {Add, DeleteOutlined, VisibilityOffOutlined, VisibilityOutlined} from "@mui/icons-material";
 import {SqlCodeToolbarEditor} from "@ui/editor/code/SqlCodeToolbarEditor.jsx";
 import {FormInput} from "@ui/form/FormInput.jsx";
 
@@ -88,9 +79,9 @@ export const ProblemTestCaseStep = ({testcases = [], onChange}) => {
                                 label={
                                     <Box sx={{display: "flex", alignItems: "center", gap: 0.75}}>
                                         {tc.visible ? (
-                                            <Visibility sx={{fontSize: 18, color: "success.main"}} />
+                                            <VisibilityOutlined sx={{fontSize: 18, color: "success.main"}} />
                                         ) : (
-                                            <VisibilityOff sx={{fontSize: 18, color: "text.secondary"}} />
+                                            <VisibilityOffOutlined sx={{fontSize: 18, color: "text.secondary"}} />
                                         )}
                                         <Typography variant="body2" sx={{fontSize: "0.8125rem", fontWeight: 600, color: tc.visible ? "text.primary" : "text.secondary"}}>
                                             {tc.visible ? "Hiện với học viên" : "Ẩn (Chấm ngầm)"}

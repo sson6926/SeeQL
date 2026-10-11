@@ -1,6 +1,6 @@
 import {useState, useRef, useEffect} from "react";
 import {Box, Button, Card} from "@mui/material";
-import {Edit, Fullscreen, FullscreenExit, Visibility} from "@mui/icons-material";
+import {EditOutlined, Fullscreen, FullscreenExit, VisibilityOutlined} from "@mui/icons-material";
 import {TooltipButton} from "@ui/button/TooltipButton.jsx";
 import {MonacoCodeEditor} from "@ui/editor/code/MonacoCodeEditor.jsx";
 import {MarkdownPreview} from "@ui/editor/markdown/MarkdownPreview.jsx";
@@ -128,7 +128,7 @@ export const MarkdownEditorCard = ({
                     <Button
                         onClick={() => setTab("edit")}
                         size="small"
-                        startIcon={<Edit sx={{fontSize: 16}} />}
+                        startIcon={<EditOutlined sx={{fontSize: 16}} />}
                         sx={(theme) => ({
                             textTransform: "none",
                             borderRadius: 1,
@@ -151,7 +151,7 @@ export const MarkdownEditorCard = ({
                     <Button
                         onClick={() => setTab("preview")}
                         size="small"
-                        startIcon={<Visibility sx={{fontSize: 16}} />}
+                        startIcon={<VisibilityOutlined sx={{fontSize: 16}} />}
                         sx={(theme) => ({
                             textTransform: "none",
                             borderRadius: 1,
