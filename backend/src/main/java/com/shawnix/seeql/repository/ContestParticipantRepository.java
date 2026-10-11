@@ -45,6 +45,9 @@ public interface ContestParticipantRepository extends JpaRepository<ContestParti
 
     List<ContestParticipant> findByContestIdOrderByIdAsc(Long contestId);
 
+    @Query("select cp from ContestParticipant cp join fetch cp.user where cp.contest.id = :contestId and cp.status = com.shawnix.seeql.enums.ParticipantStatus.REGISTERED order by cp.id")
+    List<ContestParticipant> findRegisteredByContestId(@Param("contestId") Long contestId);
+
     List<ContestParticipant> findByContestIdAndUserIdIn(Long contestId, Collection<Long> userIds);
 
     Optional<ContestParticipant> findByIdAndContestId(Long id, Long contestId);

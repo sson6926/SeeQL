@@ -33,6 +33,7 @@ public enum ErrorCode {
     PROBLEM_SCHEMA_MISSING(409, "Problem schema is missing"),
     INVALID_JUDGING_CONFIGURATION(409, "Problem needs a solution and 1-100 applicable tests"),
     SUBMISSION_NOT_FOUND(404, "Submission not found"),
+    INVALID_CONTEST_SUBMISSION_PAGE(400, "page >= 0 and size between 1 and 100 required"),
     INVALID_SUBMISSION_PAGE(400, "page >= 0 and size between 1 and 100 required"),
     INVALID_SUBMISSION_SORT(400, "Unsupported submission sort"),
     SUBMISSION_RATE_LIMITED(429, "Too many judging requests; retry in one minute"),

@@ -46,8 +46,9 @@ class ContestProblemApiServiceTests {
         contestProblems = mock(ContestProblemRepository.class);
         participants = mock(ContestParticipantRepository.class);
         problemService = mock(ProblemService.class);
-        contestService = new ContestService(contests, participants, mock(UserRepository.class), contestProblems, problemService);
         submissions = mock(SubmissionRepository.class);
+        contestService = new ContestService(contests, participants, mock(UserRepository.class), contestProblems, problemService,
+                submissions, mock(ContestProblemResultRepository.class), mock(MinioService.class));
         resultCache = mock(SubmissionResultCache.class);
         entityManager = mock(EntityManager.class);
         problemRepository = mock(ProblemRepository.class);

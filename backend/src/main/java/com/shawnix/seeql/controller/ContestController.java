@@ -7,6 +7,9 @@ import com.shawnix.seeql.dto.response.contest.ContestDetailResponse;
 import com.shawnix.seeql.dto.response.contest.ContestParticipantResponse;
 import com.shawnix.seeql.dto.response.contest.ContestSummaryResponse;
 import com.shawnix.seeql.dto.response.contest.ContestProblemResponse;
+import com.shawnix.seeql.dto.response.contest.ContestLeaderboardEntryResponse;
+import com.shawnix.seeql.dto.response.contest.ContestSubmissionResponse;
+import com.shawnix.seeql.dto.response.contest.ContestSubmissionDetailResponse;
 import com.shawnix.seeql.dto.response.problem.ProblemDetailResponse;
 import com.shawnix.seeql.dto.request.submission.SubmissionRequest;
 import com.shawnix.seeql.dto.response.submission.SubmissionResponse;
@@ -32,6 +35,36 @@ public class ContestController {
 
     private final ContestService contestService;
     private final SubmissionService submissionService;
+
+    @GetMapping("/{slug}/leaderboard")
+    public ApiResponse<java.util.List<ContestLeaderboardEntryResponse>> getLeaderboard(@PathVariable String slug) {
+        return ApiResponse.<java.util.List<ContestLeaderboardEntryResponse>>builder()
+                .code(HttpStatus.OK.value()).message("Contest leaderboard fetched successfully")
+                .data(contestService.getContestLeaderboard(slug)).build();
+    }
+
+    @GetMapping("/{slug}/submissions")
+    public ApiResponse<PaginationResponse<ContestSubmissionResponse>> getContestSubmissions(
+            @PathVariable String slug,
+            @RequestParam(defaultValue = "false") boolean me,
+            @AuthenticationPrincipal UserPrincipal authenticatedUser,
+            @PageableDefault(size = 20, sort = "submittedAt", direction = Sort.Direction.DESC) Pageable pageable) {
+        Long userId = authenticatedUser == null ? null : authenticatedUser.id();
+        return ApiResponse.<PaginationResponse<ContestSubmissionResponse>>builder()
+                .code(HttpStatus.OK.value()).message("Contest submissions fetched successfully")
+                .data(contestService.getContestSubmissions(slug, me, userId, pageable)).build();
+    }
+
+    @GetMapping("/{slug}/submissions/{id}")
+    public ApiResponse<ContestSubmissionDetailResponse> getContestSubmission(
+            @PathVariable String slug,
+            @PathVariable Long id,
+            @AuthenticationPrincipal UserPrincipal authenticatedUser) {
+        Long userId = authenticatedUser == null ? null : authenticatedUser.id();
+        return ApiResponse.<ContestSubmissionDetailResponse>builder()
+                .code(HttpStatus.OK.value()).message("Contest submission fetched successfully")
+                .data(contestService.getContestSubmission(slug, id, userId)).build();
+    }
 
     @GetMapping("/{slug}/problems")
     public ApiResponse<java.util.List<ContestProblemResponse>> getContestProblems(@PathVariable String slug) {

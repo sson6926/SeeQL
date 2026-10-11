@@ -7,9 +7,14 @@ import com.shawnix.seeql.dto.response.contest.ContestParticipantResponse;
 import com.shawnix.seeql.dto.response.contest.ContestSummaryResponse;
 import com.shawnix.seeql.dto.response.contest.ContestProblemResponse;
 import com.shawnix.seeql.dto.response.problem.ProblemDetailResponse;
+import com.shawnix.seeql.dto.response.contest.ContestLeaderboardEntryResponse;
+import com.shawnix.seeql.dto.response.contest.ContestSubmissionResponse;
+import com.shawnix.seeql.dto.response.contest.ContestSubmissionDetailResponse;
 import com.shawnix.seeql.entity.Contest;
 import com.shawnix.seeql.entity.ContestParticipant;
 import com.shawnix.seeql.entity.User;
+import com.shawnix.seeql.entity.Submission;
+import com.shawnix.seeql.entity.ContestProblemResult;
 import com.shawnix.seeql.enums.ContestStatus;
 import com.shawnix.seeql.enums.ContestVisibility;
 import com.shawnix.seeql.enums.ParticipantStatus;
@@ -18,12 +23,16 @@ import com.shawnix.seeql.exception.ErrorCode;
 import com.shawnix.seeql.repository.ContestParticipantRepository;
 import com.shawnix.seeql.repository.ContestRepository;
 import com.shawnix.seeql.repository.ContestProblemRepository;
+import com.shawnix.seeql.repository.SubmissionRepository;
+import com.shawnix.seeql.repository.ContestProblemResultRepository;
 import com.shawnix.seeql.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import com.shawnix.seeql.service.MinioService;
+import org.springframework.data.domain.Sort;
 
 import java.time.LocalDateTime;
 import java.util.Collections;
@@ -40,6 +49,85 @@ public class ContestService {
     private final UserRepository userRepository;
     private final ContestProblemRepository contestProblemRepository;
     private final ProblemService problemService;
+    private final SubmissionRepository submissionRepository;
+    private final ContestProblemResultRepository contestProblemResultRepository;
+    private final MinioService minioService;
+
+    @Transactional(readOnly = true)
+    public List<ContestLeaderboardEntryResponse> getContestLeaderboard(String slug) {
+        Contest contest = contestRepository.findBySlugAndDeletedAtIsNull(slug)
+                .orElseThrow(() -> new AppException(ErrorCode.CONTEST_NOT_FOUND));
+        List<ContestParticipant> registered = contestParticipantRepository.findRegisteredByContestId(contest.getId());
+        List<ContestProblemResult> results = contestProblemResultRepository.findByContestId(contest.getId());
+        var scores = new java.util.HashMap<Long, int[]>(); // Lưu kết quả thí sinh gồm tổng điểm và tổng bài làm được
+        var lastTimes = new java.util.HashMap<Long, LocalDateTime>();
+        for (ContestProblemResult result : results) {
+            Long userId = result.getUser().getId();
+            int[] score = scores.computeIfAbsent(userId, ignored -> new int[2]);
+            score[0] += result.getBestScore() == null ? 0 : result.getBestScore();
+            if (Boolean.TRUE.equals(result.getAccepted())) score[1]++;
+            if (result.getLastSubmitAt() != null) {
+                lastTimes.merge(userId, result.getLastSubmitAt(), (a, b) -> a.isAfter(b) ? a : b);
+            }
+        }
+
+        // Lưu bảng kết quả, sort theo tổng điểm -> Tổng bài -> Lần nộp cuối
+        var rows = registered.stream().map(participant -> {
+            int[] score = scores.getOrDefault(participant.getUser().getId(), new int[2]);
+            return new ContestLeaderboardEntryResponse.Entry(
+                    participant.getUser().getId(),
+                    participant.getUser().getName(),
+                    score[0],
+                    score[1],
+                    lastTimes.get(participant.getUser().getId()));
+        }).sorted(java.util.Comparator.comparingInt(ContestLeaderboardEntryResponse.Entry::score).reversed()
+                .thenComparing(java.util.Comparator.comparingInt(ContestLeaderboardEntryResponse.Entry::solvedCount).reversed())
+                .thenComparing(ContestLeaderboardEntryResponse.Entry::lastSubmitAt, java.util.Comparator.nullsLast(java.util.Comparator.naturalOrder())))
+                .toList();
+        List<ContestLeaderboardEntryResponse> response = new java.util.ArrayList<>();
+        int rank = 1;
+        for (var row : rows)
+            response.add(
+                    ContestLeaderboardEntryResponse.builder()
+                            .rank(rank++)
+                            .userId(row.userId())
+                            .name(row.name())
+                            .score(row.score())
+                            .solvedCount(row.solvedCount())
+                            .build()
+            );
+        return response;
+    }
+
+    @Transactional(readOnly = true)
+    public PaginationResponse<ContestSubmissionResponse> getContestSubmissions(String slug, boolean mineOnly, Long userId, Pageable pageable) {
+        if (mineOnly && userId == null) {
+            throw new AppException(ErrorCode.UNAUTHORIZED);
+        }
+        Contest contest = contestRepository.findBySlugAndDeletedAtIsNull(slug)
+                .orElseThrow(() -> new AppException(ErrorCode.CONTEST_NOT_FOUND));
+        var page = submissionRepository.findContestSubmissions(contest.getId(), mineOnly ? userId : null, pageable);
+        return PaginationResponse.from(page, ContestSubmissionResponse::from);
+    }
+
+    @Transactional(readOnly = true)
+    public ContestSubmissionDetailResponse getContestSubmission(String slug, Long submissionId, Long currentUserId) {
+        Submission submission = submissionRepository.findContestSubmission(slug, submissionId)
+                .orElseThrow(() -> new AppException(ErrorCode.SUBMISSION_NOT_FOUND));
+        boolean isOwner = currentUserId != null && submission.getUser().getId().equals(currentUserId);
+        String sql = isOwner ? minioService.readText(submission.getSqlQueryKey()) : null;
+        return ContestSubmissionDetailResponse.builder()
+                .id(submission.getId())
+                .userId(submission.getUser().getId())
+                .username(submission.getUser().getName())
+                .label(submission.getContestProblem().getLabel())
+                .status(submission.getStatus())
+                .verdict(submission.getVerdict())
+                .executionTimeMs(submission.getExecutionTimeMs())
+                .submittedAt(submission.getSubmittedAt())
+                .sql(sql)
+                .build();
+    }
 
     @Transactional(readOnly = true)
     public List<ContestProblemResponse> getContestProblems(String slug) {

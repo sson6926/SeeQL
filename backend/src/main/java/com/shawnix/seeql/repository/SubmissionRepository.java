@@ -6,10 +6,20 @@ import jakarta.persistence.LockModeType;
 import org.springframework.data.domain.*;
 import org.springframework.data.jpa.repository.*;
 import org.springframework.data.repository.query.Param;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.Query;
 import java.time.LocalDateTime;
 import java.util.*;
 
 public interface SubmissionRepository extends JpaRepository<Submission, Long> {
+    @Query(value = "select s from Submission s join fetch s.user u join fetch s.problem p join fetch s.contestProblem cp join fetch cp.contest c where c.id = :contestId and s.kind = com.shawnix.seeql.enums.SubmissionKind.SUBMIT and (:userId is null or u.id = :userId)",
+            countQuery = "select count(s) from Submission s where s.contestProblem.contest.id = :contestId and s.kind = com.shawnix.seeql.enums.SubmissionKind.SUBMIT and (:userId is null or s.user.id = :userId)")
+    Page<Submission> findContestSubmissions(@Param("contestId") Long contestId, @Param("userId") Long userId, Pageable pageable);
+
+    @Query("select s from Submission s join fetch s.user u join fetch s.problem p join fetch s.contestProblem cp join fetch cp.contest c where c.slug = :slug and c.deletedAt is null and s.id = :submissionId and s.kind = com.shawnix.seeql.enums.SubmissionKind.SUBMIT")
+    Optional<Submission> findContestSubmission(@Param("slug") String slug, @Param("submissionId") Long submissionId);
+
     Page<Submission> findByUser_IdAndKind(Long userId, SubmissionKind submissionKind, Pageable pageable);
     long countByUser_IdAndSubmittedAtAfter(Long userId, LocalDateTime since);
     boolean existsBySqlQueryKey(String sqlQueryKey);
