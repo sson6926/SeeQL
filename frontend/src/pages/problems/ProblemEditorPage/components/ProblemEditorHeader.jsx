@@ -1,6 +1,5 @@
-import {Box, Button, Typography} from "@mui/material";
+import {Box, Button, Chip, Typography} from "@mui/material";
 import {ArrowBack, CloudUploadOutlined} from "@mui/icons-material";
-import {TagBadge} from "@ui/badge/TagBadge.jsx";
 import {TooltipButton} from "@ui/button/TooltipButton.jsx";
 import {PROBLEM_STATUS} from "@constants/problemConstants.js";
 import {PROBLEM_CREATION_STEPS} from "@pages/sample/data/problem/mockProblemEditorConfig.js";
@@ -11,15 +10,19 @@ export const ProblemEditorHeader = ({
     problemStatus,
     activeStep,
     onBackClick,
-    onUploadClick
+    onUploadClick,
+    onSaveDraft,
+    onNextStep,
+    onPublish,
+    isLastStep
 }) => {
     return (
         <Box
             sx={{
                 display: "flex",
-                flexDirection: {xs: "column", md: "row"},
+                flexDirection: {xs: "column", lg: "row"},
                 justifyContent: "space-between",
-                alignItems: {xs: "stretch", md: "center"},
+                alignItems: {xs: "stretch", lg: "center"},
                 gap: 2,
                 mb: 3
             }}
@@ -27,10 +30,10 @@ export const ProblemEditorHeader = ({
             <Box
                 sx={{
                     display: "flex",
-                    flexDirection: {xs: "column", sm: "row"},
                     alignItems: {xs: "flex-start", sm: "center"},
                     gap: 2,
-                    minWidth: 0
+                    minWidth: 0,
+                    flex: 1
                 }}
             >
                 <TooltipButton
@@ -50,48 +53,85 @@ export const ProblemEditorHeader = ({
                 >
                     <ArrowBack sx={{fontSize: 20}} />
                 </TooltipButton>
-                <Box sx={{minWidth: 0}}>
+                <Box sx={{minWidth: 0, flex: 1}}>
                     <Box sx={{display: "flex", alignItems: "center", gap: 1, flexWrap: "wrap"}}>
-                        <Typography variant="h5" sx={{fontWeight: 700, fontSize: {xs: "1.25rem", sm: "1.5rem"}}}>
+                        <Typography variant="h5" sx={{fontWeight: 700, fontSize: {xs: "1.25rem", sm: "1.5rem"}, wordBreak: "break-word"}}>
                             {isEditMode ? (title?.trim() || "Chỉnh sửa bài tập") : (title?.trim() ? title : "Thêm bài tập mới")}
                         </Typography>
-                        <TagBadge
-                            color={problemStatus === PROBLEM_STATUS.PUBLISHED ? "success" : "default"}
+                        <Chip
+                            label={
+                                problemStatus === PROBLEM_STATUS.PUBLISHED
+                                    ? "ĐÃ XUẤT BẢN"
+                                    : (problemStatus === PROBLEM_STATUS.ARCHIVED ? "ĐÃ LƯU TRỮ" : "BẢN NHÁP")
+                            }
                             size="small"
-                        >
-                            {problemStatus === PROBLEM_STATUS.PUBLISHED ? "ĐÃ XUẤT BẢN" : "BẢN NHÁP"}
-                        </TagBadge>
+                            variant="outlined"
+                            sx={{borderRadius: 1, fontWeight: 600, height: 20, fontSize: 10}}
+                        />
                     </Box>
                     <Typography variant="body2" sx={{color: "text.secondary", mt: 0.5}}>
-                        {isEditMode ? "Chỉnh sửa bài tập • " : ""}Bước {activeStep}/4: {PROBLEM_CREATION_STEPS[activeStep - 1]?.label}
+                        {isEditMode ? "Chỉnh sửa bài tập • " : "Tạo bài tập SQL mới cho nền tảng học tập • "}Bước {activeStep}/4: {PROBLEM_CREATION_STEPS[activeStep - 1]?.label}
                     </Typography>
                 </Box>
             </Box>
 
-            {activeStep === 1 && (
-                <Box sx={{display: "flex", gap: 1.5, flexShrink: 0}}>
+            <Box
+                sx={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 1.5,
+                    flexWrap: "wrap",
+                    justifyContent: {xs: "flex-start", sm: "flex-end"}
+                }}
+            >
+                {activeStep === 1 && (
                     <Button
                         variant="outlined"
                         startIcon={<CloudUploadOutlined />}
                         onClick={onUploadClick}
                         sx={{
+                            width: {xs: "100%", sm: "auto"},
                             borderRadius: 1.5,
                             textTransform: "none",
                             borderColor: "divider",
                             color: "text.primary",
                             whiteSpace: "nowrap",
-                            px: 2,
-                            py: 0.75,
-                            "&:hover": {
-                                borderColor: "divider",
-                                backgroundColor: "action.hover"
-                            }
+                            px: 2
                         }}
                     >
-                        Nhập từ file Markdown (.md)
+                        Nhập từ file .md
                     </Button>
-                </Box>
-            )}
+                )}
+                <Button
+                    variant="outlined"
+                    onClick={onSaveDraft}
+                    sx={{
+                        width: {xs: "100%", sm: "auto"},
+                        borderRadius: 1.5,
+                        textTransform: "none",
+                        borderColor: "divider",
+                        color: "text.primary",
+                        whiteSpace: "nowrap",
+                        px: 2.5
+                    }}
+                >
+                    Lưu bản nháp
+                </Button>
+                <Button
+                    variant="contained"
+                    onClick={isLastStep ? onPublish : onNextStep}
+                    sx={{
+                        width: {xs: "100%", sm: "auto"},
+                        borderRadius: 1.5,
+                        textTransform: "none",
+                        boxShadow: "none",
+                        whiteSpace: "nowrap",
+                        px: 2.5
+                    }}
+                >
+                    {isLastStep ? (isEditMode ? "Lưu thay đổi" : "Xuất bản bài tập") : "Tiếp theo"}
+                </Button>
+            </Box>
         </Box>
     );
 };

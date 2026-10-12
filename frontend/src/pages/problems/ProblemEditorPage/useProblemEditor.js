@@ -1,8 +1,9 @@
-import {useCallback, useEffect, useState} from "react";
+import {useCallback, useEffect, useMemo, useState} from "react";
 import {useLocation, useNavigate, useParams} from "react-router-dom";
 import {useMutation, useQuery, useQueryClient} from "@tanstack/react-query";
 import {PROBLEM_STATUS} from "@constants/problemConstants.js";
 import {getProblemDetail, saveProblem} from "@services/problemService.js";
+import {getTopics} from "@services/topicService.js";
 import {useAppSnackbar} from "@hooks/useAppSnackbar.js";
 import {useLoadingBackdrop} from "@stores/useLoadingBackdropStore.js";
 import {parseProblemMarkdown} from "@utils/problem/problemMarkdownParser.js";
@@ -29,9 +30,28 @@ export const useProblemEditor = () => {
     const [formData, setFormData] = useState(INITIAL_PROBLEM_FORM_DATA);
     const [errors, setErrors] = useState({});
 
+    const {data: topicsData} = useQuery({
+        queryKey: ["topics"],
+        queryFn: getTopics
+    });
+
+    const rawTopics = useMemo(() => {
+        if (Array.isArray(topicsData)) return topicsData;
+        if (Array.isArray(topicsData?.data)) return topicsData.data;
+        return [];
+    }, [topicsData]);
+
+    const topicOptions = useMemo(() => {
+        const base = [{value: "", label: "Chọn chủ đề"}];
+        rawTopics.forEach((t) => {
+            base.push({value: String(t.id), label: t.name});
+        });
+        return base;
+    }, [rawTopics]);
+
     const {data: existingProblem} = useQuery({
         queryKey: ["problem", id],
-        queryFn: () => getProblemDetail(id),
+        queryFn: () => getProblemDetail(id, {includeAuthoringData: true}),
         enabled: isEditMode
     });
 
@@ -68,17 +88,33 @@ export const useProblemEditor = () => {
         setErrors({});
     }, []);
 
+    const matchTopics = useCallback((parsedTopics = []) => {
+        if (!parsedTopics || parsedTopics.length === 0 || rawTopics.length === 0) return {topic: "", topicIds: []};
+        const matched = [];
+        parsedTopics.forEach((pt) => {
+            const found = rawTopics.find((rt) => rt.name.toLowerCase() === pt.toLowerCase());
+            if (found) matched.push(found.id);
+        });
+        if (matched.length > 0) {
+            return {topic: String(matched[0]), topicIds: matched};
+        }
+        return {topic: String(rawTopics[0].id), topicIds: [rawTopics[0].id]};
+    }, [rawTopics]);
+
     useEffect(() => {
         if (existingProblem && isEditMode) {
             const mapped = {
                 title: existingProblem.title || "",
-                topic: existingProblem.topic || "BASIC_SELECT",
+                slug: existingProblem.slug || "",
+                topic: existingProblem.topics?.[0]?.id ? String(existingProblem.topics[0].id) : "",
+                topicIds: existingProblem.topics?.map((t) => t.id) || [],
                 difficulty: existingProblem.difficulty || "EASY",
+                questionType: existingProblem.questionType || "QUERY",
                 problemStatus: existingProblem.status || PROBLEM_STATUS.PUBLISHED,
                 timeLimit: existingProblem.timeLimit || 1000,
                 memoryLimit: existingProblem.memoryLimit || 256,
-                tags: existingProblem.tags || "",
-                markdownContent: existingProblem.description || existingProblem.markdownContent || "",
+                tags: existingProblem.topics?.map((t) => t.name).join(", ") || "",
+                markdownContent: existingProblem.content || existingProblem.description || existingProblem.markdownContent || "",
                 starterSql: existingProblem.starterSql || "",
                 solutionSql: existingProblem.solutionSql || "",
                 schemaSql: existingProblem.schemaSql || "",
@@ -98,16 +134,19 @@ export const useProblemEditor = () => {
             const imported = sessionStorage.getItem("imported_problem_markdown");
             if (imported) {
                 const parsed = parseProblemMarkdown(imported);
+                const topicBinding = matchTopics(parsed.topics);
                 setFormData((prev) => ({
                     ...prev,
                     ...parsed,
+                    ...topicBinding,
+                    markdownContent: parsed.description || "",
                     problemStatus: prev.problemStatus || PROBLEM_STATUS.PUBLISHED
                 }));
                 sessionStorage.removeItem("imported_problem_markdown");
-                showSuccess("Đã tự động điền thông tin từ file Markdown!");
+                showSuccess("Đã tự động điền thông tin và liên kết chủ đề từ file Markdown!");
             }
         }
-    }, [isEditMode, showSuccess]);
+    }, [isEditMode, matchTopics, showSuccess]);
 
     const handleDownloadTemplate = useCallback(() => {
         const blob = new Blob([sampleMarkdownTemplate], {type: "text/markdown;charset=utf-8"});
@@ -127,26 +166,28 @@ export const useProblemEditor = () => {
             const content = event.target?.result;
             if (typeof content === "string") {
                 const parsed = parseProblemMarkdown(content);
+                const topicBinding = matchTopics(parsed.topics);
                 setFormData((prev) => ({
                     ...prev,
-                    ...parsed
+                    ...parsed,
+                    ...topicBinding,
+                    markdownContent: parsed.description || ""
                 }));
                 uploadDialog.closeDialog();
-                showSuccess("Nhập dữ liệu bài tập thành công!");
+                showSuccess("Nhập dữ liệu và liên kết chủ đề thành công!");
             }
         };
         reader.readAsText(file);
-    }, [showSuccess, uploadDialog]);
+    }, [matchTopics, showSuccess, uploadDialog]);
 
     const validateCurrentStep = useCallback(() => {
         if (activeStep === 1) {
             const step1Result = problemEditorSchema.pick({
                 title: true,
-                topic: true,
+                slug: true,
                 difficulty: true,
                 timeLimit: true,
                 memoryLimit: true,
-                tags: true,
                 markdownContent: true
             }).safeParse(formData);
 
@@ -242,6 +283,7 @@ export const useProblemEditor = () => {
             isEditMode,
             formData,
             errors,
+            topicOptions,
             updateField,
             setFields
         },

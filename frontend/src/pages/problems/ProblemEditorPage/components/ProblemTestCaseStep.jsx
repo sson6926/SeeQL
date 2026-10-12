@@ -84,7 +84,7 @@ export const ProblemTestCaseStep = ({testcases = [], onChange}) => {
                                             <VisibilityOffOutlined sx={{fontSize: 18, color: "text.secondary"}} />
                                         )}
                                         <Typography variant="body2" sx={{fontSize: "0.8125rem", fontWeight: 600, color: tc.visible ? "text.primary" : "text.secondary"}}>
-                                            {tc.visible ? "Hiện với học viên" : "Ẩn (Chấm ngầm)"}
+                                            {tc.visible ? "Hiện với học viên" : "Ẩn"}
                                         </Typography>
                                     </Box>
                                 }

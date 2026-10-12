@@ -1,7 +1,7 @@
 import {useCallback, useMemo, useState} from "react";
 import {useMutation, useQuery, useQueryClient} from "@tanstack/react-query";
 import {DIFFICULTY_WEIGHT, PROBLEM_STATUS} from "@constants/problemConstants.js";
-import {deleteProblem, getProblems} from "@services/problemService.js";
+import {deleteProblem, getProblems, updateProblem} from "@services/problemService.js";
 import {useDialog} from "@hooks/useDialog.js";
 import {useAppSnackbar} from "@hooks/useAppSnackbar.js";
 import {useProblemPermission} from "@pages/problems/hooks/useProblemPermission.js";
@@ -30,12 +30,17 @@ export const useProblemList = () => {
 
     const {data: problemsData, isLoading} = useQuery({
         queryKey: ["problems"],
-        queryFn: getProblems
+        queryFn: getProblems,
+        staleTime: 0,
+        refetchOnMount: "always",
+        refetchOnWindowFocus: true
     });
 
     const rawProblems = useMemo(() => {
         if (Array.isArray(problemsData)) return problemsData;
         if (Array.isArray(problemsData?.data)) return problemsData.data;
+        if (Array.isArray(problemsData?.data?.content)) return problemsData.data.content;
+        if (Array.isArray(problemsData?.content)) return problemsData.content;
         if (Array.isArray(problemsData?.problems)) return problemsData.problems;
         if (Array.isArray(problemsData?.data?.problems)) return problemsData.data.problems;
         return [];
@@ -51,6 +56,25 @@ export const useProblemList = () => {
         },
         onError: () => {
             showError("Có lỗi xảy ra khi xóa bài tập!");
+        }
+    });
+
+    const statusMutation = useMutation({
+        mutationFn: ({id, status}) => updateProblem(id, {status}),
+        onSuccess: (_data, variables) => {
+            queryClient.invalidateQueries({queryKey: ["problems"]});
+            queryClient.invalidateQueries({queryKey: ["problem", String(variables.id)]});
+            const statusLabels = {
+                [PROBLEM_STATUS.PUBLISHED]: "xuất bản",
+                [PROBLEM_STATUS.DRAFT]: "chuyển về bản nháp",
+                [PROBLEM_STATUS.ARCHIVED]: "lưu trữ"
+            };
+            showSuccess(`Đã ${statusLabels[variables.status] || "cập nhật trạng thái"} bài tập thành công!`);
+            setActionAnchorEl(null);
+            setSelectedProblem(null);
+        },
+        onError: () => {
+            showError("Có lỗi xảy ra khi cập nhật trạng thái bài tập!");
         }
     });
 
@@ -86,6 +110,15 @@ export const useProblemList = () => {
 
         deleteMutation.mutate(problemToDelete.id);
     }, [canDelete, deleteDialog.data, deleteMutation, selectedProblem, showError]);
+
+    const handleChangeStatus = useCallback((problem, status) => {
+        if (!problem?.id) return;
+        if (!canEdit(problem)) {
+            showError("Bạn không có quyền thay đổi trạng thái bài tập này!");
+            return;
+        }
+        statusMutation.mutate({id: problem.id, status});
+    }, [canEdit, showError, statusMutation]);
 
     const handleRequestSort = useCallback((property) => {
         setQueryParams((prev) => {
@@ -123,15 +156,19 @@ export const useProblemList = () => {
         const {searchTerm, selectedTopic, selectedDifficulty, orderBy, order} = queryParams;
 
         let result = rawProblems.filter((problem) => {
-            if (!canViewDraft && problem.status === PROBLEM_STATUS.DRAFT) {
+            const hasDraftPermission = typeof canViewDraft === "function" ? canViewDraft(problem) : Boolean(canViewDraft);
+            if (!hasDraftPermission && problem.status === PROBLEM_STATUS.DRAFT) {
                 return false;
             }
 
+            const topicNames = problem.topics?.map((t) => t.name).join(" ") || problem.topic || "";
             const matchSearch = !searchTerm ||
-                problem.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                problem.topic.toLowerCase().includes(searchTerm.toLowerCase());
+                problem.title?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                topicNames.toLowerCase().includes(searchTerm.toLowerCase());
 
-            const matchTopic = !selectedTopic || problem.topic === selectedTopic;
+            const matchTopic = !selectedTopic ||
+                problem.topics?.some((t) => String(t.id) === String(selectedTopic) || t.name === selectedTopic) ||
+                problem.topic === selectedTopic;
             const matchDifficulty = !selectedDifficulty || problem.difficulty === selectedDifficulty;
 
             return matchSearch && matchTopic && matchDifficulty;
@@ -207,7 +244,8 @@ export const useProblemList = () => {
             canDelete
         },
         actions: {
-            handleDeleteProblem
+            handleDeleteProblem,
+            handleChangeStatus
         }
     };
 };

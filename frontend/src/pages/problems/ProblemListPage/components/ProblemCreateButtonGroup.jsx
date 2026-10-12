@@ -9,14 +9,21 @@ export const ProblemCreateButtonGroup = ({createUrl, menu, onImportClick}) => {
         <Box sx={{display: "flex", gap: 1.5, alignSelf: {xs: "flex-start", sm: "auto"}}}>
             <ButtonGroup
                 variant="contained"
+                color="primary"
                 size="small"
-                sx={{boxShadow: "none"}}
+                sx={{
+                    boxShadow: "none",
+                    borderRadius: 1.5,
+                    "& .MuiButtonGroup-grouped": {
+                        borderColor: (theme) =>
+                            theme.palette.mode === "dark" ? "rgba(255, 255, 255, 0.2)" : undefined
+                    }
+                }}
             >
                 <Button
                     component={Link}
                     to={createUrl}
                     sx={{
-                        borderRadius: 1.5,
                         textTransform: "none",
                         fontWeight: 600,
                         boxShadow: "none",
@@ -30,7 +37,7 @@ export const ProblemCreateButtonGroup = ({createUrl, menu, onImportClick}) => {
                 <Button
                     size="small"
                     onClick={onOpen}
-                    sx={{borderRadius: "0 6px 6px 0", px: 0.75, boxShadow: "none"}}
+                    sx={{px: 0.75, boxShadow: "none"}}
                     aria-label="Tùy chọn tạo bài tập"
                 >
                     <ArrowDropDown sx={{fontSize: 18}} />

@@ -1,15 +1,17 @@
 import {z} from "zod";
 import {formatMarkdownTable, uppercaseSqlInMarkdown} from "@ui/editor/markdown/markdownHelper.js";
 
-// TODO: Bind topics and tags dynamically once the respective backend API endpoints are available.
-
 const parsedProblemSchema = z.object({
     title: z.string().default(""),
+    slug: z.string().default(""),
     topic: z.string().default(""),
     difficulty: z.enum(["EASY", "MEDIUM", "HARD"]).catch("EASY"),
+    questionType: z.enum(["QUERY", "STORED_PROCEDURE"]).catch("QUERY"),
+    status: z.enum(["DRAFT", "PUBLISHED", "ARCHIVED"]).catch("DRAFT"),
     timeLimit: z.coerce.number().min(100).max(10000).catch(1000),
     memoryLimit: z.coerce.number().min(16).max(1024).catch(256),
     tags: z.string().default(""),
+    topics: z.array(z.string()).default([]),
     description: z.string().default(""),
     starterSql: z.string().default(""),
     solutionSql: z.string().default(""),
@@ -24,11 +26,49 @@ const parsedProblemSchema = z.object({
     ).default([])
 });
 
+const generateSlug = (text = "") => {
+    return text
+        .toLowerCase()
+        .trim()
+        .replace(/[^\w\s-]/g, "")
+        .replace(/[\s_-]+/g, "-")
+        .replace(/^-+|-+$/g, "");
+};
+
+const parseTopicsList = (val) => {
+    if (!val) return [];
+    if (val.startsWith("[") && val.endsWith("]")) {
+        try {
+            const parsed = JSON.parse(val.replace(/'/g, '"'));
+            if (Array.isArray(parsed)) return parsed.map((item) => String(item).trim()).filter(Boolean);
+        } catch {
+            return val.slice(1, -1).split(",").map((s) => s.trim().replace(/^["']|["']$/g, "")).filter(Boolean);
+        }
+    }
+    return val.split(",").map((s) => s.trim().replace(/^["']|["']$/g, "")).filter(Boolean);
+};
+
 const FRONTMATTER_FIELD_HANDLERS = {
     title: (val) => ({title: val}),
+    slug: (val) => ({slug: val}),
     difficulty: (val) => ({difficulty: val.toUpperCase()}),
+    questionType: (val) => ({questionType: val.toUpperCase()}),
+    type: (val) => ({questionType: val.toUpperCase()}),
+    status: (val) => ({status: val.toUpperCase()}),
     timeLimit: (val) => ({timeLimit: Number(val) || 1000}),
-    memoryLimit: (val) => ({memoryLimit: Number(val) || 256})
+    memoryLimit: (val) => ({memoryLimit: Number(val) || 256}),
+    topic: (val) => {
+        const list = parseTopicsList(val);
+        return {topic: list[0] || val, topics: list, tags: list.join(", ")};
+    },
+    topics: (val) => {
+        const list = parseTopicsList(val);
+        return {topic: list[0] || "", topics: list, tags: list.join(", ")};
+    },
+    tags: (val) => {
+        const list = parseTopicsList(val);
+        return {tags: list.join(", "), topics: list};
+    }
 };
 
 const extractCodeBlock = (body, blockType) => {
@@ -44,8 +84,11 @@ const extractCodeBlock = (body, blockType) => {
 export const parseProblemMarkdown = (markdownText) => {
     const rawResult = {
         title: "",
+        slug: "",
         topic: "",
         difficulty: "EASY",
+        questionType: "QUERY",
+        status: "DRAFT",
         timeLimit: 1000,
         memoryLimit: 256,
         tags: "",
@@ -79,6 +122,10 @@ export const parseProblemMarkdown = (markdownText) => {
         });
     }
 
+    if (!rawResult.slug && rawResult.title) {
+        rawResult.slug = generateSlug(rawResult.title);
+    }
+
     ["starter", "solution", "schema"].forEach((type) => {
         const fieldKey = `${type}Sql`;
         const {content, cleanedBody} = extractCodeBlock(body, type);
@@ -86,14 +133,17 @@ export const parseProblemMarkdown = (markdownText) => {
         body = cleanedBody;
     });
 
-    const testcaseRegex = /```(?:testcase|sql:testcase):?([^:\r\n]*):?(visible|hidden)?\r?\n([\s\S]*?)```/gi;
+    const testcaseRegex = /```(?:testcase|sql:testcase):?([^:\r\n]*):?(sample|visible|hidden)?\r?\n([\s\S]*?)```/gi;
     let tcMatch;
     let tcIndex = 1;
     while ((tcMatch = testcaseRegex.exec(body)) !== null) {
+        const visibilityTag = (tcMatch[2] || "").toLowerCase();
+        const isVisible = visibilityTag === "sample" || visibilityTag === "visible" || visibilityTag === "";
+
         rawResult.testcases.push({
             id: String(Date.now() + tcIndex),
             name: tcMatch[1]?.trim() || `Testcase ${tcIndex}`,
-            visible: tcMatch[2]?.toLowerCase() !== "hidden",
+            visible: isVisible,
             sql: tcMatch[3]?.trim() || ""
         });
         tcIndex++;

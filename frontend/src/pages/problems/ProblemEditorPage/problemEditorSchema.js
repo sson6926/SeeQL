@@ -5,10 +5,14 @@ export const problemEditorSchema = z.object({
     title: z.string()
         .trim()
         .min(1, "Vui lòng nhập tiêu đề bài tập"),
-    topic: z.string()
-        .min(1, "Vui lòng chọn chủ đề"),
+    slug: z.string()
+        .trim()
+        .min(1, "Vui lòng nhập định danh slug"),
+    topic: z.string().optional().default(""),
+    topicIds: z.array(z.union([z.number(), z.string()])).optional().default([]),
     difficulty: z.string()
         .min(1, "Vui lòng chọn độ khó"),
+    questionType: z.string().default("QUERY"),
     timeLimit: z.number({invalid_type_error: "Giới hạn thời gian phải là số"})
         .min(100, "Thời gian tối thiểu là 100 ms")
         .max(10000, "Thời gian tối đa là 10,000 ms"),
@@ -33,8 +37,11 @@ export const problemEditorSchema = z.object({
 
 export const INITIAL_PROBLEM_FORM_DATA = {
     title: "",
+    slug: "",
     topic: "",
+    topicIds: [],
     difficulty: "",
+    questionType: "QUERY",
     timeLimit: 1000,
     memoryLimit: 256,
     tags: "",

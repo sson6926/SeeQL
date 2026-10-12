@@ -1,110 +1,94 @@
-import {Box, Button} from "@mui/material";
-import {ArrowBack, ArrowForward} from "@mui/icons-material";
+import {Box, Button, Typography} from "@mui/material";
+import {CheckCircle} from "@mui/icons-material";
+
+const STEP_NEXT_LABELS = {
+    1: "Tiếp theo: Lược đồ",
+    2: "Tiếp theo: Bộ kiểm thử",
+    3: "Tiếp theo: Xem lại",
+    4: "Xuất bản bài tập"
+};
 
 export const ProblemEditorFooter = ({
     activeStep,
     isLastStep,
     isEditMode,
+    onCancel,
     onPrevStep,
     onNextStep,
-    onSaveDraft,
     onPublish
 }) => {
+    const nextLabel = isLastStep
+        ? (isEditMode ? "Lưu thay đổi" : "Xuất bản bài tập")
+        : (STEP_NEXT_LABELS[activeStep] || "Tiếp theo");
+
     return (
         <Box
             sx={{
+                mt: 4,
+                pt: 3,
+                borderTop: "1px solid",
+                borderColor: "divider",
                 display: "flex",
                 flexDirection: {xs: "column", sm: "row"},
                 justifyContent: "space-between",
-                alignItems: "center",
-                gap: 2,
-                mt: 3,
-                pt: 2.5,
-                borderTop: "1px solid",
-                borderColor: "divider"
+                alignItems: {xs: "stretch", sm: "center"},
+                gap: 2
             }}
         >
-            <Button
-                variant="outlined"
-                onClick={onPrevStep}
-                disabled={activeStep === 1}
-                startIcon={<ArrowBack />}
-                sx={{
-                    borderRadius: 1.5,
-                    textTransform: "none",
-                    borderColor: "divider",
-                    color: "text.primary",
-                    px: 2.5,
-                    py: 1,
-                    width: {xs: "100%", sm: "auto"}
-                }}
-            >
-                Quay lại bước trước
-            </Button>
+            <Box sx={{display: "flex", alignItems: "center", gap: 1}}>
+                <CheckCircle sx={{color: "success.main", fontSize: 20}} />
+                <Typography variant="body2" sx={{color: "text.secondary"}}>
+                    Đã lưu tất cả thay đổi trên trình duyệt
+                </Typography>
+            </Box>
 
             <Box
                 sx={{
                     display: "flex",
                     flexDirection: {xs: "column", sm: "row"},
-                    gap: 1.5,
-                    width: {xs: "100%", sm: "auto"}
+                    alignItems: "stretch",
+                    gap: 1.5
                 }}
             >
-                {!isLastStep ? (
-                    <Button
-                        variant="contained"
-                        onClick={onNextStep}
-                        endIcon={<ArrowForward />}
-                        sx={{
-                            borderRadius: 1.5,
-                            textTransform: "none",
-                            boxShadow: "none",
-                            px: 3,
-                            py: 1,
-                            width: {xs: "100%", sm: "auto"}
-                        }}
-                    >
-                        Tiếp tục bước tiếp theo
-                    </Button>
-                ) : (
-                    <>
-                        <Button
-                            variant="outlined"
-                            onClick={onSaveDraft}
-                            sx={{
-                                borderRadius: 1.5,
-                                textTransform: "none",
-                                borderColor: "divider",
-                                color: "text.primary",
-                                px: 2.5,
-                                py: 1,
-                                width: {xs: "100%", sm: "auto"},
-                                "&:hover": {
-                                    backgroundColor: "action.hover",
-                                    borderColor: "divider"
-                                }
-                            }}
-                        >
-                            Lưu bản nháp
-                        </Button>
-
-                        <Button
-                            variant="contained"
-                            color="primary"
-                            onClick={onPublish}
-                            sx={{
-                                borderRadius: 1.5,
-                                textTransform: "none",
-                                boxShadow: "none",
-                                px: 3,
-                                py: 1,
-                                width: {xs: "100%", sm: "auto"}
-                            }}
-                        >
-                            {isEditMode ? "Lưu thay đổi" : "Xuất bản bài tập"}
-                        </Button>
-                    </>
-                )}
+                <Button
+                    variant="outlined"
+                    onClick={onCancel}
+                    sx={{
+                        borderRadius: 1.5,
+                        textTransform: "none",
+                        borderColor: "divider",
+                        color: "text.primary",
+                        px: 2.5
+                    }}
+                >
+                    Hủy bỏ
+                </Button>
+                <Button
+                    variant="outlined"
+                    onClick={onPrevStep}
+                    disabled={activeStep === 1}
+                    sx={{
+                        borderRadius: 1.5,
+                        textTransform: "none",
+                        borderColor: "divider",
+                        color: "text.primary",
+                        px: 2.5
+                    }}
+                >
+                    Quay lại
+                </Button>
+                <Button
+                    variant="contained"
+                    onClick={isLastStep ? onPublish : onNextStep}
+                    sx={{
+                        borderRadius: 1.5,
+                        textTransform: "none",
+                        boxShadow: "none",
+                        px: 2.5
+                    }}
+                >
+                    {nextLabel}
+                </Button>
             </Box>
         </Box>
     );

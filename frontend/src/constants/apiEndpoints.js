@@ -41,4 +41,31 @@ export const TOPIC_ENDPOINTS = {
     REMOVE_PROBLEM: (topicId, problemId) => `${TOPICS_API_PATH}/${topicId}/problems/${problemId}`,
 };
 
+const PROBLEMS_API_PATH = "/problems";
+
+export const PROBLEM_ENDPOINTS = {
+    LIST: `${PROBLEMS_API_PATH}`,
+    CREATE: `${PROBLEMS_API_PATH}`,
+    DETAIL: (id) => `${PROBLEMS_API_PATH}/${id}`,
+    BY_SLUG: (slug) => `${PROBLEMS_API_PATH}/slug/${slug}`,
+    UPDATE: (id) => `${PROBLEMS_API_PATH}/${id}`,
+    DELETE: (id) => `${PROBLEMS_API_PATH}/${id}`,
+    SOLUTION: (id) => `${PROBLEMS_API_PATH}/${id}/solution`,
+    SCHEMAS: (problemId) => `${PROBLEMS_API_PATH}/${problemId}/schemas`,
+    DELETE_SCHEMA: (problemId) => `${PROBLEMS_API_PATH}/${problemId}/schemas`,
+    TESTCASES: (problemId) => `${PROBLEMS_API_PATH}/${problemId}/testcases`,
+    TESTCASE_DETAIL: (problemId, id) => `${PROBLEMS_API_PATH}/${problemId}/testcases/${id}`,
+};
+
+const SUBMISSIONS_API_PATH = "/v1/submissions";
+
+export const SUBMISSION_ENDPOINTS = {
+    RUN: (problemId) => `${SUBMISSIONS_API_PATH}/problems/${problemId}/runs`,
+    SUBMIT: (problemId) => `${SUBMISSIONS_API_PATH}/problems/${problemId}`,
+    LIST: `${SUBMISSIONS_API_PATH}`,
+    DETAIL: (id) => `${SUBMISSIONS_API_PATH}/${id}`,
+    RUNS_LIST: `${SUBMISSIONS_API_PATH}/runs`,
+    RUN_DETAIL: (id) => `${SUBMISSIONS_API_PATH}/runs/${id}`,
+};
+
 

@@ -37,9 +37,12 @@ export const getProblemRoutePrefix = (pathname = "") => {
     return "/admin";
 };
 
-export const getProblemDetailUrl = (id, pathname = "") => {
+export const getProblemDetailUrl = (slugOrProblem, pathname = "") => {
     const prefix = getProblemRoutePrefix(pathname);
-    return `${prefix}/problems/${id}`;
+    const identifier = typeof slugOrProblem === "object" && slugOrProblem !== null
+        ? (slugOrProblem.slug || slugOrProblem.id)
+        : slugOrProblem;
+    return `${prefix}/problems/${identifier}`;
 };
 
 export const getProblemEditUrl = (id, pathname = "") => {

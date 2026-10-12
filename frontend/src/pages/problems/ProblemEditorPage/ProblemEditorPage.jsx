@@ -23,8 +23,8 @@ export const ProblemEditorPage = () => {
 
     const cancelRedirectUrl = useMemo(() => {
         const prefix = getProblemRoutePrefix(location.pathname);
-        return isEditMode ? getProblemDetailUrl(id, location.pathname) : `${prefix}/problems`;
-    }, [id, isEditMode, location.pathname]);
+        return isEditMode ? getProblemDetailUrl(formData.slug || id, location.pathname) : `${prefix}/problems`;
+    }, [formData.slug, id, isEditMode, location.pathname]);
 
     return (
         <Box sx={{pb: 6}}>
@@ -34,8 +34,12 @@ export const ProblemEditorPage = () => {
                 title={formData.title}
                 problemStatus={formData.problemStatus}
                 activeStep={activeStep}
+                isLastStep={isLastStep}
                 onBackClick={() => dialogs.cancelDialog.openDialog()}
                 onUploadClick={() => dialogs.uploadDialog.openDialog()}
+                onSaveDraft={actions.handleSaveDraft}
+                onNextStep={onNextStep}
+                onPublish={actions.handlePublish}
             />
 
             <Box sx={{mb: 3}}>
@@ -51,6 +55,8 @@ export const ProblemEditorPage = () => {
                     formData={formData}
                     errors={errors}
                     updateField={updateField}
+                    topicOptions={form.topicOptions}
+                    isEditMode={form.isEditMode}
                 />
             )}
 
@@ -73,16 +79,19 @@ export const ProblemEditorPage = () => {
             )}
 
             {activeStep === 4 && (
-                <ProblemPreviewStep formData={formData} />
+                <ProblemPreviewStep
+                    formData={formData}
+                    topicOptions={form.topicOptions}
+                />
             )}
 
             <ProblemEditorFooter
                 activeStep={activeStep}
                 isLastStep={isLastStep}
                 isEditMode={isEditMode}
+                onCancel={() => dialogs.cancelDialog.openDialog()}
                 onPrevStep={onPrevStep}
                 onNextStep={onNextStep}
-                onSaveDraft={actions.handleSaveDraft}
                 onPublish={actions.handlePublish}
             />
 

@@ -84,6 +84,7 @@ export const ProblemListPage = () => {
                 menu={menus.actionMenu}
                 pathname={location.pathname}
                 permissions={permissions}
+                onChangeStatus={actions.handleChangeStatus}
                 onDeleteClick={(target) => dialogs.deleteDialog.openDialog(target)}
             />
 

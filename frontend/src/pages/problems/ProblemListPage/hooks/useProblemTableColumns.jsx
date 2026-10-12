@@ -14,7 +14,7 @@ export const useProblemTableColumns = (pathname) => {
             render: (problem) => (
                 <Typography
                     component={Link}
-                    to={getProblemDetailUrl(problem.id, pathname)}
+                    to={getProblemDetailUrl(problem.slug || problem.id, pathname)}
                     sx={{
                         color: "text.primary",
                         textDecoration: "none",
@@ -36,7 +36,7 @@ export const useProblemTableColumns = (pathname) => {
             minWidth: 150,
             whiteSpace: "nowrap",
             cellSx: {color: "text.secondary"},
-            render: (problem) => getTopicLabel(problem.topic)
+            render: (problem) => problem.topics?.map((t) => t.name).join(", ") || getTopicLabel(problem.topic)
         },
         {
             id: "difficulty",
@@ -71,7 +71,13 @@ export const useProblemTableColumns = (pathname) => {
             label: "Cập nhật",
             minWidth: 120,
             whiteSpace: "nowrap",
-            cellSx: {color: "text.secondary"}
+            cellSx: {color: "text.secondary"},
+            render: (problem) => {
+                const rawDate = problem.updatedAt || problem.createdAt;
+                if (!rawDate) return "-";
+                const date = new Date(rawDate);
+                return isNaN(date.getTime()) ? rawDate : date.toLocaleDateString("vi-VN");
+            }
         }
     ], [pathname]);
 };

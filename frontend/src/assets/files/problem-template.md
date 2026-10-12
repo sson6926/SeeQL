@@ -1,126 +1,101 @@
 ---
-title: "Tìm địa chỉ và thông tin cư trú của nhân viên"
-topic: "JOINS"
+title: "Combine Two Tables"
+slug: "combine-two-tables"
 difficulty: "EASY"
-type: "QUERY"
+questionType: "QUERY"
+status: "DRAFT"
 timeLimit: 1000
 memoryLimit: 256
-tags: ["SQL", "Left Join", "Relational Database", "Person", "Address"]
+topics: ["Database", "SQL", "Left Join"]
 ---
-
 ## Mô tả đề bài
 
-Hệ thống quản lý nhân sự của công ty lưu trữ thông tin cá nhân và thông tin địa chỉ cư trú của nhân viên tại hai bảng riêng biệt: **Person** và **Address**.
+Table: `Person`
 
-Viết một câu truy vấn SQL để lấy danh sách đầy đủ gồm các thông tin: `firstName`, `lastName`, `city`, và `state` của từng nhân viên trong bảng **Person**.
+| Column Name | Type |
+| :--- | :--- |
+| personId | int |
+| lastName | varchar |
+| firstName | varchar |
 
-> [!NOTE]
-> - Nếu địa chỉ của một nhân viên (`personId`) không tồn tại trong bảng **Address**, hệ thống vẫn cần hiển thị thông tin nhân viên đó và báo cáo giá trị `NULL` cho cả hai trường `city` và `state`.
-> - Kết quả trả về có thể sắp xếp theo bất kỳ thứ tự nào.
+`personId` is the primary key (column with unique values) for this table.  
+This table contains information about the ID of some persons and their first and last names.
+
+Table: `Address`
+
+| Column Name | Type |
+| :--- | :--- |
+| addressId | int |
+| personId | int |
+| city | varchar |
+| state | varchar |
+
+`addressId` is the primary key (column with unique values) for this table.  
+Each row of this table contains information about the city and state of one person with ID = `personId`.
+
+Write a solution to report the first name, last name, city, and state of each person in the `Person` table. If the address of a `personId` is not present in the `Address` table, report `null` instead.
+
+Return the result table in **any order**.
 
 ---
 
-### Cấu trúc dữ liệu đầu vào
+### Ví dụ minh họa (Example 1)
 
-Bảng **Person**:
-| Tên cột | Kiểu dữ liệu | Mô tả |
-| :--- | :--- | :--- |
-| `personId` | INT | Khóa chính định danh duy nhất của nhân viên |
-| `lastName` | VARCHAR(255) | Họ của nhân viên |
-| `firstName` | VARCHAR(255) | Tên của nhân viên |
+#### Input:
 
-Bảng **Address**:
-| Tên cột | Kiểu dữ liệu | Mô tả |
-| :--- | :--- | :--- |
-| `addressId` | INT | Khóa chính của bảng địa chỉ |
-| `personId` | INT | Mã định danh nhân viên (khóa ngoại liên kết tới Person) |
-| `city` | VARCHAR(255) | Thành phố cư trú |
-| `state` | VARCHAR(255) | Tỉnh / Bang cư trú |
+`Person` table:
 
----
-
-### Ví dụ minh họa
-
-#### Dữ liệu đầu vào (Input):
-
-Bảng **Person**:
 | personId | lastName | firstName |
 | :--- | :--- | :--- |
 | 1 | Wang | Allen |
 | 2 | Alice | Bob |
 
-Bảng **Address**:
+`Address` table:
+
 | addressId | personId | city | state |
 | :--- | :--- | :--- | :--- |
 | 1 | 2 | New York City | New York |
 | 2 | 3 | Leetcode | California |
 
-#### Kết quả đầu ra (Output):
+#### Output:
+
 | firstName | lastName | city | state |
 | :--- | :--- | :--- | :--- |
-| Allen | Wang | NULL | NULL |
+| Allen | Wang | Null | Null |
 | Bob | Alice | New York City | New York |
 
-#### Giải thích chi tiết:
-- Nhân viên có `personId = 1` (Allen Wang) không có bản ghi tương ứng nào trong bảng **Address**, vì vậy hai cột `city` và `state` được gán giá trị `NULL`.
-- Nhân viên có `personId = 2` (Bob Alice) có địa chỉ tại thành phố `New York City`, bang `New York`.
-- Bản ghi có `addressId = 2` trong bảng Address ứng với `personId = 3` không thuộc bảng Person nên không xuất hiện trong kết quả đầu ra.
+#### Explanation:
 
-> [!TIP]
-> Sử dụng mệnh đề `LEFT JOIN` giữa bảng `Person` và `Address` với điều kiện ghép nối `Person.personId = Address.personId`.
+There is no address in the Address table for personId = 1, so we return null in their city and state.  
+addressId = 1 contains information about personId = 2, including their city and state.
 
 ```sql:starter
--- Viết câu truy vấn SQL của bạn tại đây:
-SELECT 
+# Write your MySQL query statement below
 ```
 
 ```sql:solution
-SELECT 
-    p.firstName,
-    p.lastName,
-    a.city,
-    a.state
-FROM Person p
-LEFT JOIN Address a ON p.personId = a.personId;
+SELECT firstName, lastName, city, state
+FROM Person
+LEFT JOIN Address USING (personId);
 ```
 
 ## Cấu trúc bảng (Schema)
-```sql:schema
-CREATE TABLE Person (
-    personId INT PRIMARY KEY,
-    lastName VARCHAR(255),
-    firstName VARCHAR(255)
-);
 
-CREATE TABLE Address (
-    addressId INT PRIMARY KEY,
-    personId INT,
-    city VARCHAR(255),
-    state VARCHAR(255)
-);
+```sql:schema
+CREATE TABLE IF NOT EXISTS Person (personId INT, firstName VARCHAR(255), lastName VARCHAR(255));
+CREATE TABLE IF NOT EXISTS Address (addressId INT, personId INT, city VARCHAR(255), state VARCHAR(255));
 ```
 
 ## Bộ kiểm thử (Testcases)
-```testcase:Testcase 1:visible
-INSERT INTO Person (personId, lastName, firstName) VALUES
-  (1, 'Wang', 'Allen'),
-  (2, 'Alice', 'Bob');
-INSERT INTO Address (addressId, personId, city, state) VALUES
-  (1, 2, 'New York City', 'New York'),
-  (2, 3, 'Leetcode', 'California');
+
+```testcase:001-sample:sample
+INSERT INTO Person (personId, lastName, firstName) VALUES ('1', 'Wang', 'Allen');
+INSERT INTO Address (addressId, personId, city, state) VALUES ('1', '2', 'New York City', 'New York');
 ```
 
-```testcase:Testcase 2:visible
-INSERT INTO Person (personId, lastName, firstName) VALUES
-  (1, 'Tran', 'Van A'),
-  (2, 'Nguyen', 'Thi B'),
-  (3, 'Le', 'Hoang C');
-INSERT INTO Address (addressId, personId, city, state) VALUES
-  (1, 1, 'Ha Noi', 'HN'),
-  (2, 2, 'Da Nang', 'DN');
-```
-
-```testcase:Testcase 3:hidden
-INSERT INTO Person (personId, lastName, firstName) VALUES
-  (100, 'Do', 'Minh D');
+```testcase:002-hidden:hidden
+INSERT INTO Person (personId, lastName, firstName) VALUES ('1', 'Wang', 'Allen');
+INSERT INTO Person (personId, lastName, firstName) VALUES ('2', 'Alice', 'Bob');
+INSERT INTO Address (addressId, personId, city, state) VALUES ('1', '2', 'New York City', 'New York');
+INSERT INTO Address (addressId, personId, city, state) VALUES ('2', '3', 'Leetcode', 'California');
 ```
