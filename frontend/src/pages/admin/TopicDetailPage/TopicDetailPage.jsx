@@ -1,11 +1,12 @@
 import {lazy, Suspense, useMemo} from "react";
+import {Link} from "react-router-dom";
 import {Box, Button, Chip, Typography} from "@mui/material";
 import {ArrowBack, AssignmentOutlined, LinkOffOutlined, Search} from "@mui/icons-material";
 import {FormInput} from "@ui/form/FormInput.jsx";
 import {ResponsiveDataTable} from "@ui/table/ResponsiveDataTable.jsx";
 import {TooltipButton} from "@ui/button/TooltipButton.jsx";
 import {TagBadge} from "@ui/badge/TagBadge.jsx";
-import {getDifficultyTagProps} from "@utils/problem/problemHelpers.js";
+import {getDifficultyTagProps, getProblemDetailUrl} from "@utils/problem/problemHelpers.js";
 import {useTopicDetail} from "./useTopicDetail.js";
 
 const DeleteConfirmDialog = lazy(() => import("@ui/modal/DeleteConfirmDialog.jsx"));
@@ -34,7 +35,17 @@ export const TopicDetailPage = () => {
             minWidth: 260,
             render: (prob) => (
                 <Box sx={{minWidth: 0}}>
-                    <Typography variant="body2" sx={{fontWeight: 600, color: "text.primary"}}>
+                    <Typography
+                        component={Link}
+                        to={getProblemDetailUrl(prob.slug || prob.id, "/admin")}
+                        variant="body2"
+                        sx={{
+                            fontWeight: 600,
+                            color: "text.primary",
+                            textDecoration: "none",
+                            "&:hover": {color: "primary.main", textDecoration: "underline"}
+                        }}
+                    >
                         {prob.title || "Chưa đặt tiêu đề"}
                     </Typography>
                     {prob.slug && (
@@ -138,7 +149,7 @@ export const TopicDetailPage = () => {
                         />
                     </Box>
                     <Typography variant="body2" sx={{color: "text.secondary", mt: 0.5}}>
-                        Danh sách các bài tập thuộc chủ đề này. Bạn có thể gỡ bài tập khỏi chủ đề bất cứ lúc nào.
+                        Danh sách các bài tập thuộc chủ đề này.
                     </Typography>
                 </Box>
             </Box>

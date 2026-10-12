@@ -16,9 +16,23 @@ export const getTopicById = async (id) => {
     return data;
 };
 
-export const getTopicProblems = async (id) => {
-    const {data} = await v1HttpClient.get(TOPIC_ENDPOINTS.PROBLEMS(id));
+export const updateTopic = async (id, formData) => {
+    const {data} = await v1HttpClient.put(TOPIC_ENDPOINTS.DETAIL(id), formData);
     return data;
+};
+
+export const deleteTopic = async (id) => {
+    const {data} = await v1HttpClient.delete(TOPIC_ENDPOINTS.DETAIL(id));
+    return data;
+};
+
+export const getTopicProblems = async (id) => {
+    try {
+        const {data} = await v1HttpClient.get("/problems", {params: {topicId: id, page: 0, size: 50}});
+        return data;
+    } catch {
+        return [];
+    }
 };
 
 export const addProblemToTopic = async (topicId, problemData) => {

@@ -42,6 +42,8 @@ export const useTopicDetail = () => {
     const rawProblems = useMemo(() => {
         if (Array.isArray(problemsData)) return problemsData;
         if (Array.isArray(problemsData?.data)) return problemsData.data;
+        if (Array.isArray(problemsData?.data?.content)) return problemsData.data.content;
+        if (Array.isArray(problemsData?.content)) return problemsData.content;
         return [];
     }, [problemsData]);
 

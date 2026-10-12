@@ -2,13 +2,17 @@ import {useCallback, useMemo, useState} from "react";
 import {useMutation, useQuery, useQueryClient} from "@tanstack/react-query";
 import {useAppSnackbar} from "@hooks/useAppSnackbar.js";
 import {useDialog} from "@hooks/useDialog.js";
-import {createTopic, getTopics} from "@services/topicService.js";
+import {createTopic, deleteTopic, getTopics, updateTopic} from "@services/topicService.js";
 
 export const useTopicList = () => {
     const queryClient = useQueryClient();
     const {showSuccess, showError} = useAppSnackbar();
 
     const createDialog = useDialog();
+    const editDialog = useDialog();
+    const deleteDialog = useDialog();
+    const [actionAnchorEl, setActionAnchorEl] = useState(null);
+    const [selectedTopic, setSelectedTopic] = useState(null);
 
     const [queryParams, setQueryParams] = useState({
         searchTerm: "",
@@ -17,6 +21,16 @@ export const useTopicList = () => {
         page: 0,
         rowsPerPage: 10
     });
+
+    const handleActionMenuOpen = useCallback((event, topic) => {
+        setActionAnchorEl(event.currentTarget);
+        setSelectedTopic(topic);
+    }, []);
+
+    const handleActionMenuClose = useCallback(() => {
+        setActionAnchorEl(null);
+        setSelectedTopic(null);
+    }, []);
 
     const {data: topicsData, isLoading, isFetching} = useQuery({
         queryKey: ["topics"],
@@ -47,9 +61,43 @@ export const useTopicList = () => {
         }
     });
 
+    const editMutation = useMutation({
+        mutationFn: ({id, name}) => updateTopic(id, {name}),
+        onSuccess: () => {
+            queryClient.invalidateQueries({queryKey: ["topics"]});
+            showSuccess("Cập nhật chủ đề thành công!");
+            editDialog.closeDialog();
+        },
+        onError: (err) => {
+            const message = err?.response?.data?.message || "Có lỗi xảy ra khi cập nhật chủ đề!";
+            showError(message);
+        }
+    });
+
+    const deleteMutation = useMutation({
+        mutationFn: (id) => deleteTopic(id),
+        onSuccess: () => {
+            queryClient.invalidateQueries({queryKey: ["topics"]});
+            showSuccess("Xóa chủ đề thành công!");
+            deleteDialog.closeDialog();
+        },
+        onError: (err) => {
+            const message = err?.response?.data?.message || "Có lỗi xảy ra khi xóa chủ đề!";
+            showError(message);
+        }
+    });
+
     const handleCreateTopic = useCallback((formData) => {
         createMutation.mutate(formData);
     }, [createMutation]);
+
+    const handleEditTopic = useCallback((id, name) => {
+        editMutation.mutate({id, name});
+    }, [editMutation]);
+
+    const handleDeleteTopic = useCallback((id) => {
+        deleteMutation.mutate(id);
+    }, [deleteMutation]);
 
     const handleRequestSort = useCallback((property) => {
         setQueryParams((prev) => ({
@@ -127,10 +175,22 @@ export const useTopicList = () => {
             onRequestSort: handleRequestSort
         },
         dialogs: {
-            createDialog
+            createDialog,
+            editDialog,
+            deleteDialog
+        },
+        menus: {
+            actionMenu: {
+                anchorEl: actionAnchorEl,
+                selectedTopic,
+                onOpen: handleActionMenuOpen,
+                onClose: handleActionMenuClose
+            }
         },
         actions: {
-            handleCreateTopic
+            handleCreateTopic,
+            handleEditTopic,
+            handleDeleteTopic
         }
     };
 };

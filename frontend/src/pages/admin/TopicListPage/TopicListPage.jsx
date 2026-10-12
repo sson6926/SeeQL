@@ -1,30 +1,42 @@
 import {lazy, Suspense, useMemo} from "react";
 import {useNavigate} from "react-router-dom";
-import {Box, Button, Typography} from "@mui/material";
+import {Box, Button, IconButton, Typography} from "@mui/material";
 import {alpha} from "@mui/material/styles";
-import {AssignmentOutlined, CategoryOutlined, Search} from "@mui/icons-material";
+import {AssignmentOutlined, CategoryOutlined, DeleteOutlined, EditOutlined, Search} from "@mui/icons-material";
 import {ADMIN_PATHS} from "@constants/routePaths.js";
 import {FormInput} from "@ui/form/FormInput.jsx";
 import {ResponsiveDataTable} from "@ui/table/ResponsiveDataTable.jsx";
 import {formatDateTime} from "@utils/date/dateHelpers.js";
 import {useTopicList} from "./useTopicList.js";
 import {TopicCardItem} from "./components/TopicCardItem.jsx";
+import {TopicActionMenu} from "./components/TopicActionMenu.jsx";
 
 const CreateTopicDialog = lazy(() => import("@ui/modal/CreateTopicDialog.jsx"));
+const EditTopicDialog = lazy(() => import("@ui/modal/EditTopicDialog.jsx"));
+const DeleteConfirmDialog = lazy(() => import("@ui/modal/DeleteConfirmDialog.jsx"));
 
 export const TopicListPage = () => {
     const navigate = useNavigate();
-    const {data, filters, pagination, sorting, dialogs, actions} = useTopicList();
+    const {data, filters, pagination, sorting, dialogs, menus, actions} = useTopicList();
 
     const columns = useMemo(() => [
         {
             id: "name",
             label: "Tên chủ đề",
-            minWidth: 240,
+            minWidth: 260,
             render: (topic) => (
-                <Box sx={{display: "flex", alignItems: "center", gap: 1.5}}>
+                <Box
+                    onClick={() => navigate(`${ADMIN_PATHS.TOPICS}/${topic.id}`, {state: {topicName: topic.name}})}
+                    sx={{
+                        display: "flex",
+                        alignItems: "center",
+                        gap: 1.5,
+                        cursor: "pointer",
+                        "&:hover": {textDecoration: "underline", color: "primary.main"}
+                    }}
+                >
                     <CategoryOutlined sx={{color: "primary.main", fontSize: 22}} />
-                    <Typography variant="body2" sx={{fontWeight: 600, color: "text.primary"}}>
+                    <Typography variant="body2" sx={{fontWeight: 600, color: "inherit"}}>
                         {topic.name}
                     </Typography>
                 </Box>
@@ -45,41 +57,6 @@ export const TopicListPage = () => {
             whiteSpace: "nowrap",
             cellSx: {color: "text.secondary"},
             render: (topic) => formatDateTime(topic.updatedAt)
-        },
-        {
-            id: "actions",
-            label: "Bài tập",
-            minWidth: 160,
-            sortable: false,
-            render: (topic) => (
-                <Button
-                    size="small"
-                    startIcon={<AssignmentOutlined sx={{fontSize: 16}} />}
-                    onClick={() => navigate(`${ADMIN_PATHS.TOPICS}/${topic.id}`, {state: {topicName: topic.name}})}
-                    sx={(theme) => ({
-                        borderRadius: 1.5,
-                        textTransform: "none",
-                        fontSize: "0.8125rem",
-                        fontWeight: 600,
-                        py: 0.5,
-                        px: 1.5,
-                        color: theme.palette.mode === "dark" ? theme.palette.primary.light : theme.palette.primary.main,
-                        backgroundColor: theme.palette.mode === "dark"
-                            ? alpha(theme.palette.primary.main, 0.16)
-                            : alpha(theme.palette.primary.main, 0.1),
-                        border: "1px solid",
-                        borderColor: alpha(theme.palette.primary.main, theme.palette.mode === "dark" ? 0.3 : 0.2),
-                        "&:hover": {
-                            backgroundColor: theme.palette.mode === "dark"
-                                ? alpha(theme.palette.primary.main, 0.24)
-                                : alpha(theme.palette.primary.main, 0.16),
-                            borderColor: alpha(theme.palette.primary.main, theme.palette.mode === "dark" ? 0.45 : 0.35)
-                        }
-                    })}
-                >
-                    Xem bài tập
-                </Button>
-            )
         }
     ], [navigate]);
 
@@ -142,16 +119,29 @@ export const TopicListPage = () => {
                 sorting={sorting}
                 emptyMessage={data.isLoading ? "Đang tải dữ liệu..." : "Không tìm thấy chủ đề nào."}
                 toolbarActions={toolbarActions}
+                actions={{
+                    hasActions: true,
+                    onActionClick: menus.actionMenu.onOpen
+                }}
                 cardConfig={{
                     mobileBreakpoint: "md",
                     cardBorderRadius: 1,
-                    renderMobileCard: (topic) => (
+                    renderMobileCard: (topic, _idx, onAction) => (
                         <TopicCardItem
                             topic={topic}
                             onViewProblems={(t) => navigate(`${ADMIN_PATHS.TOPICS}/${t.id}`, {state: {topicName: t.name}})}
                         />
                     )
                 }}
+            />
+
+            <TopicActionMenu
+                anchorEl={menus.actionMenu.anchorEl}
+                selectedTopic={menus.actionMenu.selectedTopic}
+                onClose={menus.actionMenu.onClose}
+                onViewProblems={(topic) => navigate(`${ADMIN_PATHS.TOPICS}/${topic.id}`, {state: {topicName: topic.name}})}
+                onEditClick={(topic) => dialogs.editDialog.openDialog(topic)}
+                onDeleteClick={(topic) => dialogs.deleteDialog.openDialog(topic)}
             />
 
             <Suspense fallback={null}>
@@ -161,6 +151,27 @@ export const TopicListPage = () => {
                         onClose={dialogs.createDialog.closeDialog}
                         onConfirm={actions.handleCreateTopic}
                         loading={data.isCreating}
+                    />
+                )}
+                {dialogs.editDialog.isOpen && (
+                    <EditTopicDialog
+                        open={dialogs.editDialog.isOpen}
+                        topic={dialogs.editDialog.data}
+                        onClose={dialogs.editDialog.closeDialog}
+                        onConfirm={(id, name) => actions.handleEditTopic(id, name)}
+                    />
+                )}
+                {dialogs.deleteDialog.isOpen && (
+                    <DeleteConfirmDialog
+                        open={dialogs.deleteDialog.isOpen}
+                        onClose={dialogs.deleteDialog.closeDialog}
+                        onConfirm={() => actions.handleDeleteTopic(dialogs.deleteDialog.data?.id)}
+                        entityLabel="chủ đề"
+                        itemName={dialogs.deleteDialog.data?.name}
+                        description="Chủ đề này sẽ bị xóa khỏi hệ thống."
+                        warningNote="Hành động này không thể hoàn tác. Bạn có chắc chắn muốn xóa chủ đề này không?"
+                        confirmText="Xóa chủ đề"
+                        cancelText="Hủy"
                     />
                 )}
             </Suspense>
