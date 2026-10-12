@@ -117,12 +117,12 @@ export const MarkdownEditorCard = ({
                 <Box
                     sx={(theme) => ({
                         display: "inline-flex",
-                        backgroundColor: theme.palette.mode === "dark" ? "background.default" : "action.hover",
+                        backgroundColor: theme.palette.mode === "dark" ? "#1e1e1e" : "action.hover",
                         p: 0.5,
                         borderRadius: 1.5,
                         gap: 0.5,
                         border: "1px solid",
-                        borderColor: "divider"
+                        borderColor: theme.palette.mode === "dark" ? "rgba(255, 255, 255, 0.12)" : "divider"
                     })}
                 >
                     <Button
@@ -136,13 +136,21 @@ export const MarkdownEditorCard = ({
                             fontSize: "0.8125rem",
                             px: 1.5,
                             py: 0.5,
-                            backgroundColor: tab === "edit" ? (theme.palette.mode === "dark" ? alpha(theme.palette.common.white, 0.08) : "background.paper") : "transparent",
+                            backgroundColor: tab === "edit"
+                                ? (theme.palette.mode === "dark" ? "#2c2c2c" : "background.paper")
+                                : "transparent",
                             backgroundImage: "none",
-                            color: tab === "edit" ? "primary.main" : "text.secondary",
-                            boxShadow: tab === "edit" ? (theme.palette.mode === "dark" ? "none" : "0 1px 3px rgba(0,0,0,0.12)") : "none",
+                            color: tab === "edit"
+                                ? "primary.main"
+                                : (theme.palette.mode === "dark" ? "#d1d5db" : "text.secondary"),
+                            boxShadow: tab === "edit"
+                                ? (theme.palette.mode === "dark" ? "0 1px 3px rgba(0,0,0,0.5)" : "0 1px 3px rgba(0,0,0,0.12)")
+                                : "none",
                             whiteSpace: "nowrap",
                             "&:hover": {
-                                backgroundColor: tab === "edit" ? (theme.palette.mode === "dark" ? alpha(theme.palette.common.white, 0.12) : "background.paper") : "action.hover"
+                                backgroundColor: tab === "edit"
+                                    ? (theme.palette.mode === "dark" ? "#383838" : "background.paper")
+                                    : (theme.palette.mode === "dark" ? "rgba(255, 255, 255, 0.08)" : "action.hover")
                             }
                         })}
                     >
@@ -159,13 +167,21 @@ export const MarkdownEditorCard = ({
                             fontSize: "0.8125rem",
                             px: 1.5,
                             py: 0.5,
-                            backgroundColor: tab === "preview" ? (theme.palette.mode === "dark" ? alpha(theme.palette.common.white, 0.08) : "background.paper") : "transparent",
+                            backgroundColor: tab === "preview"
+                                ? (theme.palette.mode === "dark" ? "#2c2c2c" : "background.paper")
+                                : "transparent",
                             backgroundImage: "none",
-                            color: tab === "preview" ? "primary.main" : "text.secondary",
-                            boxShadow: tab === "preview" ? (theme.palette.mode === "dark" ? "none" : "0 1px 3px rgba(0,0,0,0.12)") : "none",
+                            color: tab === "preview"
+                                ? "primary.main"
+                                : (theme.palette.mode === "dark" ? "#d1d5db" : "text.secondary"),
+                            boxShadow: tab === "preview"
+                                ? (theme.palette.mode === "dark" ? "0 1px 3px rgba(0,0,0,0.5)" : "0 1px 3px rgba(0,0,0,0.12)")
+                                : "none",
                             whiteSpace: "nowrap",
                             "&:hover": {
-                                backgroundColor: tab === "preview" ? (theme.palette.mode === "dark" ? alpha(theme.palette.common.white, 0.12) : "background.paper") : "action.hover"
+                                backgroundColor: tab === "preview"
+                                    ? (theme.palette.mode === "dark" ? "#383838" : "background.paper")
+                                    : (theme.palette.mode === "dark" ? "rgba(255, 255, 255, 0.08)" : "action.hover")
                             }
                         })}
                     >
@@ -208,29 +224,37 @@ export const MarkdownEditorCard = ({
 
             <Box
                 sx={{
-                    display: tab === "edit" ? "block" : "none",
-                    height: editorHeight
+                    display: tab === "edit" ? "flex" : "none",
+                    flexDirection: "column",
+                    flex: 1,
+                    minHeight: 0,
+                    height: isFullscreen ? "calc(100vh - 120px)" : "100%"
                 }}
             >
                 <MonacoCodeEditor
                     ref={editorRef}
-                    height={editorHeight}
+                    height="100%"
                     fontSize={fontSize}
                     value={value}
                     onChange={onChange}
                     language="markdown"
+                    sx={{flex: 1, minHeight: 0, height: "100%"}}
                 />
             </Box>
 
             {tab === "preview" && (
-                <MarkdownPreview
-                    content={value}
-                    sx={{
-                        minHeight: isFullscreen ? "calc(100vh - 80px)" : minHeightPreview,
-                        maxHeight: isFullscreen ? "calc(100vh - 80px)" : maxHeightPreview,
-                        overflowY: "auto"
-                    }}
-                />
+                <Box sx={{flex: 1, minHeight: 0, display: "flex", flexDirection: "column", overflow: "hidden"}}>
+                    <MarkdownPreview
+                        content={value}
+                        sx={{
+                            flex: 1,
+                            minHeight: 0,
+                            height: "100%",
+                            maxHeight: "none",
+                            overflowY: "auto"
+                        }}
+                    />
+                </Box>
             )}
         </Card>
     );

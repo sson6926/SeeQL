@@ -74,6 +74,7 @@ export const autoUppercaseSqlKeywords = (editor, monaco, isSqlLanguage = false) 
             wordEndCol
         );
 
+        const currentPos = editor.getPosition();
         editor.executeEdits("auto-uppercase", [
             {
                 range,
@@ -81,6 +82,9 @@ export const autoUppercaseSqlKeywords = (editor, monaco, isSqlLanguage = false) 
                 forceMoveMarkers: true
             }
         ]);
+        if (currentPos) {
+            editor.setPosition(currentPos);
+        }
     }
 };
 

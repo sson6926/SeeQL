@@ -47,6 +47,11 @@ export const lightPalette = {
             backgroundColor: "#f1f5f9",
             color: "#475569",
             iconColor: "#64748b"
+        },
+        primary: {
+            backgroundColor: "#eff6ff",
+            color: "#1d4ed8",
+            iconColor: "#2563eb"
         }
     }
 };
@@ -54,18 +59,22 @@ export const lightPalette = {
 export const darkPalette = {
     mode: "dark",
     primary: {
-        main: "#4b89fb",
+        main: "#93c5fd",
         light: "#93c5fd",
-        dark: "#2563eb",
-        contrastText: "#ffffff",
+        dark: "#60a5fa",
+        contrastText: "#18181b",
     },
     success: {
-        main: "#2e7d32",
-        contrastText: "#ffffff",
+        main: "#4ade80",
+        light: "#86efac",
+        dark: "#22c55e",
+        contrastText: "#052e16",
     },
     info: {
-        main: "#01a9bf",
-        contrastText: "#ffffff",
+        main: "#93c5fd",
+        light: "#93c5fd",
+        dark: "#60a5fa",
+        contrastText: "#18181b",
     },
     warning: {
         main: "#e4a02f",
@@ -95,14 +104,19 @@ export const darkPalette = {
         backgroundColor: "#2c2c2c",
     },
     alert: {
+        primary: {
+            backgroundColor: "rgba(75, 137, 251, 0.16)",
+            color: "#93c5fd",
+            iconColor: "#93c5fd"
+        },
         info: {
-            backgroundColor: "#153d4f",
-            color: "#e0f2fe",
-            iconColor: "#38bdf8"
+            backgroundColor: "rgba(75, 137, 251, 0.16)",
+            color: "#93c5fd",
+            iconColor: "#93c5fd"
         },
         success: {
-            backgroundColor: "#164d2d",
-            color: "#dcfce7",
+            backgroundColor: "rgba(34, 197, 94, 0.16)",
+            color: "#85d2a1ff",
             iconColor: "#4ade80"
         },
         warning: {

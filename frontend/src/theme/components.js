@@ -22,6 +22,43 @@ export const components = {
         },
     },
 
+    MuiTabs: {
+        styleOverrides: {
+            indicator: ({ theme }) => ({
+                backgroundColor: theme.palette.mode === "dark" ? (theme.palette.primary.light || "#93c5fd") : theme.palette.primary.main,
+            }),
+        },
+    },
+
+    MuiTab: {
+        styleOverrides: {
+            root: ({ theme }) => ({
+                "&.Mui-selected": {
+                    color: theme.palette.mode === "dark" ? (theme.palette.primary.light || "#93c5fd") : theme.palette.primary.main,
+                    "& .MuiSvgIcon-root": {
+                        color: theme.palette.mode === "dark" ? (theme.palette.primary.light || "#93c5fd") : theme.palette.primary.main,
+                    },
+                },
+            }),
+        },
+    },
+
+    MuiLink: {
+        styleOverrides: {
+            root: ({ theme }) => ({
+                color: theme.palette.mode === "dark" ? (theme.palette.primary.light || "#93c5fd") : theme.palette.primary.main,
+            }),
+        },
+    },
+
+    MuiSvgIcon: {
+        styleOverrides: {
+            colorPrimary: ({ theme }) => ({
+                color: theme.palette.mode === "dark" ? (theme.palette.primary.light || "#93c5fd") : theme.palette.primary.main,
+            }),
+        },
+    },
+
     MuiDialog: {
         styleOverrides: {
             root: {

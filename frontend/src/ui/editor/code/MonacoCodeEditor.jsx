@@ -1,4 +1,4 @@
-import {forwardRef, useRef} from "react";
+import {forwardRef, useEffect, useRef} from "react";
 import Editor from "@monaco-editor/react";
 import {Box} from "@mui/material";
 import {useIsDarkMode} from "@stores/useThemeStore.js";
@@ -35,6 +35,16 @@ export const MonacoCodeEditor = forwardRef(({
     const editorInstanceRef = useRef(null);
 
     const isSql = language === "sql";
+
+    useEffect(() => {
+        const editor = editorInstanceRef.current;
+        if (editor) {
+            const currentValue = editor.getValue();
+            if (value !== currentValue && !editor.hasTextFocus()) {
+                editor.setValue(value);
+            }
+        }
+    }, [value]);
 
     const handleEditorMount = (editor, monaco) => {
         editorInstanceRef.current = editor;
@@ -201,7 +211,7 @@ export const MonacoCodeEditor = forwardRef(({
                 height="100%"
                 defaultLanguage={language}
                 language={language}
-                value={value}
+                defaultValue={value}
                 onMount={handleEditorMount}
                 theme={isDarkMode ? "vs-dark" : "light"}
                 options={{

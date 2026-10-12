@@ -81,8 +81,8 @@ const CustomBlockquote = ({children}) => {
                     }
                 }}
             >
-                <AlertTitle sx={{fontWeight: 700, fontSize: "0.875rem", mb: 0.5}}>{title}</AlertTitle>
-                <Box sx={{fontSize: "0.875rem", "& p": {m: 0}}}>
+                <AlertTitle sx={{fontWeight: 700, fontSize: "0.85rem", mb: 0.5}}>{title}</AlertTitle>
+                <Box sx={{fontSize: "0.85rem", "& p": {m: 0}}}>
                     {bodyContent || children}
                 </Box>
             </Alert>
@@ -134,6 +134,11 @@ export const MarkdownPreview = ({content = "", sx = {}, ...props}) => {
                 maxHeight: 600,
                 overflowY: "auto",
                 color: "text.primary",
+                fontSize: "0.85rem",
+                lineHeight: 1.8,
+                "& p": {
+                    textAlign: "justify"
+                },
                 "& h1, & h2, & h3, & h4": {
                     color: "text.primary",
                     borderBottom: "1px solid",
@@ -153,7 +158,7 @@ export const MarkdownPreview = ({content = "", sx = {}, ...props}) => {
                     px: 1.5,
                     py: 1,
                     textAlign: "left",
-                    fontSize: "0.875rem"
+                    fontSize: "0.85rem"
                 },
                 "& th": {
                     backgroundColor: "action.hover",
@@ -171,7 +176,7 @@ export const MarkdownPreview = ({content = "", sx = {}, ...props}) => {
                 },
                 "& code": {
                     backgroundColor: "action.hover",
-                    px: 0.75,
+                    px: 0.85,
                     py: 0.25,
                     borderRadius: 1,
                     fontFamily: '"Consolas", "Courier New", monospace',
@@ -189,7 +194,7 @@ export const MarkdownPreview = ({content = "", sx = {}, ...props}) => {
                         backgroundColor: "transparent !important",
                         p: 0,
                         fontFamily: '"Consolas", "Courier New", monospace',
-                        fontSize: "0.875rem",
+                        fontSize: "0.85rem",
                         lineHeight: 1.65,
                         color: isDarkMode ? "#abb2bf" : "#334155"
                     },

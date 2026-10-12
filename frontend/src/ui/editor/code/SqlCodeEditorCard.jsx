@@ -122,7 +122,7 @@ export const SqlCodeEditorCard = ({
                     )}
                 </Box>
 
-                <Box sx={{display: "flex", alignItems: "center", gap: 1}}>
+                <Box sx={{display: "flex", alignItems: "center", gap: 1, flexWrap: "wrap"}}>
                     <EditorZoomControls
                         fontSize={fontSize}
                         onZoomIn={handleZoomIn}
@@ -156,8 +156,9 @@ export const SqlCodeEditorCard = ({
                             )}
 
                             {onRun && (
-                                <Button
-                                    variant="contained"
+                                <TooltipButton
+                                    title="Chạy (Ctrl + Enter)"
+                                    variant="outlined"
                                     color="primary"
                                     size="small"
                                     startIcon={<PlayArrow sx={{fontSize: 18}} />}
@@ -167,11 +168,29 @@ export const SqlCodeEditorCard = ({
                                         fontWeight: 700,
                                         borderRadius: 1.5,
                                         px: 1.75,
+                                        height: 32
+                                    }}
+                                >
+                                    Chạy
+                                </TooltipButton>
+                            )}
+
+                            {props.onSubmit && (
+                                <Button
+                                    variant="contained"
+                                    color="success"
+                                    size="small"
+                                    onClick={() => props.onSubmit?.(editorRef.current?.getValue() || value)}
+                                    sx={{
+                                        textTransform: "none",
+                                        fontWeight: 700,
+                                        borderRadius: 1.5,
+                                        px: 2,
                                         height: 32,
                                         boxShadow: "none"
                                     }}
                                 >
-                                    Chạy (Ctrl + Enter)
+                                    Nộp bài
                                 </Button>
                             )}
                         </>

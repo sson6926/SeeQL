@@ -1,4 +1,5 @@
 import {Box, Typography} from "@mui/material";
+import {alpha} from "@mui/material/styles";
 import {Close} from "@mui/icons-material";
 
 export const TagBadge = ({
@@ -16,6 +17,7 @@ export const TagBadge = ({
             {...props}
             sx={(theme) => {
                 const alertStyle = theme.palette.alert?.[color] || theme.palette.alert?.default;
+                const textColor = alertStyle?.color || "inherit";
 
                 return {
                     display: "inline-flex",
@@ -25,7 +27,9 @@ export const TagBadge = ({
                     px: isSmall ? 1 : 1.25,
                     py: isSmall ? 0.25 : 0.35,
                     backgroundColor: alertStyle?.backgroundColor,
-                    color: alertStyle?.color,
+                    color: textColor,
+                    border: "1px solid",
+                    borderColor: alertStyle?.borderColor || (textColor !== "inherit" ? alpha(textColor, 0.3) : "divider"),
                     ...sx
                 };
             }}
