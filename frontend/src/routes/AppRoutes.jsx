@@ -6,6 +6,7 @@ import {DashboardRoutes} from "@routes/DashboardRoutes.jsx";
 import {SampleRoutes} from "@routes/SampleRoutes.jsx";
 import {ProblemRoutes} from "@routes/ProblemRoutes.jsx";
 import {UserRoutes} from "@routes/UserRoutes.jsx";
+import {ContestRoutes} from "@routes/ContestRoutes.jsx";
 import {ErrorRoutes} from "@routes/ErrorRoutes.jsx";
 
 export const AppRoutes = () => {
@@ -19,6 +20,7 @@ export const AppRoutes = () => {
             {DashboardRoutes()}
             {ProblemRoutes()}
             {UserRoutes()}
+            {ContestRoutes()}
             {ErrorRoutes()}
         </Routes>
     );
