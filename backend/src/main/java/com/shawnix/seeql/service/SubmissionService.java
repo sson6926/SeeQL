@@ -7,11 +7,15 @@ import com.shawnix.seeql.entity.JudgeOutbox;
 import com.shawnix.seeql.entity.Problem;
 import com.shawnix.seeql.entity.Schema;
 import com.shawnix.seeql.entity.Submission;
+import com.shawnix.seeql.entity.ContestProblem;
+import com.shawnix.seeql.entity.Contest;
 import com.shawnix.seeql.entity.TestCase;
 import com.shawnix.seeql.entity.User;
 import com.shawnix.seeql.enums.QuestionStatus;
 import com.shawnix.seeql.enums.QuestionType;
 import com.shawnix.seeql.enums.SubmissionKind;
+import com.shawnix.seeql.enums.ContestStatus;
+import com.shawnix.seeql.enums.ParticipantStatus;
 import com.shawnix.seeql.enums.SubmissionStatus;
 import com.shawnix.seeql.exception.AppException;
 import com.shawnix.seeql.exception.ErrorCode;
@@ -23,6 +27,8 @@ import com.shawnix.seeql.repository.ProblemRepository;
 import com.shawnix.seeql.repository.SchemaRepository;
 import com.shawnix.seeql.repository.SubmissionRepository;
 import com.shawnix.seeql.repository.TestCaseRepository;
+import com.shawnix.seeql.repository.ContestProblemRepository;
+import com.shawnix.seeql.repository.ContestParticipantRepository;
 import com.shawnix.seeql.security.UserPrincipal;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
@@ -67,6 +73,8 @@ public class SubmissionService {
     private final SubmissionResultCache submissionResultCache;
     private final ObjectMapper objectMapper;
     private final EntityManager entityManager;
+    private final ContestProblemRepository contestProblemRepository;
+    private final ContestParticipantRepository contestParticipantRepository;
 
     @Transactional
     public SubmissionResponse create(
@@ -116,6 +124,36 @@ public class SubmissionService {
         SubmissionResponse response = SubmissionResponse.from(submission, null);
         submissionResultCache.putAfterCommit(response);
         return response;
+    }
+
+    @Transactional
+    public SubmissionResponse createContestSubmission(
+            String contestSlug,
+            String label,
+            SubmissionKind kind,
+            SubmissionRequest request,
+            UserPrincipal authenticatedUser,
+            String clientIp
+    ) {
+        ContestProblem contestProblem = contestProblemRepository
+                .findByContest_SlugAndLabelIgnoreCaseAndContest_DeletedAtIsNullAndProblem_DeletedAtIsNull(contestSlug, label)
+                .orElseThrow(() -> new AppException(ErrorCode.CONTEST_PROBLEM_NOT_FOUND));
+        Contest contest = contestProblem.getContest();
+        if (contest.getStatus() != ContestStatus.ONGOING) {
+            throw new AppException(ErrorCode.CONTEST_NOT_ONGOING);
+        }
+        var participant = contestParticipantRepository.findParticipant(contest.getId(), authenticatedUser.id())
+                .orElseThrow(() -> new AppException(ErrorCode.NOT_REGISTERED_FOR_CONTEST));
+        if (participant.getStatus() == ParticipantStatus.DISQUALIFIED) {
+            throw new AppException(ErrorCode.NOT_REGISTERED_FOR_CONTEST);
+        }
+
+        SubmissionResponse response = create(contestProblem.getProblem().getId(), kind, request, authenticatedUser, clientIp);
+        Submission submission = submissionRepository.findById(response.id())
+                .orElseThrow(() -> new AppException(ErrorCode.SUBMISSION_NOT_FOUND));
+        submission.setContestProblem(contestProblem);
+        submissionResultCache.evictAfterCommit(response.id());
+        return SubmissionResponse.from(submission, null);
     }
 
     @Transactional(readOnly = true)

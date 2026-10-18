@@ -1,0 +1,25 @@
+package com.shawnix.seeql.dto.response.contest;
+
+import com.shawnix.seeql.enums.ContestMode;
+import com.shawnix.seeql.enums.ContestStatus;
+import com.shawnix.seeql.enums.ContestVisibility;
+import lombok.Builder;
+import lombok.Data;
+
+import java.time.LocalDateTime;
+
+@Data
+@Builder
+public class ContestDetailResponse {
+    private Long id;
+    private String title;
+    private String slug;
+    private String description;
+    private ContestMode mode;
+    private ContestStatus status;
+    private ContestVisibility visibility;
+    private LocalDateTime startTime;
+    private LocalDateTime endTime;
+    private LocalDateTime freezeTime;
+    private Boolean isRegistered;
+}

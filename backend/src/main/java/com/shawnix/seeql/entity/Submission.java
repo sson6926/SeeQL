@@ -71,6 +71,10 @@ public class Submission {
     @Column(name = "execution_time_ms")
     private Long executionTimeMs;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "contest_problem_id")
+    private ContestProblem contestProblem;
+
     @PrePersist
     protected void onCreate() {
         submittedAt = LocalDateTime.now(java.time.ZoneOffset.UTC);
