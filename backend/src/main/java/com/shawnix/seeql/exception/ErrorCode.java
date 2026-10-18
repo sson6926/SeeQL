@@ -59,7 +59,8 @@ public enum ErrorCode {
     CONTEST_PARTICIPANT_NOT_FOUND(404, "Contest participant not found"),
     CANNOT_REMOVE_STARTED_CONTEST_PARTICIPANT(409, "Participants cannot be removed after the contest has started"),
     PARTICIPANT_NOT_DISQUALIFIED(409, "Participant is not disqualified"),
-    PARTICIPANT_ALREADY_DISQUALIFIED(409, "Participant is already disqualified");
+    PARTICIPANT_ALREADY_DISQUALIFIED(409, "Participant is already disqualified"),
+    NOTIFICATION_NOT_FOUND(404, "Notification not found");
 
     private final int code;
     private final String message;

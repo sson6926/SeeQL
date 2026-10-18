@@ -11,6 +11,7 @@ import org.springframework.stereotype.Repository;
 import java.util.List;
 import java.util.Optional;
 import java.util.Collection;
+import java.time.LocalDateTime;
 
 @Repository
 public interface ContestParticipantRepository extends JpaRepository<ContestParticipant, Long> {
@@ -47,6 +48,21 @@ public interface ContestParticipantRepository extends JpaRepository<ContestParti
 
     @Query("select cp from ContestParticipant cp join fetch cp.user where cp.contest.id = :contestId and cp.status = com.shawnix.seeql.enums.ParticipantStatus.REGISTERED order by cp.id")
     List<ContestParticipant> findRegisteredByContestId(@Param("contestId") Long contestId);
+
+    @Query("""
+        select cp from ContestParticipant cp
+        join fetch cp.user
+        join fetch cp.contest c
+        where cp.status = com.shawnix.seeql.enums.ParticipantStatus.REGISTERED
+          and c.deletedAt is null
+          and c.status = com.shawnix.seeql.enums.ContestStatus.UPCOMING
+          and c.startTime > :now
+          and c.startTime <= :deadline
+        order by c.id, cp.id
+        """)
+    List<ContestParticipant> findRegisteredForUpcomingContests(
+            @Param("now") LocalDateTime now,
+            @Param("deadline") LocalDateTime deadline);
 
     List<ContestParticipant> findByContestIdAndUserIdIn(Long contestId, Collection<Long> userIds);
 
