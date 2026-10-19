@@ -18,3 +18,4 @@ public interface ProblemDialectRepository extends JpaRepository<ProblemDialect, 
 
     List<ProblemDialect> findByProblem_IdAndIsActiveTrue(Long problemId);
 }
+

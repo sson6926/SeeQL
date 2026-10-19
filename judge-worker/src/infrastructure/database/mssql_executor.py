@@ -85,3 +85,4 @@ class MSSQLExecutor:
                         f"{self._settings.max_cell_length} characters"
                     )
                 return ResultSet(columns=columns, rows=[list(row) for row in rows])
+

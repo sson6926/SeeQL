@@ -126,3 +126,4 @@ class MSSQLSandbox:
                     )
         except Exception:
             logger.warning("Failed to cleanly drop MSSQL sandbox %s", sandbox.database_name)
+

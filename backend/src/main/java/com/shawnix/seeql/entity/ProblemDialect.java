@@ -45,3 +45,4 @@ public class ProblemDialect extends BaseEntity {
     @Builder.Default
     private List<TestCase> testCases = new ArrayList<>();
 }
+

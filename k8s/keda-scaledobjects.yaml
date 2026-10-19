@@ -55,3 +55,4 @@ spec:
         value: "3"
       authenticationRef:
         name: keda-rabbitmq-auth
+

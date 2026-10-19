@@ -50,3 +50,4 @@ ALTER TABLE test_case
     ADD INDEX idx_test_case_dialect_id (dialect_id),
     ADD CONSTRAINT fk_test_case_dialect FOREIGN KEY (dialect_id) REFERENCES problem_dialect (id)
         ON DELETE CASCADE ON UPDATE RESTRICT;
+
