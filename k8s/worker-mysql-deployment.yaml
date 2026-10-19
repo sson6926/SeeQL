@@ -1,0 +1,96 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: seeql-judge-worker-mysql
+  labels:
+    app: judge-worker-mysql
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: judge-worker-mysql
+  template:
+    metadata:
+      labels:
+        app: judge-worker-mysql
+    spec:
+      volumes:
+        - name: mysql-ram-storage
+          emptyDir:
+            medium: Memory
+            sizeLimit: 512Mi
+
+      containers:
+        # Container 1: MySQL Sandbox Sidecar
+        - name: mysql-sandbox
+          image: mysql:8.4
+          env:
+            - name: MYSQL_ROOT_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: judge-secrets
+                  key: mysql-sandbox-password
+          args:
+            - "--performance-schema=OFF"
+            - "--innodb-buffer-pool-size=32M"
+            - "--skip-log-bin"
+          volumeMounts:
+            - mountPath: /var/lib/mysql
+              name: mysql-ram-storage
+          resources:
+            requests:
+              memory: "150Mi"
+              cpu: "100m"
+            limits:
+              memory: "512Mi"
+              cpu: "1000m"
+
+        # Container 2: Worker Python
+        - name: judge-worker
+          image: seeql-judge-worker:latest
+          env:
+            - name: DB_ENGINE
+              value: "mysql"
+            - name: RABBITMQ_URL
+              valueFrom:
+                secretKeyRef:
+                  name: judge-secrets
+                  key: rabbitmq-url
+            - name: RABBITMQ_RUN_QUEUE
+              value: "judge.run.mysql"
+            - name: RABBITMQ_SUBMIT_QUEUE
+              value: "judge.submit.mysql"
+            - name: RABBITMQ_RESULT_EXCHANGE
+              value: "judge.results"
+            - name: RABBITMQ_RESULT_ROUTING_KEY
+              value: "result"
+            - name: MINIO_ENDPOINT
+              value: "minio-service:9000"
+            - name: MINIO_ACCESS_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: judge-secrets
+                  key: minio-access-key
+            - name: MINIO_SECRET_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: judge-secrets
+                  key: minio-secret-key
+            - name: SANDBOX_DB_HOST
+              value: "127.0.0.1"
+            - name: SANDBOX_DB_PORT
+              value: "3306"
+            - name: SANDBOX_DB_ADMIN_USER
+              value: "root"
+            - name: SANDBOX_DB_ADMIN_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: judge-secrets
+                  key: mysql-sandbox-password
+          resources:
+            requests:
+              memory: "100Mi"
+              cpu: "100m"
+            limits:
+              memory: "256Mi"
+              cpu: "500m"

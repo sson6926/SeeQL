@@ -1,0 +1,57 @@
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: seeql-judge-worker-mysql-scaler
+spec:
+  scaleTargetRef:
+    name: seeql-judge-worker-mysql
+  minReplicaCount: 1
+  maxReplicaCount: 10
+  cooldownPeriod: 30
+  pollingInterval: 5
+  triggers:
+    - type: rabbitmq
+      metadata:
+        protocol: amqp
+        queueName: judge.run.mysql
+        mode: QueueLength
+        value: "2"
+      authenticationRef:
+        name: keda-rabbitmq-auth
+    - type: rabbitmq
+      metadata:
+        protocol: amqp
+        queueName: judge.submit.mysql
+        mode: QueueLength
+        value: "3"
+      authenticationRef:
+        name: keda-rabbitmq-auth
+---
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: seeql-judge-worker-mssql-scaler
+spec:
+  scaleTargetRef:
+    name: seeql-judge-worker-mssql
+  minReplicaCount: 1
+  maxReplicaCount: 10
+  cooldownPeriod: 30
+  pollingInterval: 5
+  triggers:
+    - type: rabbitmq
+      metadata:
+        protocol: amqp
+        queueName: judge.run.mssql
+        mode: QueueLength
+        value: "2"
+      authenticationRef:
+        name: keda-rabbitmq-auth
+    - type: rabbitmq
+      metadata:
+        protocol: amqp
+        queueName: judge.submit.mssql
+        mode: QueueLength
+        value: "3"
+      authenticationRef:
+        name: keda-rabbitmq-auth
