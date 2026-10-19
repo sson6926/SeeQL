@@ -27,10 +27,10 @@ class MySQLSandbox:
 
     def _admin_connection(self, database: str | None = None) -> Connection:
         return pymysql.connect(
-            host=self._settings.mysql_host,
-            port=self._settings.mysql_port,
-            user=self._settings.mysql_admin_user,
-            password=self._settings.mysql_admin_password,
+            host=self._settings.db_host,
+            port=self._settings.db_port,
+            user=self._settings.db_admin_user,
+            password=self._settings.db_admin_password,
             database=database,
             autocommit=True,
             connect_timeout=10,
