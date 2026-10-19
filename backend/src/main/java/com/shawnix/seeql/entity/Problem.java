@@ -50,6 +50,10 @@ public class Problem extends SoftDeletableEntity {
     @JoinColumn(name = "created_by", nullable = false)
     private User createdBy;
 
+    @OneToMany(mappedBy = "problem", fetch = FetchType.LAZY, cascade = CascadeType.ALL, orphanRemoval = true)
+    @Builder.Default
+    private java.util.List<ProblemDialect> dialects = new java.util.ArrayList<>();
+
     @OneToMany(mappedBy = "problem", fetch = FetchType.LAZY)
     @Builder.Default
     private java.util.List<Submission> submissions = new java.util.ArrayList<>();
