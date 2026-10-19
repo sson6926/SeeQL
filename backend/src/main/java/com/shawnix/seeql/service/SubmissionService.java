@@ -27,6 +27,8 @@ import com.shawnix.seeql.repository.ProblemRepository;
 import com.shawnix.seeql.repository.SchemaRepository;
 import com.shawnix.seeql.repository.SubmissionRepository;
 import com.shawnix.seeql.repository.TestCaseRepository;
+import com.shawnix.seeql.entity.ProblemDialect;
+import com.shawnix.seeql.repository.ProblemDialectRepository;
 import com.shawnix.seeql.repository.ContestProblemRepository;
 import com.shawnix.seeql.repository.ContestParticipantRepository;
 import com.shawnix.seeql.security.UserPrincipal;
@@ -75,6 +77,7 @@ public class SubmissionService {
     private final EntityManager entityManager;
     private final ContestProblemRepository contestProblemRepository;
     private final ContestParticipantRepository contestParticipantRepository;
+    private final ProblemDialectRepository problemDialectRepository;
 
     @Transactional
     public SubmissionResponse create(
@@ -90,17 +93,38 @@ public class SubmissionService {
         Problem problem = findProblemForUpdate(problemId);
         validateProblemForJudging(problem);
 
-        Schema schema = findProblemSchema(problemId);
-        List<TestCase> selectedTests = findApplicableTests(problemId, submissionKind);
-        validateJudgingConfiguration(problem, selectedTests);
+        ProblemDialect problemDialect = problemDialectRepository
+                .findByProblem_IdAndDialectAndIsActiveTrue(problemId, submissionRequest.dialect())
+                .orElse(null);
+
+        String schemaKey;
+        String solutionKey;
+        List<TestCase> selectedTests;
+
+        if (problemDialect != null) {
+            schemaKey = problemDialect.getSchemaContentKey();
+            solutionKey = problemDialect.getSolutionQueryKey();
+            selectedTests = problemDialect.getTestCases().stream()
+                    .filter(test -> submissionKind == SubmissionKind.SUBMIT || Boolean.TRUE.equals(test.getIsSample()))
+                    .sorted(Comparator.comparing(TestCase::getOrderIndex).thenComparing(TestCase::getId))
+                    .toList();
+        } else {
+            // Fallback for problems before multi-dialect migration or legacy tests
+            Schema schema = findProblemSchema(problemId);
+            schemaKey = schema.getSchemaContentKey();
+            solutionKey = problem.getSolutionQueryKey();
+            selectedTests = findApplicableTests(problemId, submissionKind);
+        }
+
+        validateJudgingConfiguration(problem, solutionKey, selectedTests);
 
         String submissionObjectPrefix = createObjectPrefix(submissionKind);
         registerObjectCleanupAfterRollback(submissionObjectPrefix);
 
         List<JudgeMessages.TestCase> testSnapshots = snapshotJudgingAssets(
                 submissionRequest.sql(),
-                problem,
-                schema,
+                schemaKey,
+                solutionKey,
                 selectedTests,
                 submissionObjectPrefix
         );
@@ -238,10 +262,10 @@ public class SubmissionService {
                 .toList();
     }
 
-    private void validateJudgingConfiguration(Problem problem, List<TestCase> selectedTests) {
+    private void validateJudgingConfiguration(Problem problem, String solutionKey, List<TestCase> selectedTests) {
         if (selectedTests.isEmpty()
                 || selectedTests.size() > MAX_TEST_CASES
-                || problem.getSolutionQueryKey() == null) {
+                || solutionKey == null) {
             throw new AppException(ErrorCode.INVALID_JUDGING_CONFIGURATION);
         }
     }
@@ -270,15 +294,15 @@ public class SubmissionService {
 
     private List<JudgeMessages.TestCase> snapshotJudgingAssets(
             String submittedSql,
-            Problem problem,
-            Schema schema,
+            String schemaKey,
+            String solutionKey,
             List<TestCase> selectedTests,
             String submissionObjectPrefix
     ) {
         minioService.saveText(submittedSql, submissionObjectPrefix + "query.sql");
         // The problem lock serializes this snapshot with schema, test, and solution updates.
-        judgeStorage.copyObject(schema.getSchemaContentKey(), submissionObjectPrefix + "schema.sql");
-        judgeStorage.copyObject(problem.getSolutionQueryKey(), submissionObjectPrefix + "solution.sql");
+        judgeStorage.copyObject(schemaKey, submissionObjectPrefix + "schema.sql");
+        judgeStorage.copyObject(solutionKey, submissionObjectPrefix + "solution.sql");
 
         List<JudgeMessages.TestCase> testSnapshots = new ArrayList<>();
         for (TestCase testCase : selectedTests) {
@@ -341,7 +365,9 @@ public class SubmissionService {
                 problem.getTimeLimit()
         );
         LocalDateTime currentTime = LocalDateTime.now(ZoneOffset.UTC);
-        String routingKey = submissionKind == SubmissionKind.RUN ? "run" : "submit";
+        String kind = submissionKind == SubmissionKind.RUN ? "run" : "submit";
+        String dialectSuffix = submissionRequest.dialect().name().toLowerCase();
+        String routingKey = kind + "." + dialectSuffix;
 
         judgeOutboxRepository.save(JudgeOutbox.builder()
                 .submission(submission)

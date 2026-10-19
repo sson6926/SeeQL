@@ -28,4 +28,5 @@ public class ProblemDetailResponse {
 
     private String schema;
     private List<ProblemSampleCase> sampleTestCases;
+    private List<com.shawnix.seeql.enums.SqlDialect> supportedDialects;
 }

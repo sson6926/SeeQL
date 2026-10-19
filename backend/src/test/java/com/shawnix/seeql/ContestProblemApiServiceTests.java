@@ -59,7 +59,8 @@ class ContestProblemApiServiceTests {
                 submissions, outbox, problemRepository,
                 schemas, testCases, mock(MinioService.class),
                 mock(JudgeStorage.class), mock(SubmissionRateLimiter.class), resultCache,
-                mock(ObjectMapper.class), entityManager, contestProblems, participants);
+                mock(ObjectMapper.class), entityManager, contestProblems, participants,
+                mock(com.shawnix.seeql.repository.ProblemDialectRepository.class));
     }
 
     @Test

@@ -49,6 +49,7 @@ public class ProblemService {
     private final ProblemTopicRepository problemTopicRepository;
     private final SchemaRepository schemaRepository;
     private final TestCaseRepository testCaseRepository;
+    private final com.shawnix.seeql.repository.ProblemDialectRepository problemDialectRepository;
 
     @Transactional
     public ProblemResponse createProblem(CreateProblemRequest request, Long creatorId) {
@@ -237,6 +238,11 @@ public class ProblemService {
                         .build())
                 .toList();
 
+        List<com.shawnix.seeql.enums.SqlDialect> supportedDialects = problemDialectRepository
+                .findByProblem_IdAndIsActiveTrue(problem.getId()).stream()
+                .map(com.shawnix.seeql.entity.ProblemDialect::getDialect)
+                .toList();
+
         return ProblemDetailResponse.builder()
                 .id(problem.getId())
                 .title(problem.getTitle())
@@ -254,6 +260,7 @@ public class ProblemService {
                 .topics(getTopicSummaries(List.of(problem.getId())).getOrDefault(problem.getId(), List.of()))
                 .schema(schema)
                 .sampleTestCases(sampleTestCases)
+                .supportedDialects(supportedDialects)
                 .build();
     }
 
