@@ -38,27 +38,21 @@ class Settings(BaseSettings):
     sandbox_db_admin_password: str = ""
     sandbox_db_name: str = "sandbox_db"
 
-    # Backward compatibility with existing MYSQL_* environment variables
-    mysql_host: str | None = None
-    mysql_port: PositiveInt | None = None
-    mysql_admin_user: str | None = None
-    mysql_admin_password: str | None = None
-
     @property
     def db_host(self) -> str:
-        return self.mysql_host or self.sandbox_db_host
+        return self.sandbox_db_host
 
     @property
     def db_port(self) -> int:
-        return self.mysql_port or self.sandbox_db_port
+        return self.sandbox_db_port
 
     @property
     def db_admin_user(self) -> str:
-        return self.mysql_admin_user or self.sandbox_db_admin_user
+        return self.sandbox_db_admin_user
 
     @property
     def db_admin_password(self) -> str:
-        return self.mysql_admin_password or self.sandbox_db_admin_password
+        return self.sandbox_db_admin_password
 
     # Judge
     max_result_rows: PositiveInt = 100

@@ -4,6 +4,7 @@ import signal
 from minio import Minio
 
 from application.judge_service import JudgeService
+from domain.comparator import ResultComparator
 from infrastructure.database.mssql_executor import MSSQLExecutor
 from infrastructure.database.mssql_sandbox import MSSQLSandbox
 from infrastructure.database.mysql_executor import MySQLExecutor

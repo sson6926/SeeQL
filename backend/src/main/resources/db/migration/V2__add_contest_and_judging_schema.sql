@@ -1,10 +1,8 @@
 ALTER TABLE submission
-    ADD COLUMN kind VARCHAR(10) NOT NULL DEFAULT 'SUBMIT',
     ADD COLUMN finished_at DATETIME(6) NULL,
     ADD COLUMN passed_count INT NULL,
     ADD COLUMN total_count INT NULL,
     ADD COLUMN error_message VARCHAR(2000) NULL,
-    ADD CONSTRAINT chk_submission_kind CHECK (kind IN ('RUN', 'SUBMIT')),
     ADD CONSTRAINT chk_submission_counts CHECK (passed_count IS NULL OR (passed_count >= 0 AND passed_count <= total_count)),
     ADD INDEX idx_submission_kind_user_time (user_id, kind, submitted_at);
 

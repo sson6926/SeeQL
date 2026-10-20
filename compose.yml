@@ -42,6 +42,7 @@ services:
       - "9001"
     volumes:
       - minio_data:/data
+    user: "0:0"
     healthcheck:
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:9000/minio/health/live"]
       interval: 10s
@@ -203,8 +204,6 @@ services:
       ACCEPT_EULA: "Y"
       MSSQL_SA_PASSWORD: "Your_Strong_Password123!"
       MSSQL_PID: "Express"
-    tmpfs:
-      - /var/opt/mssql:rw,size=1024m
     healthcheck:
       test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P 'Your_Strong_Password123!' -C -Q 'SELECT 1' || exit 1"]
       interval: 10s
