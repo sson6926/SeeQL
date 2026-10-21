@@ -12,6 +12,7 @@ class QuestionType(StrEnum):
 
 class SqlDialect(StrEnum):
     MYSQL = "MYSQL"
+    MSSQL = "MSSQL"
 
 
 class JudgeStatus(StrEnum):
