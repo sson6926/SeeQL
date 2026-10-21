@@ -106,6 +106,10 @@ public class SubmissionService {
         if (!allowPrivate && problem.getVisibility() != ProblemVisibility.PUBLIC && !isAdmin) {
             throw new AppException(ErrorCode.PROBLEM_NOT_FOUND);
         }
+        boolean isAdmin = authenticatedUser.roles() != null && authenticatedUser.roles().contains("ADMIN");
+        if (problem.getVisibility() != ProblemVisibility.PUBLIC && !isAdmin) {
+            throw new AppException(ErrorCode.PROBLEM_NOT_FOUND);
+        }
 
         ProblemDialect problemDialect = problemDialectRepository
                 .findByProblem_IdAndDialectAndIsActiveTrue(problemId, submissionRequest.dialect())

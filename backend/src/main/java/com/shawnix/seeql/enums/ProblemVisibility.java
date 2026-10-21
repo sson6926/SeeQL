@@ -4,3 +4,4 @@ public enum ProblemVisibility {
     PUBLIC,
     PRIVATE
 }
+
