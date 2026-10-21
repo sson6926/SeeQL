@@ -1,6 +1,7 @@
 package com.shawnix.seeql.dto.response.problem;
 
 import com.shawnix.seeql.enums.Difficulty;
+import com.shawnix.seeql.enums.ProblemVisibility;
 import com.shawnix.seeql.enums.QuestionType;
 import com.shawnix.seeql.enums.SqlDialect;
 import com.shawnix.seeql.dto.response.topic.TopicRefResponse;
@@ -16,6 +17,7 @@ public class ProblemSummaryResponse {
     private String slug;
     private QuestionType questionType;
     private Difficulty difficulty;
+    private ProblemVisibility visibility;
     private List<TopicRefResponse> topics;
     private List<SqlDialect> supportedDialects;
 }

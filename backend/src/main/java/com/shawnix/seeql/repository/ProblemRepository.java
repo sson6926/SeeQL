@@ -21,6 +21,7 @@ public interface ProblemRepository extends JpaRepository<Problem, Long> {
         select distinct p from Problem p
         where p.deletedAt is null
           and p.status = com.shawnix.seeql.enums.QuestionStatus.PUBLISHED
+          and p.visibility = com.shawnix.seeql.enums.ProblemVisibility.PUBLIC
           and (:topicId is null or exists (
               select pt.id from ProblemTopic pt where pt.problem.id = p.id and pt.topic.id = :topicId
           ))
@@ -44,11 +45,13 @@ public interface ProblemRepository extends JpaRepository<Problem, Long> {
           ))
           and (:difficulty is null or p.difficulty = :difficulty)
           and (:status is null or p.status = :status)
+          and (:visibility is null or p.visibility = :visibility)
           and (:keyword is null or lower(p.title) like lower(concat('%', :keyword, '%')))
         """)
     Page<Problem> searchAdmin(@Param("topicId") Long topicId,
                               @Param("difficulty") Difficulty difficulty,
                               @Param("status") com.shawnix.seeql.enums.QuestionStatus status,
+                              @Param("visibility") com.shawnix.seeql.enums.ProblemVisibility visibility,
                               @Param("keyword") String keyword,
                               Pageable pageable);
 

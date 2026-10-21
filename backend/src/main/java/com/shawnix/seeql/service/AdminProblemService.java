@@ -20,6 +20,7 @@ import com.shawnix.seeql.entity.Topic;
 import com.shawnix.seeql.entity.User;
 import com.shawnix.seeql.enums.Difficulty;
 import com.shawnix.seeql.enums.QuestionStatus;
+import com.shawnix.seeql.enums.ProblemVisibility;
 import com.shawnix.seeql.enums.SqlDialect;
 import com.shawnix.seeql.exception.AppException;
 import com.shawnix.seeql.exception.ErrorCode;
@@ -77,6 +78,7 @@ public class AdminProblemService {
                 .questionType(request.getQuestionType())
                 .difficulty(request.getDifficulty())
                 .status(request.getStatus())
+                .visibility(request.getVisibility() != null ? request.getVisibility() : ProblemVisibility.PUBLIC)
                 .timeLimit(request.getTimeLimit())
                 .createdBy(createdBy)
                 .build();
@@ -101,6 +103,7 @@ public class AdminProblemService {
             Long topicId,
             Difficulty difficulty,
             QuestionStatus status,
+            ProblemVisibility visibility,
             String keyword,
             Pageable pageable
     ) {
@@ -108,7 +111,7 @@ public class AdminProblemService {
             throw new AppException(ErrorCode.TOPIC_NOT_FOUND);
         }
         String normalizedKeyword = (keyword == null || keyword.isBlank()) ? null : keyword.trim();
-        Page<Problem> page = problemRepository.searchAdmin(topicId, difficulty, status, normalizedKeyword, pageable);
+        Page<Problem> page = problemRepository.searchAdmin(topicId, difficulty, status, visibility, normalizedKeyword, pageable);
 
         List<Long> problemIds = page.getContent().stream().map(Problem::getId).toList();
         Map<Long, List<TopicRefResponse>> topicsMap = getTopicSummaries(problemIds);
@@ -136,6 +139,9 @@ public class AdminProblemService {
         }
         if (request.getStatus() != null) {
             problem.setStatus(request.getStatus());
+        }
+        if (request.getVisibility() != null) {
+            problem.setVisibility(request.getVisibility());
         }
         if (request.getTimeLimit() != null) {
             problem.setTimeLimit(request.getTimeLimit());
@@ -388,6 +394,7 @@ public class AdminProblemService {
                 .questionType(problem.getQuestionType())
                 .difficulty(problem.getDifficulty())
                 .status(problem.getStatus())
+                .visibility(problem.getVisibility())
                 .timeLimit(problem.getTimeLimit())
                 .createdAt(problem.getCreatedAt())
                 .updatedAt(problem.getUpdatedAt())
@@ -412,6 +419,7 @@ public class AdminProblemService {
                 .questionType(problem.getQuestionType())
                 .difficulty(problem.getDifficulty())
                 .status(problem.getStatus())
+                .visibility(problem.getVisibility())
                 .timeLimit(problem.getTimeLimit())
                 .createdAt(problem.getCreatedAt())
                 .topics(topics)

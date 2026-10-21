@@ -4,6 +4,7 @@ import com.shawnix.seeql.dto.response.topic.TopicRefResponse;
 import com.shawnix.seeql.dto.response.user.UserRefResponse;
 import com.shawnix.seeql.enums.Difficulty;
 import com.shawnix.seeql.enums.QuestionStatus;
+import com.shawnix.seeql.enums.ProblemVisibility;
 import com.shawnix.seeql.enums.QuestionType;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -25,6 +26,7 @@ public class AdminProblemDetailResponse {
     private QuestionType questionType;
     private Difficulty difficulty;
     private QuestionStatus status;
+    private ProblemVisibility visibility;
     private Long timeLimit;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;

@@ -15,6 +15,7 @@ import com.shawnix.seeql.dto.response.problem.admin.AdminProblemSummaryResponse;
 import com.shawnix.seeql.dto.response.problem.admin.DialectInfoResponse;
 import com.shawnix.seeql.enums.Difficulty;
 import com.shawnix.seeql.enums.QuestionStatus;
+import com.shawnix.seeql.enums.ProblemVisibility;
 import com.shawnix.seeql.enums.SqlDialect;
 import com.shawnix.seeql.security.UserPrincipal;
 import com.shawnix.seeql.service.AdminProblemService;
@@ -60,13 +61,14 @@ public class AdminProblemController {
             @RequestParam(required = false) Long topicId,
             @RequestParam(required = false) Difficulty difficulty,
             @RequestParam(required = false) QuestionStatus status,
+            @RequestParam(required = false) ProblemVisibility visibility,
             @RequestParam(required = false) String keyword,
             @PageableDefault(sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable
     ) {
         return ApiResponse.<PaginationResponse<AdminProblemSummaryResponse>>builder()
                 .code(HttpStatus.OK.value())
                 .message("Problems fetched successfully")
-                .data(adminProblemService.getProblems(topicId, difficulty, status, keyword, pageable))
+                .data(adminProblemService.getProblems(topicId, difficulty, status, visibility, keyword, pageable))
                 .build();
     }
 

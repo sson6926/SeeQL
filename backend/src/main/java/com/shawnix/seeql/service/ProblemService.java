@@ -11,6 +11,7 @@ import com.shawnix.seeql.entity.Problem;
 import com.shawnix.seeql.entity.ProblemDialect;
 import com.shawnix.seeql.enums.Difficulty;
 import com.shawnix.seeql.enums.QuestionStatus;
+import com.shawnix.seeql.enums.ProblemVisibility;
 import com.shawnix.seeql.enums.SqlDialect;
 import com.shawnix.seeql.exception.AppException;
 import com.shawnix.seeql.exception.ErrorCode;
@@ -91,7 +92,7 @@ public class ProblemService {
     // --- Helpers ---
 
     private void requirePublished(Problem problem) {
-        if (problem.getStatus() != QuestionStatus.PUBLISHED) {
+        if (problem.getStatus() != QuestionStatus.PUBLISHED || problem.getVisibility() != ProblemVisibility.PUBLIC) {
             throw new AppException(ErrorCode.PROBLEM_NOT_FOUND);
         }
     }
@@ -105,6 +106,7 @@ public class ProblemService {
                 .questionType(problem.getQuestionType())
                 .difficulty(problem.getDifficulty())
                 .status(problem.getStatus())
+                .visibility(problem.getVisibility())
                 .timeLimit(problem.getTimeLimit())
                 .createdAt(problem.getCreatedAt())
                 .author(UserRefResponse.builder()
@@ -163,6 +165,7 @@ public class ProblemService {
                 .questionType(problem.getQuestionType())
                 .difficulty(problem.getDifficulty())
                 .status(problem.getStatus())
+                .visibility(problem.getVisibility())
                 .timeLimit(problem.getTimeLimit())
                 .createdAt(problem.getCreatedAt())
                 .author(UserRefResponse.builder()
@@ -184,6 +187,7 @@ public class ProblemService {
                 .slug(problem.getSlug())
                 .questionType(problem.getQuestionType())
                 .difficulty(problem.getDifficulty())
+                .visibility(problem.getVisibility())
                 .topics(topics)
                 .build();
     }

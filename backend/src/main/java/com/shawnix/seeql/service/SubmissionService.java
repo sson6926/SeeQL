@@ -12,6 +12,7 @@ import com.shawnix.seeql.entity.Contest;
 import com.shawnix.seeql.entity.TestCase;
 import com.shawnix.seeql.entity.User;
 import com.shawnix.seeql.enums.QuestionStatus;
+import com.shawnix.seeql.enums.ProblemVisibility;
 import com.shawnix.seeql.enums.QuestionType;
 import com.shawnix.seeql.enums.SubmissionKind;
 import com.shawnix.seeql.enums.ContestStatus;
@@ -85,11 +86,26 @@ public class SubmissionService {
             UserPrincipal authenticatedUser,
             String clientIp
     ) {
+        return createInternal(problemId, submissionKind, submissionRequest, authenticatedUser, clientIp, false);
+    }
+
+    private SubmissionResponse createInternal(
+            Long problemId,
+            SubmissionKind submissionKind,
+            SubmissionRequest submissionRequest,
+            UserPrincipal authenticatedUser,
+            String clientIp,
+            boolean allowPrivate
+    ) {
         User user = findActiveUserForUpdate(authenticatedUser.id());
         submissionRateLimiter.enforceRateLimit(user.getId());
 
         Problem problem = findProblemForUpdate(problemId);
         validateProblemForJudging(problem);
+        boolean isAdmin = authenticatedUser.roles() != null && authenticatedUser.roles().contains("ADMIN");
+        if (!allowPrivate && problem.getVisibility() != ProblemVisibility.PUBLIC && !isAdmin) {
+            throw new AppException(ErrorCode.PROBLEM_NOT_FOUND);
+        }
 
         ProblemDialect problemDialect = problemDialectRepository
                 .findByProblem_IdAndDialectAndIsActiveTrue(problemId, submissionRequest.dialect())
@@ -160,7 +176,7 @@ public class SubmissionService {
             throw new AppException(ErrorCode.NOT_REGISTERED_FOR_CONTEST);
         }
 
-        SubmissionResponse response = create(contestProblem.getProblem().getId(), kind, request, authenticatedUser, clientIp);
+        SubmissionResponse response = createInternal(contestProblem.getProblem().getId(), kind, request, authenticatedUser, clientIp, true);
         Submission submission = submissionRepository.findById(response.id())
                 .orElseThrow(() -> new AppException(ErrorCode.SUBMISSION_NOT_FOUND));
         submission.setContestProblem(contestProblem);

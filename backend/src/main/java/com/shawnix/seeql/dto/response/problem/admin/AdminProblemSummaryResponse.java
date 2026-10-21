@@ -3,6 +3,7 @@ package com.shawnix.seeql.dto.response.problem.admin;
 import com.shawnix.seeql.dto.response.topic.TopicRefResponse;
 import com.shawnix.seeql.enums.Difficulty;
 import com.shawnix.seeql.enums.QuestionStatus;
+import com.shawnix.seeql.enums.ProblemVisibility;
 import com.shawnix.seeql.enums.QuestionType;
 import com.shawnix.seeql.enums.SqlDialect;
 import lombok.AllArgsConstructor;
@@ -24,6 +25,7 @@ public class AdminProblemSummaryResponse {
     private QuestionType questionType;
     private Difficulty difficulty;
     private QuestionStatus status;
+    private ProblemVisibility visibility;
     private Long timeLimit;
     private LocalDateTime createdAt;
     private List<TopicRefResponse> topics;

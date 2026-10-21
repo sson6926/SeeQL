@@ -483,6 +483,42 @@ class SeeQlApplicationTests {
     }
 
     @Test
+    void privateProblemsAreHiddenFromPublicEndpointsAndSubmissions() {
+        var request = published(problemRequest("Private problem", "private-probe"));
+        request.setVisibility(ProblemVisibility.PRIVATE);
+        var created = adminProblems.createProblem(request, creatorId);
+
+        assertThat(created.getVisibility()).isEqualTo(ProblemVisibility.PRIVATE);
+        assertThat(adminProblems.getProblemById(created.getId()).getVisibility()).isEqualTo(ProblemVisibility.PRIVATE);
+
+        // Hidden from public read
+        assertError(() -> problems.getProblemById(created.getId()), ErrorCode.PROBLEM_NOT_FOUND);
+        assertError(() -> problems.getProblemBySlug(created.getSlug()), ErrorCode.PROBLEM_NOT_FOUND);
+        assertThat(problems.searchProblems(null, null, null, PageRequest.of(0, 10)).getContent())
+                .extracting("slug").doesNotContain(created.getSlug());
+
+        // Visible in admin search with filter
+        var adminList = adminProblems.getProblems(null, null, null, ProblemVisibility.PRIVATE, null, PageRequest.of(0, 10));
+        assertThat(adminList.getContent()).extracting("slug").contains(created.getSlug());
+
+        // Submission by regular user is rejected
+        adminProblems.saveSchema(created.getId(), SqlDialect.MYSQL, "CREATE TABLE priv(n INT);");
+        adminProblems.addTestCase(created.getId(), SqlDialect.MYSQL, AddTestCaseRequest.builder().seed("INSERT INTO priv VALUES (1)").isSample(true).build());
+        adminProblems.saveSolution(created.getId(), SqlDialect.MYSQL, "SELECT n FROM priv");
+        assertError(() -> submissions.create(created.getId(), SubmissionKind.SUBMIT, query(), principal(), null), ErrorCode.PROBLEM_NOT_FOUND);
+
+        // Update visibility to PUBLIC
+        var update = new UpdateProblemRequest();
+        update.setVisibility(ProblemVisibility.PUBLIC);
+        adminProblems.updateProblem(created.getId(), update);
+
+        assertThat(problems.getProblemById(created.getId()).getVisibility()).isEqualTo(ProblemVisibility.PUBLIC);
+        assertThat(problems.getProblemBySlug(created.getSlug()).getVisibility()).isEqualTo(ProblemVisibility.PUBLIC);
+        assertThat(problems.searchProblems(null, null, null, PageRequest.of(0, 10)).getContent())
+                .extracting("slug").contains(created.getSlug());
+    }
+
+    @Test
     void slugDetailExposesSchemaAndOnlySampleTestCases() {
         var request = problemRequest("Detail contract", "detail-contract");
         request.setStatus(QuestionStatus.PUBLISHED);
