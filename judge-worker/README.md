@@ -2,7 +2,7 @@
 
 Synchronous worker that judges MySQL `SELECT` submissions using an isolated database per job.
 
-## Development
+## Development.
 
 ```bash
 python3 -m venv .venv
