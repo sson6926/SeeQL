@@ -31,6 +31,22 @@ public interface ProblemRepository extends JpaRepository<Problem, Long> {
                          @Param("keyword") String keyword,
                          Pageable pageable);
 
+    @Query("""
+        select distinct p from Problem p
+        where p.deletedAt is null
+          and (:topicId is null or exists (
+              select pt.id from ProblemTopic pt where pt.problem.id = p.id and pt.topic.id = :topicId
+          ))
+          and (:difficulty is null or p.difficulty = :difficulty)
+          and (:status is null or p.status = :status)
+          and (:keyword is null or lower(p.title) like lower(concat('%', :keyword, '%')))
+        """)
+    Page<Problem> searchAdmin(@Param("topicId") Long topicId,
+                              @Param("difficulty") Difficulty difficulty,
+                              @Param("status") com.shawnix.seeql.enums.QuestionStatus status,
+                              @Param("keyword") String keyword,
+                              Pageable pageable);
+
     Optional<Problem> findByIdAndDeletedAtIsNull(Long id);
     Optional<Problem> findBySlugAndDeletedAtIsNull(String slug);
     boolean existsBySlug(String slug);
