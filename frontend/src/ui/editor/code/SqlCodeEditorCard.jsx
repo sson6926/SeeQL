@@ -21,6 +21,9 @@ export const SqlCodeEditorCard = ({
     const [isFullscreen, setIsFullscreen] = useState(false);
     const editorRef = useRef(null);
 
+    const onRunRef = useRef(onRun);
+    onRunRef.current = onRun;
+
     useEffect(() => {
         const handleKeyDown = (e) => {
             if (e.key === "Escape" && isFullscreen) {
@@ -28,12 +31,20 @@ export const SqlCodeEditorCard = ({
             }
             if ((e.ctrlKey || e.metaKey) && e.key === "Enter" && !readOnly) {
                 e.preventDefault();
-                onRun?.(editorRef.current?.getValue() || value);
+                onRunRef.current?.(editorRef.current?.getValue() || value);
             }
         };
         window.addEventListener("keydown", handleKeyDown);
         return () => window.removeEventListener("keydown", handleKeyDown);
-    }, [isFullscreen, onRun, readOnly, value]);
+    }, [isFullscreen, readOnly, value]);
+
+    const handleEditorMount = (editor, monaco) => {
+        if (!readOnly) {
+            editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter, () => {
+                onRunRef.current?.(editor.getValue());
+            });
+        }
+    };
 
     const handleZoomIn = () => {
         setFontSize((prev) => Math.min(prev + 2, 28));
@@ -165,7 +176,7 @@ export const SqlCodeEditorCard = ({
                                     onClick={() => onRun?.(editorRef.current?.getValue() || value)}
                                     sx={{
                                         textTransform: "none",
-                                        fontWeight: 700,
+                                        fontWeight: 600,
                                         borderRadius: 1.5,
                                         px: 1.75,
                                         height: 32
@@ -183,7 +194,7 @@ export const SqlCodeEditorCard = ({
                                     onClick={() => props.onSubmit?.(editorRef.current?.getValue() || value)}
                                     sx={{
                                         textTransform: "none",
-                                        fontWeight: 700,
+                                        fontWeight: 600,
                                         borderRadius: 1.5,
                                         px: 2,
                                         height: 32,
@@ -217,15 +228,16 @@ export const SqlCodeEditorCard = ({
                 </Box>
             </Box>
 
-            <Box sx={{height: editorHeight}}>
+            <Box sx={{height: editorHeight, flex: 1, minHeight: 0}}>
                 <MonacoCodeEditor
                     ref={editorRef}
-                    height={editorHeight}
+                    height="100%"
                     fontSize={fontSize}
                     value={value}
                     onChange={onChange}
                     language="sql"
                     readOnly={readOnly}
+                    onMount={handleEditorMount}
                 />
             </Box>
         </Card>

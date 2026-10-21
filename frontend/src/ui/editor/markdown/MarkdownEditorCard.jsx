@@ -12,8 +12,6 @@ export const MarkdownEditorCard = ({
     value = "",
     onChange,
     height = 480,
-    minHeightPreview = 480,
-    maxHeightPreview = 600,
     sx = {},
     ...props
 }) => {
@@ -88,8 +86,6 @@ export const MarkdownEditorCard = ({
             borderColor: "divider"
         };
 
-    const editorHeight = isFullscreen ? "calc(100vh - 120px)" : height;
-
     return (
         <Card
             elevation={0}
@@ -98,6 +94,7 @@ export const MarkdownEditorCard = ({
                 backgroundImage: "none",
                 display: "flex",
                 flexDirection: "column",
+                minHeight: isFullscreen ? "100vh" : height,
                 ...fullscreenStyles,
                 ...sx
             }}
@@ -115,44 +112,54 @@ export const MarkdownEditorCard = ({
                 }}
             >
                 <Box
-                    sx={(theme) => ({
+                    sx={{
                         display: "inline-flex",
-                        backgroundColor: theme.palette.mode === "dark" ? "#1e1e1e" : "action.hover",
+                        alignItems: "stretch",
+                        backgroundColor: "background.paper",
                         p: 0.5,
+                        height: 38,
+                        boxSizing: "border-box",
                         borderRadius: 1.5,
                         gap: 0.5,
                         border: "1px solid",
-                        borderColor: theme.palette.mode === "dark" ? "rgba(255, 255, 255, 0.12)" : "divider"
-                    })}
+                        borderColor: "divider"
+                    }}
                 >
                     <Button
                         onClick={() => setTab("edit")}
                         size="small"
                         startIcon={<EditOutlined sx={{fontSize: 16}} />}
-                        sx={(theme) => ({
-                            textTransform: "none",
-                            borderRadius: 1,
-                            fontWeight: 600,
-                            fontSize: "0.8125rem",
-                            px: 1.5,
-                            py: 0.5,
-                            backgroundColor: tab === "edit"
-                                ? (theme.palette.mode === "dark" ? "#2c2c2c" : "background.paper")
-                                : "transparent",
-                            backgroundImage: "none",
-                            color: tab === "edit"
-                                ? "primary.main"
-                                : (theme.palette.mode === "dark" ? "#d1d5db" : "text.secondary"),
-                            boxShadow: tab === "edit"
-                                ? (theme.palette.mode === "dark" ? "0 1px 3px rgba(0,0,0,0.5)" : "0 1px 3px rgba(0,0,0,0.12)")
-                                : "none",
-                            whiteSpace: "nowrap",
-                            "&:hover": {
-                                backgroundColor: tab === "edit"
-                                    ? (theme.palette.mode === "dark" ? "#383838" : "background.paper")
-                                    : (theme.palette.mode === "dark" ? "rgba(255, 255, 255, 0.08)" : "action.hover")
-                            }
-                        })}
+                        sx={(theme) => {
+                            const isSelected = tab === "edit";
+                            const activeColor = theme.palette.mode === "dark"
+                                ? theme.palette.primary.light
+                                : theme.palette.primary.main;
+                            const activeBgColor = theme.palette.mode === "dark"
+                                ? alpha(theme.palette.primary.main, 0.16)
+                                : alpha(theme.palette.primary.main, 0.1);
+                            const activeHoverBgColor = theme.palette.mode === "dark"
+                                ? alpha(theme.palette.primary.main, 0.22)
+                                : alpha(theme.palette.primary.main, 0.14);
+
+                            return {
+                                height: "100%",
+                                minHeight: 0,
+                                py: 0,
+                                textTransform: "none",
+                                borderRadius: 1,
+                                fontWeight: isSelected ? 600 : 500,
+                                fontSize: "0.8125rem",
+                                px: 1.5,
+                                backgroundColor: isSelected ? activeBgColor : "transparent",
+                                backgroundImage: "none",
+                                color: isSelected ? activeColor : "text.secondary",
+                                boxShadow: "none",
+                                whiteSpace: "nowrap",
+                                "&:hover": {
+                                    backgroundColor: isSelected ? activeHoverBgColor : "action.hover"
+                                }
+                            };
+                        }}
                     >
                         Chỉnh sửa
                     </Button>
@@ -160,30 +167,37 @@ export const MarkdownEditorCard = ({
                         onClick={() => setTab("preview")}
                         size="small"
                         startIcon={<VisibilityOutlined sx={{fontSize: 16}} />}
-                        sx={(theme) => ({
-                            textTransform: "none",
-                            borderRadius: 1,
-                            fontWeight: 600,
-                            fontSize: "0.8125rem",
-                            px: 1.5,
-                            py: 0.5,
-                            backgroundColor: tab === "preview"
-                                ? (theme.palette.mode === "dark" ? "#2c2c2c" : "background.paper")
-                                : "transparent",
-                            backgroundImage: "none",
-                            color: tab === "preview"
-                                ? "primary.main"
-                                : (theme.palette.mode === "dark" ? "#d1d5db" : "text.secondary"),
-                            boxShadow: tab === "preview"
-                                ? (theme.palette.mode === "dark" ? "0 1px 3px rgba(0,0,0,0.5)" : "0 1px 3px rgba(0,0,0,0.12)")
-                                : "none",
-                            whiteSpace: "nowrap",
-                            "&:hover": {
-                                backgroundColor: tab === "preview"
-                                    ? (theme.palette.mode === "dark" ? "#383838" : "background.paper")
-                                    : (theme.palette.mode === "dark" ? "rgba(255, 255, 255, 0.08)" : "action.hover")
-                            }
-                        })}
+                        sx={(theme) => {
+                            const isSelected = tab === "preview";
+                            const activeColor = theme.palette.mode === "dark"
+                                ? theme.palette.primary.light
+                                : theme.palette.primary.main;
+                            const activeBgColor = theme.palette.mode === "dark"
+                                ? alpha(theme.palette.primary.main, 0.16)
+                                : alpha(theme.palette.primary.main, 0.1);
+                            const activeHoverBgColor = theme.palette.mode === "dark"
+                                ? alpha(theme.palette.primary.main, 0.22)
+                                : alpha(theme.palette.primary.main, 0.14);
+
+                            return {
+                                height: "100%",
+                                minHeight: 0,
+                                py: 0,
+                                textTransform: "none",
+                                borderRadius: 1,
+                                fontWeight: isSelected ? 600 : 500,
+                                fontSize: "0.8125rem",
+                                px: 1.5,
+                                backgroundColor: isSelected ? activeBgColor : "transparent",
+                                backgroundImage: "none",
+                                color: isSelected ? activeColor : "text.secondary",
+                                boxShadow: "none",
+                                whiteSpace: "nowrap",
+                                "&:hover": {
+                                    backgroundColor: isSelected ? activeHoverBgColor : "action.hover"
+                                }
+                            };
+                        }}
                     >
                         Xem trước
                     </Button>
