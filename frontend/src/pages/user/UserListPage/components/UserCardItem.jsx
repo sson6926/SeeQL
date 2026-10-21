@@ -3,8 +3,16 @@ import {MoreVert, PersonOutlined} from "@mui/icons-material";
 import {TagBadge} from "@ui/badge/TagBadge.jsx";
 import {formatDateTime} from "@utils/date/dateHelpers.js";
 import {getRoleTagProps} from "@utils/user/userHelpers.js";
+import {useAuthStore} from "@stores/useAuthStore.js";
 
 export const UserCardItem = ({user, onAction}) => {
+    const currentUser = useAuthStore((state) => state.user);
+    const isSelf = Boolean(
+        currentUser &&
+        ((user.id && currentUser.id && user.id === currentUser.id) ||
+         (user.email && currentUser.email && user.email === currentUser.email))
+    );
+
     return (
         <Card
             elevation={0}
@@ -30,8 +38,8 @@ export const UserCardItem = ({user, onAction}) => {
                                 height: 40,
                                 fontSize: "1rem",
                                 fontWeight: 600,
-                                backgroundColor: "primary.main",
-                                color: "primary.contrastText"
+                                bgcolor: (theme) => theme.palette.mode === "dark" ? "rgba(255, 255, 255, 0.12)" : "rgba(0, 0, 0, 0.08)",
+                                color: "text.primary"
                             }}
                         >
                             {user.name ? user.name.charAt(0).toUpperCase() : <PersonOutlined sx={{fontSize: 20}} />}
@@ -39,6 +47,11 @@ export const UserCardItem = ({user, onAction}) => {
                         <Box sx={{minWidth: 0}}>
                             <Typography variant="subtitle2" sx={{fontWeight: 600, color: "text.primary"}}>
                                 {user.name || "Chưa đặt tên"}
+                                {isSelf && (
+                                    <Box component="span" sx={{ml: 0.75, color: "primary.main", fontWeight: 600, fontSize: "0.8125rem"}}>
+                                        (Bạn)
+                                    </Box>
+                                )}
                             </Typography>
                             <Typography variant="caption" sx={{color: "text.secondary", wordBreak: "break-all"}}>
                                 {user.email}

@@ -1,28 +1,64 @@
-import {Grid} from "@mui/material";
-import {Search} from "@mui/icons-material";
-import {FormInput} from "@ui/form/FormInput.jsx";
+import {useState} from "react";
+import {Box, Card} from "@mui/material";
 import {FormSelect} from "@ui/form/FormSelect.jsx";
+import {ViewModeToggle} from "@ui/table/ViewModeToggle.jsx";
+import {SearchBarInput} from "@ui/inputs/SearchBarInput.jsx";
 import {USER_ROLE_OPTIONS} from "@constants/userRoles.js";
 
-export const UserListToolbar = ({searchTerm, onSearchChange, selectedRole, onRoleChange}) => {
+export const UserListToolbar = ({
+    searchTerm,
+    onSearchChange,
+    selectedRole,
+    onRoleChange,
+    viewMode = "table",
+    onViewModeChange
+}) => {
+    const [prevSearchTerm, setPrevSearchTerm] = useState(searchTerm);
+    const [inputValue, setInputValue] = useState(searchTerm || "");
+
+    if (prevSearchTerm !== searchTerm) {
+        setPrevSearchTerm(searchTerm);
+        setInputValue(searchTerm || "");
+    }
+
+    const handleSearch = () => {
+        onSearchChange?.(inputValue.trim());
+    };
+
     return (
-        <Grid container spacing={1.5} sx={{alignItems: "center"}}>
-            <Grid size={{xs: 12, sm: 7, md: 5}}>
-                <FormInput
-                    variant="outlined"
-                    placeholder="Tìm kiếm theo họ tên, email..."
-                    value={searchTerm}
-                    onChange={(e) => onSearchChange(e.target.value)}
-                    startIcon={<Search sx={{color: "text.secondary", fontSize: 20}} />}
-                />
-            </Grid>
-            <Grid size={{xs: 12, sm: 5, md: 4}}>
+        <Card
+            elevation={0}
+            sx={{
+                p: 2,
+                mb: 3,
+                borderRadius: 1.5,
+                border: "1px solid",
+                borderColor: "divider",
+                backgroundColor: "background.paper",
+                display: "flex",
+                flexDirection: {xs: "column", md: "row"},
+                alignItems: {xs: "stretch", md: "center"},
+                gap: 1.5
+            }}
+        >
+            <ViewModeToggle viewMode={viewMode} onChange={onViewModeChange} sx={{alignSelf: {xs: "flex-start", md: "center"}}} />
+
+            <SearchBarInput
+                label="Tìm kiếm người dùng"
+                placeholder="Nhập họ tên hoặc email..."
+                value={inputValue}
+                onChange={(e) => setInputValue(e.target.value)}
+                onSearch={handleSearch}
+                sx={{flex: 1, minWidth: 0}}
+            />
+
+            <Box sx={{width: {xs: "100%", md: "auto"}, minWidth: 0, maxWidth: {md: 220}, flexShrink: 0}}>
                 <FormSelect
                     value={selectedRole}
                     onChange={(e) => onRoleChange(e.target.value)}
                     options={USER_ROLE_OPTIONS}
                 />
-            </Grid>
-        </Grid>
+            </Box>
+        </Card>
     );
 };

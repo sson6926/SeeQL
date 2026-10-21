@@ -1,4 +1,5 @@
 import {ListItemIcon, ListItemText, Menu, MenuItem, Typography} from "@mui/material";
+import {alpha} from "@mui/material/styles";
 import {AdminPanelSettingsOutlined, DeleteOutlined, EditOutlined} from "@mui/icons-material";
 import {useAuthStore} from "@stores/useAuthStore.js";
 
@@ -11,7 +12,7 @@ export const UserActionMenu = ({menu, onEditClick, onRoleClick, onDeleteClick}) 
     const isSelf = Boolean(
         currentUser &&
         ((selectedUser.id && currentUser.id && selectedUser.id === currentUser.id) ||
-         (selectedUser.email && currentUser.email && selectedUser.email === currentUser.email))
+         (selectedUser.email && currentUser.email && userMatches(currentUser, selectedUser)))
     );
 
     return (
@@ -57,31 +58,35 @@ export const UserActionMenu = ({menu, onEditClick, onRoleClick, onDeleteClick}) 
                 </ListItemText>
             </MenuItem>
 
-            <MenuItem
-                disabled={isSelf}
-                onClick={() => {
-                    if (isSelf) return;
-                    const target = selectedUser;
-                    onClose?.();
-                    onDeleteClick(target);
-                }}
-                sx={{
-                    py: 1.25,
-                    color: isSelf ? "text.disabled" : "error.main",
-                    "&.Mui-disabled": {
-                        opacity: 0.6
-                    }
-                }}
-            >
-                <ListItemIcon sx={{minWidth: 32, color: isSelf ? "text.disabled" : "error.main"}}>
-                    <DeleteOutlined sx={{fontSize: 20}} />
-                </ListItemIcon>
-                <ListItemText>
-                    <Typography variant="body2" sx={{fontWeight: 500, color: isSelf ? "text.disabled" : "error.main"}}>
-                        {isSelf ? "Không thể tự xóa tài khoản" : "Xóa người dùng"}
-                    </Typography>
-                </ListItemText>
-            </MenuItem>
+            {!isSelf && (
+                <MenuItem
+                    onClick={() => {
+                        const target = selectedUser;
+                        onClose?.();
+                        onDeleteClick(target);
+                    }}
+                    sx={(theme) => ({
+                        py: 1.25,
+                        color: theme.palette.mode === "dark" ? theme.palette.error.light : theme.palette.error.main,
+                        "&:hover": {
+                            backgroundColor: alpha(theme.palette.error.main, theme.palette.mode === "dark" ? 0.16 : 0.08)
+                        }
+                    })}
+                >
+                    <ListItemIcon sx={{minWidth: 32, color: "inherit"}}>
+                        <DeleteOutlined sx={{fontSize: 20}} />
+                    </ListItemIcon>
+                    <ListItemText>
+                        <Typography variant="body2" sx={{fontWeight: 600, color: "inherit"}}>
+                            Xóa người dùng
+                        </Typography>
+                    </ListItemText>
+                </MenuItem>
+            )}
         </Menu>
     );
+};
+
+const userMatches = (current, target) => {
+    return Boolean(target.email && current.email && target.email === current.email);
 };

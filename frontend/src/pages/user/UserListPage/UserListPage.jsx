@@ -1,6 +1,5 @@
-import {lazy, Suspense} from "react";
+import {lazy, Suspense, useState} from "react";
 import {Box, Button, Typography} from "@mui/material";
-import {PersonAddOutlined} from "@mui/icons-material";
 import {ResponsiveDataTable} from "@ui/table/ResponsiveDataTable.jsx";
 import {useUserList} from "./useUserList.js";
 import {useUserTableColumns} from "./hooks/useUserTableColumns.jsx";
@@ -16,6 +15,7 @@ const EditUserDialog = lazy(() => import("@ui/modal/EditUserDialog.jsx"));
 export const UserListPage = () => {
     const {data, filters, pagination, sorting, menus, dialogs, actions} = useUserList();
     const columns = useUserTableColumns();
+    const [viewMode, setViewMode] = useState("table");
 
     return (
         <Box sx={{pb: 6}}>
@@ -31,7 +31,7 @@ export const UserListPage = () => {
             >
                 <Box sx={{minWidth: 0}}>
                     <Typography variant="h5" sx={{fontWeight: 700, fontSize: {xs: "1.25rem", sm: "1.5rem"}}}>
-                        Quản lý người dùng
+                        Danh sách người dùng
                     </Typography>
                     <Typography variant="body2" sx={{color: "text.secondary", mt: 0.5}}>
                         Quản lý thông tin tài khoản, danh sách và quyền hạn người dùng trong hệ thống.
@@ -56,6 +56,12 @@ export const UserListPage = () => {
                 </Button>
             </Box>
 
+            <UserListToolbar
+                {...filters}
+                viewMode={viewMode}
+                onViewModeChange={setViewMode}
+            />
+
             <ResponsiveDataTable
                 columns={columns}
                 data={data.users}
@@ -70,11 +76,13 @@ export const UserListPage = () => {
                 cardConfig={{
                     mobileBreakpoint: "md",
                     cardBorderRadius: 1,
+                    showViewToggle: false,
+                    viewMode,
+                    onViewModeChange: setViewMode,
                     renderMobileCard: (user, _idx, onAction) => (
                         <UserCardItem user={user} onAction={onAction} />
                     )
                 }}
-                toolbarActions={<UserListToolbar {...filters} />}
             />
 
             <UserActionMenu
@@ -120,8 +128,7 @@ export const UserListPage = () => {
                         onConfirm={actions.handleDeleteUser}
                         entityLabel="người dùng"
                         itemName={(dialogs.deleteDialog.data || menus.actionMenu.selectedUser)?.name || (dialogs.deleteDialog.data || menus.actionMenu.selectedUser)?.email}
-                        description="Tài khoản này sẽ bị xóa khỏi hệ thống."
-                        warningNote="Hành động này không thể hoàn tác. Bạn có chắc chắn muốn xóa tài khoản này không?"
+                        description="Người dùng này và các thông tin liên quan của họ sẽ bị xóa khỏi hệ thống và không thể hoàn tác."
                         confirmText={data.isDeleting ? "Đang xóa..." : "Xóa tài khoản"}
                         cancelText="Giữ lại"
                     />
