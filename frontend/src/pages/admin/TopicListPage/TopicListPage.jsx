@@ -1,11 +1,13 @@
-import {lazy, Suspense, useMemo} from "react";
-import {useNavigate} from "react-router-dom";
-import {Box, Button, IconButton, Typography} from "@mui/material";
-import {alpha} from "@mui/material/styles";
-import {AssignmentOutlined, CategoryOutlined, DeleteOutlined, EditOutlined, Search} from "@mui/icons-material";
-import {ADMIN_PATHS} from "@constants/routePaths.js";
-import {FormInput} from "@ui/form/FormInput.jsx";
+import {lazy, Suspense, useMemo, useState} from "react";
+import {useLocation, useNavigate} from "react-router-dom";
+import {Box, Button, Card, Typography} from "@mui/material";
+import {CategoryOutlined} from "@mui/icons-material";
+import {ADMIN_PATHS, TEACHER_PATHS} from "@constants/routePaths.js";
+import {USER_ROLES} from "@constants/userRoles.js";
+import {useAuth} from "@hooks/auth/useAuth.js";
 import {ResponsiveDataTable} from "@ui/table/ResponsiveDataTable.jsx";
+import {ViewModeToggle} from "@ui/table/ViewModeToggle.jsx";
+import {SearchBarInput} from "@ui/inputs/SearchBarInput.jsx";
 import {formatDateTime} from "@utils/date/dateHelpers.js";
 import {useTopicList} from "./useTopicList.js";
 import {TopicCardItem} from "./components/TopicCardItem.jsx";
@@ -17,7 +19,24 @@ const DeleteConfirmDialog = lazy(() => import("@ui/modal/DeleteConfirmDialog.jsx
 
 export const TopicListPage = () => {
     const navigate = useNavigate();
+    const location = useLocation();
+    const {hasRole} = useAuth();
+    const isAdmin = hasRole(USER_ROLES.ADMIN);
+    const topicBasePath = location.pathname.startsWith("/teacher") ? TEACHER_PATHS.TOPICS : ADMIN_PATHS.TOPICS;
     const {data, filters, pagination, sorting, dialogs, menus, actions} = useTopicList();
+
+    const [prevSearchTerm, setPrevSearchTerm] = useState(filters.searchTerm);
+    const [searchTermInput, setSearchTermInput] = useState(filters.searchTerm || "");
+
+    if (prevSearchTerm !== filters.searchTerm) {
+        setPrevSearchTerm(filters.searchTerm);
+        setSearchTermInput(filters.searchTerm || "");
+    }
+
+    const handleSearch = () => {
+        filters.onSearchChange(searchTermInput.trim());
+    };
+    const [viewMode, setViewMode] = useState("table");
 
     const columns = useMemo(() => [
         {
@@ -26,7 +45,7 @@ export const TopicListPage = () => {
             minWidth: 260,
             render: (topic) => (
                 <Box
-                    onClick={() => navigate(`${ADMIN_PATHS.TOPICS}/${topic.id}`, {state: {topicName: topic.name}})}
+                    onClick={() => navigate(`${topicBasePath}/${topic.id}`, {state: {topicName: topic.name}})}
                     sx={{
                         display: "flex",
                         alignItems: "center",
@@ -58,58 +77,76 @@ export const TopicListPage = () => {
             cellSx: {color: "text.secondary"},
             render: (topic) => formatDateTime(topic.updatedAt)
         }
-    ], [navigate]);
-
-    const toolbarActions = (
-        <Box sx={{maxWidth: 360, width: "100%"}}>
-            <FormInput
-                variant="outlined"
-                placeholder="Tìm kiếm chủ đề..."
-                value={filters.searchTerm}
-                onChange={(e) => filters.onSearchChange(e.target.value)}
-                startIcon={<Search sx={{color: "text.secondary", fontSize: 20}} />}
-            />
-        </Box>
-    );
+    ], [navigate, topicBasePath]);
 
     return (
         <Box sx={{pb: 6}}>
             <Box
                 sx={{
                     display: "flex",
-                    flexDirection: {xs: "column", sm: "row"},
+                    flexDirection: {xs: "column", md: "row"},
                     justifyContent: "space-between",
-                    alignItems: {xs: "flex-start", sm: "center"},
+                    alignItems: {xs: "flex-start", md: "center"},
                     gap: 2,
                     mb: 3
                 }}
             >
                 <Box sx={{minWidth: 0}}>
                     <Typography variant="h5" sx={{fontWeight: 700, fontSize: {xs: "1.25rem", sm: "1.5rem"}}}>
-                        Quản lý chủ đề
+                        Danh sách chủ đề
                     </Typography>
                     <Typography variant="body2" sx={{color: "text.secondary", mt: 0.5}}>
                         Quản lý các chủ đề kiến thức và danh sách bài tập thuộc từng chủ đề.
                     </Typography>
                 </Box>
 
-                <Button
-                    variant="contained"
-                    color="primary"
-                    onClick={dialogs.createDialog.openDialog}
-                    sx={{
-                        borderRadius: 1.5,
-                        textTransform: "none",
-                        fontWeight: 600,
-                        boxShadow: "none",
-                        px: 2,
-                        py: 0.75,
-                        whiteSpace: "nowrap"
-                    }}
-                >
-                    + Tạo chủ đề
-                </Button>
+                {isAdmin && (
+                    <Button
+                        variant="contained"
+                        color="primary"
+                        onClick={dialogs.createDialog.openDialog}
+                        sx={{
+                            borderRadius: 1.5,
+                            textTransform: "none",
+                            fontWeight: 600,
+                            boxShadow: "none",
+                            px: 2,
+                            py: 0.75,
+                            whiteSpace: "nowrap",
+                            alignSelf: {xs: "flex-start", md: "auto"}
+                        }}
+                    >
+                        + Tạo chủ đề
+                    </Button>
+                )}
             </Box>
+
+            <Card
+                elevation={0}
+                sx={{
+                    p: 2,
+                    mb: 3,
+                    borderRadius: 1.5,
+                    border: "1px solid",
+                    borderColor: "divider",
+                    backgroundColor: "background.paper",
+                    display: "flex",
+                    flexDirection: {xs: "column", md: "row"},
+                    alignItems: {xs: "stretch", md: "center"},
+                    gap: 1.5
+                }}
+            >
+                <ViewModeToggle viewMode={viewMode} onChange={setViewMode} sx={{alignSelf: {xs: "flex-start", md: "center"}}} />
+
+                <SearchBarInput
+                    label="Tìm kiếm chủ đề"
+                    placeholder="Nhập tên chủ đề..."
+                    value={searchTermInput}
+                    onChange={(e) => setSearchTermInput(e.target.value)}
+                    onSearch={handleSearch}
+                    sx={{flex: 1, minWidth: 0}}
+                />
+            </Card>
 
             <ResponsiveDataTable
                 columns={columns}
@@ -118,7 +155,6 @@ export const TopicListPage = () => {
                 pagination={pagination}
                 sorting={sorting}
                 emptyMessage={data.isLoading ? "Đang tải dữ liệu..." : "Không tìm thấy chủ đề nào."}
-                toolbarActions={toolbarActions}
                 actions={{
                     hasActions: true,
                     onActionClick: menus.actionMenu.onOpen
@@ -126,10 +162,13 @@ export const TopicListPage = () => {
                 cardConfig={{
                     mobileBreakpoint: "md",
                     cardBorderRadius: 1,
-                    renderMobileCard: (topic, _idx, onAction) => (
+                    showViewToggle: false,
+                    viewMode,
+                    onViewModeChange: setViewMode,
+                    renderMobileCard: (topic) => (
                         <TopicCardItem
                             topic={topic}
-                            onViewProblems={(t) => navigate(`${ADMIN_PATHS.TOPICS}/${t.id}`, {state: {topicName: t.name}})}
+                            onViewProblems={(t) => navigate(`${topicBasePath}/${t.id}`, {state: {topicName: t.name}})}
                         />
                     )
                 }}
@@ -138,8 +177,9 @@ export const TopicListPage = () => {
             <TopicActionMenu
                 anchorEl={menus.actionMenu.anchorEl}
                 selectedTopic={menus.actionMenu.selectedTopic}
+                isAdmin={isAdmin}
                 onClose={menus.actionMenu.onClose}
-                onViewProblems={(topic) => navigate(`${ADMIN_PATHS.TOPICS}/${topic.id}`, {state: {topicName: topic.name}})}
+                onViewProblems={(topic) => navigate(`${topicBasePath}/${topic.id}`, {state: {topicName: topic.name}})}
                 onEditClick={(topic) => dialogs.editDialog.openDialog(topic)}
                 onDeleteClick={(topic) => dialogs.deleteDialog.openDialog(topic)}
             />
@@ -168,10 +208,9 @@ export const TopicListPage = () => {
                         onConfirm={() => actions.handleDeleteTopic(dialogs.deleteDialog.data?.id)}
                         entityLabel="chủ đề"
                         itemName={dialogs.deleteDialog.data?.name}
-                        description="Chủ đề này sẽ bị xóa khỏi hệ thống."
-                        warningNote="Hành động này không thể hoàn tác. Bạn có chắc chắn muốn xóa chủ đề này không?"
+                        description="Chủ đề này và các dữ liệu liên quan sẽ bị xóa khỏi hệ thống và không thể hoàn tác."
                         confirmText="Xóa chủ đề"
-                        cancelText="Hủy"
+                        cancelText="Giữ lại"
                     />
                 )}
             </Suspense>
