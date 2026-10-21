@@ -29,7 +29,7 @@ export const NavWidgets = ({items, direction = "row", isMobile = false, fullWidt
     if (filteredItems.length === 0) return null;
 
     return (
-        <Box sx={{display: "flex", flexDirection: direction, gap: 1}}>
+        <Box sx={{display: "flex", flexDirection: direction, alignItems: "center", gap: 1.5}}>
             {filteredItems.map(item => (
                 <Fragment key={item.key}>
                     {item.render({

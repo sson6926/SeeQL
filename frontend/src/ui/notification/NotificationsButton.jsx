@@ -1,27 +1,140 @@
-import {Badge, IconButton} from "@mui/material";
-import {Notifications} from "@mui/icons-material";
+import {useState} from "react";
+import {useNavigate} from "react-router-dom";
+import {useMutation, useQuery, useQueryClient} from "@tanstack/react-query";
+import {Badge, Box, Divider, IconButton, Menu, MenuItem, Typography} from "@mui/material";
+import {NotificationsOutlined} from "@mui/icons-material";
+import dayjs from "dayjs";
+import {useAuth} from "@hooks/auth/useAuth.js";
+import {useNotificationSocket} from "@hooks/notification/useNotificationSocket.js";
+import {getNotifications, markNotificationRead} from "@services/notificationService.js";
 
-export const NotificationsButton = ({
-    badgeContent = 0,
-    color = "error",
-    onClick,
-    ...props
-}) => {
+export const NotificationsButton = () => {
+    const navigate = useNavigate();
+    const queryClient = useQueryClient();
+    const {isAuthenticated} = useAuth();
+    const [anchorEl, setAnchorEl] = useState(null);
+
+    useNotificationSocket();
+
+    const {data} = useQuery({
+        queryKey: ["notifications"],
+        queryFn: () => getNotifications({page: 0, size: 20}),
+        enabled: isAuthenticated,
+        refetchInterval: 60000
+    });
+
+    const markReadMutation = useMutation({
+        mutationFn: markNotificationRead,
+        onSuccess: () => {
+            queryClient.invalidateQueries({queryKey: ["notifications"]});
+        }
+    });
+
+    const notifications = Array.isArray(data?.data?.content) ? data.data.content : [];
+    const unreadCount = notifications.filter((n) => !n.read).length;
+
+    const handleOpen = (e) => setAnchorEl(e.currentTarget);
+    const handleClose = () => setAnchorEl(null);
+
+    const handleClickItem = (item) => {
+        if (!item.read) {
+            markReadMutation.mutate(item.id);
+        }
+        handleClose();
+        if (item.contestSlug) {
+            navigate(`/contests/${item.contestSlug}`);
+        }
+    };
+
     return (
-        <IconButton
-            aria-label={`notifications, ${badgeContent} unread`}
-            size="small"
-            onClick={onClick}
-            sx={{color: "text.secondary", "&:hover": {color: "text.primary"}}}
-            {...props}
-        >
-            <Badge
-                badgeContent={badgeContent}
-                color={color}
-                sx={{"& .MuiBadge-badge": {fontSize: "0.75rem", height: 16, minWidth: 16, px: 0.5}}}
+        <Box sx={{display: "flex", alignItems: "center"}}>
+            <IconButton
+                aria-label={`notifications, ${unreadCount} unread`}
+                size="small"
+                onClick={handleOpen}
+                sx={{
+                    width: 30,
+                    height: 30,
+                    p: 0,
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    color: "text.secondary",
+                    "&:hover": {color: "text.primary"}
+                }}
             >
-                <Notifications sx={{fontSize: 20}} />
-            </Badge>
-        </IconButton>
+                <Badge
+                    badgeContent={unreadCount}
+                    color="error"
+                    sx={{"& .MuiBadge-badge": {fontSize: "0.75rem", height: 16, minWidth: 16, px: 0.5}}}
+                >
+                    <NotificationsOutlined sx={{fontSize: 20}} />
+                </Badge>
+            </IconButton>
+
+            <Menu
+                anchorEl={anchorEl}
+                open={Boolean(anchorEl)}
+                onClose={handleClose}
+                transformOrigin={{horizontal: "right", vertical: "top"}}
+                anchorOrigin={{horizontal: "right", vertical: "bottom"}}
+                slotProps={{
+                    paper: {
+                        sx: {
+                            width: {xs: 300, sm: 360},
+                            maxHeight: 420,
+                            borderRadius: 1.5,
+                            mt: 1,
+                            border: "1px solid",
+                            borderColor: "divider",
+                            boxShadow: "0 8px 24px rgba(0,0,0,0.12)"
+                        }
+                    }
+                }}
+            >
+                <Box sx={{px: 2, py: 1.5, display: "flex", justifyContent: "space-between", alignItems: "center"}}>
+                    <Typography variant="subtitle2" sx={{fontWeight: 700}}>
+                        Thông báo
+                    </Typography>
+                    {unreadCount > 0 && (
+                        <Typography variant="caption" sx={{color: "primary.main", fontWeight: 600}}>
+                            {unreadCount} chưa đọc
+                        </Typography>
+                    )}
+                </Box>
+                <Divider />
+
+                {notifications.length === 0 ? (
+                    <Box sx={{p: 3, textAlign: "center"}}>
+                        <Typography variant="body2" sx={{color: "text.secondary"}}>
+                            Bạn chưa có thông báo nào.
+                        </Typography>
+                    </Box>
+                ) : (
+                    notifications.map((n) => (
+                        <MenuItem
+                            key={n.id}
+                            onClick={() => handleClickItem(n)}
+                            sx={{
+                                py: 1.5,
+                                px: 2,
+                                display: "flex",
+                                flexDirection: "column",
+                                alignItems: "flex-start",
+                                backgroundColor: n.read ? "transparent" : "action.hover",
+                                whiteSpace: "normal"
+                            }}
+                        >
+                            <Typography variant="body2" sx={{fontWeight: n.read ? 400 : 700, mb: 0.5}}>
+                                {n.message}
+                            </Typography>
+                            <Typography variant="caption" sx={{color: "text.secondary", fontSize: "0.75rem"}}>
+                                {dayjs(n.createdAt).format("DD/MM/YYYY HH:mm")}
+                            </Typography>
+                        </MenuItem>
+                    ))
+                )}
+            </Menu>
+        </Box>
     );
 };

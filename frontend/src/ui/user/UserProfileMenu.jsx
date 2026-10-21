@@ -1,6 +1,7 @@
 import {useState} from "react";
 import {Link} from "react-router-dom";
 import {Avatar, Box, Divider, IconButton, ListItemIcon, ListItemText, Menu, MenuItem, Typography} from "@mui/material";
+import {alpha} from "@mui/material/styles";
 import {AccountCircleOutlined, FeedbackOutlined, HelpOutlineOutlined, Logout} from "@mui/icons-material";
 import {PROFILE_PATH} from "@constants/routePaths.js";
 import {useAuth} from "@hooks/auth/useAuth.js";
@@ -40,16 +41,19 @@ export const UserProfileMenu = (props) => {
                 sx={{
                     p: 0,
                     border: "2px solid",
-                    borderColor: "transparent"
+                    borderColor: "transparent",
+                    display: "flex",
+                    alignItems: "center"
                 }}
             >
                 <Avatar
                     src={avatarSrc}
                     alt={userName}
                     sx={{
-                        width: 34,
-                        height: 34,
-                        fontWeight: 600,
+                        width: 30,
+                        height: 30,
+                        fontSize: "0.75rem",
+                        fontWeight: 700,
                         backgroundColor: (theme) =>
                             theme.palette.mode === "dark" ? "grey.800" : "grey.200",
                         color: (theme) =>
@@ -116,12 +120,24 @@ export const UserProfileMenu = (props) => {
 
                 <Divider />
 
-                <MenuItem onClick={handleLogoutClick} disabled={loading} sx={{py: 1, color: "error.main"}}>
-                    <ListItemIcon sx={{color: "error.main"}}>
-                        <Logout fontSize="small"/>
+                <MenuItem
+                    onClick={handleLogoutClick}
+                    disabled={loading}
+                    sx={(theme) => ({
+                        py: 1,
+                        color: theme.palette.mode === "dark" ? theme.palette.error.light : theme.palette.error.main,
+                        "&:hover": {
+                            backgroundColor: alpha(theme.palette.error.main, theme.palette.mode === "dark" ? 0.16 : 0.08)
+                        }
+                    })}
+                >
+                    <ListItemIcon sx={{color: "inherit"}}>
+                        <Logout fontSize="small" />
                     </ListItemIcon>
                     <ListItemText>
-                        <Typography variant="body2" sx={{color: "error.main"}}>Đăng xuất</Typography>
+                        <Typography variant="body2" sx={{fontWeight: 600, color: "inherit"}}>
+                            Đăng xuất
+                        </Typography>
                     </ListItemText>
                 </MenuItem>
             </Menu>

@@ -1,5 +1,5 @@
 import {useState} from "react";
-import {Box, FormControl, InputLabel, MenuItem, Pagination, Select, TextField, Typography} from "@mui/material";
+import {Box, FormControl, MenuItem, Pagination, Select, TextField, Typography} from "@mui/material";
 
 export const ServerPagination = ({
     page = 0,
@@ -31,10 +31,10 @@ export const ServerPagination = ({
             sx={{
                 mt: 3,
                 display: "flex",
-                justifyContent: "center",
+                flexDirection: {xs: "column", md: "row"},
+                justifyContent: {xs: "center", md: "space-between"},
                 alignItems: "center",
-                gap: {xs: 1.5, sm: 2},
-                flexWrap: "wrap",
+                gap: {xs: 1.5, md: 2},
                 p: {xs: 1, sm: 1.5},
                 ...sx
             }}
@@ -47,75 +47,96 @@ export const ServerPagination = ({
                 showLastButton
                 size="small"
                 color="primary"
+                siblingCount={1}
                 sx={{
                     "& .MuiPaginationItem-root": {
-                        fontSize: "0.8125rem"
+                        fontSize: "0.8125rem",
+                        minWidth: {xs: 28, sm: 32},
+                        height: {xs: 28, sm: 32}
                     }
                 }}
             />
 
-            <Box sx={{display: "flex", alignItems: "center", gap: 0.75}}>
+            <Box
+                sx={{
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    gap: {xs: 1, sm: 1.5},
+                    flexWrap: "wrap"
+                }}
+            >
                 <Typography variant="body2" sx={{color: "text.secondary", fontSize: "0.8125rem", whiteSpace: "nowrap"}}>
-                    Đến trang:
+                    Tổng: <Box component="span" sx={{fontWeight: 600, color: "text.primary"}}>{rowCount}</Box> bản ghi
                 </Typography>
-                <TextField
-                    size="small"
-                    type="number"
-                    placeholder={`1-${totalPages}`}
-                    value={goto}
-                    onChange={(e) => setGoto(e.target.value)}
-                    onKeyDown={handleGotoKeyDown}
-                    slotProps={{
-                        input: {
-                            sx: {
-                                borderRadius: 1.5,
-                                fontSize: "0.8125rem",
-                                height: 32,
-                                width: 64,
-                                "& input": {
-                                    textAlign: "center",
-                                    py: 0.5,
-                                    px: 0.75,
-                                    "&::-webkit-outer-spin-button, &::-webkit-inner-spin-button": {
-                                        WebkitAppearance: "none",
-                                        margin: 0
-                                    },
-                                    MozAppearance: "textfield"
+
+                <Box sx={{display: "flex", alignItems: "center", gap: 0.5}}>
+                    <Typography variant="body2" sx={{color: "text.secondary", fontSize: "0.8125rem", whiteSpace: "nowrap"}}>
+                        Đến trang:
+                    </Typography>
+                    <TextField
+                        size="small"
+                        type="number"
+                        placeholder={`1 / ${totalPages}`}
+                        value={goto}
+                        onChange={(e) => setGoto(e.target.value)}
+                        onKeyDown={handleGotoKeyDown}
+                        slotProps={{
+                            input: {
+                                sx: {
+                                    borderRadius: 1.5,
+                                    fontSize: "0.8125rem",
+                                    height: 32,
+                                    width: {xs: 52, sm: 58},
+                                    "& input": {
+                                        textAlign: "center",
+                                        py: 0.5,
+                                        px: 0.5,
+                                        "&::-webkit-outer-spin-button, &::-webkit-inner-spin-button": {
+                                            WebkitAppearance: "none",
+                                            margin: 0
+                                        },
+                                        MozAppearance: "textfield"
+                                    }
                                 }
+                            },
+                            htmlInput: {
+                                min: 1,
+                                max: totalPages,
+                                "aria-label": "Đi đến trang"
                             }
-                        },
-                        htmlInput: {
-                            min: 1,
-                            max: totalPages,
-                            "aria-label": "Đi đến trang"
-                        }
-                    }}
-                />
+                        }}
+                    />
+                </Box>
+
+                <FormControl size="small">
+                    <Select
+                        value={pageSize}
+                        onChange={(e) => onPageSizeChange(Number(e.target.value))}
+                        slotProps={{
+                            input: {sx: {borderRadius: 1.5, fontSize: "0.8125rem", height: 32}},
+                            paper: {sx: {borderRadius: 1.5}}
+                        }}
+                        sx={{
+                            width: {xs: 96, sm: 105},
+                            fontSize: "0.8125rem",
+                            height: 32,
+                            "& .MuiSelect-select": {
+                                py: 0,
+                                height: 32,
+                                display: "flex",
+                                alignItems: "center"
+                            }
+                        }}
+                    >
+                        {pageSizeOptions.map((size) => (
+                            <MenuItem key={size} value={size} sx={{fontSize: "0.8125rem"}}>
+                                {size} dòng
+                            </MenuItem>
+                        ))}
+                    </Select>
+                </FormControl>
             </Box>
-
-            <Typography variant="body2" sx={{color: "text.secondary", fontSize: "0.8125rem", whiteSpace: "nowrap"}}>
-                Tổng: <Box component="span" sx={{fontWeight: 600, color: "text.primary"}}>{rowCount}</Box> bản ghi
-            </Typography>
-
-            <FormControl size="small">
-                <InputLabel sx={{fontSize: "0.8125rem"}}>Số dòng</InputLabel>
-                <Select
-                    value={pageSize}
-                    label="Số dòng"
-                    onChange={(e) => onPageSizeChange(Number(e.target.value))}
-                    slotProps={{
-                        input: {sx: {borderRadius: 1.5, fontSize: "0.8125rem", height: 32}},
-                        paper: {sx: {borderRadius: 1.5}}
-                    }}
-                    sx={{width: 115, fontSize: "0.8125rem", height: 32}}
-                >
-                    {pageSizeOptions.map((size) => (
-                        <MenuItem key={size} value={size} sx={{fontSize: "0.8125rem"}}>
-                            {size} dòng
-                        </MenuItem>
-                    ))}
-                </Select>
-            </FormControl>
         </Box>
     );
 };

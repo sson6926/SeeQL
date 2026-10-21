@@ -123,6 +123,11 @@ export const SideBar = ({
             sx={{
                 width: sidebarWidth,
                 flexShrink: 0,
+                alignSelf: "stretch",
+                borderRight: "1px solid",
+                borderColor: "divider",
+                backgroundColor: "background.paper",
+                boxSizing: "border-box",
                 transition: theme.transitions.create("width", {
                     easing: theme.transitions.easing.sharp,
                     duration: theme.transitions.duration.enteringScreen

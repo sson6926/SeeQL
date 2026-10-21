@@ -62,7 +62,7 @@ export const NavBar = ({ config = {}, onToggleSidebar }) => {
                 {config.right && (
                     <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, flexShrink: 0, ml: "auto" }}>
                         {config.right.map((item, index) => (
-                            <Box key={`${item.type}-${index}`}>
+                            <Box key={`${item.type}-${index}`} sx={{display: "flex", alignItems: "center"}}>
                                 {renderNavItem(item, context)}
                             </Box>
                         ))}

@@ -9,6 +9,10 @@ export const lightPalette = {
         dark: "#b91c1c",
         contrastText: "#ffffff",
     },
+    warning: {
+        main: "#d97706",
+        contrastText: "#ffffff",
+    },
     background: {
         default: "#ffffff",
         paper: "#ffffff",
@@ -78,7 +82,7 @@ export const darkPalette = {
     },
     warning: {
         main: "#e4a02f",
-        contrastText: "#ffffff",
+        contrastText: "#18181b",
     },
     error: {
         main: "#f87171",
@@ -106,17 +110,17 @@ export const darkPalette = {
     alert: {
         primary: {
             backgroundColor: "rgba(75, 137, 251, 0.16)",
-            color: "#93c5fd",
+            color: "#e0f2fe",
             iconColor: "#93c5fd"
         },
         info: {
             backgroundColor: "rgba(75, 137, 251, 0.16)",
-            color: "#93c5fd",
+            color: "#e0f2fe",
             iconColor: "#93c5fd"
         },
         success: {
             backgroundColor: "rgba(34, 197, 94, 0.16)",
-            color: "#85d2a1ff",
+            color: "#dcfce7",
             iconColor: "#4ade80"
         },
         warning: {

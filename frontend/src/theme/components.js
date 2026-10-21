@@ -10,6 +10,18 @@ export const components = {
                 "&:hover": { boxShadow: "none" },
                 "&:active": { boxShadow: "none" },
             },
+            sizeSmall: {
+                height: 30,
+                minHeight: 30,
+                fontSize: "0.8125rem",
+                padding: "0 10px",
+            },
+            sizeMedium: {
+                height: 38,
+                minHeight: 38,
+                fontSize: "0.875rem",
+                padding: "0 16px",
+            },
             outlinedPrimary: ({ theme }) => ({
                 color: theme.palette.mode === "dark" ? (theme.palette.primary.light || "#93c5fd") : theme.palette.primary.main,
                 borderColor: theme.palette.mode === "dark" ? (theme.palette.primary.light || "#93c5fd") : undefined,
@@ -23,6 +35,9 @@ export const components = {
     },
 
     MuiTabs: {
+        defaultProps: {
+            scrollButtons: "auto",
+        },
         styleOverrides: {
             indicator: ({ theme }) => ({
                 backgroundColor: theme.palette.mode === "dark" ? (theme.palette.primary.light || "#93c5fd") : theme.palette.primary.main,
@@ -133,6 +148,9 @@ export const components = {
                 return {
                     borderRadius: "0.375rem",
                     backgroundColor: inputColors?.backgroundColor || "transparent",
+                    "&.MuiInputBase-sizeSmall": {
+                        height: 38,
+                    },
 
                     "& fieldset": {
                         borderColor: inputColors?.borderColor || theme.palette.divider,
@@ -152,6 +170,11 @@ export const components = {
             input: ({ theme }) => ({
                 padding: "0.375rem 0.75rem",
                 fontSize: "0.875rem",
+                "&.MuiInputBase-inputSizeSmall": {
+                    height: "100%",
+                    boxSizing: "border-box",
+                    padding: "0 0.75rem",
+                },
                 "&:-webkit-autofill": {
                     WebkitBoxShadow: `0 0 0 1000px ${theme.palette.background.paper} inset !important`,
                     WebkitTextFillColor: `${theme.palette.text.primary} !important`,
@@ -185,6 +208,50 @@ export const components = {
         styleOverrides: {
             root: {
                 fontSize: "0.875rem",
+            },
+        },
+    },
+
+    MuiSelect: {
+        defaultProps: {
+            MenuProps: {
+                slotProps: {
+                    paper: {
+                        sx: {
+                            maxHeight: 280,
+                            overflowY: "auto",
+                        },
+                    },
+                },
+            },
+        },
+        styleOverrides: {
+            select: {
+                "&.MuiInputBase-inputSizeSmall": {
+                    height: "100%",
+                    display: "flex",
+                    alignItems: "center",
+                    boxSizing: "border-box",
+                    paddingTop: 0,
+                    paddingBottom: 0,
+                    paddingLeft: "0.75rem",
+                    paddingRight: "28px !important",
+                },
+            },
+            icon: {
+                right: 7,
+            },
+        },
+    },
+
+    MuiTabScrollButton: {
+        styleOverrides: {
+            root: {
+                width: 32,
+                transition: "opacity 0.2s ease",
+                "&.Mui-disabled": {
+                    opacity: 0.35,
+                },
             },
         },
     },
