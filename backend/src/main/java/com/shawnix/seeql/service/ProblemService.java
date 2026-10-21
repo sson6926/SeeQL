@@ -117,7 +117,7 @@ public class ProblemService {
                 .build();
     }
 
-    private ProblemDetailResponse toDetail(Problem problem, SqlDialect requestedDialect) {
+    public ProblemDetailResponse toDetail(Problem problem, SqlDialect requestedDialect) {
         List<ProblemDialect> activeDialects = problemDialectRepository.findByProblem_IdAndIsActiveTrue(problem.getId());
 
         List<SqlDialect> supportedDialects = activeDialects.stream()

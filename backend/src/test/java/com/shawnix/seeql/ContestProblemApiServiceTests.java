@@ -95,9 +95,24 @@ class ContestProblemApiServiceTests {
         when(contests.findBySlugAndDeletedAtIsNull("spring-open")).thenReturn(Optional.of(Contest.builder().id(1L).build()));
         when(contestProblems.findByContest_SlugAndLabelIgnoreCaseAndContest_DeletedAtIsNullAndProblem_DeletedAtIsNull("spring-open", "a"))
                 .thenReturn(Optional.of(contestProblem));
-        when(problemService.getProblemBySlug("select")).thenReturn(detail);
+        when(problemService.toDetail(problem, null)).thenReturn(detail);
 
         assertThat(contestService.getContestProblem("spring-open", "a")).isSameAs(detail);
+    }
+
+    @Test
+    void contestProblemDetailSupportsPrivateProblemAndDialectParam() {
+        Problem problem = Problem.builder().id(20L).slug("secret").status(QuestionStatus.PUBLISHED)
+                .visibility(ProblemVisibility.PRIVATE).build();
+        ContestProblem contestProblem = ContestProblem.builder().contest(Contest.builder().id(1L).build()).problem(problem).build();
+        ProblemDetailResponse detail = ProblemDetailResponse.builder().schema("CREATE TABLE t_mssql(id INT)")
+                .currentDialect(SqlDialect.MSSQL).build();
+        when(contests.findBySlugAndDeletedAtIsNull("spring-open")).thenReturn(Optional.of(Contest.builder().id(1L).build()));
+        when(contestProblems.findByContest_SlugAndLabelIgnoreCaseAndContest_DeletedAtIsNullAndProblem_DeletedAtIsNull("spring-open", "b"))
+                .thenReturn(Optional.of(contestProblem));
+        when(problemService.toDetail(problem, SqlDialect.MSSQL)).thenReturn(detail);
+
+        assertThat(contestService.getContestProblem("spring-open", "b", SqlDialect.MSSQL)).isSameAs(detail);
     }
 
     @Test
