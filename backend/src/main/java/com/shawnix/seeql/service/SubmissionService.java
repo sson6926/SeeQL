@@ -5,6 +5,8 @@ import com.shawnix.seeql.dto.request.submission.SubmissionRequest;
 import com.shawnix.seeql.dto.response.submission.SubmissionResponse;
 import com.shawnix.seeql.entity.JudgeOutbox;
 import com.shawnix.seeql.entity.Problem;
+import com.shawnix.seeql.entity.Schema;
+import com.shawnix.seeql.enums.SqlDialect;
 import com.shawnix.seeql.entity.Submission;
 import com.shawnix.seeql.entity.ContestProblem;
 import com.shawnix.seeql.entity.Contest;
@@ -75,6 +77,7 @@ public class SubmissionService {
     private final ContestProblemRepository contestProblemRepository;
     private final ContestParticipantRepository contestParticipantRepository;
     private final ProblemDialectRepository problemDialectRepository;
+    private final com.shawnix.seeql.repository.SchemaRepository schemaRepository;
 
     @Transactional
     public SubmissionResponse create(
@@ -92,19 +95,41 @@ public class SubmissionService {
 
         ProblemDialect problemDialect = problemDialectRepository
                 .findByProblem_IdAndDialectAndIsActiveTrue(problemId, submissionRequest.dialect())
-                .orElseThrow(() -> new AppException(ErrorCode.UNSUPPORTED_DIALECT_FOR_PROBLEM));
+                .orElse(null);
 
-        String schemaKey = problemDialect.getSchemaContentKey();
+        String schemaKey = null;
+        String solutionKey = null;
+        List<TestCase> selectedTests = List.of();
+
+        if (problemDialect != null) {
+            schemaKey = problemDialect.getSchemaContentKey();
+            solutionKey = problemDialect.getSolutionQueryKey();
+            selectedTests = testCaseRepository
+                    .findByDialect_IdOrderByOrderIndexAscIdAsc(problemDialect.getId()).stream()
+                    .filter(test -> submissionKind == SubmissionKind.SUBMIT || Boolean.TRUE.equals(test.getIsSample()))
+                    .toList();
+        }
+
+        if (submissionRequest.dialect() == SqlDialect.MYSQL) {
+            if (schemaKey == null || schemaKey.isBlank()) {
+                schemaKey = schemaRepository.findByProblem_Id(problemId)
+                        .map(Schema::getSchemaContentKey)
+                        .orElse(null);
+            }
+            if (solutionKey == null || solutionKey.isBlank()) {
+                solutionKey = problem.getSolutionQueryKey();
+            }
+            if (selectedTests.isEmpty()) {
+                selectedTests = testCaseRepository.findByProblem_Id(problemId).stream()
+                        .filter(test -> submissionKind == SubmissionKind.SUBMIT || Boolean.TRUE.equals(test.getIsSample()))
+                        .sorted(Comparator.comparing(TestCase::getId))
+                        .toList();
+            }
+        }
+
         if (schemaKey == null || schemaKey.isBlank()) {
             throw new AppException(ErrorCode.PROBLEM_SCHEMA_MISSING);
         }
-        String solutionKey = problemDialect.getSolutionQueryKey();
-
-        List<TestCase> selectedTests = testCaseRepository
-                .findByDialect_IdOrderByOrderIndexAscIdAsc(problemDialect.getId()).stream()
-                .filter(test -> submissionKind == SubmissionKind.SUBMIT || Boolean.TRUE.equals(test.getIsSample()))
-                .toList();
-
         validateJudgingConfiguration(problem, solutionKey, selectedTests);
 
         String submissionObjectPrefix = createObjectPrefix(submissionKind);

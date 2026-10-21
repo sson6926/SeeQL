@@ -36,6 +36,7 @@ class ContestProblemApiServiceTests {
     private EntityManager entityManager;
     private ProblemRepository problemRepository;
     private SchemaRepository schemas;
+    private com.shawnix.seeql.repository.ProblemDialectRepository problemDialects;
     private TestCaseRepository testCases;
     private JudgeOutboxRepository outbox;
     private final UserPrincipal user = new UserPrincipal(7L, "user@example.com", "", List.of("USER"));
@@ -60,7 +61,7 @@ class ContestProblemApiServiceTests {
                 testCases, mock(MinioService.class),
                 mock(JudgeStorage.class), mock(SubmissionRateLimiter.class), resultCache,
                 mock(ObjectMapper.class), entityManager, contestProblems, participants,
-                mock(com.shawnix.seeql.repository.ProblemDialectRepository.class));
+                problemDialects = mock(com.shawnix.seeql.repository.ProblemDialectRepository.class), schemas);
     }
 
     @Test
@@ -163,8 +164,9 @@ class ContestProblemApiServiceTests {
             when(entityManager.find(eq(User.class), eq(7L), eq(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)))
                     .thenReturn(activeUser);
             when(problemRepository.findActiveByIdForUpdate(2L)).thenReturn(Optional.of(cp.getProblem()));
-            when(schemas.findByProblem_Id(2L)).thenReturn(Optional.of(Schema.builder().schemaContentKey("schema.sql").build()));
-            when(testCases.findByProblem_Id(2L)).thenReturn(List.of(TestCase.builder().id(1L).isSample(true).seedDataKey("seed.sql").build()));
+            com.shawnix.seeql.entity.ProblemDialect pd = com.shawnix.seeql.entity.ProblemDialect.builder().id(10L).problem(cp.getProblem()).dialect(SqlDialect.MYSQL).schemaContentKey("schema.sql").solutionQueryKey("solution.sql").isActive(true).build();
+            when(problemDialects.findByProblem_IdAndDialectAndIsActiveTrue(2L, SqlDialect.MYSQL)).thenReturn(Optional.of(pd));
+            when(testCases.findByDialect_IdOrderByOrderIndexAscIdAsc(10L)).thenReturn(List.of(TestCase.builder().id(1L).dialect(pd).isSample(true).seedDataKey("seed.sql").build()));
             when(submissions.save(any(Submission.class))).thenAnswer(invocation -> {
                 Submission saved = invocation.getArgument(0);
                 saved.setId(kind == SubmissionKind.SUBMIT ? 51L : 52L);

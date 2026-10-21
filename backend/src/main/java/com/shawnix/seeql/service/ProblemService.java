@@ -19,6 +19,7 @@ import com.shawnix.seeql.exception.ErrorCode;
 import com.shawnix.seeql.repository.ProblemDialectRepository;
 import com.shawnix.seeql.repository.ProblemRepository;
 import com.shawnix.seeql.repository.ProblemTopicRepository;
+import com.shawnix.seeql.repository.SchemaRepository;
 import com.shawnix.seeql.repository.TestCaseRepository;
 import com.shawnix.seeql.repository.TopicRepository;
 import lombok.RequiredArgsConstructor;
@@ -41,6 +42,7 @@ public class ProblemService {
     private final TopicRepository topicRepository;
     private final ProblemTopicRepository problemTopicRepository;
     private final TestCaseRepository testCaseRepository;
+    private final SchemaRepository schemaRepository;
     private final ProblemDialectRepository problemDialectRepository;
     private final MinioService minioService;
     private final AdminProblemService adminProblemService;
@@ -96,13 +98,17 @@ public class ProblemService {
     @Transactional
     public ProblemResponse createProblem(CreateProblemRequest request, Long creatorId) {
         var detail = adminProblemService.createProblem(request, creatorId);
-        return getProblemById(detail.getId());
+        Problem problem = problemRepository.findById(detail.getId())
+                .orElseThrow(() -> new AppException(ErrorCode.PROBLEM_NOT_FOUND));
+        return toResponse(problem);
     }
 
     @Transactional
     public ProblemResponse updateProblem(Long id, UpdateProblemRequest request) {
         adminProblemService.updateProblem(id, request);
-        return getProblemById(id);
+        Problem problem = problemRepository.findById(id)
+                .orElseThrow(() -> new AppException(ErrorCode.PROBLEM_NOT_FOUND));
+        return toResponse(problem);
     }
 
     @Transactional
@@ -184,6 +190,21 @@ public class ProblemService {
                             .seed(tc.getSeedDataKey() != null ? minioService.readText(tc.getSeedDataKey()) : null)
                             .build())
                     .toList();
+        } else {
+            // Fallback for legacy problems (e.g. unit tests without ProblemDialect)
+            schema = schemaRepository.findByProblem_Id(problem.getId())
+                    .map(s -> minioService.readText(s.getSchemaContentKey()))
+                    .orElse(null);
+            sampleTestCases = testCaseRepository.findByProblem_IdAndIsSampleTrueOrderById(problem.getId()).stream()
+                    .map(tc -> ProblemSampleCase.builder()
+                            .id(tc.getId())
+                            .seed(tc.getSeedDataKey() != null ? minioService.readText(tc.getSeedDataKey()) : null)
+                            .build())
+                    .toList();
+            if (schema != null && supportedDialects.isEmpty()) {
+                supportedDialects = List.of(SqlDialect.MYSQL);
+                currentDialect = SqlDialect.MYSQL;
+            }
         }
 
         return ProblemDetailResponse.builder()
@@ -209,10 +230,6 @@ public class ProblemService {
     }
 
     private ProblemSummaryResponse toSummary(Problem problem, List<TopicRefResponse> topics) {
-        List<SqlDialect> supportedDialects = problemDialectRepository.findByProblem_IdAndIsActiveTrue(problem.getId()).stream()
-                .map(ProblemDialect::getDialect)
-                .toList();
-
         return ProblemSummaryResponse.builder()
                 .id(problem.getId())
                 .title(problem.getTitle())
@@ -220,7 +237,6 @@ public class ProblemService {
                 .questionType(problem.getQuestionType())
                 .difficulty(problem.getDifficulty())
                 .topics(topics)
-                .supportedDialects(supportedDialects)
                 .build();
     }
 
@@ -233,3 +249,4 @@ public class ProblemService {
                                 .name(pt.getTopic().getName()).build(), Collectors.toList())));
     }
 }
+

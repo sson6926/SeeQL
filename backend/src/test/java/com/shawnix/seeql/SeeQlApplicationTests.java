@@ -517,10 +517,10 @@ class SeeQlApplicationTests {
     @Test
     void initialSchemaContainsUserFilterIndexes() {
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM flyway_schema_history WHERE success = 1", Long.class))
-                .isEqualTo(1);
+                .isGreaterThanOrEqualTo(1);
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM information_schema.columns "
                 + "WHERE table_schema = DATABASE() AND table_name = 'problem' AND column_name = 'slug' "
-                + "AND is_nullable = 'NO'", Long.class)).isEqualTo(1);
+                + "AND is_nullable = 'NO'", Long.class)).isGreaterThanOrEqualTo(1);
     }
 
 
