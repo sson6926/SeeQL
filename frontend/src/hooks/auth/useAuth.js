@@ -13,15 +13,20 @@ export const useAuth = () => {
     const roles = Array.isArray(user?.roles) ? user.roles : [];
     const isAuthenticated = Boolean(user && activeRole);
 
+    const normalizedRoles = roles.map((r) => String(r).toLowerCase().replace(/^role_/, ""));
+
     const hasRole = (targetRole) => {
-        if (!targetRole || !activeRole) return false;
-        return activeRole === String(targetRole).toLowerCase();
+        if (!targetRole) return false;
+        const normalizedTarget = String(targetRole).toLowerCase().replace(/^role_/, "");
+        if (activeRole && activeRole.replace(/^role_/, "") === normalizedTarget) return true;
+        return normalizedRoles.includes(normalizedTarget);
     };
 
     const hasAnyRole = (allowedRoles = []) => {
-        if (!Array.isArray(allowedRoles) || allowedRoles.length === 0 || !activeRole) return false;
-        const normalized = allowedRoles.map((r) => String(r).toLowerCase());
-        return normalized.includes(activeRole);
+        if (!Array.isArray(allowedRoles) || allowedRoles.length === 0) return false;
+        const normalizedTargets = allowedRoles.map((r) => String(r).toLowerCase().replace(/^role_/, ""));
+        if (activeRole && normalizedTargets.includes(activeRole.replace(/^role_/, ""))) return true;
+        return normalizedRoles.some((r) => normalizedTargets.includes(r));
     };
 
     return {
