@@ -1,17 +1,27 @@
-import {lazy, Suspense, useMemo} from "react";
-import {Link} from "react-router-dom";
-import {Box, Button, Chip, Typography} from "@mui/material";
-import {ArrowBack, AssignmentOutlined, LinkOffOutlined, Search} from "@mui/icons-material";
-import {FormInput} from "@ui/form/FormInput.jsx";
+import {lazy, Suspense, useMemo, useState} from "react";
+import {Link, useLocation} from "react-router-dom";
+import {Box, Card, Chip, Typography} from "@mui/material";
+import {ArrowBack, AssignmentOutlined} from "@mui/icons-material";
+import {USER_ROLES} from "@constants/userRoles.js";
+import {useAuth} from "@hooks/auth/useAuth.js";
+import {SearchBarInput} from "@ui/inputs/SearchBarInput.jsx";
 import {ResponsiveDataTable} from "@ui/table/ResponsiveDataTable.jsx";
+import {ViewModeToggle} from "@ui/table/ViewModeToggle.jsx";
 import {TooltipButton} from "@ui/button/TooltipButton.jsx";
 import {TagBadge} from "@ui/badge/TagBadge.jsx";
 import {getDifficultyTagProps, getProblemDetailUrl} from "@utils/problem/problemHelpers.js";
+import {TopicProblemCardItem} from "./components/TopicProblemCardItem.jsx";
+import {TopicProblemActionMenu} from "./components/TopicProblemActionMenu.jsx";
 import {useTopicDetail} from "./useTopicDetail.js";
 
 const DeleteConfirmDialog = lazy(() => import("@ui/modal/DeleteConfirmDialog.jsx"));
 
 export const TopicDetailPage = () => {
+    const location = useLocation();
+    const {hasRole} = useAuth();
+    const isAdmin = hasRole(USER_ROLES.ADMIN);
+    const rolePrefix = location.pathname.startsWith("/teacher") ? "/teacher" : "/admin";
+
     const {
         topic,
         problems,
@@ -23,6 +33,7 @@ export const TopicDetailPage = () => {
         pagination,
         sorting,
         deleteDialog,
+        actionMenu,
         handleBack,
         handleConfirmRemove,
         handleExecuteRemove
@@ -37,14 +48,9 @@ export const TopicDetailPage = () => {
                 <Box sx={{minWidth: 0}}>
                     <Typography
                         component={Link}
-                        to={getProblemDetailUrl(prob.slug || prob.id, "/admin")}
+                        to={getProblemDetailUrl(prob.slug || prob.id, rolePrefix)}
                         variant="body2"
-                        sx={{
-                            fontWeight: 600,
-                            color: "text.primary",
-                            textDecoration: "none",
-                            "&:hover": {color: "primary.main", textDecoration: "underline"}
-                        }}
+                        sx={{fontWeight: 600, color: "text.primary", textDecoration: "none", "&:hover": {color: "primary.main", textDecoration: "underline"}}}
                     >
                         {prob.title || "Chưa đặt tiêu đề"}
                     </Typography>
@@ -62,52 +68,23 @@ export const TopicDetailPage = () => {
             minWidth: 140,
             render: (prob) => {
                 const diff = getDifficultyTagProps(prob.difficulty);
-                return (
-                    <TagBadge color={diff.color} size="small">
-                        {diff.label}
-                    </TagBadge>
-                );
+                return <TagBadge color={diff.color} size="small">{diff.label}</TagBadge>;
             }
-        },
-        {
-            id: "actions",
-            label: "Thao tác",
-            minWidth: 120,
-            sortable: false,
-            render: (prob) => (
-                <Button
-                    size="small"
-                    variant="outlined"
-                    color="error"
-                    startIcon={<LinkOffOutlined sx={{fontSize: 16}} />}
-                    onClick={() => handleConfirmRemove(prob)}
-                    sx={{
-                        borderRadius: 1,
-                        textTransform: "none",
-                        fontSize: "0.8125rem",
-                        fontWeight: 600,
-                        py: 0.5,
-                        px: 1.25,
-                        whiteSpace: "nowrap"
-                    }}
-                >
-                    Gỡ
-                </Button>
-            )
         }
-    ], [handleConfirmRemove]);
+    ], [rolePrefix]);
 
-    const toolbarActions = (
-        <Box sx={{maxWidth: 360, width: "100%"}}>
-            <FormInput
-                variant="outlined"
-                placeholder="Tìm kiếm bài tập..."
-                value={searchTerm}
-                onChange={(e) => onSearchChange(e.target.value)}
-                startIcon={<Search sx={{color: "text.secondary", fontSize: 20}} />}
-            />
-        </Box>
-    );
+    const [viewMode, setViewMode] = useState("table");
+    const [prevSearchTerm, setPrevSearchTerm] = useState(searchTerm);
+    const [inputValue, setInputValue] = useState(searchTerm || "");
+
+    if (prevSearchTerm !== searchTerm) {
+        setPrevSearchTerm(searchTerm);
+        setInputValue(searchTerm || "");
+    }
+
+    const handleSearch = () => {
+        onSearchChange(inputValue.trim());
+    };
 
     return (
         <Box sx={{pb: 6}}>
@@ -124,14 +101,7 @@ export const TopicDetailPage = () => {
                     variant="outlined"
                     size="small"
                     onClick={handleBack}
-                    sx={{
-                        minWidth: 40,
-                        width: 40,
-                        height: 40,
-                        borderRadius: 1.5,
-                        borderColor: "divider",
-                        color: "text.primary"
-                    }}
+                    sx={{minWidth: 40, width: 40, height: 40, borderRadius: 1.5, borderColor: "divider", color: "text.primary"}}
                 >
                     <ArrowBack sx={{fontSize: 20}} />
                 </TooltipButton>
@@ -154,6 +124,32 @@ export const TopicDetailPage = () => {
                 </Box>
             </Box>
 
+            <Card
+                elevation={0}
+                sx={{
+                    p: 2,
+                    mb: 3,
+                    borderRadius: 1.5,
+                    border: "1px solid",
+                    borderColor: "divider",
+                    backgroundColor: "background.paper",
+                    display: "flex",
+                    flexDirection: {xs: "column", md: "row"},
+                    alignItems: {xs: "stretch", md: "center"},
+                    gap: 1.5
+                }}
+            >
+                <ViewModeToggle viewMode={viewMode} onChange={setViewMode} sx={{alignSelf: {xs: "flex-start", md: "center"}}} />
+                <SearchBarInput
+                    label="Tìm kiếm bài tập"
+                    placeholder="Nhập tên bài tập..."
+                    value={inputValue}
+                    onChange={(e) => setInputValue(e.target.value)}
+                    onSearch={handleSearch}
+                    sx={{flex: 1, minWidth: 0}}
+                />
+            </Card>
+
             <ResponsiveDataTable
                 columns={columns}
                 data={problems}
@@ -161,7 +157,30 @@ export const TopicDetailPage = () => {
                 pagination={pagination}
                 sorting={sorting}
                 emptyMessage={isLoading ? "Đang tải dữ liệu..." : "Chưa có bài tập nào thuộc chủ đề này."}
-                toolbarActions={toolbarActions}
+                actions={{
+                    hasActions: isAdmin,
+                    onActionClick: actionMenu.onOpen
+                }}
+                cardConfig={{
+                    viewMode,
+                    onViewModeChange: setViewMode,
+                    showViewToggle: false,
+                    renderMobileCard: (problem, _idx, onAction) => (
+                        <TopicProblemCardItem
+                            problem={problem}
+                            rolePrefix={rolePrefix}
+                            isAdmin={isAdmin}
+                            onAction={onAction}
+                        />
+                    )
+                }}
+            />
+
+            <TopicProblemActionMenu
+                anchorEl={actionMenu.anchorEl}
+                selectedProblem={actionMenu.selectedProblem}
+                onClose={actionMenu.onClose}
+                onRemoveClick={handleConfirmRemove}
             />
 
             <Suspense fallback={null}>
@@ -170,12 +189,11 @@ export const TopicDetailPage = () => {
                         open={deleteDialog.isOpen}
                         onClose={deleteDialog.closeDialog}
                         onConfirm={handleExecuteRemove}
-                        title="Xác nhận gỡ bài tập"
-                        itemName={deleteDialog.data?.title}
-                        description={`Bạn có chắc muốn gỡ bài tập này khỏi chủ đề "${topic?.name}"?`}
-                        warningNote="Lưu ý: Thao tác này chỉ gỡ liên kết giữa bài tập và chủ đề, không xóa bài tập gốc khỏi hệ thống."
+                        title="Xác nhận gỡ bài tập?"
+                        itemName={`Bài tập: ${deleteDialog.data?.title}`}
+                        description={`Thao tác này chỉ gỡ bài tập khỏi chủ đề "${topic?.name}", dữ liệu bài tập gốc trên hệ thống vẫn được giữ nguyên.`}
                         confirmText={isRemoving ? "Đang gỡ..." : "Gỡ bài tập"}
-                        cancelText="Hủy"
+                        cancelText="Giữ lại"
                     />
                 )}
             </Suspense>

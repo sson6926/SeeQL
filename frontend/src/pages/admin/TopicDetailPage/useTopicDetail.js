@@ -3,7 +3,7 @@ import {useLocation, useNavigate, useParams} from "react-router-dom";
 import {useMutation, useQuery, useQueryClient} from "@tanstack/react-query";
 import {useAppSnackbar} from "@hooks/useAppSnackbar.js";
 import {useDialog} from "@hooks/useDialog.js";
-import {ADMIN_PATHS} from "@constants/routePaths.js";
+import {ADMIN_PATHS, TEACHER_PATHS} from "@constants/routePaths.js";
 import {getTopicById, getTopicProblems, removeProblemFromTopic} from "@services/topicService.js";
 
 export const useTopicDetail = () => {
@@ -20,6 +20,19 @@ export const useTopicDetail = () => {
     const [rowsPerPage, setRowsPerPage] = useState(10);
     const [orderBy, setOrderBy] = useState("title");
     const [order, setOrder] = useState("asc");
+
+    const [actionMenuAnchor, setActionMenuAnchor] = useState(null);
+    const [selectedProblem, setSelectedProblem] = useState(null);
+
+    const handleActionMenuOpen = useCallback((event, problem) => {
+        setActionMenuAnchor(event.currentTarget);
+        setSelectedProblem(problem);
+    }, []);
+
+    const handleActionMenuClose = useCallback(() => {
+        setActionMenuAnchor(null);
+        setSelectedProblem(null);
+    }, []);
 
     const {data: topicData, isLoading: isTopicLoading} = useQuery({
         queryKey: ["topic", id],
@@ -62,8 +75,8 @@ export const useTopicDetail = () => {
     });
 
     const handleBack = useCallback(() => {
-        navigate(ADMIN_PATHS.TOPICS);
-    }, [navigate]);
+        navigate(location.pathname.startsWith("/teacher") ? TEACHER_PATHS.TOPICS : ADMIN_PATHS.TOPICS);
+    }, [navigate, location.pathname]);
 
     const handleRequestSort = useCallback((property) => {
         setOrder((prev) => (orderBy === property && prev === "asc" ? "desc" : "asc"));
@@ -133,6 +146,12 @@ export const useTopicDetail = () => {
             onRequestSort: handleRequestSort
         },
         deleteDialog,
+        actionMenu: {
+            anchorEl: actionMenuAnchor,
+            selectedProblem,
+            onOpen: handleActionMenuOpen,
+            onClose: handleActionMenuClose
+        },
         handleBack,
         handleConfirmRemove: (problem) => deleteDialog.openDialog(problem),
         handleExecuteRemove: () => {
