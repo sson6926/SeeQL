@@ -1,8 +1,34 @@
 import {ROOT_PATH} from "@constants/routePaths.js";
-import {ROLE_LIST} from "@constants/userRoles.js";
 import {ACTION_BREADCRUMB_LABELS, RESOURCE_BREADCRUMB_LABELS, STATIC_BREADCRUMB_MAP} from "@constants/breadcrumbMap.js";
 
-const resolveBreadcrumbLabel = (accumulatedPath, segment, prevSegment) => {
+const ROLE_SEGMENTS = new Set(["admin", "teacher", "student", "user"]);
+
+const SEGMENT_TRANSLATIONS = {
+    student: "Học viên",
+    user: "Học viên",
+    admin: "Quản trị viên",
+    teacher: "Giảng viên",
+    dashboard: "Tổng quan",
+    contests: "Danh sách kỳ thi",
+    problems: "Danh sách bài tập",
+    submissions: "Danh sách bài nộp",
+    topics: "Danh sách chủ đề",
+    users: "Danh sách người dùng",
+    roles: "Quản lý vai trò",
+    settings: "Cài đặt hệ thống",
+    profile: "Thông tin cá nhân",
+    "audit-logs": "Nhật ký hoạt động",
+    create: "Thêm mới",
+    edit: "Chỉnh sửa",
+    manage: "Cấu hình đề thi",
+    arena: "Phòng thi",
+    auth: "Xác thực",
+    "sign-in": "Đăng nhập",
+    "sign-up": "Đăng ký",
+    forgot: "Quên mật khẩu"
+};
+
+const resolveBreadcrumbLabel = (accumulatedPath, segment, prevSegment, fullSegments = [], idx = 0) => {
     if (STATIC_BREADCRUMB_MAP[accumulatedPath]) {
         return STATIC_BREADCRUMB_MAP[accumulatedPath];
     }
@@ -11,8 +37,20 @@ const resolveBreadcrumbLabel = (accumulatedPath, segment, prevSegment) => {
         return ACTION_BREADCRUMB_LABELS[segment];
     }
 
+    if (segment === "problems" && idx >= 2 && fullSegments[idx - 2] === "contests") {
+        return "Danh sách bài thi";
+    }
+
+    if (idx >= 3 && fullSegments[idx - 1] === "problems" && fullSegments[idx - 3] === "contests") {
+        return `Bài ${segment.toUpperCase()}`;
+    }
+
     if (RESOURCE_BREADCRUMB_LABELS[prevSegment]) {
         return RESOURCE_BREADCRUMB_LABELS[prevSegment];
+    }
+
+    if (SEGMENT_TRANSLATIONS[segment.toLowerCase()]) {
+        return SEGMENT_TRANSLATIONS[segment.toLowerCase()];
     }
 
     return segment.charAt(0).toUpperCase() + segment.slice(1);
@@ -24,7 +62,14 @@ export const getBreadcrumbsByPath = (pathname) => {
     }
 
     const segments = pathname.split("/").filter(Boolean);
-    const isRolePrefix = ROLE_LIST.includes(segments[0]);
+    if (segments.length === 0) {
+        return [{text: "Tổng quan", path: ROOT_PATH}];
+    }
+
+    const hasRolePrefix = ROLE_SEGMENTS.has(segments[0]);
+    if (hasRolePrefix && segments.length === 1) {
+        return [{text: "Tổng quan", path: pathname}];
+    }
 
     const crumbs = [];
     let accumulatedPath = "";
@@ -32,12 +77,16 @@ export const getBreadcrumbsByPath = (pathname) => {
     segments.forEach((segment, idx) => {
         accumulatedPath += `/${segment}`;
 
-        if (isRolePrefix && idx === 0) {
+        if (hasRolePrefix && idx === 0) {
+            return;
+        }
+
+        if (segment === "problems" && segments[idx + 1] === "manage") {
             return;
         }
 
         const prevSegment = idx > 0 ? segments[idx - 1] : "";
-        const label = resolveBreadcrumbLabel(accumulatedPath, segment, prevSegment);
+        const label = resolveBreadcrumbLabel(accumulatedPath, segment, prevSegment, segments, idx);
 
         crumbs.push({
             text: label,
@@ -45,5 +94,5 @@ export const getBreadcrumbsByPath = (pathname) => {
         });
     });
 
-    return crumbs;
+    return crumbs.length > 0 ? crumbs : [{text: "Tổng quan", path: pathname}];
 };

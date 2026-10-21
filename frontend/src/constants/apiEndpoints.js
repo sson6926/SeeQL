@@ -68,4 +68,41 @@ export const SUBMISSION_ENDPOINTS = {
     RUN_DETAIL: (id) => `${SUBMISSIONS_API_PATH}/runs/${id}`,
 };
 
+const CONTESTS_API_PATH = "/v1/contests";
+const ADMIN_CONTESTS_API_PATH = "/v1/admin/contests";
+
+export const CONTEST_ENDPOINTS = {
+    PUBLIC_LIST: `${CONTESTS_API_PATH}`,
+    PUBLIC_DETAIL: (slug) => `${CONTESTS_API_PATH}/${slug}`,
+    REGISTER: (id) => `${CONTESTS_API_PATH}/${id}/register`,
+    PROBLEMS: (slug) => `${CONTESTS_API_PATH}/${slug}/problems`,
+    PROBLEM_DETAIL: (slug, label) => `${CONTESTS_API_PATH}/${slug}/problems/${label}`,
+    SUBMISSIONS: (slug) => `${CONTESTS_API_PATH}/${slug}/submissions`,
+    SUBMISSION_DETAIL: (slug, id) => `${CONTESTS_API_PATH}/${slug}/submissions/${id}`,
+    RUN: (slug, label) => `${CONTESTS_API_PATH}/${slug}/problems/${label}/run`,
+    SUBMIT: (slug, label) => `${CONTESTS_API_PATH}/${slug}/problems/${label}/submit`,
+    LEADERBOARD: (slug) => `${CONTESTS_API_PATH}/${slug}/leaderboard`,
+    PARTICIPANTS: (slug) => `${CONTESTS_API_PATH}/${slug}/participants`,
+    ADMIN_LIST: `${ADMIN_CONTESTS_API_PATH}`,
+    ADMIN_CREATE: `${ADMIN_CONTESTS_API_PATH}`,
+    ADMIN_DETAIL: (id) => `${ADMIN_CONTESTS_API_PATH}/${id}`,
+    ADMIN_UPDATE: (id) => `${ADMIN_CONTESTS_API_PATH}/${id}`,
+    ADMIN_DELETE: (id) => `${ADMIN_CONTESTS_API_PATH}/${id}`,
+    ADMIN_PROBLEMS: (contestId) => `${ADMIN_CONTESTS_API_PATH}/${contestId}/problems`,
+    ADMIN_ADD_PROBLEM: (contestId) => `${ADMIN_CONTESTS_API_PATH}/${contestId}/problems`,
+    ADMIN_UPDATE_PROBLEM: (contestId, problemId) => `${ADMIN_CONTESTS_API_PATH}/${contestId}/problems/${problemId}`,
+    ADMIN_DELETE_PROBLEM: (contestId, problemId) => `${ADMIN_CONTESTS_API_PATH}/${contestId}/problems/${problemId}`,
+    ADMIN_PARTICIPANTS: (contestId) => `${ADMIN_CONTESTS_API_PATH}/${contestId}/participants`,
+    ADMIN_ADD_PARTICIPANTS: (contestId) => `${ADMIN_CONTESTS_API_PATH}/${contestId}/participants`,
+    ADMIN_DISQUALIFY_PARTICIPANT: (contestId, participantId) => `${ADMIN_CONTESTS_API_PATH}/${contestId}/participants/${participantId}/disqualify`,
+    ADMIN_RESTORE_PARTICIPANT: (contestId, participantId) => `${ADMIN_CONTESTS_API_PATH}/${contestId}/participants/${participantId}/restore`,
+};
+
+const NOTIFICATIONS_API_PATH = "/v1/notifications";
+
+export const NOTIFICATION_ENDPOINTS = {
+    LIST: `${NOTIFICATIONS_API_PATH}`,
+    MARK_READ: (id) => `${NOTIFICATIONS_API_PATH}/${id}/read`,
+};
+
 

@@ -1,6 +1,6 @@
 import {useNavigate} from "react-router-dom";
 import {Button, Dialog, DialogActions, DialogContent, DialogContentText, DialogTitle, Typography} from "@mui/material";
-import {DeleteOutlined} from "@mui/icons-material";
+import {ErrorOutlineOutlined} from "@mui/icons-material";
 
 export const DeleteConfirmDialog = ({
     open = false,
@@ -10,7 +10,6 @@ export const DeleteConfirmDialog = ({
     entityLabel = "",
     itemName = "",
     description,
-    warningNote = "Hành động này không thể hoàn tác. Bạn có chắc chắn muốn xóa không?",
     confirmText,
     cancelText = "Giữ lại",
     to
@@ -62,11 +61,11 @@ export const DeleteConfirmDialog = ({
                     fontWeight: 700,
                     fontSize: "1.125rem",
                     p: 0,
-                    mb: 2,
+                    mb: 2.5,
                     color: "error.main"
                 }}
             >
-                <DeleteOutlined sx={{color: "error.main", fontSize: 24}} />
+                <ErrorOutlineOutlined sx={{color: "error.main", fontSize: 24}} />
                 {dialogTitle}
             </DialogTitle>
 
@@ -92,25 +91,11 @@ export const DeleteConfirmDialog = ({
                     sx={{
                         color: "text.secondary",
                         fontSize: "0.875rem",
-                        lineHeight: 1.75,
-                        mb: 1.5
+                        lineHeight: 2
                     }}
                 >
                     {dialogDescription}
                 </DialogContentText>
-                {warningNote && (
-                    <Typography
-                        variant="caption"
-                        sx={{
-                            display: "block",
-                            color: "text.secondary",
-                            fontSize: "0.8125rem",
-                            lineHeight: 1.75
-                        }}
-                    >
-                        {warningNote}
-                    </Typography>
-                )}
             </DialogContent>
 
             <DialogActions sx={{p: 0, justifyContent: "flex-end", gap: 1.25}}>

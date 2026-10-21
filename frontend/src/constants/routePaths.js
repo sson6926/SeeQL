@@ -29,12 +29,14 @@ export const ADMIN_PATHS = {
     PROBLEMS: `${ADMIN_UI_PATH}/problems`,
     PROBLEMS_CREATE: `${ADMIN_UI_PATH}/problems/create`,
     PROBLEMS_DETAIL: `${ADMIN_UI_PATH}/problems/:slug`,
-    PROBLEMS_EDIT: `${ADMIN_UI_PATH}/problems/:id/edit`,
+    PROBLEMS_EDIT: `${ADMIN_UI_PATH}/problems/:slug/edit`,
     USERS: `${ADMIN_UI_PATH}/users`,
     USERS_DETAIL: `${ADMIN_UI_PATH}/users/:id`,
     ROLES: `${ADMIN_UI_PATH}/roles`,
     CONTESTS: `${ADMIN_UI_PATH}/contests`,
     CONTESTS_DETAIL: `${ADMIN_UI_PATH}/contests/:id`,
+    CONTESTS_PROBLEMS_MANAGE: `${ADMIN_UI_PATH}/contests/:id/problems/manage`,
+    CONTESTS_PROBLEMS_VIEW: `${ADMIN_UI_PATH}/contests/:contestSlug/problems/:problemLabel`,
     SUBMISSIONS: `${ADMIN_UI_PATH}/submissions`,
     SETTINGS: `${ADMIN_UI_PATH}/settings`,
     AUDIT_LOGS: `${ADMIN_UI_PATH}/audit-logs`
@@ -45,10 +47,13 @@ export const TEACHER_PATHS = {
     PROBLEMS: `${TEACHER_UI_PATH}/problems`,
     PROBLEMS_CREATE: `${TEACHER_UI_PATH}/problems/create`,
     PROBLEMS_DETAIL: `${TEACHER_UI_PATH}/problems/:slug`,
-    PROBLEMS_EDIT: `${TEACHER_UI_PATH}/problems/:id/edit`,
+    PROBLEMS_EDIT: `${TEACHER_UI_PATH}/problems/:slug/edit`,
     TOPICS: `${TEACHER_UI_PATH}/topics`,
+    TOPICS_DETAIL: `${TEACHER_UI_PATH}/topics/:id`,
     CONTESTS: `${TEACHER_UI_PATH}/contests`,
     CONTESTS_DETAIL: `${TEACHER_UI_PATH}/contests/:id`,
+    CONTESTS_PROBLEMS_MANAGE: `${TEACHER_UI_PATH}/contests/:id/problems/manage`,
+    CONTESTS_PROBLEMS_VIEW: `${TEACHER_UI_PATH}/contests/:contestSlug/problems/:problemLabel`,
     SUBMISSIONS: `${TEACHER_UI_PATH}/submissions`
 };
 
@@ -58,5 +63,6 @@ export const STUDENT_PATHS = {
     PROBLEMS_DETAIL: `${STUDENT_UI_PATH}/problems/:slug`,
     CONTESTS: `${STUDENT_UI_PATH}/contests`,
     CONTESTS_DETAIL: `${STUDENT_UI_PATH}/contests/:id`,
+    CONTESTS_ARENA: `${STUDENT_UI_PATH}/contests/:contestSlug/problems/:problemLabel`,
     SUBMISSIONS: `${STUDENT_UI_PATH}/submissions`
 };

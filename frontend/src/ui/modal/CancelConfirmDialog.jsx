@@ -1,18 +1,16 @@
 import {useNavigate} from "react-router-dom";
-import {Button, Dialog, DialogActions, DialogContent, DialogContentText, DialogTitle, Typography} from "@mui/material";
-import {WarningAmberOutlined} from "@mui/icons-material";
+import {Button, Dialog, DialogActions, DialogContent, DialogContentText, DialogTitle} from "@mui/material";
 
 export default function CancelConfirmDialog({
-                                                open = false,
-                                                onClose,
-                                                onConfirm,
-                                                title = "Xác nhận hủy và thoát?",
-                                                description = "Mọi thay đổi và dữ liệu chưa được lưu sẽ bị mất.",
-                                                warningNote = "Hành động này không thể hoàn tác. Bạn có chắc chắn muốn rời khỏi trang này?",
-                                                cancelText = "Hủy bỏ và thoát",
-                                                continueText = "Tiếp tục chỉnh sửa",
-                                                to = -1
-                                            }) {
+    open = false,
+    onClose,
+    onConfirm,
+    title = "Xác nhận hủy và thoát?",
+    description = "Mọi thay đổi và dữ liệu chưa được lưu sẽ bị mất.",
+    cancelText = "Hủy bỏ và thoát",
+    continueText = "Tiếp tục chỉnh sửa",
+    to = -1
+}) {
     const navigate = useNavigate();
 
     const handleConfirm = () => {
@@ -47,9 +45,6 @@ export default function CancelConfirmDialog({
             <DialogTitle
                 id="cancel-confirm-title"
                 sx={{
-                    display: "flex",
-                    alignItems: "center",
-                    gap: 1.25,
                     fontWeight: 700,
                     fontSize: "1.125rem",
                     p: 0,
@@ -57,7 +52,6 @@ export default function CancelConfirmDialog({
                     color: "text.primary"
                 }}
             >
-                <WarningAmberOutlined sx={{color: "warning.main", fontSize: 24}}/>
                 {title}
             </DialogTitle>
 
@@ -67,25 +61,11 @@ export default function CancelConfirmDialog({
                     sx={{
                         color: "text.secondary",
                         fontSize: "0.875rem",
-                        lineHeight: 1.75,
-                        mb: 1.5
+                        lineHeight: 2
                     }}
                 >
                     {description}
                 </DialogContentText>
-                {warningNote && (
-                    <Typography
-                        variant="caption"
-                        sx={{
-                            display: "block",
-                            color: "text.secondary",
-                            fontSize: "0.8125rem",
-                            lineHeight: 1.75
-                        }}
-                    >
-                        {warningNote}
-                    </Typography>
-                )}
             </DialogContent>
 
             <DialogActions sx={{p: 0, justifyContent: "flex-end", gap: 1.25}}>

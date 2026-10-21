@@ -11,6 +11,7 @@ export const FormSelect = ({
     value,
     variant = "outlined",
     sx = {},
+    slotProps = {},
     ...props
 }) => {
     if (variant === "standard") {
@@ -25,8 +26,21 @@ export const FormSelect = ({
                     required={required}
                     value={value ?? ""}
                     slotProps={{
+                        ...slotProps,
                         select: {
                             displayEmpty: true,
+                            MenuProps: {
+                                slotProps: {
+                                    paper: {
+                                        sx: {
+                                            maxHeight: 280,
+                                            overflowY: "auto",
+                                            ...(slotProps?.select?.MenuProps?.slotProps?.paper?.sx || {})
+                                        }
+                                    }
+                                },
+                                ...(slotProps?.select?.MenuProps || {})
+                            },
                             renderValue: (selected) => {
                                 if (!selected || selected === "") {
                                     const placeholderOption = options.find((opt) => (typeof opt === "object" ? opt.value === "" : false));
@@ -39,7 +53,8 @@ export const FormSelect = ({
                                 }
                                 const match = options.find((opt) => (typeof opt === "object" ? opt.value === selected : opt === selected));
                                 return typeof match === "object" ? match.label : (match || selected);
-                            }
+                            },
+                            ...(slotProps?.select || {})
                         }
                     }}
                     {...props}
@@ -82,9 +97,28 @@ export const FormSelect = ({
                 variant="outlined"
                 value={value ?? ""}
                 slotProps={{
-                    input: {sx: {borderRadius}},
+                    ...slotProps,
+                    input: {
+                        sx: {
+                            borderRadius,
+                            ...(slotProps?.input?.sx || {})
+                        },
+                        ...(slotProps?.input || {})
+                    },
                     select: {
                         displayEmpty: true,
+                        MenuProps: {
+                            slotProps: {
+                                paper: {
+                                    sx: {
+                                        maxHeight: 280,
+                                        overflowY: "auto",
+                                        ...(slotProps?.select?.MenuProps?.slotProps?.paper?.sx || {})
+                                    }
+                                }
+                            },
+                            ...(slotProps?.select?.MenuProps || {})
+                        },
                         renderValue: (selected) => {
                             if (!selected || selected === "") {
                                 const placeholderOption = options.find((opt) => (typeof opt === "object" ? opt.value === "" : false));
@@ -97,7 +131,8 @@ export const FormSelect = ({
                             }
                             const match = options.find((opt) => (typeof opt === "object" ? opt.value === selected : opt === selected));
                             return typeof match === "object" ? match.label : (match || selected);
-                        }
+                        },
+                        ...(slotProps?.select || {})
                     }
                 }}
                 {...props}

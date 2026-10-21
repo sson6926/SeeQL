@@ -1,11 +1,12 @@
 import {useState} from "react";
-import {Box, Button, Card} from "@mui/material";
-import {alpha} from "@mui/material/styles";
-import {GridView, ViewList} from "@mui/icons-material";
+import {Box, Card} from "@mui/material";
 import {useMobileMode} from "@hooks/useMobileMode.js";
 import {ServerPagination} from "@ui/pagination/ServerPagination.jsx";
 import {ResponsiveTable} from "./ResponsiveTable.jsx";
 import {ResponsiveCardList} from "./ResponsiveCardList.jsx";
+import {ViewModeToggle} from "./ViewModeToggle.jsx";
+
+export {ViewModeToggle};
 
 export const ResponsiveDataTable = ({
     columns = [],
@@ -48,11 +49,15 @@ export const ResponsiveDataTable = ({
         cardBorderRadius = legacyProps.cardBorderRadius ?? 1,
         cardGridProps = legacyProps.cardGridProps ?? {xs: 12, md: 6},
         showViewToggle = legacyProps.showViewToggle ?? true,
-        defaultViewMode = legacyProps.defaultViewMode ?? "table"
+        defaultViewMode = legacyProps.defaultViewMode ?? "table",
+        viewMode: controlledViewMode,
+        onViewModeChange
     } = cardConfig;
 
     const {isMobileMode} = useMobileMode(mobileBreakpoint);
-    const [viewMode, setViewMode] = useState(defaultViewMode);
+    const [internalViewMode, setInternalViewMode] = useState(defaultViewMode);
+    const viewMode = controlledViewMode !== undefined ? controlledViewMode : internalViewMode;
+    const setViewMode = onViewModeChange || setInternalViewMode;
 
     const isCardView = isMobileMode || viewMode === "card";
 
@@ -68,97 +73,17 @@ export const ResponsiveDataTable = ({
                         gap: 1.5
                     }}
                 >
+                    {!isMobileMode && showViewToggle && (
+                        <ViewModeToggle
+                            viewMode={viewMode}
+                            onChange={setViewMode}
+                            sx={{alignSelf: {xs: "flex-start", sm: "center"}}}
+                        />
+                    )}
+
                     {toolbarActions && (
                         <Box sx={{flex: 1, minWidth: 0}}>
                             {toolbarActions}
-                        </Box>
-                    )}
-
-                    {!isMobileMode && showViewToggle && (
-                        <Box
-                            sx={(theme) => ({
-                                display: "inline-flex",
-                                alignSelf: {xs: "flex-end", sm: "center"},
-                                backgroundColor: theme.palette.mode === "dark" ? "background.default" : "action.hover",
-                                p: 0.5,
-                                borderRadius: 1.5,
-                                gap: 0.5,
-                                border: "1px solid",
-                                borderColor: "divider"
-                            })}
-                        >
-                            <Button
-                                onClick={() => setViewMode("table")}
-                                size="small"
-                                startIcon={<ViewList sx={{fontSize: 16}} />}
-                                sx={(theme) => {
-                                    const isSelected = viewMode === "table";
-                                    const activeColor = theme.palette.mode === "dark"
-                                        ? theme.palette.primary.light
-                                        : theme.palette.primary.main;
-                                    const activeBgColor = theme.palette.mode === "dark"
-                                        ? alpha(theme.palette.primary.main, 0.16)
-                                        : alpha(theme.palette.primary.main, 0.1);
-                                    const activeHoverBgColor = theme.palette.mode === "dark"
-                                        ? alpha(theme.palette.primary.main, 0.22)
-                                        : alpha(theme.palette.primary.main, 0.14);
-
-                                    return {
-                                        textTransform: "none",
-                                        borderRadius: 1,
-                                        fontWeight: isSelected ? 600 : 500,
-                                        fontSize: "0.8125rem",
-                                        px: 1.5,
-                                        py: 0.5,
-                                        backgroundColor: isSelected ? activeBgColor : "transparent",
-                                        backgroundImage: "none",
-                                        color: isSelected ? activeColor : "text.secondary",
-                                        boxShadow: "none",
-                                        whiteSpace: "nowrap",
-                                        "&:hover": {
-                                            backgroundColor: isSelected ? activeHoverBgColor : "action.hover"
-                                        }
-                                    };
-                                }}
-                            >
-                                Bảng
-                            </Button>
-                            <Button
-                                onClick={() => setViewMode("card")}
-                                size="small"
-                                startIcon={<GridView sx={{fontSize: 16}} />}
-                                sx={(theme) => {
-                                    const isSelected = viewMode === "card";
-                                    const activeColor = theme.palette.mode === "dark"
-                                        ? theme.palette.primary.light
-                                        : theme.palette.primary.main;
-                                    const activeBgColor = theme.palette.mode === "dark"
-                                        ? alpha(theme.palette.primary.main, 0.16)
-                                        : alpha(theme.palette.primary.main, 0.1);
-                                    const activeHoverBgColor = theme.palette.mode === "dark"
-                                        ? alpha(theme.palette.primary.main, 0.22)
-                                        : alpha(theme.palette.primary.main, 0.14);
-
-                                    return {
-                                        textTransform: "none",
-                                        borderRadius: 1,
-                                        fontWeight: isSelected ? 600 : 500,
-                                        fontSize: "0.8125rem",
-                                        px: 1.5,
-                                        py: 0.5,
-                                        backgroundColor: isSelected ? activeBgColor : "transparent",
-                                        backgroundImage: "none",
-                                        color: isSelected ? activeColor : "text.secondary",
-                                        boxShadow: "none",
-                                        whiteSpace: "nowrap",
-                                        "&:hover": {
-                                            backgroundColor: isSelected ? activeHoverBgColor : "action.hover"
-                                        }
-                                    };
-                                }}
-                            >
-                                Thẻ
-                            </Button>
                         </Box>
                     )}
                 </Box>
