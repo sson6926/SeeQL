@@ -1,33 +1,29 @@
 import {useState} from "react";
-import {Box, Button, Card, CircularProgress, Dialog, DialogContent, DialogTitle, IconButton, Tab, Tabs, Typography} from "@mui/material";
-import {Close, Code, DescriptionOutlined, HistoryOutlined} from "@mui/icons-material";
+import {Box, Button, Card, CircularProgress, Dialog, DialogContent, DialogTitle, Grid, IconButton, Tab, Tabs, Typography} from "@mui/material";
+import {Close, Code, DescriptionOutlined, HistoryOutlined, SchoolOutlined} from "@mui/icons-material";
 import {MarkdownPreview} from "@ui/editor/markdown/MarkdownPreview.jsx";
 import {TagBadge} from "@ui/badge/TagBadge.jsx";
 import {CodeViewerMockup} from "@ui/editor/code/CodeViewerMockup.jsx";
-import {getDifficultyTagProps} from "@utils/problem/problemHelpers.js";
-
-const getVerdictTagProps = (verdict, status) => {
-    if (verdict === "ACCEPTED") return {color: "success", label: "ĐẠT (ACCEPTED)"};
-    if (verdict === "WRONG_ANSWER") return {color: "error", label: "SAI KẾT QUẢ"};
-    if (verdict === "RUNTIME_ERROR") return {color: "error", label: "LỖI RUNTIME"};
-    if (status === "PENDING" || status === "RUNNING") return {color: "warning", label: "ĐANG CHẤM"};
-    return {color: "error", label: verdict || status || "CHƯA ĐẠT"};
-};
+import {ProblemPreviewStep} from "@pages/problems/ProblemEditorPage/components/ProblemPreviewStep.jsx";
+import {getVerdictTagProps} from "@utils/submission/submissionHelpers.js";
 
 export const ProblemPracticeWorkspaceLeftPanel = ({
     problem,
     submissions = [],
     isSubmissionsLoading = false,
     canViewInternalDetails = false,
+    previewFormData = null,
+    canViewTestCases = true,
+    canViewSchemaSql = true,
+    canViewSolutionSql = true,
     sx = {}
 }) => {
     const [tab, setTab] = useState(0);
     const [selectedSubmission, setSelectedSubmission] = useState(null);
-    const diffProps = getDifficultyTagProps(problem?.difficulty);
 
-    const historyTabLabel = canViewInternalDetails
-        ? `Lịch sử làm bài (${submissions.length})`
-        : `Lượt nộp của bạn (${submissions.length})`;
+    const historyTabLabel = submissions.length > 0
+        ? `Lịch sử nộp (${submissions.length})`
+        : "Lịch sử nộp";
 
     return (
         <Card
@@ -75,22 +71,19 @@ export const ProblemPracticeWorkspaceLeftPanel = ({
                         }
                     }}
                 >
-                    <Tab icon={<DescriptionOutlined sx={{fontSize: 16}} />} iconPosition="start" label="Đề bài & Yêu cầu" />
+                    <Tab icon={<DescriptionOutlined sx={{fontSize: 16}} />} iconPosition="start" label="Đề bài" />
+                    {canViewInternalDetails && (
+                        <Tab icon={<SchoolOutlined sx={{fontSize: 16}} />} iconPosition="start" label="Cấu hình chi tiết" />
+                    )}
                     <Tab icon={<HistoryOutlined sx={{fontSize: 16}} />} iconPosition="start" label={historyTabLabel} />
                 </Tabs>
-
-                <Box sx={{pr: 1}}>
-                    <TagBadge color={diffProps.color} size="small">
-                        {diffProps.label}
-                    </TagBadge>
-                </Box>
             </Box>
 
             <Box sx={{flex: 1, minHeight: 0, overflowY: "auto", display: "flex", flexDirection: "column"}}>
-                {tab === 0 ? (
+                {tab === 0 && (
                     <Box sx={{p: 2.5, flex: 1}}>
                         <MarkdownPreview
-                            content={problem?.content || problem?.description || "Chưa có mô tả đề bài."}
+                            content={problem?.description || problem?.content || "Chưa có mô tả đề bài."}
                             sx={{
                                 p: 0,
                                 minHeight: "auto",
@@ -100,7 +93,28 @@ export const ProblemPracticeWorkspaceLeftPanel = ({
                             }}
                         />
                     </Box>
-                ) : (
+                )}
+
+                {canViewInternalDetails && tab === 1 && (
+                    <Box sx={{p: 2.5, flex: 1, display: "flex", flexDirection: "column", gap: 2}}>
+                        {previewFormData ? (
+                            <ProblemPreviewStep
+                                formData={previewFormData}
+                                showHeader={false}
+                                showDescription={false}
+                                canViewTestCases={canViewTestCases}
+                                canViewSchemaSql={canViewSchemaSql}
+                                canViewSolutionSql={canViewSolutionSql}
+                            />
+                        ) : (
+                            <Typography variant="body2" sx={{color: "text.secondary", fontStyle: "italic"}}>
+                                Chưa có dữ liệu cấu hình chi tiết.
+                            </Typography>
+                        )}
+                    </Box>
+                )}
+
+                {(canViewInternalDetails ? tab === 2 : tab === 1) && (
                     <Box sx={{p: 2, flex: 1, display: "flex", flexDirection: "column", gap: 1.5}}>
                         {isSubmissionsLoading ? (
                             <Box sx={{py: 6, display: "flex", justifyContent: "center"}}>
@@ -116,8 +130,21 @@ export const ProblemPracticeWorkspaceLeftPanel = ({
                             submissions.map((sub, idx) => {
                                 const vProps = getVerdictTagProps(sub.verdict, sub.status);
                                 const dateStr = sub.submittedAt
-                                    ? new Date(sub.submittedAt).toLocaleTimeString("vi-VN", {hour: "2-digit", minute: "2-digit"}) + " - " + new Date(sub.submittedAt).toLocaleDateString("vi-VN")
-                                    : "-";
+                                    ? `${new Date(sub.submittedAt).toLocaleTimeString("vi-VN", {hour: "2-digit", minute: "2-digit"})} - ${new Date(sub.submittedAt).toLocaleDateString("vi-VN")}`
+                                    : "Chưa ghi nhận thời gian";
+
+                                const passedText = sub.totalCount != null
+                                    ? `Vượt qua: ${sub.passedCount ?? 0}/${sub.totalCount}`
+                                    : (sub.passedCount != null ? `Vượt qua: ${sub.passedCount}` : "");
+
+                                const timeText = sub.executionTimeMs != null
+                                    ? `${sub.executionTimeMs}ms`
+                                    : "";
+
+                                const summaryInfo = [passedText, timeText].filter(Boolean).join(" • ");
+                                const displayName = canViewInternalDetails
+                                    ? (sub.userName || sub.userEmail || "Học viên")
+                                    : "Bài nộp của bạn";
 
                                 return (
                                     <Box
@@ -137,41 +164,41 @@ export const ProblemPracticeWorkspaceLeftPanel = ({
                                             <TagBadge color={vProps.color} size="small">
                                                 {vProps.label}
                                             </TagBadge>
-                                            <Typography variant="caption" sx={{fontWeight: 600, color: "text.secondary"}}>
-                                                {sub.passedCount !== undefined && sub.totalCount !== undefined
-                                                    ? `Vượt qua: ${sub.passedCount}/${sub.totalCount}`
-                                                    : ""
-                                                }
-                                                {sub.executionTimeMs !== undefined ? ` • ${sub.executionTimeMs}ms` : ""}
-                                            </Typography>
+                                            {summaryInfo ? (
+                                                <Typography variant="caption" sx={{fontWeight: 600, color: "text.secondary"}}>
+                                                    {summaryInfo}
+                                                </Typography>
+                                            ) : null}
                                         </Box>
 
                                         <Box sx={{display: "flex", justifyContent: "space-between", alignItems: "center"}}>
-                                            <Typography variant="caption" sx={{color: "text.primary", fontWeight: 600}}>
-                                                {canViewInternalDetails ? (sub.userName || "Học viên") : "Bài nộp của bạn"}
-                                            </Typography>
-                                            <Box sx={{display: "flex", alignItems: "center", gap: 1}}>
-                                                <Typography variant="caption" sx={{color: "text.secondary"}}>
+                                            <Box sx={{display: "flex", alignItems: "center", gap: 1.25, minWidth: 0, overflow: "hidden"}}>
+                                                <Typography variant="caption" sx={{color: "text.primary", fontWeight: 600, whiteSpace: "nowrap"}}>
+                                                    {displayName}
+                                                </Typography>
+                                                <Typography variant="caption" sx={{color: "text.secondary", whiteSpace: "nowrap"}}>
                                                     {dateStr}
                                                 </Typography>
-                                                <Button
-                                                    size="small"
-                                                    variant="text"
-                                                    startIcon={<Code sx={{fontSize: 14}} />}
-                                                    onClick={() => setSelectedSubmission(sub)}
-                                                    sx={{
-                                                        textTransform: "none",
-                                                        fontSize: "0.75rem",
-                                                        fontWeight: 600,
-                                                        py: 0,
-                                                        px: 0.75,
-                                                        minWidth: "auto",
-                                                        lineHeight: 1.5
-                                                    }}
-                                                >
-                                                    Xem code
-                                                </Button>
                                             </Box>
+                                            <Button
+                                                size="small"
+                                                variant="text"
+                                                startIcon={<Code sx={{fontSize: 14}} />}
+                                                onClick={() => setSelectedSubmission(sub)}
+                                                sx={{
+                                                    textTransform: "none",
+                                                    fontSize: "0.75rem",
+                                                    fontWeight: 600,
+                                                    py: 0,
+                                                    px: 0.75,
+                                                    minWidth: "auto",
+                                                    lineHeight: 1.5,
+                                                    whiteSpace: "nowrap",
+                                                    flexShrink: 0
+                                                }}
+                                            >
+                                                Xem code
+                                            </Button>
                                         </Box>
                                     </Box>
                                 );
@@ -215,14 +242,54 @@ export const ProblemPracticeWorkspaceLeftPanel = ({
                     </IconButton>
                 </DialogTitle>
                 <DialogContent dividers sx={{p: 2.5}}>
-                    <Box sx={{mb: 1.5, display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 1}}>
-                        <Typography variant="caption" sx={{color: "text.secondary"}}>
-                            Người nộp: <b>{canViewInternalDetails ? (selectedSubmission?.userName || "Học viên") : "Bạn"}</b>
-                            {selectedSubmission?.executionTimeMs !== undefined && ` • Thời gian chạy: ${selectedSubmission.executionTimeMs}ms`}
-                        </Typography>
-                    </Box>
+                    <Grid container spacing={2} sx={{mb: 2, p: 2, borderRadius: 1.5, backgroundColor: "action.hover", border: "1px solid", borderColor: "divider"}}>
+                        <Grid size={{xs: 12, sm: 6}}>
+                            <Typography variant="caption" sx={{color: "text.secondary", display: "block"}}>Người nộp</Typography>
+                            <Typography variant="body2" sx={{fontWeight: 700}}>
+                                {canViewInternalDetails ? (selectedSubmission?.userName || selectedSubmission?.userEmail || "Học viên") : "Bạn"}
+                            </Typography>
+                        </Grid>
+
+                        <Grid size={{xs: 12, sm: 6}}>
+                            <Typography variant="caption" sx={{color: "text.secondary", display: "block"}}>Thời gian nộp</Typography>
+                            <Typography variant="body2" sx={{fontWeight: 600}}>
+                                {selectedSubmission?.submittedAt
+                                    ? `${new Date(selectedSubmission.submittedAt).toLocaleTimeString("vi-VN", {hour: "2-digit", minute: "2-digit"})} - ${new Date(selectedSubmission.submittedAt).toLocaleDateString("vi-VN")}`
+                                    : "Chưa ghi nhận"}
+                            </Typography>
+                        </Grid>
+
+                        <Grid size={{xs: 6, sm: 6}}>
+                            <Typography variant="caption" sx={{color: "text.secondary", display: "block"}}>Thời gian chạy</Typography>
+                            <Typography variant="body2" sx={{fontWeight: 600}}>
+                                {selectedSubmission?.executionTimeMs != null ? `${selectedSubmission.executionTimeMs} ms` : "Chưa ghi nhận"}
+                            </Typography>
+                        </Grid>
+
+                        <Grid size={{xs: 6, sm: 6}}>
+                            <Typography variant="caption" sx={{color: "text.secondary", display: "block"}}>Bộ kiểm thử vượt qua</Typography>
+                            <Typography variant="body2" sx={{fontWeight: 600}}>
+                                {selectedSubmission?.totalCount != null
+                                    ? `${selectedSubmission.passedCount ?? 0}/${selectedSubmission.totalCount} testcase`
+                                    : "Chưa có dữ liệu"}
+                            </Typography>
+                        </Grid>
+
+                        {selectedSubmission?.errorMessage && (
+                            <Grid size={{xs: 12}}>
+                                <Typography variant="caption" sx={{color: "error.main", display: "block"}}>Thông báo lỗi</Typography>
+                                <Typography variant="body2" sx={{color: "error.main", fontFamily: "monospace", mt: 0.25}}>
+                                    {selectedSubmission.errorMessage}
+                                </Typography>
+                            </Grid>
+                        )}
+                    </Grid>
+
+                    <Typography variant="caption" sx={{fontWeight: 700, color: "text.secondary", mb: 0.5, display: "block"}}>
+                        Mã nguồn câu truy vấn:
+                    </Typography>
                     <CodeViewerMockup
-                        code={selectedSubmission?.sql || "-- Không tìm thấy mã nguồn của bài nộp này."}
+                        code={selectedSubmission?.sql || selectedSubmission?.code || "-- Không tìm thấy mã nguồn của bài nộp này."}
                         language="sql"
                         showDecorators={false}
                     />

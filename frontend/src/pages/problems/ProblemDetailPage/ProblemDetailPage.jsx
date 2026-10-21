@@ -1,22 +1,23 @@
 import {lazy, Suspense, useState} from "react";
 import {Link} from "react-router-dom";
-import {Box, Button, Card, Grid, Tab, Tabs, Typography} from "@mui/material";
-import {ArrowBack, Code, DeleteOutlined, EditOutlined, School} from "@mui/icons-material";
+import {Box, Button, Grid, Typography} from "@mui/material";
+import {ArrowBack, DeleteOutlined, EditOutlined} from "@mui/icons-material";
 import {ADMIN_PATHS} from "@constants/routePaths.js";
 import {TooltipButton} from "@ui/button/TooltipButton.jsx";
 import {TagBadge} from "@ui/badge/TagBadge.jsx";
 import {SqlCodeEditorCard} from "@ui/editor/code/SqlCodeEditorCard.jsx";
-import {ProblemPreviewStep} from "../ProblemEditorPage/components/ProblemPreviewStep.jsx";
-import {PracticeOutputPanel} from "./components/PracticeOutputPanel.jsx";
+import {ProblemConsoleAccordion} from "./components/ProblemConsoleAccordion.jsx";
 import {ProblemPracticeWorkspaceLeftPanel} from "./components/ProblemPracticeWorkspaceLeftPanel.jsx";
 import {useProblemDetail} from "./useProblemDetail.js";
 
 const DeleteConfirmDialog = lazy(() => import("@ui/modal/DeleteConfirmDialog.jsx"));
 
 export const ProblemDetailPage = () => {
-    const [viewModeTab, setViewModeTab] = useState(0);
+    const [isConsoleExpanded, setIsConsoleExpanded] = useState(false);
+    const [consoleTab, setConsoleTab] = useState(0);
     const {
         problem,
+        sampleTestCases,
         isLoading,
         statusProps,
         diffProps,
@@ -43,6 +44,18 @@ export const ProblemDetailPage = () => {
         handleDelete
     } = useProblemDetail();
 
+    const handleRun = (code) => {
+        setIsConsoleExpanded(true);
+        setConsoleTab(1);
+        handleRunCode(code);
+    };
+
+    const handleSubmit = (code) => {
+        setIsConsoleExpanded(true);
+        setConsoleTab(1);
+        handleSubmitCode(code);
+    };
+
     if (isLoading) {
         return null;
     }
@@ -66,15 +79,24 @@ export const ProblemDetailPage = () => {
     }
 
     return (
-        <Box sx={{pb: 6}}>
+        <Box
+            sx={{
+                height: {xs: "auto", lg: "calc(100vh - 112px)"},
+                display: "flex",
+                flexDirection: "column",
+                overflow: {xs: "visible", lg: "hidden"},
+                pb: {xs: 4, lg: 0}
+            }}
+        >
             <Box
                 sx={{
                     display: "flex",
-                    flexDirection: {xs: "column", md: "row"},
+                    flexDirection: {xs: "column", lg: "row"},
                     justifyContent: "space-between",
-                    alignItems: {xs: "stretch", md: "center"},
+                    alignItems: {xs: "stretch", lg: "center"},
                     gap: 2,
-                    mb: 3
+                    mb: 2,
+                    flexShrink: 0
                 }}
             >
                 <Box sx={{display: "flex", alignItems: "center", gap: 2, minWidth: 0}}>
@@ -101,19 +123,15 @@ export const ProblemDetailPage = () => {
                             <Typography variant="h5" sx={{fontWeight: 700, fontSize: {xs: "1.25rem", sm: "1.5rem"}, wordBreak: "break-word"}}>
                                 {problem.title}
                             </Typography>
-                            {canViewInternalDetails ? (
+                            {canViewInternalDetails && (
                                 <TagBadge color={statusProps.color} size="small">
                                     {statusProps.label}
                                 </TagBadge>
-                            ) : (
-                                <TagBadge color={diffProps.color} size="small">
-                                    {diffProps.label}
-                                </TagBadge>
                             )}
+                            <TagBadge color={diffProps.color} size="small">
+                                {diffProps.label}
+                            </TagBadge>
                         </Box>
-                        <Typography variant="body2" sx={{color: "text.secondary", mt: 0.5, wordBreak: "break-all"}}>
-                            Đường dẫn: <code>{problem.slug}</code>{canViewInternalDetails && <> • Độ khó: <b>{diffProps.label}</b></>}
-                        </Typography>
                     </Box>
                 </Box>
 
@@ -127,6 +145,7 @@ export const ProblemDetailPage = () => {
                             sx={{
                                 width: {xs: "100%", sm: "auto"},
                                 borderRadius: 1.5,
+                                fontWeight: 600,
                                 textTransform: "none",
                                 borderColor: "divider",
                                 "&:hover": {
@@ -149,6 +168,7 @@ export const ProblemDetailPage = () => {
                             sx={{
                                 width: {xs: "100%", sm: "auto"},
                                 borderRadius: 1.5,
+                                fontWeight: 600,
                                 textTransform: "none",
                                 boxShadow: "none",
                                 px: 2.5
@@ -160,80 +180,44 @@ export const ProblemDetailPage = () => {
                 </Box>
             </Box>
 
-            {canViewInternalDetails && (
-                <Card
-                    elevation={0}
-                    sx={{
-                        mb: 3,
-                        borderRadius: 1.5,
-                        border: "1px solid",
-                        borderColor: "divider",
-                        backgroundColor: "background.paper"
-                    }}
-                >
-                    <Tabs
-                        value={viewModeTab}
-                        onChange={(e, val) => setViewModeTab(val)}
-                        variant="scrollable"
-                        allowScrollButtonsMobile
-                        sx={{
-                            borderBottom: "1px solid",
-                            borderColor: "divider",
-                            px: 2,
-                            "& .MuiTab-root": {
-                                textTransform: "none",
-                                fontWeight: 700,
-                                minHeight: 48,
-                                fontSize: "0.875rem"
-                            }
-                        }}
-                    >
-                        <Tab icon={<Code sx={{fontSize: 18}} />} iconPosition="start" label="Không gian làm bài" />
-                        <Tab icon={<School sx={{fontSize: 18}} />} iconPosition="start" label="Cấu hình & Đáp án chi tiết" />
-                    </Tabs>
-                </Card>
-            )}
-
-            {viewModeTab === 0 ? (
-                <Grid container spacing={3} sx={{alignItems: "stretch"}}>
-                    <Grid size={{xs: 12, lg: 6}} sx={{display: "flex", flexDirection: "column", minHeight: 0}}>
-                        <ProblemPracticeWorkspaceLeftPanel
-                            problem={problem}
-                            submissions={submissions}
-                            isSubmissionsLoading={isSubmissionsLoading}
-                            canViewInternalDetails={canViewInternalDetails}
-                            sx={{flex: 1, minHeight: 0}}
-                        />
-                    </Grid>
-
-                    <Grid size={{xs: 12, lg: 6}} sx={{display: "flex", flexDirection: "column"}}>
-                        <Box sx={{display: "flex", flexDirection: "column", gap: 2.5, flex: 1}}>
-                            <SqlCodeEditorCard
-                                title="Trình viết truy vấn SQL"
-                                value={userSql}
-                                onChange={setUserSql}
-                                onRun={handleRunCode}
-                                onSubmit={handleSubmitCode}
-                                onReset={handleResetCode}
-                                height={380}
-                            />
-
-                            <PracticeOutputPanel
-                                result={executionResult}
-                                isLoading={isRunning || isSubmitting}
-                            />
-                        </Box>
-                    </Grid>
+            <Grid container spacing={2.5} sx={{flex: 1, minHeight: 0, height: {xs: "auto", lg: "100%"}, alignItems: "stretch"}}>
+                <Grid size={{xs: 12, lg: 6}} sx={{display: "flex", flexDirection: "column", minHeight: 0, height: {xs: "auto", lg: "100%"}}}>
+                    <ProblemPracticeWorkspaceLeftPanel
+                        problem={problem}
+                        submissions={submissions}
+                        isSubmissionsLoading={isSubmissionsLoading}
+                        canViewInternalDetails={canViewInternalDetails}
+                        previewFormData={previewFormData}
+                        canViewTestCases={canViewTestCases}
+                        canViewSchemaSql={canViewSchemaSql}
+                        canViewSolutionSql={canViewSolutionSql}
+                        sx={{flex: 1, minHeight: 0, height: "100%"}}
+                    />
                 </Grid>
-            ) : (
-                <ProblemPreviewStep
-                    formData={previewFormData}
-                    showHeader={false}
-                    canViewTestCases={canViewTestCases}
-                    canViewSchemaSql={canViewSchemaSql}
-                    canViewSolutionSql={canViewSolutionSql}
-                />
-            )}
+
+                <Grid size={{xs: 12, lg: 6}} sx={{display: "flex", flexDirection: "column", minHeight: 0, height: {xs: "auto", lg: "100%"}, gap: 1.5}}>
+                    <SqlCodeEditorCard
+                        title="Trình viết mã"
+                        value={userSql}
+                        onChange={setUserSql}
+                        onRun={handleRun}
+                        onSubmit={handleSubmit}
+                        onReset={handleResetCode}
+                        height="100%"
+                        sx={{flex: 1, minHeight: {xs: 360, lg: 180}}}
+                    />
+
+                    <ProblemConsoleAccordion
+                        expanded={isConsoleExpanded}
+                        onToggle={() => setIsConsoleExpanded((prev) => !prev)}
+                        activeTab={consoleTab}
+                        onTabChange={setConsoleTab}
+                        testcases={sampleTestCases}
+                        result={executionResult}
+                        isLoading={isRunning || isSubmitting}
+                    />
+                </Grid>
+            </Grid>
 
             <Suspense fallback={null}>
                 {deleteDialog.isOpen && (
@@ -243,8 +227,7 @@ export const ProblemDetailPage = () => {
                         onConfirm={handleDelete}
                         entityLabel="bài tập"
                         itemName={problem.title}
-                        description="Bài tập này cùng toàn bộ các bài nộp và dữ liệu kiểm thử liên quan sẽ bị xóa vĩnh viễn khỏi hệ thống."
-                        warningNote="Hành động này không thể hoàn tác. Bạn có chắc chắn muốn xóa bài tập này không?"
+                        description="Bài tập này cùng toàn bộ các bài nộp và dữ liệu kiểm thử liên quan sẽ bị xóa vĩnh viễn khỏi hệ thống và không thể hoàn tác."
                         confirmText="Xóa bài tập"
                         cancelText="Giữ lại"
                     />

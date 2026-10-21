@@ -1,9 +1,9 @@
 import {useState} from "react";
-import {Box, Card, Chip, CircularProgress, Divider, Tab, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Tabs, Typography} from "@mui/material";
+import {Box, Chip, CircularProgress, Divider, Tab, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Tabs, Typography} from "@mui/material";
 import {alpha} from "@mui/material/styles";
-import {CheckCircleOutlined, ErrorOutlineOutlined, HelpOutlineOutlined} from "@mui/icons-material";
+import {CheckCircleOutlined, ErrorOutlineOutlined} from "@mui/icons-material";
 
-const SqlResultTable = ({columns = [], rows = [], emptyMessage = "Không có dòng dữ liệu nào."}) => {
+export const SqlResultTable = ({columns = [], rows = [], emptyMessage = "Không có dòng dữ liệu nào."}) => {
     if (!columns.length) {
         return (
             <Typography variant="body2" sx={{color: "text.secondary", fontStyle: "italic", py: 1}}>
@@ -14,7 +14,7 @@ const SqlResultTable = ({columns = [], rows = [], emptyMessage = "Không có dò
 
     return (
         <Box sx={{width: "100%", overflow: "hidden", border: "1px solid", borderColor: "divider", borderRadius: 1}}>
-            <TableContainer sx={{maxHeight: 280}}>
+            <TableContainer sx={{overflowX: "auto"}}>
                 <Table size="small" stickyHeader sx={{minWidth: Math.max(columns.length * 110, 320)}}>
                     <TableHead>
                         <TableRow>
@@ -74,23 +74,22 @@ export const PracticeOutputPanel = ({result, isLoading}) => {
 
     if (isLoading) {
         return (
-            <Card elevation={0} sx={{p: 4, borderRadius: 1.5, border: "1px solid", borderColor: "divider", textAlign: "center"}}>
-                <CircularProgress size={28} sx={{mb: 1.5}} />
-                <Typography variant="body2" sx={{color: "text.secondary"}}>Đang thực thi câu lệnh SQL trên sandbox...</Typography>
-            </Card>
+            <Box sx={{py: 4, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 1.5}}>
+                <CircularProgress size={26} />
+                <Typography variant="body2" sx={{color: "text.secondary"}}>
+                    Đang thực thi câu lệnh SQL trên sandbox...
+                </Typography>
+            </Box>
         );
     }
 
     if (!result) {
         return (
-            <Card elevation={0} sx={{p: 3, borderRadius: 1.5, border: "1px solid", borderColor: "divider", backgroundColor: "background.paper"}}>
-                <Box sx={{display: "flex", alignItems: "center", gap: 1}}>
-                    <HelpOutlineOutlined sx={{color: "text.secondary", fontSize: 20}} />
-                    <Typography variant="body2" sx={{color: "text.secondary"}}>
-                        Nhấn <b>Chạy (Ctrl+Enter)</b> để kiểm tra kết quả truy vấn hoặc <b>Nộp bài</b> để chấm điểm toàn bộ testcase.
-                    </Typography>
-                </Box>
-            </Card>
+            <Box sx={{py: 3, px: 2, textAlign: "center"}}>
+                <Typography variant="body2" sx={{color: "text.secondary"}}>
+                    Chưa có kết quả. Nhấn Chạy hoặc Nộp bài để kiểm tra.
+                </Typography>
+            </Box>
         );
     }
 
@@ -118,22 +117,35 @@ export const PracticeOutputPanel = ({result, isLoading}) => {
         ? (hasError ? "error.main" : "primary.main")
         : (isAccepted ? "success.main" : "error.main");
 
+    const getVerdictTitle = (v) => {
+        const uv = String(v || "").toUpperCase();
+        if (uv === "ACCEPTED") return "Đạt";
+        if (uv === "WRONG_ANSWER") return "Sai kết quả";
+        if (uv === "RUNTIME_ERROR") return "Lỗi thực thi";
+        if (uv === "TIME_LIMIT_EXCEEDED") return "Quá thời gian";
+        if (uv === "MEMORY_LIMIT_EXCEEDED") return "Quá bộ nhớ";
+        if (uv === "COMPILATION_ERROR") return "Lỗi biên dịch";
+        if (uv === "FAILED" || uv === "SERVER_ERROR") return "Lỗi server";
+        return v || "Kết quả chấm điểm";
+    };
+
     const headerTitle = isRun
-        ? (hasError ? "LỖI TRUY VẤN SQL" : "KẾT QUẢ THỰC THI TRUY VẤN")
-        : (verdict || "KẾT QUẢ CHẤM ĐIỂM");
+        ? (hasError ? "Lỗi truy vấn SQL" : "Kết quả thực thi truy vấn")
+        : getVerdictTitle(verdict);
 
     return (
-        <Card elevation={0} sx={{borderRadius: 1.5, border: "1px solid", borderColor: "divider", backgroundColor: "background.paper", overflow: "hidden"}}>
+        <Box sx={{display: "flex", flexDirection: "column", gap: 1.5, minWidth: 0}}>
             <Box
                 sx={(theme) => ({
-                    px: 2.5,
-                    py: 1.5,
+                    px: 2,
+                    py: 1.25,
                     display: "flex",
                     justifyContent: "space-between",
                     alignItems: "center",
                     backgroundColor: headerBgColor(theme),
-                    borderBottom: "1px solid",
-                    borderColor: "divider"
+                    border: "1px solid",
+                    borderColor: "divider",
+                    borderRadius: 1
                 })}
             >
                 <Box sx={{display: "flex", alignItems: "center", gap: 1.5}}>
@@ -154,7 +166,7 @@ export const PracticeOutputPanel = ({result, isLoading}) => {
             </Box>
 
             {errorMessage && (
-                <Box sx={{p: 2, backgroundColor: "action.hover"}}>
+                <Box sx={{p: 2, borderRadius: 1, border: "1px solid", borderColor: "divider", backgroundColor: "action.hover"}}>
                     <Typography variant="body2" sx={{color: "error.main", fontFamily: "monospace"}}>
                         {errorMessage}
                     </Typography>
@@ -166,16 +178,31 @@ export const PracticeOutputPanel = ({result, isLoading}) => {
                     value={activeTab}
                     onChange={(e, val) => setActiveTab(val)}
                     variant="scrollable"
+                    scrollButtons="auto"
                     allowScrollButtonsMobile
-                    sx={{px: 2, borderBottom: "1px solid", borderColor: "divider"}}
+                    sx={{
+                        minHeight: 32,
+                        maxWidth: "100%",
+                        borderBottom: "1px solid",
+                        borderColor: "divider",
+                        "& .MuiTab-root": {
+                            textTransform: "none",
+                            fontWeight: 600,
+                            minHeight: 32,
+                            fontSize: "0.75rem",
+                            py: 0.5,
+                            px: 1.5,
+                            whiteSpace: "nowrap"
+                        }
+                    }}
                 >
                     {rawCases.map((c, idx) => (
-                        <Tab key={idx} label={`Testcase ${idx + 1} (${c.verdict === "ACCEPTED" ? "Đúng" : "Sai"})`} sx={{textTransform: "none", fontSize: "0.8125rem"}} />
+                        <Tab key={idx} label={`Testcase ${idx + 1} (${c.verdict === "ACCEPTED" ? "Đúng" : "Sai"})`} />
                     ))}
                 </Tabs>
             )}
 
-            <Box sx={{p: 2}}>
+            <Box sx={{display: "flex", flexDirection: "column", gap: 2, minWidth: 0}}>
                 {!isRun && rawCases.length === 0 ? (
                     <Typography variant="body2" sx={{color: "text.secondary"}}>
                         {isAccepted
@@ -185,12 +212,12 @@ export const PracticeOutputPanel = ({result, isLoading}) => {
                 ) : actualCols.length > 0 ? (
                     <Box>
                         <Typography variant="caption" sx={{fontWeight: 700, color: "text.secondary", mb: 1, display: "block"}}>
-                            {isRun ? "BẢNG DỮ LIỆU TRẢ VỀ (OUTPUT):" : "KẾT QUẢ CỦA BẠN (ACTUAL OUTPUT):"}
+                            {isRun ? "Bảng dữ liệu trả về:" : "Kết quả của bạn:"}
                         </Typography>
                         <SqlResultTable
                             columns={actualCols}
                             rows={actualRows}
-                            emptyMessage="Không có dòng nào được trả về."
+                            emptyMessage="Không có bản ghi nào được trả về."
                         />
                     </Box>
                 ) : (
@@ -203,7 +230,7 @@ export const PracticeOutputPanel = ({result, isLoading}) => {
                     <Box sx={{mt: 2}}>
                         <Divider sx={{mb: 2}} />
                         <Typography variant="caption" sx={{fontWeight: 700, color: "text.secondary", mb: 1, display: "block"}}>
-                            KẾT QUẢ MONG MUỐN (EXPECTED OUTPUT):
+                            Kết quả mong muốn (Expected output):
                         </Typography>
                         <SqlResultTable
                             columns={expectedCols}
@@ -213,6 +240,6 @@ export const PracticeOutputPanel = ({result, isLoading}) => {
                     </Box>
                 )}
             </Box>
-        </Card>
+        </Box>
     );
 };

@@ -6,7 +6,13 @@ import {useAppSnackbar} from "@hooks/useAppSnackbar.js";
 import {useLoadingBackdrop} from "@stores/useLoadingBackdropStore.js";
 import {deleteProblem, getProblemDetail} from "@services/problemService.js";
 import {getSubmissions, runProblemCode, submitProblemCode} from "@services/submissionService.js";
-import {getDifficultyTagProps, getProblemEditUrl, getProblemRoutePrefix, getStatusTagProps} from "@utils/problem/problemHelpers.js";
+import {
+    getDifficultyTagProps,
+    getProblemEditUrl,
+    getProblemRoutePrefix,
+    getStatusTagProps,
+    mapProblemToFormData
+} from "@utils/problem/problemHelpers.js";
 import {PROBLEM_STATUS} from "@constants/problemConstants.js";
 import {useProblemPermission} from "@pages/problems/hooks/useProblemPermission.js";
 
@@ -52,11 +58,12 @@ export const useProblemDetail = () => {
         return [];
     }, [rawSubmissions]);
 
-    const [customSql, setCustomSql] = useState(null);
-    const userSql = customSql ?? (problem?.starterSql || "SELECT * FROM ");
+    const [customSqlMap, setCustomSqlMap] = useState({});
+    const problemKey = problem?.id || problemIdentifier || "default";
+    const userSql = customSqlMap[problemKey] ?? (problem?.starterSql || "SELECT * FROM ");
     const setUserSql = useCallback((newSql) => {
-        setCustomSql(newSql);
-    }, []);
+        setCustomSqlMap((prev) => ({...prev, [problemKey]: newSql}));
+    }, [problemKey]);
     const [executionResult, setExecutionResult] = useState(null);
 
     const runMutation = useMutation({
@@ -136,54 +143,12 @@ export const useProblemDetail = () => {
     }, [problem?.difficulty]);
 
     const editUrl = useMemo(() => {
-        return problem ? getProblemEditUrl(problem.id, location.pathname) : "";
+        return problem ? getProblemEditUrl(problem, location.pathname) : "";
     }, [location.pathname, problem]);
 
     const previewFormData = useMemo(() => {
         if (!problem) return null;
-
-        const {
-            title,
-            topic,
-            topics = [],
-            difficulty,
-            timeLimit,
-            memoryLimit = 128,
-            questionType = "QUERY",
-            status,
-            description,
-            content,
-            markdownContent,
-            starterSql,
-            solutionSql,
-            schemaSql,
-            schema,
-            testcases = [],
-            sampleTestCases = []
-        } = problem;
-
-        const topicName = topics.length > 0 ? topics.map((t) => t.name).join(", ") : (topic || "");
-        const rawTestcases = testcases.length > 0 ? testcases : sampleTestCases;
-
-        return {
-            title,
-            topic: topicName,
-            difficulty,
-            timeLimit: timeLimit || 1000,
-            memoryLimit,
-            questionType,
-            status,
-            markdownContent: content || description || markdownContent || "",
-            starterSql,
-            solutionSql: solutionSql || "",
-            schemaSql: schemaSql || schema || "",
-            testcases: rawTestcases.map((tc, idx) => ({
-                id: tc.id || idx,
-                name: tc.name || `Testcase ${idx + 1}`,
-                sql: tc.sql || tc.input || tc.seed || "",
-                visible: tc.visible !== undefined ? tc.visible : (tc.isSample !== undefined ? tc.isSample : !tc.isHidden)
-            }))
-        };
+        return mapProblemToFormData(problem);
     }, [problem]);
 
     const handleBack = useCallback(() => {
@@ -201,10 +166,24 @@ export const useProblemDetail = () => {
         deleteMutation.mutate(problem.id);
     }, [canDelete, deleteMutation, problem, showError]);
 
+    const sampleTestCases = useMemo(() => {
+        const raw = (Array.isArray(problem?.testcases) && problem.testcases.length > 0)
+            ? problem.testcases
+            : (Array.isArray(problem?.sampleTestCases) ? problem.sampleTestCases : []);
+        return raw
+            .filter((tc) => tc.visible !== false)
+            .map((tc, idx) => ({
+                id: tc.id || idx + 1,
+                name: tc.name || `Testcase ${idx + 1}`,
+                sql: tc.sql || tc.seed || tc.input || ""
+            }));
+    }, [problem]);
+
     return {
         id,
         slug,
         problem,
+        sampleTestCases,
         isLoading,
         isDeleting: deleteMutation.isPending,
         canEdit,
@@ -236,7 +215,7 @@ export const useProblemDetail = () => {
             submitMutation.mutate(codeToSubmit);
         },
         handleResetCode: () => {
-            setCustomSql(problem?.starterSql || "SELECT * FROM ");
+            setCustomSqlMap((prev) => ({...prev, [problemKey]: problem?.starterSql || "SELECT * FROM "}));
             setExecutionResult(null);
         },
         handleBack,
