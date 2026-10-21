@@ -305,12 +305,19 @@ public class AdminProblemService {
         }
         if (request.getSeed() != null) {
             SqlDialect dialect = testCase.getDialect() != null ? testCase.getDialect().getDialect() : SqlDialect.MYSQL;
-            String key = testCase.getSeedDataKey() == null
-                    ? testCaseKey(problemId, dialect, testCase.getId())
-                    : testCase.getSeedDataKey();
+            String key = testCaseKey(problemId, dialect, testCase.getId());
+
+
             minioService.saveText(request.getSeed(), key);
             testCase.setSeedDataKey(key);
         }
+        return toTestCaseResponse(testCase);
+    }
+
+    public TestCaseResponse getTestCase(Long problemId, Long testCaseId) {
+        getActiveProblem(problemId);
+        TestCase testCase = testCaseRepository.findByIdAndProblem_Id(testCaseId, problemId)
+                .orElseThrow(() -> new AppException(ErrorCode.TEST_CASE_NOT_FOUND));
         return toTestCaseResponse(testCase);
     }
 

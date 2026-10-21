@@ -35,7 +35,6 @@ class ContestProblemApiServiceTests {
     private SubmissionResultCache resultCache;
     private EntityManager entityManager;
     private ProblemRepository problemRepository;
-    private SchemaRepository schemas;
     private com.shawnix.seeql.repository.ProblemDialectRepository problemDialects;
     private TestCaseRepository testCases;
     private JudgeOutboxRepository outbox;
@@ -53,7 +52,6 @@ class ContestProblemApiServiceTests {
         resultCache = mock(SubmissionResultCache.class);
         entityManager = mock(EntityManager.class);
         problemRepository = mock(ProblemRepository.class);
-        schemas = mock(SchemaRepository.class);
         testCases = mock(TestCaseRepository.class);
         outbox = mock(JudgeOutboxRepository.class);
         submissionService = new SubmissionService(
@@ -61,7 +59,7 @@ class ContestProblemApiServiceTests {
                 testCases, mock(MinioService.class),
                 mock(JudgeStorage.class), mock(SubmissionRateLimiter.class), resultCache,
                 mock(ObjectMapper.class), entityManager, contestProblems, participants,
-                problemDialects = mock(com.shawnix.seeql.repository.ProblemDialectRepository.class), schemas);
+                problemDialects = mock(com.shawnix.seeql.repository.ProblemDialectRepository.class));
     }
 
     @Test
