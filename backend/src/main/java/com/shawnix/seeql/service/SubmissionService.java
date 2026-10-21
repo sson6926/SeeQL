@@ -5,7 +5,6 @@ import com.shawnix.seeql.dto.request.submission.SubmissionRequest;
 import com.shawnix.seeql.dto.response.submission.SubmissionResponse;
 import com.shawnix.seeql.entity.JudgeOutbox;
 import com.shawnix.seeql.entity.Problem;
-import com.shawnix.seeql.entity.Schema;
 import com.shawnix.seeql.entity.Submission;
 import com.shawnix.seeql.entity.ContestProblem;
 import com.shawnix.seeql.entity.Contest;
@@ -24,7 +23,6 @@ import com.shawnix.seeql.judge.JudgeStorage;
 import com.shawnix.seeql.judge.SubmissionRateLimiter;
 import com.shawnix.seeql.repository.JudgeOutboxRepository;
 import com.shawnix.seeql.repository.ProblemRepository;
-import com.shawnix.seeql.repository.SchemaRepository;
 import com.shawnix.seeql.repository.SubmissionRepository;
 import com.shawnix.seeql.repository.TestCaseRepository;
 import com.shawnix.seeql.entity.ProblemDialect;
@@ -67,7 +65,6 @@ public class SubmissionService {
     private final SubmissionRepository submissionRepository;
     private final JudgeOutboxRepository judgeOutboxRepository;
     private final ProblemRepository problemRepository;
-    private final SchemaRepository schemaRepository;
     private final TestCaseRepository testCaseRepository;
     private final MinioService minioService;
     private final JudgeStorage judgeStorage;
@@ -95,26 +92,18 @@ public class SubmissionService {
 
         ProblemDialect problemDialect = problemDialectRepository
                 .findByProblem_IdAndDialectAndIsActiveTrue(problemId, submissionRequest.dialect())
-                .orElse(null);
+                .orElseThrow(() -> new AppException(ErrorCode.UNSUPPORTED_DIALECT_FOR_PROBLEM));
 
-        String schemaKey;
-        String solutionKey;
-        List<TestCase> selectedTests;
-
-        if (problemDialect != null) {
-            schemaKey = problemDialect.getSchemaContentKey();
-            solutionKey = problemDialect.getSolutionQueryKey();
-            selectedTests = problemDialect.getTestCases().stream()
-                    .filter(test -> submissionKind == SubmissionKind.SUBMIT || Boolean.TRUE.equals(test.getIsSample()))
-                    .sorted(Comparator.comparing(TestCase::getOrderIndex).thenComparing(TestCase::getId))
-                    .toList();
-        } else {
-            // Fallback for problems before multi-dialect migration or legacy tests
-            Schema schema = findProblemSchema(problemId);
-            schemaKey = schema.getSchemaContentKey();
-            solutionKey = problem.getSolutionQueryKey();
-            selectedTests = findApplicableTests(problemId, submissionKind);
+        String schemaKey = problemDialect.getSchemaContentKey();
+        if (schemaKey == null || schemaKey.isBlank()) {
+            throw new AppException(ErrorCode.PROBLEM_SCHEMA_MISSING);
         }
+        String solutionKey = problemDialect.getSolutionQueryKey();
+
+        List<TestCase> selectedTests = testCaseRepository
+                .findByDialect_IdOrderByOrderIndexAscIdAsc(problemDialect.getId()).stream()
+                .filter(test -> submissionKind == SubmissionKind.SUBMIT || Boolean.TRUE.equals(test.getIsSample()))
+                .toList();
 
         validateJudgingConfiguration(problem, solutionKey, selectedTests);
 
@@ -248,18 +237,6 @@ public class SubmissionService {
         if (problem.getTimeLimit() > MAX_TIME_LIMIT_MS) {
             throw new AppException(ErrorCode.INVALID_JUDGING_TIME_LIMIT);
         }
-    }
-
-    private Schema findProblemSchema(Long problemId) {
-        return schemaRepository.findByProblem_Id(problemId)
-                .orElseThrow(() -> new AppException(ErrorCode.PROBLEM_SCHEMA_MISSING));
-    }
-
-    private List<TestCase> findApplicableTests(Long problemId, SubmissionKind kind) {
-        return testCaseRepository.findByProblem_Id(problemId).stream()
-                .filter(test -> kind == SubmissionKind.SUBMIT || Boolean.TRUE.equals(test.getIsSample()))
-                .sorted(Comparator.comparing(TestCase::getId))
-                .toList();
     }
 
     private void validateJudgingConfiguration(Problem problem, String solutionKey, List<TestCase> selectedTests) {
