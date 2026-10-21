@@ -1,5 +1,4 @@
-import {Box, Button, Typography} from "@mui/material";
-import {CheckCircle} from "@mui/icons-material";
+import {Box, Button} from "@mui/material";
 
 const STEP_NEXT_LABELS = {
     1: "Tiếp theo: Lược đồ",
@@ -15,7 +14,8 @@ export const ProblemEditorFooter = ({
     onCancel,
     onPrevStep,
     onNextStep,
-    onPublish
+    onPublish,
+    onSaveDraft
 }) => {
     const nextLabel = isLastStep
         ? (isEditMode ? "Lưu thay đổi" : "Xuất bản bài tập")
@@ -30,18 +30,11 @@ export const ProblemEditorFooter = ({
                 borderColor: "divider",
                 display: "flex",
                 flexDirection: {xs: "column", sm: "row"},
-                justifyContent: "space-between",
+                justifyContent: "flex-end",
                 alignItems: {xs: "stretch", sm: "center"},
                 gap: 2
             }}
         >
-            <Box sx={{display: "flex", alignItems: "center", gap: 1}}>
-                <CheckCircle sx={{color: "success.main", fontSize: 20}} />
-                <Typography variant="body2" sx={{color: "text.secondary"}}>
-                    Đã lưu tất cả thay đổi trên trình duyệt
-                </Typography>
-            </Box>
-
             <Box
                 sx={{
                     display: "flex",
@@ -77,6 +70,21 @@ export const ProblemEditorFooter = ({
                 >
                     Quay lại
                 </Button>
+                {onSaveDraft && (
+                    <Button
+                        variant="outlined"
+                        onClick={onSaveDraft}
+                        sx={{
+                            borderRadius: 1.5,
+                            textTransform: "none",
+                            borderColor: "divider",
+                            color: "text.primary",
+                            px: 2.5
+                        }}
+                    >
+                        Lưu bản nháp
+                    </Button>
+                )}
                 <Button
                     variant="contained"
                     onClick={isLastStep ? onPublish : onNextStep}

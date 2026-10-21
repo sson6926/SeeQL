@@ -3,6 +3,7 @@ import {FormInput} from "@ui/form/FormInput.jsx";
 import {FormSelect} from "@ui/form/FormSelect.jsx";
 import {MarkdownEditorCard} from "@ui/editor/markdown/MarkdownEditorCard.jsx";
 import {PROBLEM_DIFFICULTIES, PROBLEM_TOPICS} from "@pages/sample/data/problem/mockProblemEditorConfig.js";
+import {toSlug} from "@utils/string/stringHelpers.js";
 
 export const ProblemBasicInfoStep = ({
     formData,
@@ -28,16 +29,7 @@ export const ProblemBasicInfoStep = ({
     const handleTitleChange = (val) => {
         updateField("title", val);
         if (!slug || slug.trim() === "") {
-            const autoSlug = val
-                .toLowerCase()
-                .trim()
-                .normalize("NFD")
-                .replace(/[\u0300-\u036f]/g, "")
-                .replace(/[đĐ]/g, "d")
-                .replace(/[^a-z0-9\s-]/g, "")
-                .replace(/[\s_-]+/g, "-")
-                .replace(/^-+|-+$/g, "");
-            updateField("slug", autoSlug);
+            updateField("slug", toSlug(val));
         }
     };
 

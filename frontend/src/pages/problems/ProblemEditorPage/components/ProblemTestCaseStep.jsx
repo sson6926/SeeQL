@@ -28,7 +28,7 @@ export const ProblemTestCaseStep = ({testcases = [], onChange}) => {
         <Box sx={{display: "flex", flexDirection: "column", gap: 3}}>
             <Box>
                 <Typography variant="h6" sx={{fontWeight: 700}}>
-                    Bộ kiểm thử (Testcases)
+                    Bộ kiểm thử
                 </Typography>
                 <Typography variant="body2" sx={{color: "text.secondary"}}>
                     Thêm các câu lệnh SQL chèn dữ liệu mẫu (INSERT INTO...) và cấu hình ẩn/hiện đối với học viên.

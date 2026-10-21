@@ -1,7 +1,6 @@
 import { Accordion, AccordionDetails, AccordionSummary, Box, Typography } from "@mui/material";
 import { KeyboardArrowDown } from "@mui/icons-material";
 import { SqlCodeToolbarEditor } from "@ui/editor/code/SqlCodeToolbarEditor.jsx";
-import { MonacoCodeEditor } from "@ui/editor/code/MonacoCodeEditor.jsx";
 
 export const ProblemSchemaStep = ({
     schemaSql = "",
@@ -48,12 +47,10 @@ export const ProblemSchemaStep = ({
                     <Typography variant="body2" sx={{ color: "text.secondary", mb: 2 }}>
                         Đoạn mã SQL khung mẫu hiển thị sẵn trong khung soạn thảo khi học viên mở bài làm.
                     </Typography>
-                    <MonacoCodeEditor
-                        label="Đoạn mã gợi ý"
+                    <SqlCodeToolbarEditor
                         value={starterSql}
                         onChange={(val) => onStarterSqlChange?.(val || "")}
-                        height="240px"
-                        placeholder="SELECT ... FROM ..."
+                        height={240}
                     />
                 </AccordionDetails>
             </Accordion>
@@ -76,14 +73,12 @@ export const ProblemSchemaStep = ({
                 </AccordionSummary>
                 <AccordionDetails sx={{ px: 3, pb: 3, pt: 0 }}>
                     <Typography variant="body2" sx={{ color: "text.secondary", mb: 2 }}>
-                        Câu truy vấn SQL chính xác của giáo viên dùng để thực thi sinh kết quả mong muốn và đối chiếu chấm bài.
+                        Câu truy vấn SQL chính xác của giảng viên dùng để thực thi sinh kết quả mong muốn và đối chiếu chấm bài.
                     </Typography>
-                    <MonacoCodeEditor
-                        label="Lời giải chuẩn "
+                    <SqlCodeToolbarEditor
                         value={solutionSql}
                         onChange={(val) => onSolutionSqlChange?.(val || "")}
-                        height="240px"
-                        placeholder="SELECT e.name, d.name FROM ..."
+                        height={240}
                     />
                 </AccordionDetails>
             </Accordion>

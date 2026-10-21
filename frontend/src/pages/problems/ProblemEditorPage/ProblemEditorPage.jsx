@@ -93,6 +93,7 @@ export const ProblemEditorPage = () => {
                 onPrevStep={onPrevStep}
                 onNextStep={onNextStep}
                 onPublish={actions.handlePublish}
+                onSaveDraft={actions.handleSaveDraft}
             />
 
             <Suspense fallback={null}>
@@ -102,8 +103,7 @@ export const ProblemEditorPage = () => {
                         onClose={dialogs.cancelDialog.closeDialog}
                         to={cancelRedirectUrl}
                         title={isEditMode ? "Xác nhận hủy chỉnh sửa?" : "Xác nhận hủy tạo bài tập?"}
-                        description={isEditMode ? "Mọi thay đổi chưa lưu trên bài tập này sẽ bị hủy bỏ." : "Toàn bộ nội dung đề bài, cấu hình thuộc tính, cấu trúc bảng (Schema) và các testcase bạn vừa nhập sẽ không được lưu lại."}
-                        warningNote="Hành động này không thể hoàn tác. Bạn có chắc chắn muốn quay về không?"
+                        description={isEditMode ? "Mọi thay đổi chưa lưu trên bài tập này sẽ bị hủy bỏ và không thể hoàn tác." : "Toàn bộ nội dung đề bài, cấu trúc bảng và các bộ dữ liệu bạn vừa nhập sẽ không được lưu lại."}
                     />
                 )}
                 {dialogs.uploadDialog.isOpen && (
