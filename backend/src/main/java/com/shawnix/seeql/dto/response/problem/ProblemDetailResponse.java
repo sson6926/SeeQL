@@ -26,6 +26,7 @@ public class ProblemDetailResponse {
     private UserRefResponse author;
     private List<TopicRefResponse> topics;
 
+    private com.shawnix.seeql.enums.SqlDialect currentDialect;
     private String schema;
     private List<ProblemSampleCase> sampleTestCases;
     private List<com.shawnix.seeql.enums.SqlDialect> supportedDialects;

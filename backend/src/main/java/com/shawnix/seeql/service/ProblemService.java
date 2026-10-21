@@ -1,40 +1,35 @@
 package com.shawnix.seeql.service;
 
+import com.shawnix.seeql.dto.common.PaginationResponse;
 import com.shawnix.seeql.dto.request.problem.CreateProblemRequest;
 import com.shawnix.seeql.dto.request.problem.UpdateProblemRequest;
-import com.shawnix.seeql.dto.common.PaginationResponse;
-import com.shawnix.seeql.dto.response.problem.ProblemResponse;
 import com.shawnix.seeql.dto.response.problem.ProblemDetailResponse;
+import com.shawnix.seeql.dto.response.problem.ProblemResponse;
 import com.shawnix.seeql.dto.response.problem.ProblemSampleCase;
 import com.shawnix.seeql.dto.response.problem.ProblemSummaryResponse;
 import com.shawnix.seeql.dto.response.topic.TopicRefResponse;
 import com.shawnix.seeql.dto.response.user.UserRefResponse;
 import com.shawnix.seeql.entity.Problem;
-import com.shawnix.seeql.entity.ProblemTopic;
-import com.shawnix.seeql.entity.Topic;
-import com.shawnix.seeql.entity.User;
+import com.shawnix.seeql.entity.ProblemDialect;
+import com.shawnix.seeql.enums.Difficulty;
 import com.shawnix.seeql.enums.QuestionStatus;
+import com.shawnix.seeql.enums.SqlDialect;
 import com.shawnix.seeql.exception.AppException;
 import com.shawnix.seeql.exception.ErrorCode;
+import com.shawnix.seeql.repository.ProblemDialectRepository;
 import com.shawnix.seeql.repository.ProblemRepository;
 import com.shawnix.seeql.repository.ProblemTopicRepository;
-import com.shawnix.seeql.repository.SchemaRepository;
 import com.shawnix.seeql.repository.TestCaseRepository;
-import com.shawnix.seeql.repository.UserRepository;
 import com.shawnix.seeql.repository.TopicRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.data.domain.Pageable;
 
-import java.time.LocalDateTime;
-import com.shawnix.seeql.enums.Difficulty;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Set;
 import java.util.Map;
-import java.util.UUID;
-import com.shawnix.seeql.util.ProblemSlug;
 import java.util.stream.Collectors;
 
 @Service
@@ -43,166 +38,93 @@ import java.util.stream.Collectors;
 public class ProblemService {
 
     private final ProblemRepository problemRepository;
-    private final UserRepository userRepository;
-    private final MinioService minioService;
     private final TopicRepository topicRepository;
     private final ProblemTopicRepository problemTopicRepository;
-    private final SchemaRepository schemaRepository;
     private final TestCaseRepository testCaseRepository;
-    private final com.shawnix.seeql.repository.ProblemDialectRepository problemDialectRepository;
+    private final ProblemDialectRepository problemDialectRepository;
+    private final MinioService minioService;
+    private final AdminProblemService adminProblemService;
 
-    @Transactional
-    public ProblemResponse createProblem(CreateProblemRequest request, Long creatorId) {
-        String requestedSlug = ProblemSlug.normalize(request.getSlug());
-        if (request.getSlug() != null && !request.getSlug().isBlank()
-                && (requestedSlug.isEmpty() || requestedSlug.length() > 300)) {
-            throw new AppException(ErrorCode.INVALID_SLUG);
-        }
-        User createdBy = userRepository.findByIdAndDeletedAtIsNull(creatorId)
-            .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));
-
-        Problem problem = Problem.builder()
-            .title(request.getTitle())
-            .slug("__pending__" + UUID.randomUUID())
-            .contentKey(null)
-            .questionType(request.getQuestionType())
-            .difficulty(request.getDifficulty())
-            .status(request.getStatus())
-            .timeLimit(request.getTimeLimit())
-            .createdBy(createdBy)
-            .build();
-
-        Problem savedProblem = problemRepository.save(problem);
-        String slug = requestedSlug.isEmpty()
-                ? ProblemSlug.fromTitle(request.getTitle(), savedProblem.getId()) : requestedSlug;
-        if (problemRepository.existsBySlug(slug)) throw new AppException(ErrorCode.SLUG_CONFLICT);
-        savedProblem.setSlug(slug);
-        replaceTopics(savedProblem, request.getTopicIds() == null ? Set.of() : request.getTopicIds());
-
-        String contentKey = "problems/" + savedProblem.getId() + "/content.txt";
-        minioService.saveText(request.getContent(), contentKey);
-        savedProblem.setContentKey(contentKey);
-        return toResponse(savedProblem);
-    }
-
-    @Transactional(readOnly = true)
-    public PaginationResponse<ProblemSummaryResponse> searchProblems(Long topicId, Difficulty difficulty,
-                                                                      String keyword, Pageable pageable) {
+    public PaginationResponse<ProblemSummaryResponse> searchProblems(
+            Long topicId,
+            Difficulty difficulty,
+            SqlDialect dialect,
+            String keyword,
+            Pageable pageable
+    ) {
         if (topicId != null && !topicRepository.existsById(topicId)) {
             throw new AppException(ErrorCode.TOPIC_NOT_FOUND);
         }
-        String normalizedKeyword = keyword == null || keyword.isBlank() ? null : keyword.trim();
-        var page = problemRepository.search(topicId, difficulty, normalizedKeyword, pageable);
-        var topics = getTopicSummaries(page.getContent().stream().map(Problem::getId).toList());
-        return PaginationResponse.from(page,
-                problem -> toSummary(problem, topics.getOrDefault(problem.getId(), List.of())));
+        String normalizedKeyword = (keyword == null || keyword.isBlank()) ? null : keyword.trim();
+        Page<Problem> page = problemRepository.search(topicId, difficulty, dialect, normalizedKeyword, pageable);
+
+        List<Long> problemIds = page.getContent().stream().map(Problem::getId).toList();
+        Map<Long, List<TopicRefResponse>> topicsMap = getTopicSummaries(problemIds);
+
+        return PaginationResponse.from(page, problem -> toSummary(problem, topicsMap.getOrDefault(problem.getId(), List.of())));
+    }
+
+    public PaginationResponse<ProblemSummaryResponse> searchProblems(
+            Long topicId,
+            Difficulty difficulty,
+            String keyword,
+            Pageable pageable
+    ) {
+        return searchProblems(topicId, difficulty, null, keyword, pageable);
     }
 
     public ProblemResponse getProblemById(Long id) {
-        Problem problem = getProblemEntity(id);
+        Problem problem = problemRepository.findByIdAndDeletedAtIsNull(id)
+                .orElseThrow(() -> new AppException(ErrorCode.PROBLEM_NOT_FOUND));
         requirePublished(problem);
         return toResponse(problem);
     }
 
     public ProblemDetailResponse getProblemBySlug(String slug) {
+        return getProblemBySlug(slug, null);
+    }
+
+    public ProblemDetailResponse getProblemBySlug(String slug, SqlDialect requestedDialect) {
         Problem problem = problemRepository.findBySlugAndDeletedAtIsNull(slug)
                 .orElseThrow(() -> new AppException(ErrorCode.PROBLEM_NOT_FOUND));
         requirePublished(problem);
-        return toDetail(problem);
+        return toDetail(problem, requestedDialect);
     }
 
-    // Unpublished problems must be indistinguishable from missing ones.
-    private void requirePublished(Problem problem) {
-        if (problem.getStatus() != QuestionStatus.PUBLISHED) {
-            throw new AppException(ErrorCode.PROBLEM_NOT_FOUND);
-        }
+    // --- Backward compatibility delegates (to AdminProblemService) ---
+
+    @Transactional
+    public ProblemResponse createProblem(CreateProblemRequest request, Long creatorId) {
+        var detail = adminProblemService.createProblem(request, creatorId);
+        return getProblemById(detail.getId());
     }
 
     @Transactional
     public ProblemResponse updateProblem(Long id, UpdateProblemRequest request) {
-        Problem problem = lockProblem(id);
-
-        if (request.getTitle() != null) {
-            problem.setTitle(request.getTitle());
-        }
-        if (request.getQuestionType() != null) {
-            problem.setQuestionType(request.getQuestionType());
-        }
-        if (request.getDifficulty() != null) {
-            problem.setDifficulty(request.getDifficulty());
-        }
-        if (request.getStatus() != null) {
-            problem.setStatus(request.getStatus());
-        }
-        if (request.getTimeLimit() != null) {
-            problem.setTimeLimit(request.getTimeLimit());
-        }
-
-        if (request.getTopicIds() != null) {
-            replaceTopics(problem, request.getTopicIds());
-        }
-
-        if (request.getContent() != null) {
-            String contentKey = problem.getContentKey() == null
-                    ? "problems/" + id + "/content.txt" : problem.getContentKey();
-            minioService.saveText(request.getContent(), contentKey);
-            problem.setContentKey(contentKey);
-        }
-
-        return toResponse(problem);
+        adminProblemService.updateProblem(id, request);
+        return getProblemById(id);
     }
 
     @Transactional
     public void deleteProblem(Long id) {
-        Problem problem = lockProblem(id);
-        problem.setDeletedAt(LocalDateTime.now());
-        problemRepository.save(problem);
+        adminProblemService.deleteProblem(id);
     }
 
     @Transactional
     public void updateSolution(Long problemId, String solutionSql) {
-        Problem problem = lockProblem(problemId);
-        // A fixed key keeps the write idempotent: overwriting the same object
-        // instead of leaving the previous one orphaned in the bucket.
-        String solutionObjectKey = solutionKey(problemId);
-        minioService.saveText(solutionSql, solutionObjectKey);
-        problem.setSolutionQueryKey(solutionObjectKey);
+        adminProblemService.saveSolution(problemId, SqlDialect.MYSQL, solutionSql);
     }
 
     public String getSolution(Long problemId) {
-        Problem problem = getProblemEntity(problemId);
-        String key = problem.getSolutionQueryKey();
-        if (key == null) {
-            throw new AppException(ErrorCode.SOLUTION_NOT_FOUND);
+        return adminProblemService.getSolution(problemId, SqlDialect.MYSQL);
+    }
+
+    // --- Helpers ---
+
+    private void requirePublished(Problem problem) {
+        if (problem.getStatus() != QuestionStatus.PUBLISHED) {
+            throw new AppException(ErrorCode.PROBLEM_NOT_FOUND);
         }
-        return minioService.readText(key);
-    }
-
-    private String solutionKey(Long problemId) {
-        return "problems/" + problemId + "/solutions/solution.sql";
-    }
-
-    private Problem getProblemEntity(Long id) {
-        return problemRepository.findByIdAndDeletedAtIsNull(id)
-                .orElseThrow(() -> new AppException(ErrorCode.PROBLEM_NOT_FOUND));
-    }
-
-    private Problem lockProblem(Long id) {
-        return problemRepository.findActiveByIdForUpdate(id)
-                .orElseThrow(() -> new AppException(ErrorCode.PROBLEM_NOT_FOUND));
-    }
-
-    private void replaceTopics(Problem problem, Set<Long> topicIds) {
-        List<Topic> topics = topicRepository.findAllById(topicIds);
-        if (topics.size() != topicIds.size()) throw new AppException(ErrorCode.TOPIC_NOT_FOUND);
-
-        List<ProblemTopic> existing = problemTopicRepository.findAllByProblem_Id(problem.getId());
-        Set<Long> existingIds = existing.stream().map(pt -> pt.getTopic().getId()).collect(Collectors.toSet());
-        problemTopicRepository.deleteAll(existing.stream()
-                .filter(pt -> !topicIds.contains(pt.getTopic().getId())).toList());
-        problemTopicRepository.saveAll(topics.stream()
-                .filter(topic -> !existingIds.contains(topic.getId()))
-                .map(topic -> ProblemTopic.builder().problem(problem).topic(topic).build()).toList());
     }
 
     private ProblemResponse toResponse(Problem problem) {
@@ -224,24 +146,45 @@ public class ProblemService {
                 .build();
     }
 
-    private ProblemDetailResponse toDetail(Problem problem) {
-        String schema = schemaRepository.findByProblem_Id(problem.getId())
-                .map(entity -> minioService.readText(entity.getSchemaContentKey()))
-                .orElse(null);
+    private ProblemDetailResponse toDetail(Problem problem, SqlDialect requestedDialect) {
+        List<ProblemDialect> activeDialects = problemDialectRepository.findByProblem_IdAndIsActiveTrue(problem.getId());
 
-        List<ProblemSampleCase> sampleTestCases = testCaseRepository
-                .findByProblem_IdAndIsSampleTrueOrderById(problem.getId()).stream()
-                .map(testCase -> ProblemSampleCase.builder()
-                        .id(testCase.getId())
-                        .seed(testCase.getSeedDataKey() == null
-                                ? null : minioService.readText(testCase.getSeedDataKey()))
-                        .build())
+        List<SqlDialect> supportedDialects = activeDialects.stream()
+                .map(ProblemDialect::getDialect)
                 .toList();
 
-        List<com.shawnix.seeql.enums.SqlDialect> supportedDialects = problemDialectRepository
-                .findByProblem_IdAndIsActiveTrue(problem.getId()).stream()
-                .map(com.shawnix.seeql.entity.ProblemDialect::getDialect)
-                .toList();
+        ProblemDialect selectedDialect = null;
+        if (requestedDialect != null) {
+            selectedDialect = activeDialects.stream()
+                    .filter(pd -> pd.getDialect() == requestedDialect)
+                    .findFirst()
+                    .orElse(null);
+        }
+
+        if (selectedDialect == null && !activeDialects.isEmpty()) {
+            selectedDialect = activeDialects.stream()
+                    .filter(pd -> pd.getDialect() == SqlDialect.MYSQL)
+                    .findFirst()
+                    .orElse(activeDialects.get(0));
+        }
+
+        String schema = null;
+        List<ProblemSampleCase> sampleTestCases = List.of();
+        SqlDialect currentDialect = null;
+
+        if (selectedDialect != null) {
+            currentDialect = selectedDialect.getDialect();
+            if (selectedDialect.getSchemaContentKey() != null && !selectedDialect.getSchemaContentKey().isBlank()) {
+                schema = minioService.readText(selectedDialect.getSchemaContentKey());
+            }
+            sampleTestCases = testCaseRepository
+                    .findByDialect_IdAndIsSampleTrueOrderByOrderIndexAscIdAsc(selectedDialect.getId()).stream()
+                    .map(tc -> ProblemSampleCase.builder()
+                            .id(tc.getId())
+                            .seed(tc.getSeedDataKey() != null ? minioService.readText(tc.getSeedDataKey()) : null)
+                            .build())
+                    .toList();
+        }
 
         return ProblemDetailResponse.builder()
                 .id(problem.getId())
@@ -258,6 +201,7 @@ public class ProblemService {
                         .name(problem.getCreatedBy().getName())
                         .build())
                 .topics(getTopicSummaries(List.of(problem.getId())).getOrDefault(problem.getId(), List.of()))
+                .currentDialect(currentDialect)
                 .schema(schema)
                 .sampleTestCases(sampleTestCases)
                 .supportedDialects(supportedDialects)
@@ -265,6 +209,10 @@ public class ProblemService {
     }
 
     private ProblemSummaryResponse toSummary(Problem problem, List<TopicRefResponse> topics) {
+        List<SqlDialect> supportedDialects = problemDialectRepository.findByProblem_IdAndIsActiveTrue(problem.getId()).stream()
+                .map(ProblemDialect::getDialect)
+                .toList();
+
         return ProblemSummaryResponse.builder()
                 .id(problem.getId())
                 .title(problem.getTitle())
@@ -272,6 +220,7 @@ public class ProblemService {
                 .questionType(problem.getQuestionType())
                 .difficulty(problem.getDifficulty())
                 .topics(topics)
+                .supportedDialects(supportedDialects)
                 .build();
     }
 
