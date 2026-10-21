@@ -1,4 +1,4 @@
-import {lazy, Suspense, useMemo, useState} from "react";
+import {Suspense, useMemo, useState} from "react";
 import {useLocation, useNavigate} from "react-router-dom";
 import {Box, Button, Card, Typography} from "@mui/material";
 import {CategoryOutlined} from "@mui/icons-material";
@@ -12,10 +12,11 @@ import {formatDateTime} from "@utils/date/dateHelpers.js";
 import {useTopicList} from "./useTopicList.js";
 import {TopicCardItem} from "./components/TopicCardItem.jsx";
 import {TopicActionMenu} from "./components/TopicActionMenu.jsx";
+import {lazyNamed} from "@utils/routing/lazyNamed.js";
 
-const CreateTopicDialog = lazy(() => import("@ui/modal/CreateTopicDialog.jsx"));
-const EditTopicDialog = lazy(() => import("@ui/modal/EditTopicDialog.jsx"));
-const DeleteConfirmDialog = lazy(() => import("@ui/modal/DeleteConfirmDialog.jsx"));
+const CreateTopicDialog = lazyNamed(() => import("@ui/modal/CreateTopicDialog.jsx"), "CreateTopicDialog");
+const EditTopicDialog = lazyNamed(() => import("@ui/modal/EditTopicDialog.jsx"), "EditTopicDialog");
+const DeleteConfirmDialog = lazyNamed(() => import("@ui/modal/DeleteConfirmDialog.jsx"), "DeleteConfirmDialog");
 
 export const TopicListPage = () => {
     const navigate = useNavigate();
@@ -217,5 +218,3 @@ export const TopicListPage = () => {
         </Box>
     );
 };
-
-export default TopicListPage;

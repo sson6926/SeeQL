@@ -1,4 +1,4 @@
-import {lazy, Suspense, useState} from "react";
+import {Suspense, useState} from "react";
 import {Box, Button, Typography} from "@mui/material";
 import {ResponsiveDataTable} from "@ui/table/ResponsiveDataTable.jsx";
 import {useUserList} from "./useUserList.js";
@@ -7,10 +7,12 @@ import {UserListToolbar} from "./components/UserListToolbar.jsx";
 import {UserCardItem} from "./components/UserCardItem.jsx";
 import {UserActionMenu} from "./components/UserActionMenu.jsx";
 
-const CreateUserDialog = lazy(() => import("@ui/modal/CreateUserDialog.jsx"));
-const DeleteConfirmDialog = lazy(() => import("@ui/modal/DeleteConfirmDialog.jsx"));
-const EditUserRoleDialog = lazy(() => import("@ui/modal/EditUserRoleDialog.jsx"));
-const EditUserDialog = lazy(() => import("@ui/modal/EditUserDialog.jsx"));
+import {lazyNamed} from "@utils/routing/lazyNamed.js";
+
+const CreateUserDialog = lazyNamed(() => import("@ui/modal/CreateUserDialog.jsx"), "CreateUserDialog");
+const DeleteConfirmDialog = lazyNamed(() => import("@ui/modal/DeleteConfirmDialog.jsx"), "DeleteConfirmDialog");
+const EditUserRoleDialog = lazyNamed(() => import("@ui/modal/EditUserRoleDialog.jsx"), "EditUserRoleDialog");
+const EditUserDialog = lazyNamed(() => import("@ui/modal/EditUserDialog.jsx"), "EditUserDialog");
 
 export const UserListPage = () => {
     const {data, filters, pagination, sorting, menus, dialogs, actions} = useUserList();

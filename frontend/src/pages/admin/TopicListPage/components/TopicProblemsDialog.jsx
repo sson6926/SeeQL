@@ -172,5 +172,3 @@ export const TopicProblemsDialog = ({
         </Dialog>
     );
 };
-
-export default TopicProblemsDialog;

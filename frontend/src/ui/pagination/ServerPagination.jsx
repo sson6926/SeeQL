@@ -140,5 +140,3 @@ export const ServerPagination = ({
         </Box>
     );
 };
-
-export default ServerPagination;

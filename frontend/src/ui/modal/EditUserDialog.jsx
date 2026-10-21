@@ -169,5 +169,3 @@ export const EditUserDialog = ({
         </Dialog>
     );
 };
-
-export default EditUserDialog;

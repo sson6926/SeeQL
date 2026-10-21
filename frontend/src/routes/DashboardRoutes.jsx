@@ -6,8 +6,10 @@ import {TEACHER_SIDEBAR_SECTIONS} from "@configs/sidebar/TeacherSidebarConfig.js
 import {STUDENT_SIDEBAR_SECTIONS} from "@configs/sidebar/StudentSidebarConfig.jsx";
 import {WORKSPACE_NAVBAR_CONFIG} from "@configs/navbar/WorkspaceNavbarConfig.jsx";
 import {SidebarLayout} from "@layouts/SidebarLayout.jsx";
-import {DashboardPage} from "@pages/dashboard/DashboardPage/DashboardPage.jsx";
+import {lazyNamed} from "@utils/routing/lazyNamed.js";
 import {ProtectedRoute} from "@routes/guards/ProtectedRoute.jsx";
+
+const DashboardPage = lazyNamed(() => import("@pages/dashboard/DashboardPage/DashboardPage.jsx"), "DashboardPage");
 
 export const DashboardRoutes = () => (
     <>

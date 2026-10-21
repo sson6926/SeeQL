@@ -1,12 +1,13 @@
-import {lazy, Suspense} from "react";
+import {Suspense} from "react";
 import {Box, Button, Card, Stack, Typography} from "@mui/material";
 import {EditOutlined} from "@mui/icons-material";
+import {lazyNamed} from "@utils/routing/lazyNamed.js";
 import {useProfile} from "./useProfile.js";
 import {ProfileHeader} from "./components/ProfileHeader.jsx";
 import {ProfileActivityCard} from "./components/ProfileActivityCard.jsx";
 import {ChangePasswordCard} from "./components/ChangePasswordCard.jsx";
 
-const EditUserDialog = lazy(() => import("@ui/modal/EditUserDialog.jsx"));
+const EditUserDialog = lazyNamed(() => import("@ui/modal/EditUserDialog.jsx"), "EditUserDialog");
 
 export const ProfilePage = () => {
     const {

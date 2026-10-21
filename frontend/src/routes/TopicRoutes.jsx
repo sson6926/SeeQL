@@ -5,9 +5,11 @@ import {ADMIN_SIDEBAR_SECTIONS} from "@configs/sidebar/AdminSidebarConfig.jsx";
 import {TEACHER_SIDEBAR_SECTIONS} from "@configs/sidebar/TeacherSidebarConfig.jsx";
 import {WORKSPACE_NAVBAR_CONFIG} from "@configs/navbar/WorkspaceNavbarConfig.jsx";
 import {SidebarLayout} from "@layouts/SidebarLayout.jsx";
-import {TopicListPage} from "@pages/admin/TopicListPage/TopicListPage.jsx";
-import {TopicDetailPage} from "@pages/admin/TopicDetailPage/TopicDetailPage.jsx";
+import {lazyNamed} from "@utils/routing/lazyNamed.js";
 import {ProtectedRoute} from "@routes/guards/ProtectedRoute.jsx";
+
+const TopicListPage = lazyNamed(() => import("@pages/admin/TopicListPage/TopicListPage.jsx"), "TopicListPage");
+const TopicDetailPage = lazyNamed(() => import("@pages/admin/TopicDetailPage/TopicDetailPage.jsx"), "TopicDetailPage");
 
 export const TopicRoutes = () => (
     <>

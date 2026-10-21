@@ -1,9 +1,11 @@
 import {Route} from "react-router-dom";
 import {AuthLayout} from "@pages/auth/AuthLayout.jsx";
 import {AUTH_PATHS} from "@constants/routePaths.js";
-import {SignInPage} from "@pages/auth/SignInPage/SignInPage.jsx";
-import {SignUpPage} from "@pages/auth/SignUpPage/SignUpPage.jsx";
-import {ForgotPasswordPage} from "@pages/auth/ForgotPasswordPage/ForgotPasswordPage.jsx";
+import {lazyNamed} from "@utils/routing/lazyNamed.js";
+
+const SignInPage = lazyNamed(() => import("@pages/auth/SignInPage/SignInPage.jsx"), "SignInPage");
+const SignUpPage = lazyNamed(() => import("@pages/auth/SignUpPage/SignUpPage.jsx"), "SignUpPage");
+const ForgotPasswordPage = lazyNamed(() => import("@pages/auth/ForgotPasswordPage/ForgotPasswordPage.jsx"), "ForgotPasswordPage");
 
 export const AuthRoutes = () => (
     <Route element={<AuthLayout/>}>

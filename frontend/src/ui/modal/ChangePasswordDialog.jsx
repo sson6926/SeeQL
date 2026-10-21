@@ -217,5 +217,3 @@ export const ChangePasswordDialog = ({
         </Dialog>
     );
 };
-
-export default ChangePasswordDialog;

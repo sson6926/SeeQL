@@ -158,5 +158,3 @@ export const ChangePasswordForm = ({onConfirm, onCancel, loading = false}) => {
         </Box>
     );
 };
-
-export default ChangePasswordForm;

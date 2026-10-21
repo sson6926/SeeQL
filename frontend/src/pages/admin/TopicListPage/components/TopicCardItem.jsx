@@ -63,5 +63,3 @@ export const TopicCardItem = ({topic, onViewProblems}) => {
         </Card>
     );
 };
-
-export default TopicCardItem;

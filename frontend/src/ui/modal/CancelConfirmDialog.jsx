@@ -1,7 +1,7 @@
 import {useNavigate} from "react-router-dom";
 import {Button, Dialog, DialogActions, DialogContent, DialogContentText, DialogTitle} from "@mui/material";
 
-export default function CancelConfirmDialog({
+export const CancelConfirmDialog = ({
     open = false,
     onClose,
     onConfirm,
@@ -10,7 +10,7 @@ export default function CancelConfirmDialog({
     cancelText = "Hủy bỏ và thoát",
     continueText = "Tiếp tục chỉnh sửa",
     to = -1
-}) {
+}) => {
     const navigate = useNavigate();
 
     const handleConfirm = () => {
@@ -102,4 +102,4 @@ export default function CancelConfirmDialog({
             </DialogActions>
         </Dialog>
     );
-}
+};

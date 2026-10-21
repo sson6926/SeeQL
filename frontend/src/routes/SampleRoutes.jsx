@@ -1,9 +1,11 @@
 import {Route} from "react-router-dom";
-import {SampleComponentPage} from "@pages/sample/page/SampleComponentPage/SampleComponentPage.jsx";
-import {SampleSidebarPage} from "@pages/sample/page/SampleSidebarPage/SampleSidebarPage.jsx";
-import {SampleEditorPage} from "@pages/sample/page/SampleEditorPage/SampleEditorPage.jsx";
+import {lazyNamed} from "@utils/routing/lazyNamed.js";
 import {NavbarLayout} from "@layouts/NavbarLayout";
 import {PUBLIC_NAVBAR_CONFIG} from "@configs/navbar/PublicNavbarConfig.jsx";
+
+const SampleComponentPage = lazyNamed(() => import("@pages/sample/page/SampleComponentPage/SampleComponentPage.jsx"), "SampleComponentPage");
+const SampleSidebarPage = lazyNamed(() => import("@pages/sample/page/SampleSidebarPage/SampleSidebarPage.jsx"), "SampleSidebarPage");
+const SampleEditorPage = lazyNamed(() => import("@pages/sample/page/SampleEditorPage/SampleEditorPage.jsx"), "SampleEditorPage");
 
 export const SampleRoutes = () => {
     return (

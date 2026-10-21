@@ -258,5 +258,3 @@ export const CreateUserDialog = ({
         </Dialog>
     );
 };
-
-export default CreateUserDialog;

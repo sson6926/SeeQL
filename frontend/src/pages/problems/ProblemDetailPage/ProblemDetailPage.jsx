@@ -1,4 +1,4 @@
-import {lazy, Suspense, useState} from "react";
+import {Suspense, useState} from "react";
 import {Link} from "react-router-dom";
 import {Box, Button, Grid, Typography} from "@mui/material";
 import {ArrowBack, DeleteOutlined, EditOutlined} from "@mui/icons-material";
@@ -9,8 +9,9 @@ import {SqlCodeEditorCard} from "@ui/editor/code/SqlCodeEditorCard.jsx";
 import {ProblemConsoleAccordion} from "./components/ProblemConsoleAccordion.jsx";
 import {ProblemPracticeWorkspaceLeftPanel} from "./components/ProblemPracticeWorkspaceLeftPanel.jsx";
 import {useProblemDetail} from "./useProblemDetail.js";
+import {lazyNamed} from "@utils/routing/lazyNamed.js";
 
-const DeleteConfirmDialog = lazy(() => import("@ui/modal/DeleteConfirmDialog.jsx"));
+const DeleteConfirmDialog = lazyNamed(() => import("@ui/modal/DeleteConfirmDialog.jsx"), "DeleteConfirmDialog");
 
 export const ProblemDetailPage = () => {
     const [isConsoleExpanded, setIsConsoleExpanded] = useState(false);
@@ -236,5 +237,3 @@ export const ProblemDetailPage = () => {
         </Box>
     );
 };
-
-export default ProblemDetailPage;

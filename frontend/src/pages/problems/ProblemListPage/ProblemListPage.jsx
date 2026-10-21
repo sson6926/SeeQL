@@ -1,8 +1,9 @@
-import {lazy, Suspense, useMemo, useState} from "react";
+import {Suspense, useMemo, useState} from "react";
 import {useLocation} from "react-router-dom";
 import {Box, Typography} from "@mui/material";
 import {ResponsiveDataTable} from "@ui/table/ResponsiveDataTable.jsx";
 import {getProblemCreateUrl} from "@utils/problem/problemHelpers.js";
+import {lazyNamed} from "@utils/routing/lazyNamed.js";
 import {useProblemList} from "./useProblemList.js";
 import {useProblemImport} from "./hooks/useProblemImport.js";
 import {useProblemTableColumns} from "./hooks/useProblemTableColumns.jsx";
@@ -11,8 +12,8 @@ import {ProblemCardItem} from "./components/ProblemCardItem.jsx";
 import {ProblemActionMenu} from "./components/ProblemActionMenu.jsx";
 import {ProblemCreateButtonGroup} from "./components/ProblemCreateButtonGroup.jsx";
 
-const FileUploadDialog = lazy(() => import("@ui/modal/FileUploadDialog.jsx"));
-const DeleteConfirmDialog = lazy(() => import("@ui/modal/DeleteConfirmDialog.jsx"));
+const FileUploadDialog = lazyNamed(() => import("@ui/modal/FileUploadDialog.jsx"), "FileUploadDialog");
+const DeleteConfirmDialog = lazyNamed(() => import("@ui/modal/DeleteConfirmDialog.jsx"), "DeleteConfirmDialog");
 
 export const ProblemListPage = () => {
     const location = useLocation();

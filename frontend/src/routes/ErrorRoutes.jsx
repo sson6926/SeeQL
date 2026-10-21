@@ -1,7 +1,9 @@
 import {Route} from "react-router-dom";
 import {ERROR_PATHS} from "@constants/routePaths.js";
-import {ErrorPage} from "@pages/public/ErrorPage/ErrorPage.jsx";
+import {lazyNamed} from "@utils/routing/lazyNamed.js";
 import {NavbarLayout} from "@layouts/NavbarLayout.jsx";
+
+const ErrorPage = lazyNamed(() => import("@pages/public/ErrorPage/ErrorPage.jsx"), "ErrorPage");
 import {PUBLIC_NAVBAR_CONFIG} from "@configs/navbar/PublicNavbarConfig.jsx";
 import {SCROLL_OFFSET} from "@configs/components/scroll.config.js";
 

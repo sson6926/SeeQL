@@ -1,27 +1,37 @@
+import {Suspense} from "react";
 import {Route, Routes} from "react-router-dom";
-import {LandingPage} from "@pages/public/LandingPage/LandingPage";
+import {PageLoadingFallback} from "@ui/backdrop/PageLoadingFallback.jsx";
+import {lazyNamed} from "@utils/routing/lazyNamed.js";
 import {AdminRoutes} from "@routes/AdminRoutes.jsx";
 import {AuthRoutes} from "@routes/AuthRoutes.jsx";
 import {DashboardRoutes} from "@routes/DashboardRoutes.jsx";
 import {SampleRoutes} from "@routes/SampleRoutes.jsx";
 import {ProblemRoutes} from "@routes/ProblemRoutes.jsx";
+import {TopicRoutes} from "@routes/TopicRoutes.jsx";
 import {UserRoutes} from "@routes/UserRoutes.jsx";
 import {ContestRoutes} from "@routes/ContestRoutes.jsx";
+import {SubmissionRoutes} from "@routes/SubmissionRoutes.jsx";
 import {ErrorRoutes} from "@routes/ErrorRoutes.jsx";
+
+const LandingPage = lazyNamed(() => import("@pages/public/LandingPage/LandingPage"), "LandingPage");
 
 export const AppRoutes = () => {
     return (
-        <Routes>
-            <Route path="/" element={<LandingPage />} />
+        <Suspense fallback={<PageLoadingFallback />}>
+            <Routes>
+                <Route path="/" element={<LandingPage />} />
 
             {SampleRoutes()}
             {AdminRoutes()}
             {AuthRoutes()}
             {DashboardRoutes()}
             {ProblemRoutes()}
+            {TopicRoutes()}
             {UserRoutes()}
             {ContestRoutes()}
+            {SubmissionRoutes()}
             {ErrorRoutes()}
         </Routes>
-    );
+    </Suspense>
+);
 };

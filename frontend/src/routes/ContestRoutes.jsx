@@ -5,8 +5,13 @@ import {TEACHER_SIDEBAR_SECTIONS} from "@configs/sidebar/TeacherSidebarConfig.js
 import {STUDENT_SIDEBAR_SECTIONS} from "@configs/sidebar/StudentSidebarConfig.jsx";
 import {WORKSPACE_NAVBAR_CONFIG} from "@configs/navbar/WorkspaceNavbarConfig.jsx";
 import {SidebarLayout} from "@layouts/SidebarLayout.jsx";
-import {ContestListPage} from "@pages/contests/ContestListPage/ContestListPage.jsx";
-import {ContestDetailPage} from "@pages/contests/ContestDetailPage/ContestDetailPage.jsx";
+import {lazyNamed} from "@utils/routing/lazyNamed.js";
+
+const ContestListPage = lazyNamed(() => import("@pages/contests/ContestListPage/ContestListPage.jsx"), "ContestListPage");
+const ContestDetailPage = lazyNamed(() => import("@pages/contests/ContestDetailPage/ContestDetailPage.jsx"), "ContestDetailPage");
+const ContestProblemsManagePage = lazyNamed(() => import("@pages/contests/ContestProblemsManagePage/ContestProblemsManagePage.jsx"), "ContestProblemsManagePage");
+const ContestProblemAdminViewPage = lazyNamed(() => import("@pages/contests/ContestProblemAdminViewPage/ContestProblemAdminViewPage.jsx"), "ContestProblemAdminViewPage");
+const ContestArenaPage = lazyNamed(() => import("@pages/contests/ContestArenaPage/ContestArenaPage.jsx"), "ContestArenaPage");
 
 export const ContestRoutes = () => (
     <>
@@ -21,6 +26,8 @@ export const ContestRoutes = () => (
         >
             <Route path={ADMIN_PATHS.CONTESTS} element={<ContestListPage />} />
             <Route path={ADMIN_PATHS.CONTESTS_DETAIL} element={<ContestDetailPage />} />
+            <Route path={ADMIN_PATHS.CONTESTS_PROBLEMS_MANAGE} element={<ContestProblemsManagePage />} />
+            <Route path={ADMIN_PATHS.CONTESTS_PROBLEMS_VIEW} element={<ContestProblemAdminViewPage />} />
         </Route>
 
         <Route
@@ -34,6 +41,8 @@ export const ContestRoutes = () => (
         >
             <Route path={TEACHER_PATHS.CONTESTS} element={<ContestListPage />} />
             <Route path={TEACHER_PATHS.CONTESTS_DETAIL} element={<ContestDetailPage />} />
+            <Route path={TEACHER_PATHS.CONTESTS_PROBLEMS_MANAGE} element={<ContestProblemsManagePage />} />
+            <Route path={TEACHER_PATHS.CONTESTS_PROBLEMS_VIEW} element={<ContestProblemAdminViewPage />} />
         </Route>
 
         <Route
@@ -47,6 +56,7 @@ export const ContestRoutes = () => (
         >
             <Route path={STUDENT_PATHS.CONTESTS} element={<ContestListPage />} />
             <Route path={STUDENT_PATHS.CONTESTS_DETAIL} element={<ContestDetailPage />} />
+            <Route path={STUDENT_PATHS.CONTESTS_ARENA} element={<ContestArenaPage />} />
         </Route>
     </>
 );

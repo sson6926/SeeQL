@@ -6,9 +6,11 @@ import {TEACHER_SIDEBAR_SECTIONS} from "@configs/sidebar/TeacherSidebarConfig.js
 import {STUDENT_SIDEBAR_SECTIONS} from "@configs/sidebar/StudentSidebarConfig.jsx";
 import {WORKSPACE_NAVBAR_CONFIG} from "@configs/navbar/WorkspaceNavbarConfig.jsx";
 import {SidebarLayout} from "@layouts/SidebarLayout.jsx";
-import {ProfilePage} from "@pages/user/ProfilePage/ProfilePage.jsx";
+import {lazyNamed} from "@utils/routing/lazyNamed.js";
 import {ProtectedRoute} from "@routes/guards/ProtectedRoute.jsx";
 import {useAuth} from "@hooks/auth/useAuth.js";
+
+const ProfilePage = lazyNamed(() => import("@pages/user/ProfilePage/ProfilePage.jsx"), "ProfilePage");
 
 const AuthenticatedSidebarLayout = () => {
     const {activeRole} = useAuth();

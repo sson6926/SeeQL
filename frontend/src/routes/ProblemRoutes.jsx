@@ -6,10 +6,12 @@ import {TEACHER_SIDEBAR_SECTIONS} from "@configs/sidebar/TeacherSidebarConfig.js
 import {STUDENT_SIDEBAR_SECTIONS} from "@configs/sidebar/StudentSidebarConfig.jsx";
 import {WORKSPACE_NAVBAR_CONFIG} from "@configs/navbar/WorkspaceNavbarConfig.jsx";
 import {SidebarLayout} from "@layouts/SidebarLayout.jsx";
-import {ProblemListPage} from "@pages/problems/ProblemListPage/ProblemListPage.jsx";
-import {ProblemEditorPage} from "@pages/problems/ProblemEditorPage/ProblemEditorPage.jsx";
-import {ProblemDetailPage} from "@pages/problems/ProblemDetailPage/ProblemDetailPage.jsx";
+import {lazyNamed} from "@utils/routing/lazyNamed.js";
 import {ProtectedRoute} from "@routes/guards/ProtectedRoute.jsx";
+
+const ProblemListPage = lazyNamed(() => import("@pages/problems/ProblemListPage/ProblemListPage.jsx"), "ProblemListPage");
+const ProblemEditorPage = lazyNamed(() => import("@pages/problems/ProblemEditorPage/ProblemEditorPage.jsx"), "ProblemEditorPage");
+const ProblemDetailPage = lazyNamed(() => import("@pages/problems/ProblemDetailPage/ProblemDetailPage.jsx"), "ProblemDetailPage");
 
 export const ProblemRoutes = () => (
     <>

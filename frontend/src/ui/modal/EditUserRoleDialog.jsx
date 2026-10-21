@@ -1,5 +1,5 @@
 import {useEffect, useState} from "react";
-import {Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, Typography} from "@mui/material";
+import {Button, Dialog, DialogActions, DialogContent, DialogTitle, Typography} from "@mui/material";
 import {AdminPanelSettingsOutlined} from "@mui/icons-material";
 import {RoleCheckboxList} from "@ui/form/RoleCheckboxList.jsx";
 
@@ -140,5 +140,3 @@ export const EditUserRoleDialog = ({
         </Dialog>
     );
 };
-
-export default EditUserRoleDialog;

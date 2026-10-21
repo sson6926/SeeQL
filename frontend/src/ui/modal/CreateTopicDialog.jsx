@@ -128,5 +128,3 @@ export const CreateTopicDialog = ({
         </Dialog>
     );
 };
-
-export default CreateTopicDialog;

@@ -171,5 +171,3 @@ export const FileUploadDialog = ({
         </Dialog>
     );
 };
-
-export default FileUploadDialog;

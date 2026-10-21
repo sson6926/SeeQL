@@ -134,5 +134,3 @@ export const EditTopicDialog = ({
         </Dialog>
     );
 };
-
-export default EditTopicDialog;

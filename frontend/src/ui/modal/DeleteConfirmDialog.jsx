@@ -133,5 +133,3 @@ export const DeleteConfirmDialog = ({
         </Dialog>
     );
 };
-
-export default DeleteConfirmDialog;

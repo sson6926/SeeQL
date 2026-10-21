@@ -1,4 +1,4 @@
-import {lazy, Suspense, useMemo, useState} from "react";
+import {Suspense, useMemo, useState} from "react";
 import {Link, useLocation} from "react-router-dom";
 import {Box, Card, Chip, Typography} from "@mui/material";
 import {ArrowBack, AssignmentOutlined} from "@mui/icons-material";
@@ -13,8 +13,9 @@ import {getDifficultyTagProps, getProblemDetailUrl} from "@utils/problem/problem
 import {TopicProblemCardItem} from "./components/TopicProblemCardItem.jsx";
 import {TopicProblemActionMenu} from "./components/TopicProblemActionMenu.jsx";
 import {useTopicDetail} from "./useTopicDetail.js";
+import {lazyNamed} from "@utils/routing/lazyNamed.js";
 
-const DeleteConfirmDialog = lazy(() => import("@ui/modal/DeleteConfirmDialog.jsx"));
+const DeleteConfirmDialog = lazyNamed(() => import("@ui/modal/DeleteConfirmDialog.jsx"), "DeleteConfirmDialog");
 
 export const TopicDetailPage = () => {
     const location = useLocation();
@@ -200,5 +201,3 @@ export const TopicDetailPage = () => {
         </Box>
     );
 };
-
-export default TopicDetailPage;

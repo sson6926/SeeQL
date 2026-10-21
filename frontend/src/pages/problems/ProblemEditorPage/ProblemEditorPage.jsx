@@ -1,4 +1,4 @@
-import {lazy, Suspense, useMemo} from "react";
+import {Suspense, useMemo} from "react";
 import {useLocation} from "react-router-dom";
 import {Box} from "@mui/material";
 import {StepCardGroup} from "@ui/card/StepCardItem.jsx";
@@ -11,9 +11,10 @@ import {ProblemBasicInfoStep} from "./components/ProblemBasicInfoStep.jsx";
 import {ProblemSchemaStep} from "./components/ProblemSchemaStep.jsx";
 import {ProblemTestCaseStep} from "./components/ProblemTestCaseStep.jsx";
 import {ProblemPreviewStep} from "./components/ProblemPreviewStep.jsx";
+import {lazyNamed} from "@utils/routing/lazyNamed.js";
 
-const CancelConfirmDialog = lazy(() => import("@ui/modal/CancelConfirmDialog.jsx"));
-const FileUploadDialog = lazy(() => import("@ui/modal/FileUploadDialog.jsx"));
+const CancelConfirmDialog = lazyNamed(() => import("@ui/modal/CancelConfirmDialog.jsx"), "CancelConfirmDialog");
+const FileUploadDialog = lazyNamed(() => import("@ui/modal/FileUploadDialog.jsx"), "FileUploadDialog");
 
 export const ProblemEditorPage = () => {
     const location = useLocation();

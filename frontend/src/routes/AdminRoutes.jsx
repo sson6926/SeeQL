@@ -4,11 +4,11 @@ import {USER_ROLES} from "@constants/userRoles.js";
 import {ADMIN_SIDEBAR_SECTIONS} from "@configs/sidebar/AdminSidebarConfig.jsx";
 import {WORKSPACE_NAVBAR_CONFIG} from "@configs/navbar/WorkspaceNavbarConfig.jsx";
 import {SidebarLayout} from "@layouts/SidebarLayout.jsx";
-import {UserListPage} from "@pages/user/UserListPage/UserListPage.jsx";
-import {TopicListPage} from "@pages/admin/TopicListPage/TopicListPage.jsx";
-import {TopicDetailPage} from "@pages/admin/TopicDetailPage/TopicDetailPage.jsx";
-import {ProfilePage} from "@pages/user/ProfilePage/ProfilePage.jsx";
+import {lazyNamed} from "@utils/routing/lazyNamed.js";
 import {ProtectedRoute} from "@routes/guards/ProtectedRoute.jsx";
+
+const UserListPage = lazyNamed(() => import("@pages/user/UserListPage/UserListPage.jsx"), "UserListPage");
+const ProfilePage = lazyNamed(() => import("@pages/user/ProfilePage/ProfilePage.jsx"), "ProfilePage");
 
 export const AdminRoutes = () => {
     return (
@@ -23,8 +23,6 @@ export const AdminRoutes = () => {
             >
                 <Route path={ADMIN_PATHS.USERS} element={<UserListPage />} />
                 <Route path={ADMIN_PATHS.USERS_DETAIL} element={<ProfilePage />} />
-                <Route path={ADMIN_PATHS.TOPICS} element={<TopicListPage />} />
-                <Route path={ADMIN_PATHS.TOPICS_DETAIL} element={<TopicDetailPage />} />
             </Route>
         </Route>
     );
