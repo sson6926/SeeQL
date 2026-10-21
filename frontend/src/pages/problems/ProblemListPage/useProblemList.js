@@ -9,7 +9,7 @@ import {useProblemPermission} from "@pages/problems/hooks/useProblemPermission.j
 export const useProblemList = () => {
     const queryClient = useQueryClient();
     const {showSuccess, showError} = useAppSnackbar();
-    const {canCreate, canEdit, canDelete, canViewDraft} = useProblemPermission();
+    const {canCreate, canEdit, canDelete, canViewDraft, canViewInternalDetails} = useProblemPermission();
 
     const [createAnchorEl, setCreateAnchorEl] = useState(null);
     const [actionAnchorEl, setActionAnchorEl] = useState(null);
@@ -22,6 +22,7 @@ export const useProblemList = () => {
         searchTerm: "",
         selectedTopic: "",
         selectedDifficulty: "",
+        selectedStatus: "",
         orderBy: "updatedAt",
         order: "desc",
         page: 0,
@@ -153,12 +154,20 @@ export const useProblemList = () => {
     }, []);
 
     const filteredAndSortedProblems = useMemo(() => {
-        const {searchTerm, selectedTopic, selectedDifficulty, orderBy, order} = queryParams;
+        const {searchTerm, selectedTopic, selectedDifficulty, selectedStatus, orderBy, order} = queryParams;
 
         let result = rawProblems.filter((problem) => {
             const hasDraftPermission = typeof canViewDraft === "function" ? canViewDraft(problem) : Boolean(canViewDraft);
             if (!hasDraftPermission && problem.status === PROBLEM_STATUS.DRAFT) {
                 return false;
+            }
+
+            if (!hasDraftPermission) {
+                const isContestOnly = problem.topics?.some((t) => {
+                    const name = (typeof t === "string" ? t : t?.name || "").toLowerCase();
+                    return name === "contest" || name === "kỳ thi" || name === "cuộc thi";
+                }) || problem.slug?.startsWith("contest-");
+                if (isContestOnly) return false;
             }
 
             const topicNames = problem.topics?.map((t) => t.name).join(" ") || problem.topic || "";
@@ -170,8 +179,9 @@ export const useProblemList = () => {
                 problem.topics?.some((t) => String(t.id) === String(selectedTopic) || t.name === selectedTopic) ||
                 problem.topic === selectedTopic;
             const matchDifficulty = !selectedDifficulty || problem.difficulty === selectedDifficulty;
+            const matchStatus = !selectedStatus || problem.status === selectedStatus;
 
-            return matchSearch && matchTopic && matchDifficulty;
+            return matchSearch && matchTopic && matchDifficulty && matchStatus;
         });
 
         return result.sort((a, b) => {
@@ -194,10 +204,31 @@ export const useProblemList = () => {
         return filteredAndSortedProblems.slice(page * rowsPerPage, page * rowsPerPage + rowsPerPage);
     }, [filteredAndSortedProblems, queryParams]);
 
+    const difficultyCounts = useMemo(() => {
+        const counts = {ALL: 0, EASY: 0, MEDIUM: 0, HARD: 0};
+        const hasDraftPermission = typeof canViewDraft === "function" ? canViewDraft : Boolean(canViewDraft);
+        rawProblems.forEach((p) => {
+            if (!hasDraftPermission && p.status === PROBLEM_STATUS.DRAFT) return;
+            if (!hasDraftPermission) {
+                const isContestOnly = p.topics?.some((t) => {
+                    const name = (typeof t === "string" ? t : t?.name || "").toLowerCase();
+                    return name === "contest" || name === "kỳ thi" || name === "cuộc thi";
+                }) || p.slug?.startsWith("contest-");
+                if (isContestOnly) return;
+            }
+            counts.ALL += 1;
+            if (counts[p.difficulty] !== undefined) {
+                counts[p.difficulty] += 1;
+            }
+        });
+        return counts;
+    }, [canViewDraft, rawProblems]);
+
     return {
         data: {
             problems: paginatedProblems,
             totalCount: filteredAndSortedProblems.length,
+            difficultyCounts,
             isLoading,
             isDeleting: deleteMutation.isPending
         },
@@ -207,7 +238,9 @@ export const useProblemList = () => {
             selectedTopic: queryParams.selectedTopic,
             onTopicChange: (val) => updateQueryParams({selectedTopic: val, page: 0}),
             selectedDifficulty: queryParams.selectedDifficulty,
-            onDifficultyChange: (val) => updateQueryParams({selectedDifficulty: val, page: 0})
+            onDifficultyChange: (val) => updateQueryParams({selectedDifficulty: val, page: 0}),
+            selectedStatus: queryParams.selectedStatus,
+            onStatusChange: (val) => updateQueryParams({selectedStatus: val, page: 0})
         },
         pagination: {
             page: queryParams.page,
@@ -241,7 +274,9 @@ export const useProblemList = () => {
         permissions: {
             canCreate,
             canEdit,
-            canDelete
+            canDelete,
+            canViewInternalDetails,
+            canViewDraft
         },
         actions: {
             handleDeleteProblem,

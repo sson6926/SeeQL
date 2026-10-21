@@ -1,44 +1,121 @@
-import {Box, Grid} from "@mui/material";
-import {Search} from "@mui/icons-material";
-import {FormInput} from "@ui/form/FormInput.jsx";
+import {useState} from "react";
+import {Box, Card} from "@mui/material";
 import {FormSelect} from "@ui/form/FormSelect.jsx";
-import {PROBLEM_DIFFICULTIES, PROBLEM_TOPICS} from "@pages/sample/data/problem/mockProblemEditorConfig.js";
+import {ViewModeToggle} from "@ui/table/ViewModeToggle.jsx";
+import {SearchBarInput} from "@ui/inputs/SearchBarInput.jsx";
+
+const DIFFICULTY_OPTIONS = [
+    {value: "", label: "Tất cả độ khó"},
+    {value: "EASY", label: "Dễ"},
+    {value: "MEDIUM", label: "Trung bình"},
+    {value: "HARD", label: "Khó"}
+];
+
+const STATUS_OPTIONS = [
+    {value: "", label: "Tất cả trạng thái"},
+    {value: "PUBLISHED", label: "Đã xuất bản"},
+    {value: "DRAFT", label: "Bản nháp"},
+    {value: "ARCHIVED", label: "Lưu trữ"}
+];
 
 export const ProblemListToolbar = ({
     searchTerm,
     onSearchChange,
-    selectedTopic,
-    onTopicChange,
     selectedDifficulty,
-    onDifficultyChange
+    onDifficultyChange,
+    selectedStatus,
+    onStatusChange,
+    showStatusFilter = true,
+    viewMode = "table",
+    onViewModeChange
 }) => {
+    const [prevSearchTerm, setPrevSearchTerm] = useState(searchTerm);
+    const [inputValue, setInputValue] = useState(searchTerm || "");
+
+    if (prevSearchTerm !== searchTerm) {
+        setPrevSearchTerm(searchTerm);
+        setInputValue(searchTerm || "");
+    }
+
+    const handleSearch = () => {
+        onSearchChange?.(inputValue.trim());
+    };
+
     return (
-        <Box sx={{mb: 3}}>
-            <Grid container spacing={2} sx={{alignItems: "center"}}>
-                <Grid size={{xs: 12, md: 5}}>
-                    <FormInput
-                        variant="outlined"
-                        placeholder="Tìm kiếm bài tập theo tiêu đề..."
-                        value={searchTerm}
-                        onChange={(e) => onSearchChange(e.target.value)}
-                        startIcon={<Search sx={{color: "text.secondary", fontSize: 20}} />}
+        <Card
+            elevation={0}
+            sx={{
+                p: 2,
+                mb: 3,
+                borderRadius: 1.5,
+                border: "1px solid",
+                borderColor: "divider",
+                backgroundColor: "background.paper",
+                display: "flex",
+                flexDirection: "column",
+                gap: 1.5
+            }}
+        >
+            <Box
+                sx={{
+                    display: "flex",
+                    flexDirection: {xs: "column", md: "row"},
+                    alignItems: {xs: "stretch", md: "center"},
+                    gap: 1.5,
+                    width: "100%"
+                }}
+            >
+                <Box sx={{display: "flex", alignItems: "center", gap: 1.5, flex: 1, minWidth: 0}}>
+                    <ViewModeToggle viewMode={viewMode} onChange={onViewModeChange} />
+
+                    <SearchBarInput
+                        label="Tìm kiếm bài tập"
+                        placeholder="Nhập tiêu đề hoặc từ khóa..."
+                        value={inputValue}
+                        onChange={(e) => setInputValue(e.target.value)}
+                        onSearch={handleSearch}
+                        sx={{flex: 1, minWidth: 0}}
                     />
-                </Grid>
-                <Grid size={{xs: 12, sm: 6, md: 3.5}}>
-                    <FormSelect
-                        value={selectedTopic}
-                        onChange={(e) => onTopicChange(e.target.value)}
-                        options={PROBLEM_TOPICS}
-                    />
-                </Grid>
-                <Grid size={{xs: 12, sm: 6, md: 3.5}}>
-                    <FormSelect
-                        value={selectedDifficulty}
-                        onChange={(e) => onDifficultyChange(e.target.value)}
-                        options={PROBLEM_DIFFICULTIES}
-                    />
-                </Grid>
-            </Grid>
-        </Box>
+                </Box>
+
+                {!showStatusFilter && (
+                    <Box sx={{width: {xs: "100%", md: "auto"}, minWidth: 0, maxWidth: {md: 200}, flexShrink: 0}}>
+                        <FormSelect
+                            value={selectedDifficulty}
+                            onChange={(e) => onDifficultyChange(e.target.value)}
+                            options={DIFFICULTY_OPTIONS}
+                        />
+                    </Box>
+                )}
+            </Box>
+
+            {showStatusFilter && (
+                <Box
+                    sx={{
+                        display: "flex",
+                        flexDirection: {xs: "column", sm: "row"},
+                        alignItems: "center",
+                        gap: 1.5,
+                        width: "100%"
+                    }}
+                >
+                    <Box sx={{width: "100%", flex: 1, minWidth: 0}}>
+                        <FormSelect
+                            value={selectedDifficulty}
+                            onChange={(e) => onDifficultyChange(e.target.value)}
+                            options={DIFFICULTY_OPTIONS}
+                        />
+                    </Box>
+
+                    <Box sx={{width: "100%", flex: 1, minWidth: 0}}>
+                        <FormSelect
+                            value={selectedStatus}
+                            onChange={(e) => onStatusChange(e.target.value)}
+                            options={STATUS_OPTIONS}
+                        />
+                    </Box>
+                </Box>
+            )}
+        </Card>
     );
 };

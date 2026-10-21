@@ -1,5 +1,6 @@
 import {Link} from "react-router-dom";
 import {Divider, ListItemIcon, ListItemText, Menu, MenuItem, Typography} from "@mui/material";
+import {alpha} from "@mui/material/styles";
 import {ArchiveOutlined, CheckCircleOutlined, DeleteOutlined, DraftsOutlined, EditOutlined, VisibilityOutlined} from "@mui/icons-material";
 import {PROBLEM_STATUS} from "@constants/problemConstants.js";
 import {getProblemDetailUrl, getProblemEditUrl} from "@utils/problem/problemHelpers.js";
@@ -36,7 +37,7 @@ export const ProblemActionMenu = ({menu, pathname, permissions = {}, onChangeSta
             {canEdit?.(selectedProblem) && (
                 <MenuItem
                     component={Link}
-                    to={getProblemEditUrl(selectedProblem.id, pathname)}
+                    to={getProblemEditUrl(selectedProblem, pathname)}
                     onClick={onClose}
                     sx={{py: 1.25}}
                 >
@@ -63,7 +64,7 @@ export const ProblemActionMenu = ({menu, pathname, permissions = {}, onChangeSta
                             }}
                             sx={{py: 1.25}}
                         >
-                            <ListItemIcon sx={{minWidth: 32, color: "success.main"}}>
+                            <ListItemIcon sx={{minWidth: 32}}>
                                 <CheckCircleOutlined sx={{fontSize: 20}} />
                             </ListItemIcon>
                             <ListItemText>
@@ -83,7 +84,7 @@ export const ProblemActionMenu = ({menu, pathname, permissions = {}, onChangeSta
                             }}
                             sx={{py: 1.25}}
                         >
-                            <ListItemIcon sx={{minWidth: 32, color: "warning.main"}}>
+                            <ListItemIcon sx={{minWidth: 32}}>
                                 <DraftsOutlined sx={{fontSize: 20}} />
                             </ListItemIcon>
                             <ListItemText>
@@ -103,7 +104,7 @@ export const ProblemActionMenu = ({menu, pathname, permissions = {}, onChangeSta
                             }}
                             sx={{py: 1.25}}
                         >
-                            <ListItemIcon sx={{minWidth: 32, color: "text.secondary"}}>
+                            <ListItemIcon sx={{minWidth: 32}}>
                                 <ArchiveOutlined sx={{fontSize: 20}} />
                             </ListItemIcon>
                             <ListItemText>
@@ -125,13 +126,19 @@ export const ProblemActionMenu = ({menu, pathname, permissions = {}, onChangeSta
                             onClose();
                             onDeleteClick(target);
                         }}
-                        sx={{py: 1.25, color: "error.main"}}
+                        sx={(theme) => ({
+                            py: 1.25,
+                            color: theme.palette.mode === "dark" ? theme.palette.error.light : theme.palette.error.main,
+                            "&:hover": {
+                                backgroundColor: alpha(theme.palette.error.main, theme.palette.mode === "dark" ? 0.16 : 0.08)
+                            }
+                        })}
                     >
-                        <ListItemIcon sx={{minWidth: 32, color: "error.main"}}>
+                        <ListItemIcon sx={{minWidth: 32, color: "inherit"}}>
                             <DeleteOutlined sx={{fontSize: 20}} />
                         </ListItemIcon>
                         <ListItemText>
-                            <Typography variant="body2" sx={{fontWeight: 500, color: "error.main"}}>
+                            <Typography variant="body2" sx={{fontWeight: 600, color: "inherit"}}>
                                 Xóa bài tập
                             </Typography>
                         </ListItemText>

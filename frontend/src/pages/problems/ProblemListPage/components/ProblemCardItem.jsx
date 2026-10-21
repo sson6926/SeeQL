@@ -2,9 +2,10 @@ import {Link} from "react-router-dom";
 import {Box, Card, IconButton, Typography} from "@mui/material";
 import {MoreVert} from "@mui/icons-material";
 import {TagBadge} from "@ui/badge/TagBadge.jsx";
+import {formatDateTime} from "@utils/date/dateHelpers.js";
 import {getDifficultyTagProps, getProblemDetailUrl, getStatusTagProps, getTopicLabel} from "@utils/problem/problemHelpers.js";
 
-export const ProblemCardItem = ({problem, pathname, onAction}) => {
+export const ProblemCardItem = ({problem, pathname, onAction, canViewInternalDetails = false}) => {
     const diffProps = getDifficultyTagProps(problem.difficulty);
     const statusProps = getStatusTagProps(problem.status);
 
@@ -60,9 +61,11 @@ export const ProblemCardItem = ({problem, pathname, onAction}) => {
                     <TagBadge color={diffProps.color} size="small">
                         {diffProps.label}
                     </TagBadge>
-                    <TagBadge color={statusProps.color} size="small">
-                        {statusProps.textLabel}
-                    </TagBadge>
+                    {canViewInternalDetails && (
+                        <TagBadge color={statusProps.color} size="small">
+                            {statusProps.textLabel}
+                        </TagBadge>
+                    )}
                 </Box>
             </Box>
 
@@ -71,7 +74,7 @@ export const ProblemCardItem = ({problem, pathname, onAction}) => {
                     Chủ đề: <Box component="span" sx={{color: "text.primary", fontWeight: 500}}>{problem.topics?.map((t) => t.name).join(", ") || getTopicLabel(problem.topic)}</Box>
                 </Typography>
                 <Typography variant="caption" sx={{color: "text.secondary"}}>
-                    {problem.updatedAt}
+                    Cập nhật: {formatDateTime(problem.updatedAt || problem.createdAt)}
                 </Typography>
             </Box>
         </Card>

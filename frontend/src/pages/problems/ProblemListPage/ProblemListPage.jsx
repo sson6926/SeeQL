@@ -1,4 +1,4 @@
-import {lazy, Suspense, useMemo} from "react";
+import {lazy, Suspense, useMemo, useState} from "react";
 import {useLocation} from "react-router-dom";
 import {Box, Typography} from "@mui/material";
 import {ResponsiveDataTable} from "@ui/table/ResponsiveDataTable.jsx";
@@ -21,8 +21,12 @@ export const ProblemListPage = () => {
         onSuccess: () => dialogs.importDialog.closeDialog()
     });
 
+    const [viewMode, setViewMode] = useState("table");
+    const isManagementRoute = location.pathname.startsWith("/admin") || location.pathname.startsWith("/teacher");
+    const isStudentRoute = location.pathname.startsWith("/student");
+    const canViewInternalDetails = !isStudentRoute && (isManagementRoute || Boolean(permissions.canViewInternalDetails));
     const createUrl = useMemo(() => getProblemCreateUrl(location.pathname), [location.pathname]);
-    const columns = useProblemTableColumns(location.pathname);
+    const columns = useProblemTableColumns(location.pathname, {canViewInternalDetails});
 
     return (
         <Box sx={{pb: 6}}>
@@ -41,7 +45,9 @@ export const ProblemListPage = () => {
                         Danh sách bài tập
                     </Typography>
                     <Typography variant="body2" sx={{color: "text.secondary", mt: 0.5}}>
-                        Quản lý toàn bộ ngân hàng câu hỏi và bài tập SQL của hệ thống.
+                        {canViewInternalDetails
+                            ? "Quản lý toàn bộ ngân hàng câu hỏi và bài tập SQL của hệ thống."
+                            : "Khám phá và luyện tập các bài tập SQL từ cơ bản đến nâng cao."}
                     </Typography>
                 </Box>
 
@@ -54,7 +60,17 @@ export const ProblemListPage = () => {
                 )}
             </Box>
 
-            <ProblemListToolbar {...filters} />
+            <ProblemListToolbar
+                searchTerm={filters.searchTerm}
+                onSearchChange={filters.onSearchChange}
+                selectedDifficulty={filters.selectedDifficulty}
+                onDifficultyChange={filters.onDifficultyChange}
+                selectedStatus={filters.selectedStatus}
+                onStatusChange={filters.onStatusChange}
+                showStatusFilter={canViewInternalDetails}
+                viewMode={viewMode}
+                onViewModeChange={setViewMode}
+            />
 
             <ResponsiveDataTable
                 columns={columns}
@@ -70,11 +86,15 @@ export const ProblemListPage = () => {
                 cardConfig={{
                     mobileBreakpoint: "md",
                     cardBorderRadius: 1,
+                    showViewToggle: false,
+                    viewMode,
+                    onViewModeChange: setViewMode,
                     renderMobileCard: (problem, _idx, onAction) => (
                         <ProblemCardItem
                             problem={problem}
                             pathname={location.pathname}
                             onAction={onAction}
+                            canViewInternalDetails={canViewInternalDetails}
                         />
                     )
                 }}
@@ -111,8 +131,7 @@ export const ProblemListPage = () => {
                         onConfirm={actions.handleDeleteProblem}
                         entityLabel="bài tập"
                         itemName={dialogs.deleteDialog.data?.title || menus.actionMenu.selectedProblem?.title}
-                        description="Bài tập này cùng toàn bộ các bài nộp và dữ liệu kiểm thử liên quan sẽ bị xóa vĩnh viễn khỏi hệ thống."
-                        warningNote="Hành động này không thể hoàn tác. Bạn có chắc chắn muốn xóa bài tập này không?"
+                        description="Bài tập này cùng toàn bộ các bài nộp và dữ liệu kiểm thử liên quan sẽ bị xóa vĩnh viễn khỏi hệ thống và không thể hoàn tác."
                         confirmText="Xóa bài tập"
                         cancelText="Giữ lại"
                     />

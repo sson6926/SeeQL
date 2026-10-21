@@ -10,7 +10,7 @@ export const ProblemCreateButtonGroup = ({createUrl, menu, onImportClick}) => {
             <ButtonGroup
                 variant="contained"
                 color="primary"
-                size="small"
+                size="medium"
                 sx={{
                     boxShadow: "none",
                     borderRadius: 1.5,
@@ -35,7 +35,7 @@ export const ProblemCreateButtonGroup = ({createUrl, menu, onImportClick}) => {
                     + Tạo bài tập
                 </Button>
                 <Button
-                    size="small"
+                    size="medium"
                     onClick={onOpen}
                     sx={{px: 0.75, boxShadow: "none"}}
                     aria-label="Tùy chọn tạo bài tập"
