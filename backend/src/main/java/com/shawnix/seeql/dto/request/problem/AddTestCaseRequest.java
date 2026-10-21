@@ -18,4 +18,5 @@ public class AddTestCaseRequest {
     private String seed;
     @NotNull
     private Boolean isSample;
+    private Integer orderIndex;
 }
