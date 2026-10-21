@@ -1,5 +1,6 @@
 import {PROBLEM_ENDPOINTS} from "@constants/apiEndpoints.js";
 import {v1HttpClient} from "@utils/http/httpClient.js";
+import {mapProblemTestcases} from "@utils/problem/problemHelpers.js";
 
 export const getProblems = async (params = {}) => {
     const {data} = await v1HttpClient.get(PROBLEM_ENDPOINTS.LIST, {params});
@@ -82,66 +83,45 @@ export const deleteProblemTestCase = async (problemId, id) => {
 };
 
 export const getProblemDetail = async (idOrSlug, {includeAuthoringData = false} = {}) => {
-    try {
-        const isNumeric = /^\d+$/.test(String(idOrSlug));
-        const res = isNumeric
-            ? await getProblemById(idOrSlug)
-            : await getProblemBySlug(idOrSlug);
-        const prob = res?.data || res;
+    const isNumeric = /^\d+$/.test(String(idOrSlug));
+    const res = isNumeric ? await getProblemById(idOrSlug) : await getProblemBySlug(idOrSlug);
+    const prob = res?.data || res;
 
-        if (prob?.id) {
-            prob.schemaSql = prob.schema || "";
-            prob.solutionSql = "";
+    if (!prob?.id) return prob;
 
-            if (Array.isArray(prob.sampleTestCases) && prob.sampleTestCases.length > 0) {
-                prob.testcases = prob.sampleTestCases.map((tc, idx) => ({
-                    id: String(tc.id || idx),
-                    name: `Testcase ${idx + 1}`,
-                    visible: true,
-                    sql: tc.seed || tc.input || ""
-                }));
-            } else {
-                prob.testcases = [];
-            }
+    const content = prob.content || "";
+    prob.starterSql = prob.starterSql || prob.starter || "";
+    prob.solutionSql = content.match(/```(?:sql:)?solution[^\r\n]*\r?\n([\s\S]*?)```/i)?.[1]?.trim() || "";
+    prob.schemaSql = content.match(/```(?:sql:)?schema[^\r\n]*\r?\n([\s\S]*?)```/i)?.[1]?.trim() || prob.schema || "";
+    prob.description = content
+        ? content.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n?/, "")
+            .replace(/```(?:sql:)?(?:starter|solution|schema)[^\r\n]*\r?\n[\s\S]*?```/gi, "")
+            .replace(/```(?:testcase|sql:testcase):?[^\r\n]*\r?\n[\s\S]*?```/gi, "")
+            .replace(/##\s*(?:Cấu trúc bảng|Bộ kiểm thử).*(?:\r?\n)?/gi, "").trim()
+        : "";
 
-            if (includeAuthoringData) {
-                try {
-                    const solutionRes = await getProblemSolution(prob.id);
-                    prob.solutionSql = solutionRes?.data?.sql || solutionRes?.sql || "";
-                } catch {
-                    prob.solutionSql = "";
-                }
+    const sampleCases = Array.isArray(prob.sampleTestCases) ? prob.sampleTestCases : [];
+    prob.testcases = sampleCases.length > 0 ? mapProblemTestcases(sampleCases) : [];
 
-                try {
-                    const schemasRes = await getProblemSchemas(prob.id);
-                    const schemaList = schemasRes?.data || schemasRes || [];
-                    if (Array.isArray(schemaList) && schemaList.length > 0) {
-                        prob.schemaSql = schemaList[0].content;
-                    }
-                } catch {
-                    // Ignore non-admin or missing schema error
-                }
+    if (!includeAuthoringData) return prob;
 
-                try {
-                    const tcRes = await getProblemTestCases(prob.id);
-                    const tcList = tcRes?.data || tcRes || [];
-                    if (Array.isArray(tcList) && tcList.length > 0) {
-                        prob.testcases = tcList.map((tc, idx) => ({
-                            id: String(tc.id || idx),
-                            name: tc.name || `Testcase ${idx + 1}`,
-                            visible: tc.isSample !== undefined ? tc.isSample : true,
-                            sql: tc.seed || ""
-                        }));
-                    }
-                } catch {
-                    // Ignore non-admin or missing testcases error
-                }
-            }
-        }
-        return prob;
-    } catch (err) {
-        throw err;
+    const [solRes, schemaRes, tcRes] = await Promise.allSettled([
+        getProblemSolution(prob.id),
+        getProblemSchemas(prob.id),
+        getProblemTestCases(prob.id)
+    ]);
+
+    const solData = solRes.status === "fulfilled" ? solRes.value?.data : null;
+    const schemaData = schemaRes.status === "fulfilled" ? (schemaRes.value?.data || schemaRes.value) : null;
+    const tcList = tcRes.status === "fulfilled" ? (tcRes.value?.data || tcRes.value) : null;
+
+    prob.solutionSql = (typeof solData === "string" ? solData : solData?.sql) || solRes.value?.sql || prob.solutionSql;
+    prob.schemaSql = schemaData?.content || schemaData?.sql || (Array.isArray(schemaData) ? schemaData[0]?.content : "") || prob.schemaSql;
+    if (Array.isArray(tcList) && tcList.length > 0) {
+        prob.testcases = mapProblemTestcases(tcList);
     }
+
+    return prob;
 };
 
 export const saveProblem = async (formData) => {
@@ -151,21 +131,27 @@ export const saveProblem = async (formData) => {
         slug,
         markdownContent,
         description,
+        starterSql = "",
         questionType = "QUERY",
         difficulty = "EASY",
         problemStatus = "DRAFT",
         timeLimit = 1000,
         topicIds = [],
         schemaSql = "",
-        starterSql = "",
         solutionSql = "",
         testcases = []
     } = formData;
 
+    const starterRegex = /```(?:sql:)?starter[^\r\n]*\r?\n[\s\S]*?```/gi;
+    const content = (markdownContent || description || "").replace(starterRegex, "").trim();
+    const trimmedStarter = starterSql ? starterSql.trim() : "";
+
     const payload = {
         title,
         slug,
-        content: markdownContent || description || "",
+        content,
+        starterSql: trimmedStarter,
+        starter: trimmedStarter,
         questionType,
         difficulty,
         status: problemStatus,
@@ -198,16 +184,51 @@ export const saveProblem = async (formData) => {
         }
     }
 
-    if (Array.isArray(testcases) && testcases.length > 0) {
+    if (Array.isArray(testcases)) {
+        let existingList = [];
+        if (id) {
+            try {
+                const res = await getProblemTestCases(problemId);
+                existingList = res?.data || res || [];
+                if (!Array.isArray(existingList)) existingList = [];
+            } catch {
+                existingList = [];
+            }
+        }
+
+        const existingMap = new Map(existingList.map((tc) => [String(tc.id), tc]));
+        const currentIds = new Set(testcases.map((tc) => String(tc.id)));
+
+        for (const [oldId] of existingMap) {
+            if (!currentIds.has(oldId)) {
+                try {
+                    await deleteProblemTestCase(problemId, oldId);
+                } catch {
+                    // Ignore error
+                }
+            }
+        }
+
         for (const tc of testcases) {
-            if (tc.sql && tc.sql.trim()) {
+            if (!tc.sql || !tc.sql.trim()) continue;
+            const strId = String(tc.id);
+            if (existingMap.has(strId)) {
+                try {
+                    await updateProblemTestCase(problemId, strId, {
+                        seed: tc.sql.trim(),
+                        isSample: tc.visible !== undefined ? tc.visible : true
+                    });
+                } catch {
+                    // Ignore error
+                }
+            } else {
                 try {
                     await addProblemTestCase(problemId, {
                         seed: tc.sql.trim(),
                         isSample: tc.visible !== undefined ? tc.visible : true
                     });
                 } catch {
-                    // Non-blocking testcase error
+                    // Ignore error
                 }
             }
         }

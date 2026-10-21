@@ -31,6 +31,23 @@ export const getTopicLabel = (topic) => {
     return found?.label || topic || "Mặc định";
 };
 
+export const getProblemTopicDisplay = (problem) => {
+    if (!problem) return null;
+    if (Array.isArray(problem.topics) && problem.topics.length > 0) {
+        const names = problem.topics.map((t) => (typeof t === "object" ? t.name : t)).filter(Boolean);
+        if (names.length > 0) return names.join(", ");
+    }
+    if (typeof problem.topic === "object" && problem.topic?.name) {
+        return problem.topic.name;
+    }
+    if (typeof problem.topic === "string" && problem.topic.trim()) {
+        return getTopicLabel(problem.topic);
+    }
+    if (problem.topicName) return problem.topicName;
+    if (problem.category) return problem.category;
+    return null;
+};
+
 export const getProblemRoutePrefix = (pathname = "") => {
     if (pathname.startsWith("/student")) return "/student";
     if (pathname.startsWith("/teacher")) return "/teacher";
@@ -45,12 +62,67 @@ export const getProblemDetailUrl = (slugOrProblem, pathname = "") => {
     return `${prefix}/problems/${identifier}`;
 };
 
-export const getProblemEditUrl = (id, pathname = "") => {
+export const getProblemEditUrl = (slugOrProblem, pathname = "") => {
     const prefix = getProblemRoutePrefix(pathname);
-    return `${prefix}/problems/${id}/edit`;
+    const identifier = typeof slugOrProblem === "object" && slugOrProblem !== null
+        ? (slugOrProblem.slug || slugOrProblem.id)
+        : slugOrProblem;
+    return `${prefix}/problems/${identifier}/edit`;
 };
 
 export const getProblemCreateUrl = (pathname = "") => {
     const prefix = getProblemRoutePrefix(pathname);
     return `${prefix}/problems/create`;
+};
+
+export const mapProblemTestcases = (rawTestcases = []) => {
+    if (!Array.isArray(rawTestcases)) return [];
+    return rawTestcases.map((tc, idx) => ({
+        id: String(tc.id ?? idx),
+        name: tc.name || `Testcase ${idx + 1}`,
+        sql: tc.sql || tc.seed || tc.input || "",
+        visible: tc.visible !== undefined ? Boolean(tc.visible) : (tc.isSample !== undefined ? Boolean(tc.isSample) : !tc.isHidden)
+    }));
+};
+
+export const mapProblemToFormData = (problem = {}) => {
+    if (!problem || typeof problem !== "object") return {};
+
+    const topics = Array.isArray(problem.topics) ? problem.topics : [];
+    const firstTopicId = topics[0]?.id ? String(topics[0].id) : (problem.topic ? String(problem.topic) : "");
+    const topicIds = topics.length > 0 ? topics.map((t) => (typeof t === "object" ? t.id : t)) : (problem.topicIds || []);
+    const tags = topics.length > 0 ? topics.map((t) => (typeof t === "object" ? t.name : t)).filter(Boolean).join(", ") : (problem.tags || "");
+
+    const timeLimitNum = Number(problem.timeLimit);
+    if (problem.timeLimit !== undefined && problem.timeLimit !== null && (isNaN(timeLimitNum) || timeLimitNum <= 0)) {
+        throw new Error("Dữ liệu thời gian chạy của bài tập không hợp lệ");
+    }
+
+    const memoryLimitNum = Number(problem.memoryLimit);
+    if (problem.memoryLimit !== undefined && problem.memoryLimit !== null && (isNaN(memoryLimitNum) || memoryLimitNum <= 0)) {
+        throw new Error("Dữ liệu giới hạn bộ nhớ của bài tập không hợp lệ");
+    }
+
+    const rawTestcases = Array.isArray(problem.testcases) && problem.testcases.length > 0
+        ? problem.testcases
+        : (Array.isArray(problem.sampleTestCases) ? problem.sampleTestCases : []);
+
+    return {
+        id: problem.id ? String(problem.id) : undefined,
+        title: problem.title || "",
+        slug: problem.slug || "",
+        topic: firstTopicId,
+        topicIds,
+        difficulty: problem.difficulty || "",
+        questionType: problem.questionType || "",
+        problemStatus: problem.status || "",
+        timeLimit: timeLimitNum,
+        memoryLimit: memoryLimitNum,
+        tags,
+        markdownContent: problem.content || "",
+        starterSql: problem.starterSql || "",
+        solutionSql: problem.solutionSql || "",
+        schemaSql: problem.schemaSql || "",
+        testcases: mapProblemTestcases(rawTestcases)
+    };
 };
