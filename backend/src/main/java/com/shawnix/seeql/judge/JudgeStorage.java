@@ -1,9 +1,5 @@
 package com.shawnix.seeql.judge;
 
-import com.shawnix.seeql.exception.AppException;
-import com.shawnix.seeql.exception.ErrorCode;
-import io.minio.CopyObjectArgs;
-import io.minio.CopySource;
 import io.minio.ListObjectsArgs;
 import io.minio.MinioClient;
 import io.minio.RemoveObjectArgs;
@@ -23,19 +19,7 @@ public class JudgeStorage {
     @Value("${minio.bucket-name}")
     private String bucketName;
 
-    public void copyObject(String sourceObjectKey, String destinationObjectKey) {
-        try {
-            minioClient.copyObject(CopyObjectArgs.builder()
-                    .bucket(bucketName)
-                    .object(destinationObjectKey)
-                    .source(CopySource.builder().bucket(bucketName).object(sourceObjectKey).build())
-                    .build());
-        } catch (Exception exception) {
-            throw new AppException(ErrorCode.JUDGING_SNAPSHOT_UNAVAILABLE);
-        }
-    }
-
-    // Xóa toàn bộ file trong thư mục snapshot của một submission.
+    // Xóa các file do submission tạo trong MinIO, hiện gồm query.sql.
     public void deleteObjectsByPrefix(String objectPrefix) {
         if (!objectPrefix.matches("judge/(runs|submissions)/[a-f0-9-]{36}/")) {
             throw new IllegalArgumentException("Invalid judge object prefix");
@@ -56,15 +40,9 @@ public class JudgeStorage {
         }
     }
 
-    // Only this module's UUID namespaces are eligible. Never touch problem assets.
-    /*
-    * Một snapshot bị orphan khi file còn trong MinIO nhưng submission tương ứng không tồn tại trong database. Trường hợp này có thể xảy ra khi:
-      1. Backend copy file snapshot lên MinIO
-      2. Transaction database rollback / lỗi trước khi lưu submission
-      3. File MinIO vẫn còn
-      4. Bảng submission không có record tương ứng
-    * */
-    public void deleteOrphanedObjects(Instant orphanedBefore, Predicate<String> submissionSnapshotExists) {
+    // Chỉ xử lý thư mục có UUID của submission, không đụng đến các object của problem.
+    // Query bị mồ côi khi file còn trên MinIO nhưng bản ghi submission không còn trong DB, ví dụ sau rollback.
+    public void deleteOrphanedObjects(Instant orphanedBefore, Predicate<String> submissionExists) {
         try {
             Set<String> checkedObjectPrefixes = new HashSet<>();
             for (var objectResult : minioClient.listObjects(ListObjectsArgs.builder()
@@ -85,7 +63,7 @@ public class JudgeStorage {
                         + "/"
                         + objectPathSegments[2]
                         + "/";
-                boolean isOrphaned = !submissionSnapshotExists.test(submissionObjectPrefix + "query.sql");
+                boolean isOrphaned = !submissionExists.test(submissionObjectPrefix + "query.sql");
                 if (objectItem.lastModified().toInstant().isBefore(orphanedBefore)
                         && checkedObjectPrefixes.add(submissionObjectPrefix)
                         && isOrphaned) {

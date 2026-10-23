@@ -88,14 +88,13 @@ class SeeQlApplicationTests {
     @Autowired com.shawnix.seeql.service.SubmissionService submissions;
     @Autowired com.shawnix.seeql.repository.SubmissionRepository submissionRepository;
     @Autowired com.shawnix.seeql.judge.JudgeResultService judgeResults;
-    @Autowired com.shawnix.seeql.judge.OutboxDispatch dispatch;
 
     private final Map<String, String> objects = new ConcurrentHashMap<>();
     private Long creatorId;
 
     @BeforeEach
     void setUp() {
-        for (String table : new String[]{"judge_outbox", "submission", "test_case", "problem_dialect", "problem_topic",
+        for (String table : new String[]{"submission", "test_case", "problem_dialect", "problem_topic",
                 "problem", "user_role", "users", "topic"}) {
             jdbc.update("DELETE FROM " + table);
         }
@@ -561,13 +560,13 @@ class SeeQlApplicationTests {
 
 
     @Test
-    void submissionAndOutboxCommitTogetherAndRollbackTogether() {
+    void submissionAndJudgePayloadCommitTogetherAndRollbackTogether() {
         Long id = judgeProblem();
         var created = submissions.create(id, SubmissionKind.SUBMIT, query(), principal(), "127.0.0.1");
         assertThat(created.status()).isEqualTo(SubmissionStatus.PENDING);
-        assertThat(count("judge_outbox")).isEqualTo(1);
+        assertThat(jdbc.queryForObject("select count(*) from submission where judge_job_payload is not null", Long.class)).isEqualTo(1);
         assertThat(created.userId()).isEqualTo(creatorId);
-        String payload = jdbc.queryForObject("select payload_json from judge_outbox", String.class);
+        String payload = jdbc.queryForObject("select judge_job_payload from submission", String.class);
         assertThat(payload).contains("\"submissionId\":" + created.id()).contains("judge/submissions/")
                 .contains("schema.sql").contains("solution.sql");
         assertThatThrownBy(() -> new TransactionTemplate(transactionManager).execute(tx -> {
@@ -575,7 +574,7 @@ class SeeQlApplicationTests {
             throw new IllegalStateException("rollback");
         })).isInstanceOf(IllegalStateException.class);
         assertThat(count("submission")).isEqualTo(1);
-        assertThat(count("judge_outbox")).isEqualTo(1);
+        assertThat(jdbc.queryForObject("select count(*) from submission where judge_job_payload is not null", Long.class)).isEqualTo(1);
         verify(judgeStorage).deleteObjectsByPrefix(anyString());
     }
 
@@ -605,25 +604,11 @@ class SeeQlApplicationTests {
     }
 
     @Test
-    void outboxRetriesFailuresAndOnlyMarksConfirmedPublish() throws Exception {
-        submissions.create(judgeProblem(), SubmissionKind.SUBMIT, query(), principal(), null);
-        doThrow(new IllegalStateException("broker down")).when(judgePublisher).publishJob(anyString(), anyString());
-        assertThat(dispatch.dispatchNextPendingEvent()).isTrue();
-        assertThat(jdbc.queryForObject("select attempt_count from judge_outbox", Integer.class)).isEqualTo(1);
-        assertThat(jdbc.queryForObject("select published_at from judge_outbox", java.sql.Timestamp.class)).isNull();
-        reset(judgePublisher);
-        jdbc.update("update judge_outbox set next_attempt_at = '2000-01-01'");
-        assertThat(dispatch.dispatchNextPendingEvent()).isTrue();
-        assertThat(jdbc.queryForObject("select published_at from judge_outbox", java.sql.Timestamp.class)).isNotNull();
-        assertThat(dispatch.dispatchNextPendingEvent()).isFalse();
-    }
-
-    @Test
     void runSnapshotsOnlySampleTestsAndRequiresCases() {
         Long problem = judgeProblem();
         adminProblems.addTestCase(problem, SqlDialect.MYSQL, AddTestCaseRequest.builder().seed("select 1").isSample(false).build());
         Long id = submissions.create(problem, SubmissionKind.RUN, query(), principal(), null).id();
-        String payload = jdbc.queryForObject("select payload_json from judge_outbox", String.class);
+        String payload = jdbc.queryForObject("select judge_job_payload from submission where id = ?", String.class, id);
         assertThat(payload).doesNotContain("\"isSample\":false");
         var bad = new com.shawnix.seeql.judge.JudgeMessages.Result(id, SubmissionStatus.COMPLETED,
                 Verdict.ACCEPTED, 1L, 1, 1, null, null);

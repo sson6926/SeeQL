@@ -7,7 +7,6 @@ import com.shawnix.seeql.enums.SubmissionStatus;
 import com.shawnix.seeql.enums.SubmissionKind;
 import com.shawnix.seeql.judge.JudgeMaintenance;
 import com.shawnix.seeql.judge.JudgeStorage;
-import com.shawnix.seeql.judge.OutboxDispatch;
 import com.shawnix.seeql.repository.SubmissionRepository;
 import com.shawnix.seeql.service.SubmissionResultCache;
 import org.junit.jupiter.api.Test;
@@ -26,7 +25,6 @@ import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 class JudgeMaintenanceTests {
-    @Mock OutboxDispatch outboxDispatch;
     @Mock SubmissionRepository submissions;
     @Mock JudgeStorage storage;
     @Mock SubmissionResultCache cache;
@@ -40,7 +38,7 @@ class JudgeMaintenanceTests {
         User owner = mock(User.class);
         Problem problem = mock(Problem.class);
         when(stale.getId()).thenReturn(1L);
-        when(stale.getStatus()).thenReturn(SubmissionStatus.FAILED);
+        when(stale.getStatus()).thenReturn(SubmissionStatus.INTERNAL_SERVER_ERROR);
         when(stale.getUser()).thenReturn(owner);
         when(stale.getProblem()).thenReturn(problem);
         when(finished.isTerminal()).thenReturn(true);
@@ -51,9 +49,9 @@ class JudgeMaintenanceTests {
         maintenance.failStaleSubmissions();
 
         verify(transactionManager, times(1)).commit(any());
-        verify(stale).setStatus(SubmissionStatus.FAILED);
+        verify(stale).setStatus(SubmissionStatus.INTERNAL_SERVER_ERROR);
         verify(cache).putAfterCommit(argThat(response -> response.id().equals(1L)
-                && response.status() == SubmissionStatus.FAILED));
+                && response.status() == SubmissionStatus.INTERNAL_SERVER_ERROR));
         verify(finished, never()).setStatus(any());
     }
 

@@ -37,7 +37,6 @@ class ContestProblemApiServiceTests {
     private ProblemRepository problemRepository;
     private com.shawnix.seeql.repository.ProblemDialectRepository problemDialects;
     private TestCaseRepository testCases;
-    private JudgeOutboxRepository outbox;
     private final UserPrincipal user = new UserPrincipal(7L, "user@example.com", "", List.of("USER"));
 
     @BeforeEach
@@ -53,13 +52,13 @@ class ContestProblemApiServiceTests {
         entityManager = mock(EntityManager.class);
         problemRepository = mock(ProblemRepository.class);
         testCases = mock(TestCaseRepository.class);
-        outbox = mock(JudgeOutboxRepository.class);
         submissionService = new SubmissionService(
-                submissions, outbox, problemRepository,
+                submissions, problemRepository,
                 testCases, mock(MinioService.class),
                 mock(JudgeStorage.class), mock(SubmissionRateLimiter.class), resultCache,
                 mock(ObjectMapper.class), entityManager, contestProblems, participants,
-                problemDialects = mock(com.shawnix.seeql.repository.ProblemDialectRepository.class));
+                problemDialects = mock(com.shawnix.seeql.repository.ProblemDialectRepository.class),
+                mock(org.springframework.context.ApplicationEventPublisher.class));
     }
 
     @Test
