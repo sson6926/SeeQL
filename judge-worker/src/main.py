@@ -5,6 +5,8 @@ from minio import Minio
 
 from application.judge_service import JudgeService
 from domain.comparator import ResultComparator
+from infrastructure.database.mssql_executor import MSSQLExecutor
+from infrastructure.database.mssql_sandbox import MSSQLSandbox
 from infrastructure.database.mysql_executor import MySQLExecutor
 from infrastructure.database.mysql_sandbox import MySQLSandbox
 from infrastructure.messaging.rabbitmq import RabbitMQWorker
@@ -14,6 +16,16 @@ from settings import Settings, get_settings
 logger = logging.getLogger(__name__)
 
 
+def create_sandbox_and_executor(settings: Settings) -> tuple[object, object]:
+    engine = settings.db_engine.lower()
+    if engine == "mssql":
+        return MSSQLSandbox(settings), MSSQLExecutor(settings)
+    elif engine == "mysql":
+        return MySQLSandbox(settings), MySQLExecutor(settings)
+    else:
+        raise ValueError(f"Unsupported database engine: {settings.db_engine}")
+
+
 def build_worker(settings: Settings) -> RabbitMQWorker:
     minio_client = Minio(
         endpoint=settings.minio_endpoint,
@@ -21,10 +33,11 @@ def build_worker(settings: Settings) -> RabbitMQWorker:
         secret_key=settings.minio_secret_key,
         secure=settings.minio_secure,
     )
+    sandbox_manager, executor = create_sandbox_and_executor(settings)
     service = JudgeService(
         storage=MinioStore(minio_client, settings.minio_bucket),
-        sandbox_manager=MySQLSandbox(settings),
-        executor=MySQLExecutor(settings),
+        sandbox_manager=sandbox_manager,  # type: ignore[arg-type]
+        executor=executor,  # type: ignore[arg-type]
         comparator=ResultComparator(),
         max_run_result_bytes=settings.max_run_result_bytes,
     )

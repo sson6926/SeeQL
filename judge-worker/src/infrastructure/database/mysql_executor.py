@@ -50,8 +50,8 @@ class MySQLExecutor:
 
     def _execute(self, sandbox: Sandbox, sql: str, timeout_ms: int) -> ResultSet:
         with pymysql.connect(
-            host=self._settings.mysql_host,
-            port=self._settings.mysql_port,
+            host=self._settings.db_host,
+            port=self._settings.db_port,
             user=sandbox.runner_username,
             password=sandbox.runner_password,
             database=sandbox.database_name,

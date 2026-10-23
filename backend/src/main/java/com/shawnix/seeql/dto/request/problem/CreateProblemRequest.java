@@ -1,6 +1,7 @@
 package com.shawnix.seeql.dto.request.problem;
 
 import com.shawnix.seeql.enums.Difficulty;
+import com.shawnix.seeql.enums.ProblemVisibility;
 import com.shawnix.seeql.enums.QuestionStatus;
 import com.shawnix.seeql.enums.QuestionType;
 import lombok.Data;
@@ -32,6 +33,8 @@ public class CreateProblemRequest {
 
     @NotNull(message = "Status is required")
     private QuestionStatus status;
+
+    private ProblemVisibility visibility = ProblemVisibility.PUBLIC;
 
     @NotNull(message = "TimeLimit is required")
     @Positive(message = "TimeLimit must be greater than 0")

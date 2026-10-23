@@ -31,6 +31,7 @@ public enum ErrorCode {
     UNSUPPORTED_JUDGING_QUESTION_TYPE(422, "Only QUERY judging is supported"),
     INVALID_JUDGING_TIME_LIMIT(409, "Judging time limit must not exceed 30000ms"),
     PROBLEM_SCHEMA_MISSING(409, "Problem schema is missing"),
+    UNSUPPORTED_DIALECT_FOR_PROBLEM(400, "Problem does not support this dialect"),
     INVALID_JUDGING_CONFIGURATION(409, "Problem needs a solution and 1-100 applicable tests"),
     SUBMISSION_NOT_FOUND(404, "Submission not found"),
     INVALID_CONTEST_SUBMISSION_PAGE(400, "page >= 0 and size between 1 and 100 required"),

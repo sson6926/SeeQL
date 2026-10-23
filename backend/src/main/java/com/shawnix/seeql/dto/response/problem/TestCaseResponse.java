@@ -1,5 +1,6 @@
 package com.shawnix.seeql.dto.response.problem;
 
+import com.shawnix.seeql.enums.SqlDialect;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -16,5 +17,7 @@ public class TestCaseResponse {
     private Boolean isSample;
     private String seed;
     private Long problemId;
+    private SqlDialect dialect;
+    private Integer orderIndex;
     private LocalDateTime createdAt;
 }

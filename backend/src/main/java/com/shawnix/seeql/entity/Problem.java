@@ -1,6 +1,7 @@
 package com.shawnix.seeql.entity;
 
 import com.shawnix.seeql.enums.Difficulty;
+import com.shawnix.seeql.enums.ProblemVisibility;
 import com.shawnix.seeql.enums.QuestionStatus;
 import com.shawnix.seeql.enums.QuestionType;
 import jakarta.persistence.*;
@@ -40,15 +41,21 @@ public class Problem extends SoftDeletableEntity {
     @Column(nullable = false, length = 30)
     private QuestionStatus status;
 
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    @Builder.Default
+    private ProblemVisibility visibility = ProblemVisibility.PUBLIC;
+
     @Column(name = "time_limit_ms", nullable = false)
     private Long timeLimit;
-
-    @Column(name = "solution_query_key", length = 512)
-    private String solutionQueryKey;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "created_by", nullable = false)
     private User createdBy;
+
+    @OneToMany(mappedBy = "problem", fetch = FetchType.LAZY, cascade = CascadeType.ALL, orphanRemoval = true)
+    @Builder.Default
+    private java.util.List<ProblemDialect> dialects = new java.util.ArrayList<>();
 
     @OneToMany(mappedBy = "problem", fetch = FetchType.LAZY)
     @Builder.Default

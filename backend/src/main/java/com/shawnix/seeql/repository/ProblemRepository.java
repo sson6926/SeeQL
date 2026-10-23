@@ -20,16 +20,40 @@ public interface ProblemRepository extends JpaRepository<Problem, Long> {
     @Query("""
         select distinct p from Problem p
         where p.deletedAt is null
+          and p.status = com.shawnix.seeql.enums.QuestionStatus.PUBLISHED
+          and p.visibility = com.shawnix.seeql.enums.ProblemVisibility.PUBLIC
           and (:topicId is null or exists (
               select pt.id from ProblemTopic pt where pt.problem.id = p.id and pt.topic.id = :topicId
           ))
           and (:difficulty is null or p.difficulty = :difficulty)
+          and (:dialect is null or exists (
+              select pd.id from ProblemDialect pd where pd.problem.id = p.id and pd.dialect = :dialect and pd.isActive = true
+          ))
           and (:keyword is null or lower(p.title) like lower(concat('%', :keyword, '%')))
         """)
     Page<Problem> search(@Param("topicId") Long topicId,
                          @Param("difficulty") Difficulty difficulty,
+                         @Param("dialect") com.shawnix.seeql.enums.SqlDialect dialect,
                          @Param("keyword") String keyword,
                          Pageable pageable);
+
+    @Query("""
+        select distinct p from Problem p
+        where p.deletedAt is null
+          and (:topicId is null or exists (
+              select pt.id from ProblemTopic pt where pt.problem.id = p.id and pt.topic.id = :topicId
+          ))
+          and (:difficulty is null or p.difficulty = :difficulty)
+          and (:status is null or p.status = :status)
+          and (:visibility is null or p.visibility = :visibility)
+          and (:keyword is null or lower(p.title) like lower(concat('%', :keyword, '%')))
+        """)
+    Page<Problem> searchAdmin(@Param("topicId") Long topicId,
+                              @Param("difficulty") Difficulty difficulty,
+                              @Param("status") com.shawnix.seeql.enums.QuestionStatus status,
+                              @Param("visibility") com.shawnix.seeql.enums.ProblemVisibility visibility,
+                              @Param("keyword") String keyword,
+                              Pageable pageable);
 
     Optional<Problem> findByIdAndDeletedAtIsNull(Long id);
     Optional<Problem> findBySlugAndDeletedAtIsNull(String slug);

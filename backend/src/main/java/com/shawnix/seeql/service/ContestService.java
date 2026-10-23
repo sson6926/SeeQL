@@ -18,6 +18,7 @@ import com.shawnix.seeql.entity.ContestProblemResult;
 import com.shawnix.seeql.enums.ContestStatus;
 import com.shawnix.seeql.enums.ContestVisibility;
 import com.shawnix.seeql.enums.ParticipantStatus;
+import com.shawnix.seeql.enums.SqlDialect;
 import com.shawnix.seeql.exception.AppException;
 import com.shawnix.seeql.exception.ErrorCode;
 import com.shawnix.seeql.repository.ContestParticipantRepository;
@@ -152,6 +153,11 @@ public class ContestService {
 
     @Transactional(readOnly = true)
     public ProblemDetailResponse getContestProblem(String slug, String label) {
+        return getContestProblem(slug, label, null);
+    }
+
+    @Transactional(readOnly = true)
+    public ProblemDetailResponse getContestProblem(String slug, String label, SqlDialect dialect) {
         if (contestRepository.findBySlugAndDeletedAtIsNull(slug).isEmpty()) {
             throw new AppException(ErrorCode.CONTEST_NOT_FOUND);
         }
@@ -161,7 +167,7 @@ public class ContestService {
         if (contestProblem.getProblem().getStatus() != com.shawnix.seeql.enums.QuestionStatus.PUBLISHED) {
             throw new AppException(ErrorCode.CONTEST_PROBLEM_NOT_FOUND);
         }
-        return problemService.getProblemBySlug(contestProblem.getProblem().getSlug());
+        return problemService.toDetail(contestProblem.getProblem(), dialect);
     }
 
     @Transactional(readOnly = true)

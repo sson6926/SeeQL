@@ -35,7 +35,7 @@ class ContestProblemApiServiceTests {
     private SubmissionResultCache resultCache;
     private EntityManager entityManager;
     private ProblemRepository problemRepository;
-    private SchemaRepository schemas;
+    private com.shawnix.seeql.repository.ProblemDialectRepository problemDialects;
     private TestCaseRepository testCases;
     private JudgeOutboxRepository outbox;
     private final UserPrincipal user = new UserPrincipal(7L, "user@example.com", "", List.of("USER"));
@@ -52,14 +52,14 @@ class ContestProblemApiServiceTests {
         resultCache = mock(SubmissionResultCache.class);
         entityManager = mock(EntityManager.class);
         problemRepository = mock(ProblemRepository.class);
-        schemas = mock(SchemaRepository.class);
         testCases = mock(TestCaseRepository.class);
         outbox = mock(JudgeOutboxRepository.class);
         submissionService = new SubmissionService(
                 submissions, outbox, problemRepository,
-                schemas, testCases, mock(MinioService.class),
+                testCases, mock(MinioService.class),
                 mock(JudgeStorage.class), mock(SubmissionRateLimiter.class), resultCache,
-                mock(ObjectMapper.class), entityManager, contestProblems, participants);
+                mock(ObjectMapper.class), entityManager, contestProblems, participants,
+                problemDialects = mock(com.shawnix.seeql.repository.ProblemDialectRepository.class));
     }
 
     @Test
@@ -95,9 +95,24 @@ class ContestProblemApiServiceTests {
         when(contests.findBySlugAndDeletedAtIsNull("spring-open")).thenReturn(Optional.of(Contest.builder().id(1L).build()));
         when(contestProblems.findByContest_SlugAndLabelIgnoreCaseAndContest_DeletedAtIsNullAndProblem_DeletedAtIsNull("spring-open", "a"))
                 .thenReturn(Optional.of(contestProblem));
-        when(problemService.getProblemBySlug("select")).thenReturn(detail);
+        when(problemService.toDetail(problem, null)).thenReturn(detail);
 
         assertThat(contestService.getContestProblem("spring-open", "a")).isSameAs(detail);
+    }
+
+    @Test
+    void contestProblemDetailSupportsPrivateProblemAndDialectParam() {
+        Problem problem = Problem.builder().id(20L).slug("secret").status(QuestionStatus.PUBLISHED)
+                .visibility(ProblemVisibility.PRIVATE).build();
+        ContestProblem contestProblem = ContestProblem.builder().contest(Contest.builder().id(1L).build()).problem(problem).build();
+        ProblemDetailResponse detail = ProblemDetailResponse.builder().schema("CREATE TABLE t_mssql(id INT)")
+                .currentDialect(SqlDialect.MSSQL).build();
+        when(contests.findBySlugAndDeletedAtIsNull("spring-open")).thenReturn(Optional.of(Contest.builder().id(1L).build()));
+        when(contestProblems.findByContest_SlugAndLabelIgnoreCaseAndContest_DeletedAtIsNullAndProblem_DeletedAtIsNull("spring-open", "b"))
+                .thenReturn(Optional.of(contestProblem));
+        when(problemService.toDetail(problem, SqlDialect.MSSQL)).thenReturn(detail);
+
+        assertThat(contestService.getContestProblem("spring-open", "b", SqlDialect.MSSQL)).isSameAs(detail);
     }
 
     @Test
@@ -162,8 +177,9 @@ class ContestProblemApiServiceTests {
             when(entityManager.find(eq(User.class), eq(7L), eq(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)))
                     .thenReturn(activeUser);
             when(problemRepository.findActiveByIdForUpdate(2L)).thenReturn(Optional.of(cp.getProblem()));
-            when(schemas.findByProblem_Id(2L)).thenReturn(Optional.of(Schema.builder().schemaContentKey("schema.sql").build()));
-            when(testCases.findByProblem_Id(2L)).thenReturn(List.of(TestCase.builder().id(1L).isSample(true).seedDataKey("seed.sql").build()));
+            com.shawnix.seeql.entity.ProblemDialect pd = com.shawnix.seeql.entity.ProblemDialect.builder().id(10L).problem(cp.getProblem()).dialect(SqlDialect.MYSQL).schemaContentKey("schema.sql").solutionQueryKey("solution.sql").isActive(true).build();
+            when(problemDialects.findByProblem_IdAndDialectAndIsActiveTrue(2L, SqlDialect.MYSQL)).thenReturn(Optional.of(pd));
+            when(testCases.findByDialect_IdOrderByOrderIndexAscIdAsc(10L)).thenReturn(List.of(TestCase.builder().id(1L).dialect(pd).isSample(true).seedDataKey("seed.sql").build()));
             when(submissions.save(any(Submission.class))).thenAnswer(invocation -> {
                 Submission saved = invocation.getArgument(0);
                 saved.setId(kind == SubmissionKind.SUBMIT ? 51L : 52L);
@@ -186,7 +202,7 @@ class ContestProblemApiServiceTests {
     private ContestProblem contestProblem(ContestStatus status, ParticipantStatus participantStatus) {
         Contest contest = Contest.builder().id(1L).slug("spring-open").status(status).build();
         Problem problem = Problem.builder().id(2L).status(QuestionStatus.PUBLISHED).questionType(QuestionType.QUERY)
-                .timeLimit(1000L).solutionQueryKey("solution.sql").build();
+                .timeLimit(1000L).build();
         return ContestProblem.builder().id(3L).contest(contest).problem(problem).label("A").build();
     }
 
