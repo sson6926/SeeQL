@@ -44,7 +44,9 @@ public class Submission {
     private String errorMessage;
 
     public boolean isTerminal() {
-        return status == SubmissionStatus.COMPLETED || status == SubmissionStatus.FAILED;
+        return status == SubmissionStatus.COMPLETED
+                || status == SubmissionStatus.FAILED
+                || status == SubmissionStatus.INTERNAL_SERVER_ERROR;
     }
 
     @Column(name = "sql_query_key", nullable = false, length = 512)
@@ -67,6 +69,12 @@ public class Submission {
 
     @Column(name = "submitted_at", nullable = false, updatable = false)
     private LocalDateTime submittedAt;
+
+    @Column(name = "judge_job_payload", columnDefinition = "LONGTEXT")
+    private String judgeJobPayload;
+
+    @Column(name = "published_at")
+    private LocalDateTime publishedAt;
 
     @Column(name = "execution_time_ms")
     private Long executionTimeMs;

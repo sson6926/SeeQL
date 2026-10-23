@@ -3,7 +3,6 @@ package com.shawnix.seeql.service;
 import com.shawnix.seeql.dto.common.PaginationResponse;
 import com.shawnix.seeql.dto.request.submission.SubmissionRequest;
 import com.shawnix.seeql.dto.response.submission.SubmissionResponse;
-import com.shawnix.seeql.entity.JudgeOutbox;
 import com.shawnix.seeql.entity.Problem;
 import com.shawnix.seeql.enums.SqlDialect;
 import com.shawnix.seeql.entity.Submission;
@@ -21,9 +20,9 @@ import com.shawnix.seeql.enums.SubmissionStatus;
 import com.shawnix.seeql.exception.AppException;
 import com.shawnix.seeql.exception.ErrorCode;
 import com.shawnix.seeql.judge.JudgeMessages;
+import com.shawnix.seeql.judge.JudgeJobDispatchEvent;
 import com.shawnix.seeql.judge.JudgeStorage;
 import com.shawnix.seeql.judge.SubmissionRateLimiter;
-import com.shawnix.seeql.repository.JudgeOutboxRepository;
 import com.shawnix.seeql.repository.ProblemRepository;
 import com.shawnix.seeql.repository.SubmissionRepository;
 import com.shawnix.seeql.repository.TestCaseRepository;
@@ -39,6 +38,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
@@ -65,7 +65,6 @@ public class SubmissionService {
     );
 
     private final SubmissionRepository submissionRepository;
-    private final JudgeOutboxRepository judgeOutboxRepository;
     private final ProblemRepository problemRepository;
     private final TestCaseRepository testCaseRepository;
     private final MinioService minioService;
@@ -77,6 +76,7 @@ public class SubmissionService {
     private final ContestProblemRepository contestProblemRepository;
     private final ContestParticipantRepository contestParticipantRepository;
     private final ProblemDialectRepository problemDialectRepository;
+    private final ApplicationEventPublisher eventPublisher;
 
     @Transactional
     public SubmissionResponse create(
@@ -141,7 +141,7 @@ public class SubmissionService {
                 submissionObjectPrefix,
                 selectedTests.size()
         );
-        saveOutboxEvent(
+        createAndQueueJudgeJob(
                 submission,
                 problem,
                 submissionKind,
@@ -337,7 +337,7 @@ public class SubmissionService {
                 .build());
     }
 
-    private void saveOutboxEvent(
+    private void createAndQueueJudgeJob(
             Submission submission,
             Problem problem,
             SubmissionKind submissionKind,
@@ -356,18 +356,12 @@ public class SubmissionService {
                 testSnapshots,
                 problem.getTimeLimit()
         );
-        LocalDateTime currentTime = LocalDateTime.now(ZoneOffset.UTC);
         String kind = submissionKind == SubmissionKind.RUN ? "run" : "submit";
         String dialectSuffix = submissionRequest.dialect().name().toLowerCase();
         String routingKey = kind + "." + dialectSuffix;
-
-        judgeOutboxRepository.save(JudgeOutbox.builder()
-                .submission(submission)
-                .routingKey(routingKey)
-                .payloadJson(objectMapper.writeValueAsString(judgeJob))
-                .createdAt(currentTime)
-                .nextAttemptAt(currentTime)
-                .build());
+        String payload = objectMapper.writeValueAsString(judgeJob);
+        submission.setJudgeJobPayload(payload);
+        eventPublisher.publishEvent(new JudgeJobDispatchEvent(submission.getId(), routingKey, payload));
     }
 
     private void validatePageable(Pageable pageable) {

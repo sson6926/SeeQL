@@ -43,7 +43,8 @@ public class SubmissionResultCache {
     public void put(SubmissionResponse response) {
         try {
             boolean finished = response.status() == SubmissionStatus.COMPLETED
-                    || response.status() == SubmissionStatus.FAILED;
+                    || response.status() == SubmissionStatus.FAILED
+                    || response.status() == SubmissionStatus.INTERNAL_SERVER_ERROR;
             Duration ttl = finished ? FINISHED_TTL : ACTIVE_TTL;
             redis.execute(PUT_IF_NOT_OLDER, List.of(key(response.id()), rankKey(response.id())),
                     String.valueOf(statusRank(response.status())), objectMapper.writeValueAsString(response),
@@ -89,7 +90,7 @@ public class SubmissionResultCache {
         return switch (status) {
             case PENDING -> 0;
             case RUNNING -> 1;
-            case COMPLETED, FAILED -> 2;
+            case COMPLETED, FAILED, INTERNAL_SERVER_ERROR -> 2;
         };
     }
 
