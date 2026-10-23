@@ -202,7 +202,7 @@ class ContestProblemApiServiceTests {
     private ContestProblem contestProblem(ContestStatus status, ParticipantStatus participantStatus) {
         Contest contest = Contest.builder().id(1L).slug("spring-open").status(status).build();
         Problem problem = Problem.builder().id(2L).status(QuestionStatus.PUBLISHED).questionType(QuestionType.QUERY)
-                .timeLimit(1000L).solutionQueryKey("solution.sql").build();
+                .timeLimit(1000L).build();
         return ContestProblem.builder().id(3L).contest(contest).problem(problem).label("A").build();
     }
 

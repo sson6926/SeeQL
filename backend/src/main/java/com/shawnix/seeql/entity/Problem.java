@@ -49,9 +49,6 @@ public class Problem extends SoftDeletableEntity {
     @Column(name = "time_limit_ms", nullable = false)
     private Long timeLimit;
 
-    @Column(name = "solution_query_key", length = 512)
-    private String solutionQueryKey;
-
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "created_by", nullable = false)
     private User createdBy;
