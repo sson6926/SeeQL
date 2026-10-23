@@ -46,7 +46,6 @@ import tools.jackson.databind.ObjectMapper;
 
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
-import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Set;
@@ -120,18 +119,15 @@ public class SubmissionService {
                 .findByDialect_IdOrderByOrderIndexAscIdAsc(problemDialect.getId()).stream()
                 .filter(test -> submissionKind == SubmissionKind.SUBMIT || Boolean.TRUE.equals(test.getIsSample()))
                 .toList();
-        validateJudgingConfiguration(problem, solutionKey, selectedTests);
+        validateJudgingConfiguration(solutionKey, selectedTests);
 
         String submissionObjectPrefix = createObjectPrefix(submissionKind);
         registerObjectCleanupAfterRollback(submissionObjectPrefix);
 
-        List<JudgeMessages.TestCase> testSnapshots = snapshotJudgingAssets(
-                submissionRequest.sql(),
-                schemaKey,
-                solutionKey,
-                selectedTests,
-                submissionObjectPrefix
-        );
+        minioService.saveText(submissionRequest.sql(), submissionObjectPrefix + "query.sql");
+        List<JudgeMessages.TestCase> selectedJudgeTests = selectedTests.stream()
+                .map(testCase -> new JudgeMessages.TestCase(testCase.getId(), testCase.getSeedDataKey()))
+                .toList();
         Submission submission = saveSubmission(
                 user,
                 problem,
@@ -146,8 +142,9 @@ public class SubmissionService {
                 problem,
                 submissionKind,
                 submissionRequest,
-                testSnapshots,
-                submissionObjectPrefix
+                schemaKey,
+                solutionKey,
+                selectedJudgeTests
         );
         SubmissionResponse response = SubmissionResponse.from(submission, null);
         submissionResultCache.putAfterCommit(response);
@@ -254,7 +251,7 @@ public class SubmissionService {
         }
     }
 
-    private void validateJudgingConfiguration(Problem problem, String solutionKey, List<TestCase> selectedTests) {
+    private void validateJudgingConfiguration(String solutionKey, List<TestCase> selectedTests) {
         if (selectedTests.isEmpty()
                 || selectedTests.size() > MAX_TEST_CASES
                 || solutionKey == null) {
@@ -284,38 +281,6 @@ public class SubmissionService {
         });
     }
 
-    private List<JudgeMessages.TestCase> snapshotJudgingAssets(
-            String submittedSql,
-            String schemaKey,
-            String solutionKey,
-            List<TestCase> selectedTests,
-            String submissionObjectPrefix
-    ) {
-        minioService.saveText(submittedSql, submissionObjectPrefix + "query.sql");
-        // The problem lock serializes this snapshot with schema, test, and solution updates.
-        judgeStorage.copyObject(schemaKey, submissionObjectPrefix + "schema.sql");
-        judgeStorage.copyObject(solutionKey, submissionObjectPrefix + "solution.sql");
-
-        List<JudgeMessages.TestCase> testSnapshots = new ArrayList<>();
-        for (TestCase testCase : selectedTests) {
-            String seedDataSnapshotKey = snapshotSeedData(testCase, submissionObjectPrefix);
-            testSnapshots.add(new JudgeMessages.TestCase(testCase.getId(), seedDataSnapshotKey));
-        }
-
-        return testSnapshots;
-    }
-
-    private String snapshotSeedData(TestCase testCase, String submissionObjectPrefix) {
-        if (testCase.getSeedDataKey() == null) {
-            return null;
-        }
-
-        String seedDataSnapshotKey = submissionObjectPrefix + "tests/" + testCase.getId() + ".sql";
-        judgeStorage.copyObject(testCase.getSeedDataKey(), seedDataSnapshotKey);
-
-        return seedDataSnapshotKey;
-    }
-
     private Submission saveSubmission(
             User user,
             Problem problem,
@@ -342,8 +307,9 @@ public class SubmissionService {
             Problem problem,
             SubmissionKind submissionKind,
             SubmissionRequest submissionRequest,
-            List<JudgeMessages.TestCase> testSnapshots,
-            String submissionObjectPrefix
+            String schemaKey,
+            String solutionKey,
+            List<JudgeMessages.TestCase> judgeTests
     ) {
         JudgeMessages.Job judgeJob = new JudgeMessages.Job(
                 submission.getId(),
@@ -351,9 +317,9 @@ public class SubmissionService {
                 submissionRequest.dialect(),
                 problem.getQuestionType(),
                 submission.getSqlQueryKey(),
-                submissionObjectPrefix + "schema.sql",
-                submissionObjectPrefix + "solution.sql",
-                testSnapshots,
+                schemaKey,
+                solutionKey,
+                judgeTests,
                 problem.getTimeLimit()
         );
         String kind = submissionKind == SubmissionKind.RUN ? "run" : "submit";
