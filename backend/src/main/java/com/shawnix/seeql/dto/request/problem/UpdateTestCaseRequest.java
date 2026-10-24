@@ -16,4 +16,5 @@ public class UpdateTestCaseRequest {
     @Size(max = 65536, message = "Seed must not exceed 65536 characters")
     private String seed;
     private Boolean isSample;
+    private Integer orderIndex;
 }

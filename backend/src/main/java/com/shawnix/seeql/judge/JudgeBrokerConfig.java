@@ -1,5 +1,6 @@
 package com.shawnix.seeql.judge;
 
+import com.shawnix.seeql.enums.SqlDialect;
 import org.springframework.amqp.core.Binding;
 import org.springframework.amqp.core.Declarable;
 import org.springframework.amqp.core.Declarables;
@@ -22,43 +23,53 @@ public class JudgeBrokerConfig {
         topologyDeclarations.add(new DirectExchange("judge.dead", true, false));
         topologyDeclarations.add(new DirectExchange("judge.retry", true, false));
 
-        for (String routingKey : List.of("run", "submit", "result")) {
-            String targetExchange = routingKey.equals("result") ? "judge.results" : "judge.jobs";
-            String queueName = "judge." + routingKey;
+        // Result queue (shared by all dialect workers)
+        setupQueuePipeline(topologyDeclarations, "judge.results", "result", "judge.result");
 
-            topologyDeclarations.add(QueueBuilder.durable(queueName)
-                    .deadLetterExchange("judge.dead")
-                    .deadLetterRoutingKey(routingKey)
-                    .build());
-            topologyDeclarations.add(new Binding(
-                    queueName,
-                    Binding.DestinationType.QUEUE,
-                    targetExchange,
-                    routingKey,
-                    Map.of()
-            ));
-            topologyDeclarations.add(QueueBuilder.durable(queueName + ".dlq").build());
-            topologyDeclarations.add(new Binding(
-                    queueName + ".dlq",
-                    Binding.DestinationType.QUEUE,
-                    "judge.dead",
-                    routingKey,
-                    Map.of()
-            ));
-            topologyDeclarations.add(QueueBuilder.durable(queueName + ".retry")
-                    .ttl(5_000)
-                    .deadLetterExchange(targetExchange)
-                    .deadLetterRoutingKey(routingKey)
-                    .build());
-            topologyDeclarations.add(new Binding(
-                    queueName + ".retry",
-                    Binding.DestinationType.QUEUE,
-                    "judge.retry",
-                    routingKey,
-                    Map.of()
-            ));
+        // Dialect-specific job queues (e.g. judge.run.mysql, judge.submit.mssql)
+        for (SqlDialect dialect : SqlDialect.values()) {
+            String dialectSuffix = dialect.name().toLowerCase();
+            for (String kind : List.of("run", "submit")) {
+                String routingKey = kind + "." + dialectSuffix;
+                String queueName = "judge." + kind + "." + dialectSuffix;
+                setupQueuePipeline(topologyDeclarations, "judge.jobs", routingKey, queueName);
+            }
         }
 
         return new Declarables(topologyDeclarations);
+    }
+
+    private void setupQueuePipeline(List<Declarable> topology, String exchange, String routingKey, String queueName) {
+        topology.add(QueueBuilder.durable(queueName)
+                .deadLetterExchange("judge.dead")
+                .deadLetterRoutingKey(routingKey)
+                .build());
+        topology.add(new Binding(
+                queueName,
+                Binding.DestinationType.QUEUE,
+                exchange,
+                routingKey,
+                Map.of()
+        ));
+        topology.add(QueueBuilder.durable(queueName + ".dlq").build());
+        topology.add(new Binding(
+                queueName + ".dlq",
+                Binding.DestinationType.QUEUE,
+                "judge.dead",
+                routingKey,
+                Map.of()
+        ));
+        topology.add(QueueBuilder.durable(queueName + ".retry")
+                .ttl(5_000)
+                .deadLetterExchange(exchange)
+                .deadLetterRoutingKey(routingKey)
+                .build());
+        topology.add(new Binding(
+                queueName + ".retry",
+                Binding.DestinationType.QUEUE,
+                "judge.retry",
+                routingKey,
+                Map.of()
+        ));
     }
 }

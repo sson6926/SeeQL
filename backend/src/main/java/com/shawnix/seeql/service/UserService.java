@@ -105,10 +105,15 @@ public class UserService {
     public PaginationResponse<UserResponse> getUsers(Pageable pageable, UserFilter filter) {
         validateRange(filter.createdFrom(), filter.createdTo());
         validateRange(filter.updatedFrom(), filter.updatedTo());
+        String name = filter.name() == null ? null : filter.name().trim();
         String role = filter.role() == null ? null : filter.role().trim();
         Specification<User> specification = (root, query, builder) -> {
             List<Predicate> predicates = new ArrayList<>();
             predicates.add(builder.isNull(root.get("deletedAt")));
+            if (name != null && !name.isEmpty()) {
+                predicates.add(builder.like(builder.lower(root.get("name")),
+                        "%" + name.toLowerCase(Locale.ROOT) + "%"));
+            }
             if (filter.createdFrom() != null) {
                 predicates.add(builder.greaterThanOrEqualTo(root.get("createdAt"), filter.createdFrom()));
             }

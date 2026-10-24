@@ -33,15 +33,16 @@ public class UserController {
 
     @GetMapping
     @PreAuthorize("hasRole('ADMIN')")
-    public ApiResponse<PaginationResponse<UserResponse>> getAll(
+    public ApiResponse<PaginationResponse<UserResponse>> getUsers(
             Pageable pageable,
+            @RequestParam(required = false) String name,
             @RequestParam(required = false) String role,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime createdFrom,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime createdTo,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime updatedFrom,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime updatedTo) {
         return response(200, "Users fetched successfully", userService.getUsers(pageable,
-                new UserFilter(role, createdFrom, createdTo, updatedFrom, updatedTo)));
+                new UserFilter(name, role, createdFrom, createdTo, updatedFrom, updatedTo)));
     }
 
     @GetMapping("/me")

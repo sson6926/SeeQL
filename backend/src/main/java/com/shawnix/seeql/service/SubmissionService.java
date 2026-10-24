@@ -3,15 +3,15 @@ package com.shawnix.seeql.service;
 import com.shawnix.seeql.dto.common.PaginationResponse;
 import com.shawnix.seeql.dto.request.submission.SubmissionRequest;
 import com.shawnix.seeql.dto.response.submission.SubmissionResponse;
-import com.shawnix.seeql.entity.JudgeOutbox;
 import com.shawnix.seeql.entity.Problem;
-import com.shawnix.seeql.entity.Schema;
+import com.shawnix.seeql.enums.SqlDialect;
 import com.shawnix.seeql.entity.Submission;
 import com.shawnix.seeql.entity.ContestProblem;
 import com.shawnix.seeql.entity.Contest;
 import com.shawnix.seeql.entity.TestCase;
 import com.shawnix.seeql.entity.User;
 import com.shawnix.seeql.enums.QuestionStatus;
+import com.shawnix.seeql.enums.ProblemVisibility;
 import com.shawnix.seeql.enums.QuestionType;
 import com.shawnix.seeql.enums.SubmissionKind;
 import com.shawnix.seeql.enums.ContestStatus;
@@ -20,13 +20,14 @@ import com.shawnix.seeql.enums.SubmissionStatus;
 import com.shawnix.seeql.exception.AppException;
 import com.shawnix.seeql.exception.ErrorCode;
 import com.shawnix.seeql.judge.JudgeMessages;
+import com.shawnix.seeql.judge.JudgeJobDispatchEvent;
 import com.shawnix.seeql.judge.JudgeStorage;
 import com.shawnix.seeql.judge.SubmissionRateLimiter;
-import com.shawnix.seeql.repository.JudgeOutboxRepository;
 import com.shawnix.seeql.repository.ProblemRepository;
-import com.shawnix.seeql.repository.SchemaRepository;
 import com.shawnix.seeql.repository.SubmissionRepository;
 import com.shawnix.seeql.repository.TestCaseRepository;
+import com.shawnix.seeql.entity.ProblemDialect;
+import com.shawnix.seeql.repository.ProblemDialectRepository;
 import com.shawnix.seeql.repository.ContestProblemRepository;
 import com.shawnix.seeql.repository.ContestParticipantRepository;
 import com.shawnix.seeql.security.UserPrincipal;
@@ -37,6 +38,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
@@ -44,7 +46,6 @@ import tools.jackson.databind.ObjectMapper;
 
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
-import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Set;
@@ -63,9 +64,7 @@ public class SubmissionService {
     );
 
     private final SubmissionRepository submissionRepository;
-    private final JudgeOutboxRepository judgeOutboxRepository;
     private final ProblemRepository problemRepository;
-    private final SchemaRepository schemaRepository;
     private final TestCaseRepository testCaseRepository;
     private final MinioService minioService;
     private final JudgeStorage judgeStorage;
@@ -75,6 +74,8 @@ public class SubmissionService {
     private final EntityManager entityManager;
     private final ContestProblemRepository contestProblemRepository;
     private final ContestParticipantRepository contestParticipantRepository;
+    private final ProblemDialectRepository problemDialectRepository;
+    private final ApplicationEventPublisher eventPublisher;
 
     @Transactional
     public SubmissionResponse create(
@@ -84,26 +85,49 @@ public class SubmissionService {
             UserPrincipal authenticatedUser,
             String clientIp
     ) {
+        return createInternal(problemId, submissionKind, submissionRequest, authenticatedUser, clientIp, false);
+    }
+
+    private SubmissionResponse createInternal(
+            Long problemId,
+            SubmissionKind submissionKind,
+            SubmissionRequest submissionRequest,
+            UserPrincipal authenticatedUser,
+            String clientIp,
+            boolean allowPrivate
+    ) {
         User user = findActiveUserForUpdate(authenticatedUser.id());
         submissionRateLimiter.enforceRateLimit(user.getId());
 
         Problem problem = findProblemForUpdate(problemId);
         validateProblemForJudging(problem);
+        boolean isAdmin = authenticatedUser.roles() != null && authenticatedUser.roles().contains("ADMIN");
+        if (!allowPrivate && problem.getVisibility() != ProblemVisibility.PUBLIC && !isAdmin) {
+            throw new AppException(ErrorCode.PROBLEM_NOT_FOUND);
+        }
 
-        Schema schema = findProblemSchema(problemId);
-        List<TestCase> selectedTests = findApplicableTests(problemId, submissionKind);
-        validateJudgingConfiguration(problem, selectedTests);
+        ProblemDialect problemDialect = problemDialectRepository
+                .findByProblem_IdAndDialectAndIsActiveTrue(problemId, submissionRequest.dialect())
+                .orElseThrow(() -> new AppException(ErrorCode.UNSUPPORTED_DIALECT_FOR_PROBLEM));
+
+        String schemaKey = problemDialect.getSchemaContentKey();
+        if (schemaKey == null || schemaKey.isBlank()) {
+            throw new AppException(ErrorCode.PROBLEM_SCHEMA_MISSING);
+        }
+        String solutionKey = problemDialect.getSolutionQueryKey();
+        List<TestCase> selectedTests = testCaseRepository
+                .findByDialect_IdOrderByOrderIndexAscIdAsc(problemDialect.getId()).stream()
+                .filter(test -> submissionKind == SubmissionKind.SUBMIT || Boolean.TRUE.equals(test.getIsSample()))
+                .toList();
+        validateJudgingConfiguration(solutionKey, selectedTests);
 
         String submissionObjectPrefix = createObjectPrefix(submissionKind);
         registerObjectCleanupAfterRollback(submissionObjectPrefix);
 
-        List<JudgeMessages.TestCase> testSnapshots = snapshotJudgingAssets(
-                submissionRequest.sql(),
-                problem,
-                schema,
-                selectedTests,
-                submissionObjectPrefix
-        );
+        minioService.saveText(submissionRequest.sql(), submissionObjectPrefix + "query.sql");
+        List<JudgeMessages.TestCase> selectedJudgeTests = selectedTests.stream()
+                .map(testCase -> new JudgeMessages.TestCase(testCase.getId(), testCase.getSeedDataKey()))
+                .toList();
         Submission submission = saveSubmission(
                 user,
                 problem,
@@ -113,13 +137,14 @@ public class SubmissionService {
                 submissionObjectPrefix,
                 selectedTests.size()
         );
-        saveOutboxEvent(
+        createAndQueueJudgeJob(
                 submission,
                 problem,
                 submissionKind,
                 submissionRequest,
-                testSnapshots,
-                submissionObjectPrefix
+                schemaKey,
+                solutionKey,
+                selectedJudgeTests
         );
         SubmissionResponse response = SubmissionResponse.from(submission, null);
         submissionResultCache.putAfterCommit(response);
@@ -148,7 +173,7 @@ public class SubmissionService {
             throw new AppException(ErrorCode.NOT_REGISTERED_FOR_CONTEST);
         }
 
-        SubmissionResponse response = create(contestProblem.getProblem().getId(), kind, request, authenticatedUser, clientIp);
+        SubmissionResponse response = createInternal(contestProblem.getProblem().getId(), kind, request, authenticatedUser, clientIp, true);
         Submission submission = submissionRepository.findById(response.id())
                 .orElseThrow(() -> new AppException(ErrorCode.SUBMISSION_NOT_FOUND));
         submission.setContestProblem(contestProblem);
@@ -226,22 +251,10 @@ public class SubmissionService {
         }
     }
 
-    private Schema findProblemSchema(Long problemId) {
-        return schemaRepository.findByProblem_Id(problemId)
-                .orElseThrow(() -> new AppException(ErrorCode.PROBLEM_SCHEMA_MISSING));
-    }
-
-    private List<TestCase> findApplicableTests(Long problemId, SubmissionKind kind) {
-        return testCaseRepository.findByProblem_Id(problemId).stream()
-                .filter(test -> kind == SubmissionKind.SUBMIT || Boolean.TRUE.equals(test.getIsSample()))
-                .sorted(Comparator.comparing(TestCase::getId))
-                .toList();
-    }
-
-    private void validateJudgingConfiguration(Problem problem, List<TestCase> selectedTests) {
+    private void validateJudgingConfiguration(String solutionKey, List<TestCase> selectedTests) {
         if (selectedTests.isEmpty()
                 || selectedTests.size() > MAX_TEST_CASES
-                || problem.getSolutionQueryKey() == null) {
+                || solutionKey == null) {
             throw new AppException(ErrorCode.INVALID_JUDGING_CONFIGURATION);
         }
     }
@@ -268,38 +281,6 @@ public class SubmissionService {
         });
     }
 
-    private List<JudgeMessages.TestCase> snapshotJudgingAssets(
-            String submittedSql,
-            Problem problem,
-            Schema schema,
-            List<TestCase> selectedTests,
-            String submissionObjectPrefix
-    ) {
-        minioService.saveText(submittedSql, submissionObjectPrefix + "query.sql");
-        // The problem lock serializes this snapshot with schema, test, and solution updates.
-        judgeStorage.copyObject(schema.getSchemaContentKey(), submissionObjectPrefix + "schema.sql");
-        judgeStorage.copyObject(problem.getSolutionQueryKey(), submissionObjectPrefix + "solution.sql");
-
-        List<JudgeMessages.TestCase> testSnapshots = new ArrayList<>();
-        for (TestCase testCase : selectedTests) {
-            String seedDataSnapshotKey = snapshotSeedData(testCase, submissionObjectPrefix);
-            testSnapshots.add(new JudgeMessages.TestCase(testCase.getId(), seedDataSnapshotKey));
-        }
-
-        return testSnapshots;
-    }
-
-    private String snapshotSeedData(TestCase testCase, String submissionObjectPrefix) {
-        if (testCase.getSeedDataKey() == null) {
-            return null;
-        }
-
-        String seedDataSnapshotKey = submissionObjectPrefix + "tests/" + testCase.getId() + ".sql";
-        judgeStorage.copyObject(testCase.getSeedDataKey(), seedDataSnapshotKey);
-
-        return seedDataSnapshotKey;
-    }
-
     private Submission saveSubmission(
             User user,
             Problem problem,
@@ -321,13 +302,14 @@ public class SubmissionService {
                 .build());
     }
 
-    private void saveOutboxEvent(
+    private void createAndQueueJudgeJob(
             Submission submission,
             Problem problem,
             SubmissionKind submissionKind,
             SubmissionRequest submissionRequest,
-            List<JudgeMessages.TestCase> testSnapshots,
-            String submissionObjectPrefix
+            String schemaKey,
+            String solutionKey,
+            List<JudgeMessages.TestCase> judgeTests
     ) {
         JudgeMessages.Job judgeJob = new JudgeMessages.Job(
                 submission.getId(),
@@ -335,21 +317,17 @@ public class SubmissionService {
                 submissionRequest.dialect(),
                 problem.getQuestionType(),
                 submission.getSqlQueryKey(),
-                submissionObjectPrefix + "schema.sql",
-                submissionObjectPrefix + "solution.sql",
-                testSnapshots,
+                schemaKey,
+                solutionKey,
+                judgeTests,
                 problem.getTimeLimit()
         );
-        LocalDateTime currentTime = LocalDateTime.now(ZoneOffset.UTC);
-        String routingKey = submissionKind == SubmissionKind.RUN ? "run" : "submit";
-
-        judgeOutboxRepository.save(JudgeOutbox.builder()
-                .submission(submission)
-                .routingKey(routingKey)
-                .payloadJson(objectMapper.writeValueAsString(judgeJob))
-                .createdAt(currentTime)
-                .nextAttemptAt(currentTime)
-                .build());
+        String kind = submissionKind == SubmissionKind.RUN ? "run" : "submit";
+        String dialectSuffix = submissionRequest.dialect().name().toLowerCase();
+        String routingKey = kind + "." + dialectSuffix;
+        String payload = objectMapper.writeValueAsString(judgeJob);
+        submission.setJudgeJobPayload(payload);
+        eventPublisher.publishEvent(new JudgeJobDispatchEvent(submission.getId(), routingKey, payload));
     }
 
     private void validatePageable(Pageable pageable) {

@@ -14,6 +14,7 @@ import com.shawnix.seeql.dto.response.problem.ProblemDetailResponse;
 import com.shawnix.seeql.dto.request.submission.SubmissionRequest;
 import com.shawnix.seeql.dto.response.submission.SubmissionResponse;
 import com.shawnix.seeql.enums.SubmissionKind;
+import com.shawnix.seeql.enums.SqlDialect;
 import com.shawnix.seeql.service.SubmissionService;
 import jakarta.servlet.http.HttpServletRequest;
 import com.shawnix.seeql.enums.ContestStatus;
@@ -75,10 +76,12 @@ public class ContestController {
 
     @GetMapping("/{slug}/problems/{label}")
     public ApiResponse<ProblemDetailResponse> getContestProblem(
-            @PathVariable String slug, @PathVariable String label) {
+            @PathVariable String slug,
+            @PathVariable String label,
+            @RequestParam(required = false) SqlDialect dialect) {
         return ApiResponse.<ProblemDetailResponse>builder()
                 .code(HttpStatus.OK.value()).message("Contest problem fetched successfully")
-                .data(contestService.getContestProblem(slug, label)).build();
+                .data(contestService.getContestProblem(slug, label, dialect)).build();
     }
 
     @PostMapping("/{slug}/problems/{label}/submit")

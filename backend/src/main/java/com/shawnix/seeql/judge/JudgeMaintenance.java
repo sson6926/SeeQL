@@ -24,7 +24,6 @@ import java.util.ArrayList;
 @Slf4j
 @ConditionalOnProperty(name = "app.judge.enabled", havingValue = "true", matchIfMissing = true)
 public class JudgeMaintenance {
-    private final OutboxDispatch outboxDispatch;
     private final SubmissionRepository submissionRepository;
     private final JudgeStorage judgeStorage;
     private final SubmissionResultCache submissionResultCache;
@@ -35,15 +34,6 @@ public class JudgeMaintenance {
 
     @Value("${app.judge.run-retention-days:14}")
     private long runRetentionDays;
-
-    @Scheduled(fixedDelayString = "${app.judge.outbox-delay-ms:1000}")
-    public void publishPendingOutboxEvents() {
-        for (int processedEventCount = 0;
-             processedEventCount < 20 && outboxDispatch.dispatchNextPendingEvent();
-             processedEventCount++) {
-            // Process a bounded batch per scheduled invocation.
-        }
-    }
 
     // Tìm các bản ghi submit quá 15p chưa hoàn thành thì sẽ update là fail
     @Scheduled(fixedDelay = 60000)
@@ -60,7 +50,10 @@ public class JudgeMaintenance {
                 if (submission.isTerminal()) {
                     continue;
                 }
-                OutboxDispatch.markSubmissionAsFailed(submission);
+                submission.setStatus(com.shawnix.seeql.enums.SubmissionStatus.INTERNAL_SERVER_ERROR);
+                submission.setVerdict(null);
+                submission.setErrorMessage("Judge did not finish before the timeout");
+                submission.setFinishedAt(LocalDateTime.now(ZoneOffset.UTC));
                 submissionResultCache.putAfterCommit(SubmissionResponse.from(submission, null));
             }
         });
@@ -83,7 +76,6 @@ public class JudgeMaintenance {
                     expiredRuns.add(submission);
                 }
                 if (!expiredRuns.isEmpty()) {
-                    // The database cascades this delete to judge_outbox.
                     submissionRepository.deleteAllInBatch(expiredRuns);
                 }
                 for (var submission : expiredRuns) {

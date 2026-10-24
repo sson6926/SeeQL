@@ -4,5 +4,6 @@ public enum SubmissionStatus {
     PENDING,
     RUNNING,
     COMPLETED,
-    FAILED
+    FAILED,
+    INTERNAL_SERVER_ERROR
 }

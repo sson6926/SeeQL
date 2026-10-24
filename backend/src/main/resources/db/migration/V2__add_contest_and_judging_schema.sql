@@ -1,12 +1,4 @@
-ALTER TABLE submission
-    ADD COLUMN kind VARCHAR(10) NOT NULL DEFAULT 'SUBMIT',
-    ADD COLUMN finished_at DATETIME(6) NULL,
-    ADD COLUMN passed_count INT NULL,
-    ADD COLUMN total_count INT NULL,
-    ADD COLUMN error_message VARCHAR(2000) NULL,
-    ADD CONSTRAINT chk_submission_kind CHECK (kind IN ('RUN', 'SUBMIT')),
-    ADD CONSTRAINT chk_submission_counts CHECK (passed_count IS NULL OR (passed_count >= 0 AND passed_count <= total_count)),
-    ADD INDEX idx_submission_kind_user_time (user_id, kind, submitted_at);
+-- Submission table modifications are already present in V1
 
 CREATE TABLE contest (
     id BIGINT NOT NULL AUTO_INCREMENT,
@@ -95,19 +87,3 @@ ALTER TABLE submission
         FOREIGN KEY (contest_problem_id) REFERENCES contest_problem (id)
         ON DELETE SET NULL ON UPDATE RESTRICT;
 
-CREATE TABLE judge_outbox (
-    id BIGINT NOT NULL AUTO_INCREMENT,
-    submission_id BIGINT NOT NULL,
-    routing_key VARCHAR(30) NOT NULL,
-    payload_json LONGTEXT NOT NULL,
-    created_at DATETIME(6) NOT NULL,
-    published_at DATETIME(6) NULL,
-    next_attempt_at DATETIME(6) NOT NULL,
-    attempt_count INT NOT NULL DEFAULT 0,
-    last_error VARCHAR(1000) NULL,
-    CONSTRAINT pk_judge_outbox PRIMARY KEY (id),
-    CONSTRAINT uk_judge_outbox_submission UNIQUE (submission_id),
-    INDEX idx_outbox_pending (published_at, next_attempt_at),
-    CONSTRAINT fk_judge_outbox_submission FOREIGN KEY (submission_id) REFERENCES submission (id)
-        ON DELETE CASCADE ON UPDATE RESTRICT
-) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
