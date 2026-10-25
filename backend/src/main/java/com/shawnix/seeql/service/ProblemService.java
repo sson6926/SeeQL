@@ -23,6 +23,8 @@ import com.shawnix.seeql.repository.TopicRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -91,7 +93,19 @@ public class ProblemService {
 
     // --- Helpers ---
 
+    private boolean isAdminOrTeacher() {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth == null || !auth.isAuthenticated()) {
+            return false;
+        }
+        return auth.getAuthorities().stream()
+                .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN") || a.getAuthority().equals("ROLE_TEACHER"));
+    }
+
     private void requirePublished(Problem problem) {
+        if (isAdminOrTeacher()) {
+            return;
+        }
         if (problem.getStatus() != QuestionStatus.PUBLISHED || problem.getVisibility() != ProblemVisibility.PUBLIC) {
             throw new AppException(ErrorCode.PROBLEM_NOT_FOUND);
         }
@@ -118,7 +132,9 @@ public class ProblemService {
     }
 
     public ProblemDetailResponse toDetail(Problem problem, SqlDialect requestedDialect) {
-        List<ProblemDialect> activeDialects = problemDialectRepository.findByProblem_IdAndIsActiveTrue(problem.getId());
+        List<ProblemDialect> activeDialects = isAdminOrTeacher()
+                ? problemDialectRepository.findByProblem_Id(problem.getId())
+                : problemDialectRepository.findByProblem_IdAndIsActiveTrue(problem.getId());
 
         List<SqlDialect> supportedDialects = activeDialects.stream()
                 .map(ProblemDialect::getDialect)
@@ -188,6 +204,10 @@ public class ProblemService {
                 .questionType(problem.getQuestionType())
                 .difficulty(problem.getDifficulty())
                 .visibility(problem.getVisibility())
+                .author(problem.getCreatedBy() != null ? UserRefResponse.builder()
+                        .id(problem.getCreatedBy().getId())
+                        .name(problem.getCreatedBy().getName())
+                        .build() : null)
                 .topics(topics)
                 .build();
     }

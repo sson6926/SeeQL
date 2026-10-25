@@ -24,8 +24,10 @@ import com.shawnix.seeql.enums.ProblemVisibility;
 import com.shawnix.seeql.enums.SqlDialect;
 import com.shawnix.seeql.exception.AppException;
 import com.shawnix.seeql.exception.ErrorCode;
+import com.shawnix.seeql.repository.ContestProblemRepository;
 import com.shawnix.seeql.repository.ProblemDialectRepository;
 import com.shawnix.seeql.repository.ProblemRepository;
+import com.shawnix.seeql.security.UserPrincipal;
 import com.shawnix.seeql.repository.ProblemTopicRepository;
 import com.shawnix.seeql.repository.TestCaseRepository;
 import com.shawnix.seeql.repository.TopicRepository;
@@ -60,6 +62,7 @@ public class AdminProblemService {
     private final UserRepository userRepository;
     private final TopicRepository topicRepository;
     private final ProblemTopicRepository problemTopicRepository;
+    private final ContestProblemRepository contestProblemRepository;
     private final MinioService minioService;
 
     @Transactional
@@ -110,6 +113,7 @@ public class AdminProblemService {
         if (topicId != null && !topicRepository.existsById(topicId)) {
             throw new AppException(ErrorCode.TOPIC_NOT_FOUND);
         }
+
         String normalizedKeyword = (keyword == null || keyword.isBlank()) ? null : keyword.trim();
         Page<Problem> page = problemRepository.searchAdmin(topicId, difficulty, status, visibility, normalizedKeyword, pageable);
 
@@ -119,14 +123,33 @@ public class AdminProblemService {
         return PaginationResponse.from(page, problem -> toSummaryResponse(problem, topicsMap.getOrDefault(problem.getId(), List.of())));
     }
 
+    public PaginationResponse<AdminProblemSummaryResponse> getProblems(
+            Long topicId,
+            Difficulty difficulty,
+            QuestionStatus status,
+            ProblemVisibility visibility,
+            String keyword,
+            UserPrincipal authenticatedUser,
+            Pageable pageable
+    ) {
+        return getProblems(topicId, difficulty, status, visibility, keyword, pageable);
+    }
+
     public AdminProblemDetailResponse getProblemById(Long problemId) {
         Problem problem = getActiveProblem(problemId);
         return toDetailResponse(problem);
     }
 
+    public AdminProblemDetailResponse getProblemBySlug(String slug) {
+        Problem problem = problemRepository.findBySlugAndDeletedAtIsNull(slug)
+                .orElseThrow(() -> new AppException(ErrorCode.PROBLEM_NOT_FOUND));
+        return toDetailResponse(problem);
+    }
+
     @Transactional
-    public AdminProblemDetailResponse updateProblem(Long problemId, UpdateProblemRequest request) {
+    public AdminProblemDetailResponse updateProblem(Long problemId, UpdateProblemRequest request, UserPrincipal authenticatedUser) {
         Problem problem = lockProblem(problemId);
+        checkProblemOwnerOrAdmin(problem, authenticatedUser);
 
         if (request.getTitle() != null) {
             problem.setTitle(request.getTitle());
@@ -160,8 +183,12 @@ public class AdminProblemService {
     }
 
     @Transactional
-    public void deleteProblem(Long problemId) {
+    public void deleteProblem(Long problemId, UserPrincipal authenticatedUser) {
         Problem problem = lockProblem(problemId);
+        checkProblemOwnerOrAdmin(problem, authenticatedUser);
+        if (contestProblemRepository.existsByProblem_IdAndContest_DeletedAtIsNull(problemId)) {
+            throw new AppException(ErrorCode.CANNOT_DELETE_PROBLEM_IN_CONTEST);
+        }
         problem.setDeletedAt(LocalDateTime.now());
         problemRepository.save(problem);
     }
@@ -172,8 +199,9 @@ public class AdminProblemService {
     }
 
     @Transactional
-    public DialectInfoResponse updateDialectStatus(Long problemId, SqlDialect dialect, UpdateDialectStatusRequest request) {
-        lockProblem(problemId);
+    public DialectInfoResponse updateDialectStatus(Long problemId, SqlDialect dialect, UpdateDialectStatusRequest request, UserPrincipal authenticatedUser) {
+        Problem problem = lockProblem(problemId);
+        checkProblemOwnerOrAdmin(problem, authenticatedUser);
         ProblemDialect pd = problemDialectRepository.findByProblem_IdAndDialect(problemId, dialect)
                 .orElseThrow(() -> new AppException(ErrorCode.UNSUPPORTED_DIALECT_FOR_PROBLEM));
 
@@ -183,16 +211,18 @@ public class AdminProblemService {
     }
 
     @Transactional
-    public void deleteDialect(Long problemId, SqlDialect dialect) {
-        lockProblem(problemId);
+    public void deleteDialect(Long problemId, SqlDialect dialect, UserPrincipal authenticatedUser) {
+        Problem problem = lockProblem(problemId);
+        checkProblemOwnerOrAdmin(problem, authenticatedUser);
         ProblemDialect pd = problemDialectRepository.findByProblem_IdAndDialect(problemId, dialect)
                 .orElseThrow(() -> new AppException(ErrorCode.UNSUPPORTED_DIALECT_FOR_PROBLEM));
         problemDialectRepository.delete(pd);
     }
 
     @Transactional
-    public String saveSchema(Long problemId, SqlDialect dialect, String schemaContent) {
+    public String saveSchema(Long problemId, SqlDialect dialect, String schemaContent, UserPrincipal authenticatedUser) {
         Problem problem = lockProblem(problemId);
+        checkProblemOwnerOrAdmin(problem, authenticatedUser);
         ProblemDialect pd = getOrCreateDialect(problem, dialect);
 
         String key = schemaKey(problemId, dialect);
@@ -203,8 +233,9 @@ public class AdminProblemService {
     }
 
     @Transactional
-    public String saveSchemaFile(Long problemId, SqlDialect dialect, MultipartFile file) {
+    public String saveSchemaFile(Long problemId, SqlDialect dialect, MultipartFile file, UserPrincipal authenticatedUser) {
         Problem problem = lockProblem(problemId);
+        checkProblemOwnerOrAdmin(problem, authenticatedUser);
         ProblemDialect pd = getOrCreateDialect(problem, dialect);
 
         String key = schemaKey(problemId, dialect);
@@ -225,8 +256,9 @@ public class AdminProblemService {
     }
 
     @Transactional
-    public void saveSolution(Long problemId, SqlDialect dialect, String solutionSql) {
+    public void saveSolution(Long problemId, SqlDialect dialect, String solutionSql, UserPrincipal authenticatedUser) {
         Problem problem = lockProblem(problemId);
+        checkProblemOwnerOrAdmin(problem, authenticatedUser);
         ProblemDialect pd = getOrCreateDialect(problem, dialect);
 
         String key = solutionKey(problemId, dialect);
@@ -256,8 +288,9 @@ public class AdminProblemService {
     }
 
     @Transactional
-    public TestCaseResponse addTestCase(Long problemId, SqlDialect dialect, AddTestCaseRequest request) {
+    public TestCaseResponse addTestCase(Long problemId, SqlDialect dialect, AddTestCaseRequest request, UserPrincipal authenticatedUser) {
         Problem problem = lockProblem(problemId);
+        checkProblemOwnerOrAdmin(problem, authenticatedUser);
         ProblemDialect pd = getOrCreateDialect(problem, dialect);
 
         TestCase testCase = TestCase.builder()
@@ -277,8 +310,9 @@ public class AdminProblemService {
     }
 
     @Transactional
-    public TestCaseResponse addTestCaseFile(Long problemId, SqlDialect dialect, MultipartFile seedFile, Boolean isSample, Integer orderIndex) {
+    public TestCaseResponse addTestCaseFile(Long problemId, SqlDialect dialect, MultipartFile seedFile, Boolean isSample, Integer orderIndex, UserPrincipal authenticatedUser) {
         Problem problem = lockProblem(problemId);
+        checkProblemOwnerOrAdmin(problem, authenticatedUser);
         ProblemDialect pd = getOrCreateDialect(problem, dialect);
 
         TestCase testCase = TestCase.builder()
@@ -298,8 +332,9 @@ public class AdminProblemService {
     }
 
     @Transactional
-    public TestCaseResponse updateTestCase(Long problemId, Long testCaseId, UpdateTestCaseRequest request) {
-        lockProblem(problemId);
+    public TestCaseResponse updateTestCase(Long problemId, Long testCaseId, UpdateTestCaseRequest request, UserPrincipal authenticatedUser) {
+        Problem problem = lockProblem(problemId);
+        checkProblemOwnerOrAdmin(problem, authenticatedUser);
         TestCase testCase = testCaseRepository.findByIdAndProblem_Id(testCaseId, problemId)
                 .orElseThrow(() -> new AppException(ErrorCode.TEST_CASE_NOT_FOUND));
 
@@ -328,14 +363,84 @@ public class AdminProblemService {
     }
 
     @Transactional
-    public void deleteTestCase(Long problemId, Long testCaseId) {
-        lockProblem(problemId);
+    public void deleteTestCase(Long problemId, Long testCaseId, UserPrincipal authenticatedUser) {
+        Problem problem = lockProblem(problemId);
+        checkProblemOwnerOrAdmin(problem, authenticatedUser);
         TestCase testCase = testCaseRepository.findByIdAndProblem_Id(testCaseId, problemId)
                 .orElseThrow(() -> new AppException(ErrorCode.TEST_CASE_NOT_FOUND));
         testCaseRepository.delete(testCase);
     }
 
+    @Transactional
+    public AdminProblemDetailResponse updateProblem(Long problemId, UpdateProblemRequest request) {
+        return updateProblem(problemId, request, null);
+    }
+
+    @Transactional
+    public void deleteProblem(Long problemId) {
+        deleteProblem(problemId, null);
+    }
+
+    @Transactional
+    public DialectInfoResponse updateDialectStatus(Long problemId, SqlDialect dialect, UpdateDialectStatusRequest request) {
+        return updateDialectStatus(problemId, dialect, request, null);
+    }
+
+    @Transactional
+    public void deleteDialect(Long problemId, SqlDialect dialect) {
+        deleteDialect(problemId, dialect, null);
+    }
+
+    @Transactional
+    public String saveSchema(Long problemId, SqlDialect dialect, String schemaContent) {
+        return saveSchema(problemId, dialect, schemaContent, null);
+    }
+
+    @Transactional
+    public String saveSchemaFile(Long problemId, SqlDialect dialect, MultipartFile file) {
+        return saveSchemaFile(problemId, dialect, file, null);
+    }
+
+    @Transactional
+    public void saveSolution(Long problemId, SqlDialect dialect, String solutionSql) {
+        saveSolution(problemId, dialect, solutionSql, null);
+    }
+
+    @Transactional
+    public TestCaseResponse addTestCase(Long problemId, SqlDialect dialect, AddTestCaseRequest request) {
+        return addTestCase(problemId, dialect, request, null);
+    }
+
+    @Transactional
+    public TestCaseResponse addTestCaseFile(Long problemId, SqlDialect dialect, MultipartFile seedFile, Boolean isSample, Integer orderIndex) {
+        return addTestCaseFile(problemId, dialect, seedFile, isSample, orderIndex, null);
+    }
+
+    @Transactional
+    public TestCaseResponse updateTestCase(Long problemId, Long testCaseId, UpdateTestCaseRequest request) {
+        return updateTestCase(problemId, testCaseId, request, null);
+    }
+
+    @Transactional
+    public void deleteTestCase(Long problemId, Long testCaseId) {
+        deleteTestCase(problemId, testCaseId, null);
+    }
+
     // --- Helper Methods ---
+
+    private void checkProblemOwnerOrAdmin(Problem problem, UserPrincipal authenticatedUser) {
+        if (authenticatedUser == null) {
+            return;
+        }
+        boolean isTeacher = authenticatedUser.roles() != null && authenticatedUser.roles().stream()
+                .anyMatch(r -> r.equalsIgnoreCase("TEACHER"))
+                && authenticatedUser.roles().stream().noneMatch(r -> r.equalsIgnoreCase("ADMIN"));
+        if (isTeacher) {
+            if (problem.getCreatedBy() == null || !problem.getCreatedBy().getId().equals(authenticatedUser.id())) {
+                throw new AppException(ErrorCode.FORBIDDEN);
+            }
+        }
+    }
 
     private Problem getActiveProblem(Long problemId) {
         return problemRepository.findByIdAndDeletedAtIsNull(problemId)
@@ -422,6 +527,10 @@ public class AdminProblemService {
                 .visibility(problem.getVisibility())
                 .timeLimit(problem.getTimeLimit())
                 .createdAt(problem.getCreatedAt())
+                .author(problem.getCreatedBy() != null ? UserRefResponse.builder()
+                        .id(problem.getCreatedBy().getId())
+                        .name(problem.getCreatedBy().getName())
+                        .build() : null)
                 .topics(topics)
                 .supportedDialects(supportedDialects)
                 .build();

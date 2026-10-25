@@ -36,7 +36,7 @@ import java.util.Map;
 @RestController
 @RequestMapping("/api/v1/admin/problems")
 @RequiredArgsConstructor
-@PreAuthorize("hasRole('ADMIN')")
+@PreAuthorize("hasAnyRole('ADMIN', 'TEACHER')")
 public class AdminProblemController {
 
     private final AdminProblemService adminProblemService;
@@ -63,12 +63,13 @@ public class AdminProblemController {
             @RequestParam(required = false) QuestionStatus status,
             @RequestParam(required = false) ProblemVisibility visibility,
             @RequestParam(required = false) String keyword,
+            @AuthenticationPrincipal UserPrincipal authenticatedUser,
             @PageableDefault(sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable
     ) {
         return ApiResponse.<PaginationResponse<AdminProblemSummaryResponse>>builder()
                 .code(HttpStatus.OK.value())
                 .message("Problems fetched successfully")
-                .data(adminProblemService.getProblems(topicId, difficulty, status, visibility, keyword, pageable))
+                .data(adminProblemService.getProblems(topicId, difficulty, status, visibility, keyword, authenticatedUser, pageable))
                 .build();
     }
 
@@ -81,21 +82,34 @@ public class AdminProblemController {
                 .build();
     }
 
+    @GetMapping("/slug/{slug}")
+    public ApiResponse<AdminProblemDetailResponse> getProblemBySlug(@PathVariable String slug) {
+        return ApiResponse.<AdminProblemDetailResponse>builder()
+                .code(HttpStatus.OK.value())
+                .message("Problem fetched successfully")
+                .data(adminProblemService.getProblemBySlug(slug))
+                .build();
+    }
+
     @PatchMapping("/{id}")
     public ApiResponse<AdminProblemDetailResponse> updateProblem(
             @PathVariable Long id,
-            @Valid @RequestBody UpdateProblemRequest request
+            @Valid @RequestBody UpdateProblemRequest request,
+            @AuthenticationPrincipal UserPrincipal authenticatedUser
     ) {
         return ApiResponse.<AdminProblemDetailResponse>builder()
                 .code(HttpStatus.OK.value())
                 .message("Problem updated successfully")
-                .data(adminProblemService.updateProblem(id, request))
+                .data(adminProblemService.updateProblem(id, request, authenticatedUser))
                 .build();
     }
 
     @DeleteMapping("/{id}")
-    public ApiResponse<Void> deleteProblem(@PathVariable Long id) {
-        adminProblemService.deleteProblem(id);
+    public ApiResponse<Void> deleteProblem(
+            @PathVariable Long id,
+            @AuthenticationPrincipal UserPrincipal authenticatedUser
+    ) {
+        adminProblemService.deleteProblem(id, authenticatedUser);
         return ApiResponse.<Void>builder()
                 .code(HttpStatus.OK.value())
                 .message("Problem deleted successfully")
@@ -117,21 +131,23 @@ public class AdminProblemController {
     public ApiResponse<DialectInfoResponse> updateDialectStatus(
             @PathVariable Long id,
             @RequestParam SqlDialect dialect,
-            @Valid @RequestBody UpdateDialectStatusRequest request
+            @Valid @RequestBody UpdateDialectStatusRequest request,
+            @AuthenticationPrincipal UserPrincipal authenticatedUser
     ) {
         return ApiResponse.<DialectInfoResponse>builder()
                 .code(HttpStatus.OK.value())
                 .message("Dialect status updated successfully")
-                .data(adminProblemService.updateDialectStatus(id, dialect, request))
+                .data(adminProblemService.updateDialectStatus(id, dialect, request, authenticatedUser))
                 .build();
     }
 
     @DeleteMapping("/{id}/dialects")
     public ApiResponse<Void> deleteDialect(
             @PathVariable Long id,
-            @RequestParam SqlDialect dialect
+            @RequestParam SqlDialect dialect,
+            @AuthenticationPrincipal UserPrincipal authenticatedUser
     ) {
-        adminProblemService.deleteDialect(id, dialect);
+        adminProblemService.deleteDialect(id, dialect, authenticatedUser);
         return ApiResponse.<Void>builder()
                 .code(HttpStatus.OK.value())
                 .message("Dialect deleted successfully")
@@ -159,9 +175,10 @@ public class AdminProblemController {
     public ApiResponse<Map<String, String>> saveSchema(
             @PathVariable Long id,
             @RequestParam SqlDialect dialect,
-            @Valid @RequestBody SaveSchemaRequest request
+            @Valid @RequestBody SaveSchemaRequest request,
+            @AuthenticationPrincipal UserPrincipal authenticatedUser
     ) {
-        String saved = adminProblemService.saveSchema(id, dialect, request.getContent());
+        String saved = adminProblemService.saveSchema(id, dialect, request.getContent(), authenticatedUser);
         return ApiResponse.<Map<String, String>>builder()
                 .code(HttpStatus.OK.value())
                 .message("Schema saved successfully")
@@ -173,9 +190,10 @@ public class AdminProblemController {
     public ApiResponse<Map<String, String>> uploadSchemaFile(
             @PathVariable Long id,
             @RequestParam SqlDialect dialect,
-            @RequestParam("file") MultipartFile file
+            @RequestParam("file") MultipartFile file,
+            @AuthenticationPrincipal UserPrincipal authenticatedUser
     ) {
-        String saved = adminProblemService.saveSchemaFile(id, dialect, file);
+        String saved = adminProblemService.saveSchemaFile(id, dialect, file, authenticatedUser);
         return ApiResponse.<Map<String, String>>builder()
                 .code(HttpStatus.OK.value())
                 .message("Schema uploaded successfully")
@@ -204,9 +222,10 @@ public class AdminProblemController {
     public ApiResponse<Void> saveSolution(
             @PathVariable Long id,
             @RequestParam SqlDialect dialect,
-            @Valid @RequestBody SaveSolutionRequest request
+            @Valid @RequestBody SaveSolutionRequest request,
+            @AuthenticationPrincipal UserPrincipal authenticatedUser
     ) {
-        adminProblemService.saveSolution(id, dialect, request.sql());
+        adminProblemService.saveSolution(id, dialect, request.sql(), authenticatedUser);
         return ApiResponse.<Void>builder()
                 .code(HttpStatus.OK.value())
                 .message("Solution saved successfully")
@@ -232,12 +251,13 @@ public class AdminProblemController {
     public ApiResponse<TestCaseResponse> addTestCase(
             @PathVariable Long id,
             @RequestParam SqlDialect dialect,
-            @Valid @RequestBody AddTestCaseRequest request
+            @Valid @RequestBody AddTestCaseRequest request,
+            @AuthenticationPrincipal UserPrincipal authenticatedUser
     ) {
         return ApiResponse.<TestCaseResponse>builder()
                 .code(HttpStatus.CREATED.value())
                 .message("Test case created successfully")
-                .data(adminProblemService.addTestCase(id, dialect, request))
+                .data(adminProblemService.addTestCase(id, dialect, request, authenticatedUser))
                 .build();
     }
 
@@ -248,12 +268,13 @@ public class AdminProblemController {
             @RequestParam SqlDialect dialect,
             @RequestParam(value = "seed", required = false) MultipartFile seed,
             @RequestParam(value = "isSample", required = false) Boolean isSample,
-            @RequestParam(value = "orderIndex", required = false) Integer orderIndex
+            @RequestParam(value = "orderIndex", required = false) Integer orderIndex,
+            @AuthenticationPrincipal UserPrincipal authenticatedUser
     ) {
         return ApiResponse.<TestCaseResponse>builder()
                 .code(HttpStatus.CREATED.value())
                 .message("Test case uploaded successfully")
-                .data(adminProblemService.addTestCaseFile(id, dialect, seed, isSample, orderIndex))
+                .data(adminProblemService.addTestCaseFile(id, dialect, seed, isSample, orderIndex, authenticatedUser))
                 .build();
     }
 
@@ -261,21 +282,23 @@ public class AdminProblemController {
     public ApiResponse<TestCaseResponse> updateTestCase(
             @PathVariable Long id,
             @PathVariable Long testCaseId,
-            @Valid @RequestBody UpdateTestCaseRequest request
+            @Valid @RequestBody UpdateTestCaseRequest request,
+            @AuthenticationPrincipal UserPrincipal authenticatedUser
     ) {
         return ApiResponse.<TestCaseResponse>builder()
                 .code(HttpStatus.OK.value())
                 .message("Test case updated successfully")
-                .data(adminProblemService.updateTestCase(id, testCaseId, request))
+                .data(adminProblemService.updateTestCase(id, testCaseId, request, authenticatedUser))
                 .build();
     }
 
     @DeleteMapping("/{id}/testcases/{testCaseId}")
     public ApiResponse<Void> deleteTestCase(
             @PathVariable Long id,
-            @PathVariable Long testCaseId
+            @PathVariable Long testCaseId,
+            @AuthenticationPrincipal UserPrincipal authenticatedUser
     ) {
-        adminProblemService.deleteTestCase(id, testCaseId);
+        adminProblemService.deleteTestCase(id, testCaseId, authenticatedUser);
         return ApiResponse.<Void>builder()
                 .code(HttpStatus.OK.value())
                 .message("Test case deleted successfully")

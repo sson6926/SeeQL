@@ -91,7 +91,7 @@ public class SecurityConfig {
                         // Authoring endpoints expose hidden test cases and storage keys; admins only.
                         .requestMatchers(HttpMethod.GET, "/api/problems/**", "/api/v1/problems/**", "/api/topics/**", "/api/v1/contests/**").permitAll()
                         .requestMatchers("/api/roles/**").hasRole("ADMIN")
-                        .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
+                        .requestMatchers("/api/v1/admin/**").hasAnyRole("ADMIN", "TEACHER")
                         .requestMatchers("/api/v1/submissions/**").authenticated()
                         .requestMatchers(HttpMethod.POST, "/api/problems/**", "/api/topics/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.PUT, "/api/problems/**", "/api/topics/**").hasRole("ADMIN")

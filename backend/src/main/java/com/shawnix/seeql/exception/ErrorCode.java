@@ -60,7 +60,8 @@ public enum ErrorCode {
     CANNOT_REMOVE_STARTED_CONTEST_PARTICIPANT(409, "Participants cannot be removed after the contest has started"),
     PARTICIPANT_NOT_DISQUALIFIED(409, "Participant is not disqualified"),
     PARTICIPANT_ALREADY_DISQUALIFIED(409, "Participant is already disqualified"),
-    NOTIFICATION_NOT_FOUND(404, "Notification not found");
+    NOTIFICATION_NOT_FOUND(404, "Notification not found"),
+    CANNOT_DELETE_PROBLEM_IN_CONTEST(409, "Cannot delete problem that is assigned to a contest");
 
     private final int code;
     private final String message;
