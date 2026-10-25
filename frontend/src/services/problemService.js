@@ -7,6 +7,11 @@ export const getProblems = async (params = {}) => {
     return data;
 };
 
+export const getAdminProblems = async (params = {}) => {
+    const {data} = await v1HttpClient.get(PROBLEM_ENDPOINTS.ADMIN_LIST, {params});
+    return data;
+};
+
 export const getProblemById = async (id) => {
     const {data} = await v1HttpClient.get(PROBLEM_ENDPOINTS.DETAIL(id));
     return data;
@@ -17,75 +22,146 @@ export const getProblemBySlug = async (slug) => {
     return data;
 };
 
+export const getAdminProblemById = async (id) => {
+    const {data} = await v1HttpClient.get(PROBLEM_ENDPOINTS.ADMIN_DETAIL(id));
+    return data;
+};
+
 export const createProblem = async (formData) => {
-    const {data} = await v1HttpClient.post(PROBLEM_ENDPOINTS.CREATE, formData);
+    const {data} = await v1HttpClient.post(PROBLEM_ENDPOINTS.ADMIN_CREATE, formData);
     return data;
 };
 
 export const updateProblem = async (id, formData) => {
-    const {data} = await v1HttpClient.patch(PROBLEM_ENDPOINTS.UPDATE(id), formData);
+    const {data} = await v1HttpClient.patch(PROBLEM_ENDPOINTS.ADMIN_UPDATE(id), formData);
     return data;
 };
 
 export const deleteProblem = async (id) => {
-    const {data} = await v1HttpClient.delete(PROBLEM_ENDPOINTS.DELETE(id));
+    const {data} = await v1HttpClient.delete(PROBLEM_ENDPOINTS.ADMIN_DELETE(id));
     return data;
 };
 
-export const getProblemSolution = async (id) => {
-    const {data} = await v1HttpClient.get(PROBLEM_ENDPOINTS.SOLUTION(id));
+export const getProblemSolution = async (id, dialect = "MYSQL") => {
+    const {data} = await v1HttpClient.get(PROBLEM_ENDPOINTS.ADMIN_SOLUTION(id), {params: {dialect}});
     return data;
 };
 
-export const saveProblemSolution = async (id, sql) => {
-    const {data} = await v1HttpClient.put(PROBLEM_ENDPOINTS.SOLUTION(id), {sql});
+export const saveProblemSolution = async (id, sql, dialect = "MYSQL") => {
+    const {data} = await v1HttpClient.put(PROBLEM_ENDPOINTS.ADMIN_SOLUTION(id), {sql}, {params: {dialect}});
     return data;
 };
 
-export const getProblemSchemas = async (problemId) => {
-    const {data} = await v1HttpClient.get(PROBLEM_ENDPOINTS.SCHEMAS(problemId));
+export const getProblemSchemas = async (problemId, dialect = "MYSQL") => {
+    const {data} = await v1HttpClient.get(PROBLEM_ENDPOINTS.ADMIN_SCHEMA(problemId), {params: {dialect}});
     return data;
 };
 
-export const addProblemSchema = async (problemId, {name = "schema.sql", content = ""}) => {
-    const {data} = await v1HttpClient.post(PROBLEM_ENDPOINTS.SCHEMAS(problemId), {name, content});
+export const addProblemSchema = async (problemId, {content = ""}, dialect = "MYSQL") => {
+    const {data} = await v1HttpClient.put(PROBLEM_ENDPOINTS.ADMIN_SCHEMA(problemId), {content}, {params: {dialect}});
     return data;
 };
 
-export const deleteProblemSchema = async (problemId) => {
-    const {data} = await v1HttpClient.delete(PROBLEM_ENDPOINTS.DELETE_SCHEMA(problemId));
+export const uploadProblemSchemaFile = async (problemId, file, dialect = "MYSQL") => {
+    const formData = new FormData();
+    formData.append("file", file);
+    const {data} = await v1HttpClient.put(PROBLEM_ENDPOINTS.ADMIN_SCHEMA_UPLOAD(problemId), formData, {
+        params: {dialect},
+        headers: {"Content-Type": "multipart/form-data"}
+    });
     return data;
 };
 
-export const getProblemTestCases = async (problemId) => {
-    const {data} = await v1HttpClient.get(PROBLEM_ENDPOINTS.TESTCASES(problemId));
+export const deleteProblemSchema = async (problemId, dialect = "MYSQL") => {
+    const {data} = await v1HttpClient.delete(PROBLEM_ENDPOINTS.ADMIN_DIALECTS(problemId), {params: {dialect}});
     return data;
 };
 
-export const addProblemTestCase = async (problemId, {seed = "", isSample = true}) => {
-    const {data} = await v1HttpClient.post(PROBLEM_ENDPOINTS.TESTCASES(problemId), {seed, isSample});
+export const getProblemDialects = async (problemId) => {
+    const {data} = await v1HttpClient.get(PROBLEM_ENDPOINTS.ADMIN_DIALECTS(problemId));
     return data;
 };
 
-export const getProblemTestCaseById = async (problemId, id) => {
-    const {data} = await v1HttpClient.get(PROBLEM_ENDPOINTS.TESTCASE_DETAIL(problemId, id));
+export const updateProblemDialectStatus = async (problemId, dialect, request) => {
+    const {data} = await v1HttpClient.patch(PROBLEM_ENDPOINTS.ADMIN_DIALECTS(problemId), request, {params: {dialect}});
     return data;
 };
 
-export const updateProblemTestCase = async (problemId, id, {seed, isSample}) => {
-    const {data} = await v1HttpClient.patch(PROBLEM_ENDPOINTS.TESTCASE_DETAIL(problemId, id), {seed, isSample});
+export const deleteProblemDialect = async (problemId, dialect) => {
+    const {data} = await v1HttpClient.delete(PROBLEM_ENDPOINTS.ADMIN_DIALECTS(problemId), {params: {dialect}});
+    return data;
+};
+
+export const getProblemTestCases = async (problemId, dialect = "MYSQL") => {
+    const {data} = await v1HttpClient.get(PROBLEM_ENDPOINTS.ADMIN_TESTCASES(problemId), {params: {dialect}});
+    return data;
+};
+
+export const addProblemTestCase = async (problemId, {seed = "", isSample = true, orderIndex = 0}, dialect = "MYSQL") => {
+    const {data} = await v1HttpClient.post(PROBLEM_ENDPOINTS.ADMIN_TESTCASES(problemId), {seed, isSample, orderIndex}, {params: {dialect}});
+    return data;
+};
+
+export const uploadProblemTestCaseFile = async (problemId, file, dialect = "MYSQL") => {
+    const formData = new FormData();
+    formData.append("file", file);
+    const {data} = await v1HttpClient.post(PROBLEM_ENDPOINTS.ADMIN_TESTCASES_UPLOAD(problemId), formData, {
+        params: {dialect},
+        headers: {"Content-Type": "multipart/form-data"}
+    });
+    return data;
+};
+
+export const getProblemTestCaseById = async (problemId, id, dialect = "MYSQL") => {
+    const {data} = await v1HttpClient.get(PROBLEM_ENDPOINTS.ADMIN_TESTCASES(problemId), {params: {dialect}});
+    const list = Array.isArray(data?.data) ? data.data : (Array.isArray(data) ? data : []);
+    const found = list.find((tc) => String(tc.id) === String(id));
+    return {code: 200, message: "Success", data: found || null};
+};
+
+export const updateProblemTestCase = async (problemId, id, {seed, isSample, orderIndex}) => {
+    const {data} = await v1HttpClient.patch(PROBLEM_ENDPOINTS.ADMIN_TESTCASE_DETAIL(problemId, id), {seed, isSample, orderIndex});
     return data;
 };
 
 export const deleteProblemTestCase = async (problemId, id) => {
-    const {data} = await v1HttpClient.delete(PROBLEM_ENDPOINTS.TESTCASE_DETAIL(problemId, id));
+    const {data} = await v1HttpClient.delete(PROBLEM_ENDPOINTS.ADMIN_TESTCASE_DETAIL(problemId, id));
     return data;
+};
+
+const extractSqlString = (data, dialect = "MYSQL") => {
+    if (!data) return "";
+    if (typeof data === "string") return data;
+    if (typeof data.schemaContent === "string") return data.schemaContent;
+    if (typeof data.sql === "string") return data.sql;
+    if (typeof data.content === "string") return data.content;
+    if (typeof data[dialect] === "string") return data[dialect];
+    const values = Object.values(data);
+    if (values.length > 0 && typeof values[0] === "string") return values[0];
+    return "";
 };
 
 export const getProblemDetail = async (idOrSlug, {includeAuthoringData = false} = {}) => {
     const isNumeric = /^\d+$/.test(String(idOrSlug));
-    const res = isNumeric ? await getProblemById(idOrSlug) : await getProblemBySlug(idOrSlug);
-    const prob = res?.data || res;
+    let prob = null;
+
+    if (isNumeric) {
+        if (includeAuthoringData) {
+            try {
+                const adminRes = await getAdminProblemById(idOrSlug);
+                prob = adminRes?.data || adminRes;
+            } catch {
+                // Fallback to public detail
+            }
+        }
+        if (!prob?.id) {
+            const res = await getProblemById(idOrSlug);
+            prob = res?.data || res;
+        }
+    } else {
+        const res = await getProblemBySlug(idOrSlug);
+        prob = res?.data || res;
+    }
 
     if (!prob?.id) return prob;
 
@@ -100,25 +176,75 @@ export const getProblemDetail = async (idOrSlug, {includeAuthoringData = false} 
             .replace(/##\s*(?:Cấu trúc bảng|Bộ kiểm thử).*(?:\r?\n)?/gi, "").trim()
         : "";
 
-    const sampleCases = Array.isArray(prob.sampleTestCases) ? prob.sampleTestCases : [];
-    prob.testcases = sampleCases.length > 0 ? mapProblemTestcases(sampleCases) : [];
+    const frontmatterMatch = content.match(/^---\r?\n([\s\S]*?)\r?\n---/);
+    const memoryLimitMatch = frontmatterMatch?.[1]?.match(/memoryLimit:\s*(\d+)/i);
+    if (memoryLimitMatch?.[1]) {
+        prob.memoryLimit = Number(memoryLimitMatch[1]);
+    }
+
+    const rawDialects = prob.supportedDialects || prob.dialects;
+    const baseDialects = Array.isArray(rawDialects) && rawDialects.length > 0
+        ? rawDialects.map((d) => (typeof d === "string" ? d : (d.dialect || d.name))).filter(Boolean)
+        : ["MYSQL"];
+
+    const allKnownDialects = Array.from(new Set([
+        ...baseDialects,
+        ...(Array.isArray(prob.dialects) ? prob.dialects.map((d) => (typeof d === "string" ? d : (d.dialect || d.name))).filter(Boolean) : [])
+    ]));
+
+    const activeDialects = Array.isArray(prob.dialects)
+        ? prob.dialects.filter((d) => d.isActive !== false).map((d) => (typeof d === "string" ? d : (d.dialect || d.name))).filter(Boolean)
+        : [];
+    prob.supportedDialects = activeDialects.length > 0 ? activeDialects : (baseDialects.length > 0 ? baseDialects : ["MYSQL"]);
+
+    const dialectStatusMap = {};
+    if (Array.isArray(prob.dialects)) {
+        prob.dialects.forEach((item) => {
+            const name = typeof item === "string" ? item : (item.dialect || item.name);
+            if (name) dialectStatusMap[name] = item.isActive !== undefined ? Boolean(item.isActive) : true;
+        });
+    }
+    prob.dialectStatusMap = dialectStatusMap;
 
     if (!includeAuthoringData) return prob;
 
-    const [solRes, schemaRes, tcRes] = await Promise.allSettled([
-        getProblemSolution(prob.id),
-        getProblemSchemas(prob.id),
-        getProblemTestCases(prob.id)
-    ]);
+    prob.schemasByDialect = {};
+    prob.solutionsByDialect = {};
+    prob.testcasesByDialect = {};
 
-    const solData = solRes.status === "fulfilled" ? solRes.value?.data : null;
-    const schemaData = schemaRes.status === "fulfilled" ? (schemaRes.value?.data || schemaRes.value) : null;
-    const tcList = tcRes.status === "fulfilled" ? (tcRes.value?.data || tcRes.value) : null;
+    await Promise.allSettled(
+        allKnownDialects.map(async (d) => {
+            const [solRes, schemaRes, tcRes] = await Promise.allSettled([
+                getProblemSolution(prob.id, d),
+                getProblemSchemas(prob.id, d),
+                getProblemTestCases(prob.id, d)
+            ]);
 
-    prob.solutionSql = (typeof solData === "string" ? solData : solData?.sql) || solRes.value?.sql || prob.solutionSql;
-    prob.schemaSql = schemaData?.content || schemaData?.sql || (Array.isArray(schemaData) ? schemaData[0]?.content : "") || prob.schemaSql;
-    if (Array.isArray(tcList) && tcList.length > 0) {
-        prob.testcases = mapProblemTestcases(tcList);
+            const solData = solRes.status === "fulfilled" ? (solRes.value?.data || solRes.value) : null;
+            const schemaData = schemaRes.status === "fulfilled" ? (schemaRes.value?.data || schemaRes.value) : null;
+            const tcList = tcRes.status === "fulfilled" ? (tcRes.value?.data || tcRes.value) : null;
+
+            const extractedSol = extractSqlString(solData, d);
+            if (extractedSol) prob.solutionsByDialect[d] = extractedSol;
+
+            const extractedSchema = extractSqlString(schemaData, d);
+            if (extractedSchema) prob.schemasByDialect[d] = extractedSchema;
+
+            if (Array.isArray(tcList) && tcList.length > 0) {
+                prob.testcasesByDialect[d] = mapProblemTestcases(tcList);
+            }
+        })
+    );
+
+    const primaryDialect = prob.supportedDialects[0] || "MYSQL";
+    if (prob.solutionsByDialect[primaryDialect]) {
+        prob.solutionSql = prob.solutionsByDialect[primaryDialect];
+    }
+    if (prob.schemasByDialect[primaryDialect]) {
+        prob.schemaSql = prob.schemasByDialect[primaryDialect];
+    }
+    if (prob.testcasesByDialect[primaryDialect]?.length > 0) {
+        prob.testcases = prob.testcasesByDialect[primaryDialect];
     }
 
     return prob;
@@ -135,26 +261,41 @@ export const saveProblem = async (formData) => {
         questionType = "QUERY",
         difficulty = "EASY",
         problemStatus = "DRAFT",
+        visibility = "PUBLIC",
         timeLimit = 1000,
         topicIds = [],
         schemaSql = "",
         solutionSql = "",
-        testcases = []
+        schemasByDialect = {},
+        startersByDialect = {},
+        solutionsByDialect = {},
+        testcases = [],
+        testcasesByDialect = {},
+        supportedDialects = ["MYSQL"]
     } = formData;
 
+    const dialects = Array.isArray(supportedDialects) && supportedDialects.length > 0
+        ? supportedDialects
+        : ["MYSQL"];
+    const primaryDialect = dialects[0] || "MYSQL";
+
     const starterRegex = /```(?:sql:)?starter[^\r\n]*\r?\n[\s\S]*?```/gi;
-    const content = (markdownContent || description || "").replace(starterRegex, "").trim();
-    const trimmedStarter = starterSql ? starterSql.trim() : "";
+    let content = (markdownContent || description || "").replace(starterRegex, "").trim();
+    const effectiveStarter = startersByDialect[primaryDialect] !== undefined
+        ? startersByDialect[primaryDialect]
+        : starterSql;
+    if (effectiveStarter && effectiveStarter.trim()) {
+        content = `${content}\n\n\`\`\`sql:starter\n${effectiveStarter.trim()}\n\`\`\``;
+    }
 
     const payload = {
         title,
         slug,
         content,
-        starterSql: trimmedStarter,
-        starter: trimmedStarter,
         questionType,
         difficulty,
         status: problemStatus,
+        visibility,
         timeLimit: Number(timeLimit) || 1000,
         topicIds: Array.isArray(topicIds) ? topicIds.map(Number).filter((n) => !isNaN(n)) : []
     };
@@ -168,69 +309,104 @@ export const saveProblem = async (formData) => {
         problemId = created.id;
     }
 
-    if (schemaSql && schemaSql.trim()) {
-        try {
-            await addProblemSchema(problemId, {name: "schema.sql", content: schemaSql.trim()});
-        } catch {
-            // Non-blocking schema creation error
-        }
-    }
-
-    if (solutionSql && solutionSql.trim()) {
-        try {
-            await saveProblemSolution(problemId, solutionSql.trim());
-        } catch {
-            // Non-blocking solution error
-        }
-    }
-
-    if (Array.isArray(testcases)) {
-        let existingList = [];
-        if (id) {
+    for (const d of dialects) {
+        const dSchema = (schemasByDialect[d] !== undefined ? schemasByDialect[d] : schemaSql)?.trim();
+        if (dSchema) {
             try {
-                const res = await getProblemTestCases(problemId);
-                existingList = res?.data || res || [];
-                if (!Array.isArray(existingList)) existingList = [];
+                await addProblemSchema(problemId, {content: dSchema}, d);
             } catch {
-                existingList = [];
+                // Non-blocking schema creation error
             }
         }
 
-        const existingMap = new Map(existingList.map((tc) => [String(tc.id), tc]));
-        const currentIds = new Set(testcases.map((tc) => String(tc.id)));
+        const dSolution = (solutionsByDialect[d] !== undefined ? solutionsByDialect[d] : solutionSql)?.trim();
+        if (dSolution) {
+            try {
+                await saveProblemSolution(problemId, dSolution, d);
+            } catch {
+                // Non-blocking solution error
+            }
+        }
 
-        for (const [oldId] of existingMap) {
-            if (!currentIds.has(oldId)) {
+        const dTestcases = Array.isArray(testcasesByDialect[d])
+            ? testcasesByDialect[d]
+            : (d === primaryDialect ? testcases : []);
+
+        if (Array.isArray(dTestcases)) {
+            let existingList = [];
+            if (id) {
                 try {
-                    await deleteProblemTestCase(problemId, oldId);
+                    const res = await getProblemTestCases(problemId, d);
+                    existingList = res?.data || res || [];
+                    if (!Array.isArray(existingList)) existingList = [];
                 } catch {
-                    // Ignore error
+                    existingList = [];
+                }
+            }
+
+            const existingMap = new Map(existingList.map((tc) => [String(tc.id), tc]));
+            const currentIds = new Set(dTestcases.map((tc) => String(tc.id)));
+
+            for (const [oldId] of existingMap) {
+                if (!currentIds.has(oldId)) {
+                    try {
+                        await deleteProblemTestCase(problemId, oldId);
+                    } catch {
+                        // Ignore error
+                    }
+                }
+            }
+
+            for (let i = 0; i < dTestcases.length; i++) {
+                const tc = dTestcases[i];
+                if (!tc.sql || !tc.sql.trim()) continue;
+                const strId = String(tc.id);
+                const isSample = tc.visible !== undefined ? tc.visible : true;
+                if (existingMap.has(strId)) {
+                    try {
+                        await updateProblemTestCase(problemId, strId, {
+                            seed: tc.sql.trim(),
+                            isSample,
+                            orderIndex: i
+                        });
+                    } catch {
+                        // Ignore error
+                    }
+                } else {
+                    try {
+                        await addProblemTestCase(problemId, {
+                            seed: tc.sql.trim(),
+                            isSample,
+                            orderIndex: i
+                        }, d);
+                    } catch {
+                        // Ignore error
+                    }
                 }
             }
         }
 
-        for (const tc of testcases) {
-            if (!tc.sql || !tc.sql.trim()) continue;
-            const strId = String(tc.id);
-            if (existingMap.has(strId)) {
-                try {
-                    await updateProblemTestCase(problemId, strId, {
-                        seed: tc.sql.trim(),
-                        isSample: tc.visible !== undefined ? tc.visible : true
-                    });
-                } catch {
-                    // Ignore error
-                }
-            } else {
-                try {
-                    await addProblemTestCase(problemId, {
-                        seed: tc.sql.trim(),
-                        isSample: tc.visible !== undefined ? tc.visible : true
-                    });
-                } catch {
-                    // Ignore error
+        try {
+            await updateProblemDialectStatus(problemId, d, {isActive: true});
+        } catch {
+            // Non-blocking dialect status error
+        }
+    }
+
+    if (id) {
+        try {
+            const currentDialectsRes = await getProblemDialects(problemId);
+            const currentDialects = currentDialectsRes?.data || currentDialectsRes || [];
+            if (Array.isArray(currentDialects)) {
+                for (const item of currentDialects) {
+                    const dialectName = typeof item === "string" ? item : (item.dialect || item.name);
+                    if (dialectName && !dialects.includes(dialectName)) {
+                        await updateProblemDialectStatus(problemId, dialectName, {isActive: false});
+                    }
                 }
             }
+        } catch {
+            // Ignore dialect cleanup error
         }
     }
 

@@ -1,22 +1,14 @@
 import {useState} from "react";
-import {Box, Card} from "@mui/material";
+import {Box, Button, Card} from "@mui/material";
+import {RotateLeftOutlined} from "@mui/icons-material";
 import {FormSelect} from "@ui/form/FormSelect.jsx";
 import {ViewModeToggle} from "@ui/table/ViewModeToggle.jsx";
 import {SearchBarInput} from "@ui/inputs/SearchBarInput.jsx";
-
-const DIFFICULTY_OPTIONS = [
-    {value: "", label: "Tất cả độ khó"},
-    {value: "EASY", label: "Dễ"},
-    {value: "MEDIUM", label: "Trung bình"},
-    {value: "HARD", label: "Khó"}
-];
-
-const STATUS_OPTIONS = [
-    {value: "", label: "Tất cả trạng thái"},
-    {value: "PUBLISHED", label: "Đã xuất bản"},
-    {value: "DRAFT", label: "Bản nháp"},
-    {value: "ARCHIVED", label: "Lưu trữ"}
-];
+import {
+    PROBLEM_DIFFICULTY_FILTER_OPTIONS,
+    PROBLEM_STATUS_FILTER_OPTIONS,
+    PROBLEM_VISIBILITY_FILTER_OPTIONS
+} from "@constants/problemConstants.js";
 
 export const ProblemListToolbar = ({
     searchTerm,
@@ -25,6 +17,10 @@ export const ProblemListToolbar = ({
     onDifficultyChange,
     selectedStatus,
     onStatusChange,
+    selectedVisibility,
+    onVisibilityChange,
+    onResetFilters,
+    isFiltered = false,
     showStatusFilter = true,
     viewMode = "table",
     onViewModeChange
@@ -39,6 +35,11 @@ export const ProblemListToolbar = ({
 
     const handleSearch = () => {
         onSearchChange?.(inputValue.trim());
+    };
+
+    const handleReset = () => {
+        setInputValue("");
+        onResetFilters?.();
     };
 
     return (
@@ -79,12 +80,33 @@ export const ProblemListToolbar = ({
                 </Box>
 
                 {!showStatusFilter && (
-                    <Box sx={{width: {xs: "100%", md: "auto"}, minWidth: 0, maxWidth: {md: 200}, flexShrink: 0}}>
-                        <FormSelect
-                            value={selectedDifficulty}
-                            onChange={(e) => onDifficultyChange(e.target.value)}
-                            options={DIFFICULTY_OPTIONS}
-                        />
+                    <Box sx={{display: "flex", alignItems: "center", gap: 1.5, width: {xs: "100%", md: "auto"}, flexShrink: 0}}>
+                        <Box sx={{width: {xs: "100%", md: 180}}}>
+                            <FormSelect
+                                value={selectedDifficulty}
+                                onChange={(e) => onDifficultyChange(e.target.value)}
+                                options={PROBLEM_DIFFICULTY_FILTER_OPTIONS}
+                            />
+                        </Box>
+                        <Button
+                            variant="outlined"
+                            color="inherit"
+                            startIcon={<RotateLeftOutlined sx={{fontSize: 18}} />}
+                            disabled={!isFiltered}
+                            onClick={handleReset}
+                            sx={{
+                                height: 40,
+                                px: 2,
+                                whiteSpace: "nowrap",
+                                borderRadius: 1.5,
+                                borderColor: "divider",
+                                textTransform: "none",
+                                fontWeight: 600,
+                                width: {xs: "100%", sm: "auto"}
+                            }}
+                        >
+                            Đặt lại
+                        </Button>
                     </Box>
                 )}
             </Box>
@@ -103,7 +125,7 @@ export const ProblemListToolbar = ({
                         <FormSelect
                             value={selectedDifficulty}
                             onChange={(e) => onDifficultyChange(e.target.value)}
-                            options={DIFFICULTY_OPTIONS}
+                            options={PROBLEM_DIFFICULTY_FILTER_OPTIONS}
                         />
                     </Box>
 
@@ -111,9 +133,37 @@ export const ProblemListToolbar = ({
                         <FormSelect
                             value={selectedStatus}
                             onChange={(e) => onStatusChange(e.target.value)}
-                            options={STATUS_OPTIONS}
+                            options={PROBLEM_STATUS_FILTER_OPTIONS}
                         />
                     </Box>
+
+                    <Box sx={{width: "100%", flex: 1, minWidth: 0}}>
+                        <FormSelect
+                            value={selectedVisibility}
+                            onChange={(e) => onVisibilityChange(e.target.value)}
+                            options={PROBLEM_VISIBILITY_FILTER_OPTIONS}
+                        />
+                    </Box>
+
+                    <Button
+                        variant="outlined"
+                        color="inherit"
+                        startIcon={<RotateLeftOutlined sx={{fontSize: 18}} />}
+                        disabled={!isFiltered}
+                        onClick={handleReset}
+                        sx={{
+                            height: 40,
+                            px: 2,
+                            whiteSpace: "nowrap",
+                            borderRadius: 1.5,
+                            borderColor: "divider",
+                            textTransform: "none",
+                            fontWeight: 600,
+                            width: {xs: "100%", sm: "auto"}
+                        }}
+                    >
+                        Đặt lại
+                    </Button>
                 </Box>
             )}
         </Card>

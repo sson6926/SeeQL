@@ -1,11 +1,11 @@
 import {Link} from "react-router-dom";
 import {Divider, ListItemIcon, ListItemText, Menu, MenuItem, Typography} from "@mui/material";
 import {alpha} from "@mui/material/styles";
-import {ArchiveOutlined, CheckCircleOutlined, DeleteOutlined, DraftsOutlined, EditOutlined, VisibilityOutlined} from "@mui/icons-material";
+import {ArchiveOutlined, CheckCircleOutlined, DeleteOutlined, DraftsOutlined, EditOutlined, LockOutlined, PublicOutlined, VisibilityOutlined} from "@mui/icons-material";
 import {PROBLEM_STATUS} from "@constants/problemConstants.js";
 import {getProblemDetailUrl, getProblemEditUrl} from "@utils/problem/problemHelpers.js";
 
-export const ProblemActionMenu = ({menu, pathname, permissions = {}, onChangeStatus, onDeleteClick}) => {
+export const ProblemActionMenu = ({menu, pathname, permissions = {}, onChangeStatus, onChangeVisibility, onDeleteClick}) => {
     const {anchorEl, selectedProblem, onClose} = menu || {};
     if (!selectedProblem) return null;
 
@@ -110,6 +110,45 @@ export const ProblemActionMenu = ({menu, pathname, permissions = {}, onChangeSta
                             <ListItemText>
                                 <Typography variant="body2" sx={{fontWeight: 500}}>
                                     Lưu trữ bài tập
+                                </Typography>
+                            </ListItemText>
+                        </MenuItem>
+                    )}
+
+                    <Divider sx={{my: 0.5}} />
+                    {(selectedProblem.visibility || "PUBLIC") === "PUBLIC" ? (
+                        <MenuItem
+                            onClick={() => {
+                                const target = selectedProblem;
+                                onClose();
+                                onChangeVisibility?.(target, "PRIVATE");
+                            }}
+                            sx={{py: 1.25}}
+                        >
+                            <ListItemIcon sx={{minWidth: 32}}>
+                                <LockOutlined sx={{fontSize: 20}} />
+                            </ListItemIcon>
+                            <ListItemText>
+                                <Typography variant="body2" sx={{fontWeight: 500}}>
+                                    Chuyển sang chỉ kỳ thi
+                                </Typography>
+                            </ListItemText>
+                        </MenuItem>
+                    ) : (
+                        <MenuItem
+                            onClick={() => {
+                                const target = selectedProblem;
+                                onClose();
+                                onChangeVisibility?.(target, "PUBLIC");
+                            }}
+                            sx={{py: 1.25}}
+                        >
+                            <ListItemIcon sx={{minWidth: 32}}>
+                                <PublicOutlined sx={{fontSize: 20}} />
+                            </ListItemIcon>
+                            <ListItemText>
+                                <Typography variant="body2" sx={{fontWeight: 500}}>
+                                    Đặt thành công khai
                                 </Typography>
                             </ListItemText>
                         </MenuItem>

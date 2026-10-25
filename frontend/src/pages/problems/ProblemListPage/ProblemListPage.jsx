@@ -68,6 +68,10 @@ export const ProblemListPage = () => {
                 onDifficultyChange={filters.onDifficultyChange}
                 selectedStatus={filters.selectedStatus}
                 onStatusChange={filters.onStatusChange}
+                selectedVisibility={filters.selectedVisibility}
+                onVisibilityChange={filters.onVisibilityChange}
+                onResetFilters={filters.onResetFilters}
+                isFiltered={filters.isFiltered}
                 showStatusFilter={canViewInternalDetails}
                 viewMode={viewMode}
                 onViewModeChange={setViewMode}
@@ -106,6 +110,7 @@ export const ProblemListPage = () => {
                 pathname={location.pathname}
                 permissions={permissions}
                 onChangeStatus={actions.handleChangeStatus}
+                onChangeVisibility={actions.handleChangeVisibility}
                 onDeleteClick={(target) => dialogs.deleteDialog.openDialog(target)}
             />
 

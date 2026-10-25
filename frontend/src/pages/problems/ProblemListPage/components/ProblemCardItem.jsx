@@ -62,9 +62,14 @@ export const ProblemCardItem = ({problem, pathname, onAction, canViewInternalDet
                         {diffProps.label}
                     </TagBadge>
                     {canViewInternalDetails && (
-                        <TagBadge color={statusProps.color} size="small">
-                            {statusProps.textLabel}
-                        </TagBadge>
+                        <>
+                            <TagBadge color={statusProps.color} size="small">
+                                {statusProps.textLabel}
+                            </TagBadge>
+                            <TagBadge color={(problem.visibility || "PUBLIC") === "PUBLIC" ? "success" : "warning"} size="small">
+                                {(problem.visibility || "PUBLIC") === "PUBLIC" ? "Công khai" : "Chỉ cho kỳ thi"}
+                            </TagBadge>
+                        </>
                     )}
                 </Box>
             </Box>
@@ -73,9 +78,11 @@ export const ProblemCardItem = ({problem, pathname, onAction, canViewInternalDet
                 <Typography variant="caption" sx={{color: "text.secondary"}}>
                     Chủ đề: <Box component="span" sx={{color: "text.primary", fontWeight: 500}}>{problem.topics?.map((t) => t.name).join(", ") || getTopicLabel(problem.topic)}</Box>
                 </Typography>
-                <Typography variant="caption" sx={{color: "text.secondary"}}>
-                    Cập nhật: {formatDateTime(problem.updatedAt || problem.createdAt)}
-                </Typography>
+                {canViewInternalDetails && (
+                    <Typography variant="caption" sx={{color: "text.secondary"}}>
+                        Cập nhật: {formatDateTime(problem.updatedAt || problem.createdAt)}
+                    </Typography>
+                )}
             </Box>
         </Card>
     );

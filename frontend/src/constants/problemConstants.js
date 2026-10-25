@@ -4,6 +4,45 @@ export const PROBLEM_STATUS = {
     ARCHIVED: "ARCHIVED"
 };
 
+export const PROBLEM_VISIBILITY = {
+    PUBLIC: "PUBLIC",
+    PRIVATE: "PRIVATE"
+};
+
+export const VISIBILITY_OPTIONS = [
+    {value: PROBLEM_VISIBILITY.PUBLIC, label: "CÔNG KHAI"},
+    {value: PROBLEM_VISIBILITY.PRIVATE, label: "CHỈ CHO KỲ THI"}
+];
+
+const VISIBILITY_MAP = {
+    [PROBLEM_VISIBILITY.PUBLIC]: {label: "CÔNG KHAI", textLabel: "Công khai", color: "success"},
+    [PROBLEM_VISIBILITY.PRIVATE]: {label: "CHỈ CHO KỲ THI", textLabel: "Chỉ cho kỳ thi", color: "warning"}
+};
+
+export const getVisibilityTagProps = (vis) => {
+    return VISIBILITY_MAP[vis] || VISIBILITY_MAP[PROBLEM_VISIBILITY.PUBLIC];
+};
+
+export const PROBLEM_DIFFICULTY_FILTER_OPTIONS = [
+    {value: "", label: "Tất cả độ khó"},
+    {value: "EASY", label: "Dễ"},
+    {value: "MEDIUM", label: "Trung bình"},
+    {value: "HARD", label: "Khó"}
+];
+
+export const PROBLEM_STATUS_FILTER_OPTIONS = [
+    {value: "", label: "Tất cả trạng thái"},
+    {value: PROBLEM_STATUS.PUBLISHED, label: "Đã xuất bản"},
+    {value: PROBLEM_STATUS.DRAFT, label: "Bản nháp"},
+    {value: PROBLEM_STATUS.ARCHIVED, label: "Lưu trữ"}
+];
+
+export const PROBLEM_VISIBILITY_FILTER_OPTIONS = [
+    {value: "", label: "Tất cả chế độ hiển thị"},
+    {value: PROBLEM_VISIBILITY.PUBLIC, label: "Công khai"},
+    {value: PROBLEM_VISIBILITY.PRIVATE, label: "Chỉ cho kỳ thi"}
+];
+
 export const DIFFICULTY_WEIGHT = {
     EASY: 1,
     MEDIUM: 2,
@@ -15,3 +54,13 @@ export const DEFAULT_PROBLEM_LIMITS = {
     MEMORY_LIMIT: 256
 };
 
+export const AVAILABLE_DIALECTS = [
+    {value: "MYSQL", label: "MySQL"},
+    {value: "MSSQL", label: "SQL Server"}
+];
+
+export const getDialectLabel = (dialect) => {
+    if (!dialect) return "Chưa xác định";
+    const found = AVAILABLE_DIALECTS.find((item) => item.value.toUpperCase() === String(dialect).toUpperCase());
+    return found ? found.label : dialect;
+};

@@ -57,30 +57,45 @@ export const useProblemTableColumns = (pathname, {canViewInternalDetails = false
         ];
 
         if (canViewInternalDetails) {
-            base.push({
-                id: "status",
-                label: "Trạng thái",
-                minWidth: 120,
-                whiteSpace: "nowrap",
-                render: (problem) => {
-                    const statusProps = getStatusTagProps(problem.status);
-                    return (
-                        <TagBadge color={statusProps.color} size="small">
-                            {statusProps.textLabel}
-                        </TagBadge>
-                    );
+            base.push(
+                {
+                    id: "status",
+                    label: "Trạng thái",
+                    minWidth: 120,
+                    whiteSpace: "nowrap",
+                    render: (problem) => {
+                        const statusProps = getStatusTagProps(problem.status);
+                        return (
+                            <TagBadge color={statusProps.color} size="small">
+                                {statusProps.textLabel}
+                            </TagBadge>
+                        );
+                    }
+                },
+                {
+                    id: "visibility",
+                    label: "Hiển thị",
+                    minWidth: 120,
+                    whiteSpace: "nowrap",
+                    render: (problem) => {
+                        const isPublic = (problem.visibility || "PUBLIC") === "PUBLIC";
+                        return (
+                            <TagBadge color={isPublic ? "success" : "warning"} size="small">
+                                {isPublic ? "Công khai" : "Chỉ cho kỳ thi"}
+                            </TagBadge>
+                        );
+                    }
+                },
+                {
+                    id: "updatedAt",
+                    label: "Cập nhật",
+                    minWidth: 150,
+                    whiteSpace: "nowrap",
+                    cellSx: {color: "text.secondary"},
+                    render: (problem) => formatDateTime(problem.updatedAt || problem.createdAt)
                 }
-            });
+            );
         }
-
-        base.push({
-            id: "updatedAt",
-            label: "Cập nhật",
-            minWidth: 150,
-            whiteSpace: "nowrap",
-            cellSx: {color: "text.secondary"},
-            render: (problem) => formatDateTime(problem.updatedAt || problem.createdAt)
-        });
 
         return base;
     }, [canViewInternalDetails, pathname]);

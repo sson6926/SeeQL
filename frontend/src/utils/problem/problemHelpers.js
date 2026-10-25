@@ -1,4 +1,5 @@
-import {PROBLEM_STATUS} from "@constants/problemConstants.js";
+import {PROBLEM_STATUS, getVisibilityTagProps} from "@constants/problemConstants.js";
+export {getVisibilityTagProps};
 import {PROBLEM_TOPICS} from "@pages/sample/data/problem/mockProblemEditorConfig.js";
 
 const DIFFICULTY_MAP = {
@@ -98,14 +99,36 @@ export const mapProblemToFormData = (problem = {}) => {
         throw new Error("Dữ liệu thời gian chạy của bài tập không hợp lệ");
     }
 
-    const memoryLimitNum = Number(problem.memoryLimit);
-    if (problem.memoryLimit !== undefined && problem.memoryLimit !== null && (isNaN(memoryLimitNum) || memoryLimitNum <= 0)) {
-        throw new Error("Dữ liệu giới hạn bộ nhớ của bài tập không hợp lệ");
-    }
+    const parsedMemory = Number(problem.memoryLimit);
+    const memoryLimitNum = !isNaN(parsedMemory) && parsedMemory > 0 ? parsedMemory : 256;
 
     const rawTestcases = Array.isArray(problem.testcases) && problem.testcases.length > 0
         ? problem.testcases
         : (Array.isArray(problem.sampleTestCases) ? problem.sampleTestCases : []);
+
+    const rawDialects = problem.supportedDialects || problem.dialects;
+    const resolvedDialects = Array.isArray(rawDialects) && rawDialects.length > 0
+        ? rawDialects.map((d) => (typeof d === "string" ? d : (d.dialect || d.name))).filter(Boolean)
+        : ["MYSQL"];
+
+    const primary = resolvedDialects[0] || "MYSQL";
+    const mappedTestcases = mapProblemTestcases(rawTestcases);
+
+    const schemasByDialect = problem.schemasByDialect && Object.keys(problem.schemasByDialect).length > 0
+        ? {...problem.schemasByDialect}
+        : (problem.schemaSql ? {[primary]: problem.schemaSql} : {});
+
+    const startersByDialect = problem.startersByDialect && Object.keys(problem.startersByDialect).length > 0
+        ? {...problem.startersByDialect}
+        : (problem.starterSql ? {[primary]: problem.starterSql} : {});
+
+    const solutionsByDialect = problem.solutionsByDialect && Object.keys(problem.solutionsByDialect).length > 0
+        ? {...problem.solutionsByDialect}
+        : (problem.solutionSql ? {[primary]: problem.solutionSql} : {});
+
+    const testcasesByDialect = problem.testcasesByDialect && Object.keys(problem.testcasesByDialect).length > 0
+        ? {...problem.testcasesByDialect}
+        : (mappedTestcases.length > 0 ? {[primary]: mappedTestcases} : {});
 
     return {
         id: problem.id ? String(problem.id) : undefined,
@@ -116,6 +139,7 @@ export const mapProblemToFormData = (problem = {}) => {
         difficulty: problem.difficulty || "",
         questionType: problem.questionType || "",
         problemStatus: problem.status || "",
+        visibility: problem.visibility || "PUBLIC",
         timeLimit: timeLimitNum,
         memoryLimit: memoryLimitNum,
         tags,
@@ -123,6 +147,11 @@ export const mapProblemToFormData = (problem = {}) => {
         starterSql: problem.starterSql || "",
         solutionSql: problem.solutionSql || "",
         schemaSql: problem.schemaSql || "",
-        testcases: mapProblemTestcases(rawTestcases)
+        schemasByDialect,
+        startersByDialect,
+        solutionsByDialect,
+        testcases: mappedTestcases,
+        testcasesByDialect,
+        supportedDialects: resolvedDialects
     };
 };
