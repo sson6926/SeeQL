@@ -135,6 +135,11 @@ export const ProblemDetailPage = () => {
                             <TagBadge color={diffProps.color} size="small">
                                 {diffProps.label}
                             </TagBadge>
+                            {canViewInternalDetails && problem.author?.name && (
+                                <Typography variant="caption" sx={{color: "text.secondary", ml: 0.5}}>
+                                    Tác giả: <Box component="span" sx={{color: "text.primary", fontWeight: 600}}>{problem.author.name}</Box>
+                                </Typography>
+                            )}
                         </Box>
                     </Box>
                 </Box>

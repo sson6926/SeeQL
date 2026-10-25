@@ -87,6 +87,14 @@ export const useProblemTableColumns = (pathname, {canViewInternalDetails = false
                     }
                 },
                 {
+                    id: "author",
+                    label: "Người tạo",
+                    minWidth: 140,
+                    whiteSpace: "nowrap",
+                    cellSx: {color: "text.secondary"},
+                    render: (problem) => problem.author?.name || "Hệ thống"
+                },
+                {
                     id: "updatedAt",
                     label: "Cập nhật",
                     minWidth: 150,

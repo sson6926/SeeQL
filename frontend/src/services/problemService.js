@@ -27,6 +27,11 @@ export const getAdminProblemById = async (id) => {
     return data;
 };
 
+export const getAdminProblemBySlug = async (slug) => {
+    const {data} = await v1HttpClient.get(PROBLEM_ENDPOINTS.ADMIN_BY_SLUG(slug));
+    return data;
+};
+
 export const createProblem = async (formData) => {
     const {data} = await v1HttpClient.post(PROBLEM_ENDPOINTS.ADMIN_CREATE, formData);
     return data;
@@ -145,21 +150,21 @@ export const getProblemDetail = async (idOrSlug, {includeAuthoringData = false} 
     const isNumeric = /^\d+$/.test(String(idOrSlug));
     let prob = null;
 
-    if (isNumeric) {
-        if (includeAuthoringData) {
-            try {
-                const adminRes = await getAdminProblemById(idOrSlug);
-                prob = adminRes?.data || adminRes;
-            } catch {
-                // Fallback to public detail
-            }
+    if (includeAuthoringData) {
+        try {
+            const adminRes = isNumeric
+                ? await getAdminProblemById(idOrSlug)
+                : await getAdminProblemBySlug(idOrSlug);
+            prob = adminRes?.data || adminRes;
+        } catch {
+            // Fallback to public detail
         }
-        if (!prob?.id) {
-            const res = await getProblemById(idOrSlug);
-            prob = res?.data || res;
-        }
-    } else {
-        const res = await getProblemBySlug(idOrSlug);
+    }
+
+    if (!prob?.id) {
+        const res = isNumeric
+            ? await getProblemById(idOrSlug)
+            : await getProblemBySlug(idOrSlug);
         prob = res?.data || res;
     }
 

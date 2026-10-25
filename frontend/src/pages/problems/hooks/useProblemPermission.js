@@ -16,7 +16,7 @@ export const useProblemPermission = () => {
 
     const isOwner = (problem) => {
         if (!user?.id || !problem) return false;
-        const authorId = problem.created_by ?? problem.createdBy ?? problem.authorId;
+        const authorId = problem.author?.id ?? problem.created_by ?? problem.createdBy ?? problem.authorId;
         if (authorId === undefined || authorId === null) return true;
         return String(authorId) === String(user.id);
     };
@@ -29,11 +29,7 @@ export const useProblemPermission = () => {
 
     const canDelete = (problem) => canEdit(problem);
 
-    const canViewDraft = (problem) => {
-        if (isAdmin) return true;
-        if (isTeacher) return isOwner(problem);
-        return false;
-    };
+    const canViewDraft = () => isTeacherOrAdmin;
 
     return {
         user,

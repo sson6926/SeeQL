@@ -80,7 +80,7 @@ export const ProblemCardItem = ({problem, pathname, onAction, canViewInternalDet
                 </Typography>
                 {canViewInternalDetails && (
                     <Typography variant="caption" sx={{color: "text.secondary"}}>
-                        Cập nhật: {formatDateTime(problem.updatedAt || problem.createdAt)}
+                        {problem.author?.name ? `Tác giả: ${problem.author.name}` : `Cập nhật: ${formatDateTime(problem.updatedAt || problem.createdAt)}`}
                     </Typography>
                 )}
             </Box>
