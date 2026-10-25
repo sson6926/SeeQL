@@ -3,7 +3,7 @@ import {useLocation, useNavigate, useParams} from "react-router-dom";
 import {useMutation, useQuery, useQueryClient} from "@tanstack/react-query";
 import {useAppSnackbar} from "@hooks/useAppSnackbar.js";
 import {useDialog} from "@hooks/useDialog.js";
-import {ADMIN_PATHS, TEACHER_PATHS} from "@constants/routePaths.js";
+import {ADMIN_PATHS, STUDENT_PATHS, TEACHER_PATHS} from "@constants/routePaths.js";
 import {getTopicById, getTopicProblems, removeProblemFromTopic} from "@services/topicService.js";
 
 export const useTopicDetail = () => {
@@ -14,8 +14,12 @@ export const useTopicDetail = () => {
     const {showSuccess, showError} = useAppSnackbar();
 
     const deleteDialog = useDialog();
+    const isStudent = location.pathname.startsWith("/student");
 
     const [searchTerm, setSearchTerm] = useState("");
+    const [selectedDifficulty, setSelectedDifficulty] = useState("");
+    const [selectedStatus, setSelectedStatus] = useState("");
+    const [selectedVisibility, setSelectedVisibility] = useState("");
     const [page, setPage] = useState(0);
     const [rowsPerPage, setRowsPerPage] = useState(10);
     const [orderBy, setOrderBy] = useState("title");
@@ -40,9 +44,18 @@ export const useTopicDetail = () => {
         enabled: Boolean(id)
     });
 
+    const apiParams = useMemo(() => {
+        const params = {};
+        if (searchTerm?.trim()) params.keyword = searchTerm.trim();
+        if (selectedDifficulty) params.difficulty = selectedDifficulty;
+        if (!isStudent && selectedStatus) params.status = selectedStatus;
+        if (!isStudent && selectedVisibility) params.visibility = selectedVisibility;
+        return params;
+    }, [searchTerm, selectedDifficulty, selectedStatus, selectedVisibility, isStudent]);
+
     const {data: problemsData, isLoading: isProblemsLoading} = useQuery({
-        queryKey: ["topicProblems", id],
-        queryFn: () => getTopicProblems(id),
+        queryKey: ["topicProblems", id, isStudent, apiParams],
+        queryFn: () => getTopicProblems(id, apiParams, {isStudent}),
         enabled: Boolean(id)
     });
 
@@ -75,7 +88,13 @@ export const useTopicDetail = () => {
     });
 
     const handleBack = useCallback(() => {
-        navigate(location.pathname.startsWith("/teacher") ? TEACHER_PATHS.TOPICS : ADMIN_PATHS.TOPICS);
+        if (location.pathname.startsWith("/teacher")) {
+            navigate(TEACHER_PATHS.TOPICS);
+        } else if (location.pathname.startsWith("/student")) {
+            navigate(STUDENT_PATHS.TOPICS);
+        } else {
+            navigate(ADMIN_PATHS.TOPICS);
+        }
     }, [navigate, location.pathname]);
 
     const handleRequestSort = useCallback((property) => {
@@ -101,12 +120,26 @@ export const useTopicDetail = () => {
 
     const filteredProblems = useMemo(() => {
         let list = rawProblems.filter((p) => {
-            if (!searchTerm) return true;
-            const term = searchTerm.toLowerCase();
-            return (
-                p.title?.toLowerCase().includes(term) ||
-                p.slug?.toLowerCase().includes(term)
-            );
+            if (isStudent) {
+                if (p.status && p.status !== "PUBLISHED") return false;
+                if (p.visibility && p.visibility !== "PUBLIC") return false;
+            }
+            if (searchTerm) {
+                const term = searchTerm.toLowerCase();
+                const matchTitle = p.title?.toLowerCase().includes(term);
+                const matchSlug = p.slug?.toLowerCase().includes(term);
+                if (!matchTitle && !matchSlug) return false;
+            }
+            if (selectedDifficulty && p.difficulty !== selectedDifficulty) {
+                return false;
+            }
+            if (!isStudent && selectedStatus && p.status !== selectedStatus) {
+                return false;
+            }
+            if (!isStudent && selectedVisibility && (p.visibility || "PUBLIC") !== selectedVisibility) {
+                return false;
+            }
+            return true;
         });
 
         return list.sort((a, b) => {
@@ -116,14 +149,31 @@ export const useTopicDetail = () => {
             if (valA > valB) return order === "asc" ? 1 : -1;
             return 0;
         });
-    }, [rawProblems, searchTerm, orderBy, order]);
+    }, [rawProblems, isStudent, searchTerm, selectedDifficulty, selectedStatus, selectedVisibility, orderBy, order]);
 
     const paginatedProblems = useMemo(() => {
         return filteredProblems.slice(page * rowsPerPage, (page + 1) * rowsPerPage);
     }, [filteredProblems, page, rowsPerPage]);
 
+    const handleResetFilters = useCallback(() => {
+        setSearchTerm("");
+        setSelectedDifficulty("");
+        if (!isStudent) {
+            setSelectedStatus("");
+            setSelectedVisibility("");
+        }
+        setPage(0);
+    }, [isStudent]);
+
+    const isFiltered = Boolean(
+        searchTerm?.trim() ||
+        selectedDifficulty ||
+        (!isStudent && (selectedStatus || selectedVisibility))
+    );
+
     return {
         topic,
+        isStudent,
         problems: paginatedProblems,
         totalCount: filteredProblems.length,
         isLoading: isTopicLoading || isProblemsLoading,
@@ -133,6 +183,23 @@ export const useTopicDetail = () => {
             setSearchTerm(val);
             setPage(0);
         },
+        selectedDifficulty,
+        onDifficultyChange: (val) => {
+            setSelectedDifficulty(val);
+            setPage(0);
+        },
+        selectedStatus,
+        onStatusChange: (val) => {
+            setSelectedStatus(val);
+            setPage(0);
+        },
+        selectedVisibility,
+        onVisibilityChange: (val) => {
+            setSelectedVisibility(val);
+            setPage(0);
+        },
+        onResetFilters: handleResetFilters,
+        isFiltered,
         pagination: {
             page,
             rowsPerPage,

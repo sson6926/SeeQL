@@ -1,8 +1,8 @@
 import {Suspense, useMemo, useState} from "react";
 import {useLocation, useNavigate} from "react-router-dom";
 import {Box, Button, Card, Typography} from "@mui/material";
-import {CategoryOutlined} from "@mui/icons-material";
-import {ADMIN_PATHS, TEACHER_PATHS} from "@constants/routePaths.js";
+import {CategoryOutlined, RotateLeftOutlined} from "@mui/icons-material";
+import {ADMIN_PATHS, STUDENT_PATHS, TEACHER_PATHS} from "@constants/routePaths.js";
 import {USER_ROLES} from "@constants/userRoles.js";
 import {useAuth} from "@hooks/auth/useAuth.js";
 import {ResponsiveDataTable} from "@ui/table/ResponsiveDataTable.jsx";
@@ -23,7 +23,10 @@ export const TopicListPage = () => {
     const location = useLocation();
     const {hasRole} = useAuth();
     const isAdmin = hasRole(USER_ROLES.ADMIN);
-    const topicBasePath = location.pathname.startsWith("/teacher") ? TEACHER_PATHS.TOPICS : ADMIN_PATHS.TOPICS;
+    const isStudent = location.pathname.startsWith("/student");
+    const topicBasePath = location.pathname.startsWith("/teacher")
+        ? TEACHER_PATHS.TOPICS
+        : (location.pathname.startsWith("/student") ? STUDENT_PATHS.TOPICS : ADMIN_PATHS.TOPICS);
     const {data, filters, pagination, sorting, dialogs, menus, actions} = useTopicList();
 
     const [prevSearchTerm, setPrevSearchTerm] = useState(filters.searchTerm);
@@ -97,7 +100,9 @@ export const TopicListPage = () => {
                         Danh sách chủ đề
                     </Typography>
                     <Typography variant="body2" sx={{color: "text.secondary", mt: 0.5}}>
-                        Quản lý các chủ đề kiến thức và danh sách bài tập thuộc từng chủ đề.
+                        {isStudent
+                            ? "Khám phá các chủ đề kiến thức và danh sách bài tập ôn luyện."
+                            : "Quản lý các chủ đề kiến thức và danh sách bài tập thuộc từng chủ đề."}
                     </Typography>
                 </Box>
 
@@ -147,6 +152,29 @@ export const TopicListPage = () => {
                     onSearch={handleSearch}
                     sx={{flex: 1, minWidth: 0}}
                 />
+
+                <Button
+                    variant="outlined"
+                    color="inherit"
+                    startIcon={<RotateLeftOutlined sx={{fontSize: 18}} />}
+                    disabled={!filters.isFiltered}
+                    onClick={() => {
+                        setSearchTermInput("");
+                        filters.onResetFilters();
+                    }}
+                    sx={{
+                        height: 40,
+                        px: 2,
+                        whiteSpace: "nowrap",
+                        borderRadius: 1.5,
+                        borderColor: "divider",
+                        textTransform: "none",
+                        fontWeight: 600,
+                        width: {xs: "100%", sm: "auto"}
+                    }}
+                >
+                    Đặt lại
+                </Button>
             </Card>
 
             <ResponsiveDataTable
@@ -157,7 +185,7 @@ export const TopicListPage = () => {
                 sorting={sorting}
                 emptyMessage={data.isLoading ? "Đang tải dữ liệu..." : "Không tìm thấy chủ đề nào."}
                 actions={{
-                    hasActions: true,
+                    hasActions: !isStudent,
                     onActionClick: menus.actionMenu.onOpen
                 }}
                 cardConfig={{

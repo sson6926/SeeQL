@@ -160,7 +160,9 @@ export const useTopicList = () => {
         },
         filters: {
             searchTerm: queryParams.searchTerm,
-            onSearchChange: (val) => updateQueryParams({searchTerm: val, page: 0})
+            onSearchChange: (val) => updateQueryParams({searchTerm: val, page: 0}),
+            onResetFilters: () => updateQueryParams({searchTerm: "", page: 0}),
+            isFiltered: Boolean(queryParams.searchTerm?.trim())
         },
         pagination: {
             page: queryParams.page,

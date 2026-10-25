@@ -2,9 +2,9 @@ import {Link} from "react-router-dom";
 import {Box, Card, IconButton, Typography} from "@mui/material";
 import {MoreVert} from "@mui/icons-material";
 import {TagBadge} from "@ui/badge/TagBadge.jsx";
-import {getDifficultyTagProps, getProblemDetailUrl} from "@utils/problem/problemHelpers.js";
+import {getDifficultyTagProps, getProblemDetailUrl, getStatusTagProps} from "@utils/problem/problemHelpers.js";
 
-export const TopicProblemCardItem = ({problem, rolePrefix, isAdmin, onAction}) => {
+export const TopicProblemCardItem = ({problem, rolePrefix, isAdmin, isStudent = false, onAction}) => {
     const diff = getDifficultyTagProps(problem.difficulty);
 
     return (
@@ -50,10 +50,20 @@ export const TopicProblemCardItem = ({problem, rolePrefix, isAdmin, onAction}) =
                     </Typography>
                 )}
 
-                <Box sx={{display: "flex", alignItems: "center", gap: 1}}>
+                <Box sx={{display: "flex", alignItems: "center", gap: 1, flexWrap: "wrap"}}>
                     <TagBadge color={diff.color} size="small">
                         {diff.label}
                     </TagBadge>
+                    {!isStudent && problem.status && (
+                        <TagBadge color={getStatusTagProps(problem.status).color} size="small">
+                            {getStatusTagProps(problem.status).textLabel}
+                        </TagBadge>
+                    )}
+                    {!isStudent && (
+                        <TagBadge color={(problem.visibility || "PUBLIC") === "PUBLIC" ? "success" : "warning"} size="small">
+                            {(problem.visibility || "PUBLIC") === "PUBLIC" ? "Công khai" : "Chỉ cho kỳ thi"}
+                        </TagBadge>
+                    )}
                 </Box>
             </Box>
 

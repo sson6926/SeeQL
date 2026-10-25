@@ -1,9 +1,9 @@
-import {Box, Button, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, IconButton, List, ListItem, ListItemText, Typography} from "@mui/material";
+import {Box, Button, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, IconButton, List, ListItem, Typography} from "@mui/material";
 import {AssignmentOutlined, Close, LinkOffOutlined} from "@mui/icons-material";
 import {useMutation, useQuery, useQueryClient} from "@tanstack/react-query";
 import {getTopicProblems, removeProblemFromTopic} from "@services/topicService.js";
 import {TagBadge} from "@ui/badge/TagBadge.jsx";
-import {getDifficultyTagProps} from "@utils/problem/problemHelpers.js";
+import {getDifficultyTagProps, getStatusTagProps} from "@utils/problem/problemHelpers.js";
 import {useAppSnackbar} from "@hooks/useAppSnackbar.js";
 
 export const TopicProblemsDialog = ({
@@ -34,7 +34,11 @@ export const TopicProblemsDialog = ({
 
     const problems = Array.isArray(problemsData)
         ? problemsData
-        : (Array.isArray(problemsData?.data) ? problemsData.data : []);
+        : (Array.isArray(problemsData?.data?.content)
+            ? problemsData.data.content
+            : (Array.isArray(problemsData?.data)
+                ? problemsData.data
+                : (Array.isArray(problemsData?.content) ? problemsData.content : [])));
 
     const handleRemoveProblem = (problemId) => {
         if (!topic?.id || !problemId) return;
@@ -116,7 +120,7 @@ export const TopicProblemsDialog = ({
                                         <Typography variant="body2" sx={{fontWeight: 600, color: "text.primary"}}>
                                             {prob.title || "Chưa đặt tiêu đề"}
                                         </Typography>
-                                        <Box sx={{display: "flex", alignItems: "center", gap: 1, mt: 0.5}}>
+                                        <Box sx={{display: "flex", alignItems: "center", gap: 1, flexWrap: "wrap", mt: 0.5}}>
                                             {prob.slug && (
                                                 <Typography variant="caption" sx={{color: "text.secondary"}}>
                                                     {prob.slug}
@@ -127,6 +131,14 @@ export const TopicProblemsDialog = ({
                                                     {diffProps.label}
                                                 </TagBadge>
                                             )}
+                                            {prob.status && (
+                                                <TagBadge color={getStatusTagProps(prob.status).color} size="small">
+                                                    {getStatusTagProps(prob.status).textLabel}
+                                                </TagBadge>
+                                            )}
+                                            <TagBadge color={(prob.visibility || "PUBLIC") === "PUBLIC" ? "success" : "warning"} size="small">
+                                                {(prob.visibility || "PUBLIC") === "PUBLIC" ? "Công khai" : "Chỉ cho kỳ thi"}
+                                            </TagBadge>
                                         </Box>
                                     </Box>
 
