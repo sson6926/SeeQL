@@ -6,15 +6,43 @@ export const runProblemCode = async (problemId, {sql = "", dialect = "MYSQL"}) =
     const runResponse = data?.data || data;
     if (!runResponse?.id) return data;
 
+    let pollData = runResponse;
     for (let i = 0; i < 30; i++) {
         await new Promise((resolve) => setTimeout(resolve, 500));
         const res = await getSubmissionRunById(runResponse.id);
-        const pollData = res?.data || res;
+        pollData = res?.data || res;
         if (pollData?.status === "COMPLETED" || pollData?.status === "FAILED") {
-            return {code: 200, message: "Success", data: pollData};
+            break;
         }
     }
-    return data;
+
+    if (pollData?.status === "FAILED") {
+        return {
+            code: 500,
+            message: "Lỗi máy chủ",
+            data: {
+                ...pollData,
+                status: "FAILED",
+                isServerError: true,
+                errorMessage: pollData?.errorMessage || "Máy chủ gặp sự cố trong quá trình thực thi."
+            }
+        };
+    }
+
+    if (pollData?.status === "PENDING") {
+        return {
+            code: 504,
+            message: "Quá thời gian chờ phản hồi",
+            data: {
+                ...pollData,
+                status: "FAILED",
+                isServerError: true,
+                errorMessage: "Quá thời gian phản hồi từ máy chủ. Vui lòng thử lại sau."
+            }
+        };
+    }
+
+    return {code: 200, message: "Success", data: pollData};
 };
 
 export const submitProblemCode = async (problemId, {sql = "", dialect = "MYSQL"}) => {
@@ -22,15 +50,43 @@ export const submitProblemCode = async (problemId, {sql = "", dialect = "MYSQL"}
     const subResponse = data?.data || data;
     if (!subResponse?.id) return data;
 
+    let pollData = subResponse;
     for (let i = 0; i < 30; i++) {
         await new Promise((resolve) => setTimeout(resolve, 500));
         const res = await getSubmissionById(subResponse.id);
-        const pollData = res?.data || res;
+        pollData = res?.data || res;
         if (pollData?.status === "COMPLETED" || pollData?.status === "FAILED") {
-            return {code: 200, message: "Success", data: pollData};
+            break;
         }
     }
-    return data;
+
+    if (pollData?.status === "FAILED") {
+        return {
+            code: 500,
+            message: "Lỗi máy chủ",
+            data: {
+                ...pollData,
+                status: "FAILED",
+                isServerError: true,
+                errorMessage: pollData?.errorMessage || "Máy chủ gặp sự cố trong quá trình chấm bài."
+            }
+        };
+    }
+
+    if (pollData?.status === "PENDING") {
+        return {
+            code: 504,
+            message: "Quá thời gian chờ phản hồi",
+            data: {
+                ...pollData,
+                status: "FAILED",
+                isServerError: true,
+                errorMessage: "Quá thời gian phản hồi từ máy chủ chấm bài. Vui lòng thử lại sau."
+            }
+        };
+    }
+
+    return {code: 200, message: "Success", data: pollData};
 };
 
 export const getSubmissions = async (params = {}) => {
