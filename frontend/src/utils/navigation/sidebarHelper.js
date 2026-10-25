@@ -1,7 +1,11 @@
 import {NAVIGATION_FEATURES} from "@configs/navigation/navigationFeatures.jsx";
+import {ROLE_BASE_PATHS} from "@constants/userRoles.js";
 
-export const buildSidebarSection = (rolePrefix, sectionTitle, featureKeys = []) => {
-    const basePrefix = rolePrefix.startsWith("/") ? rolePrefix : `/${rolePrefix}`;
+export const buildSidebarSection = (roleOrPrefix, sectionTitle, featureKeys = []) => {
+    const rawKey = String(roleOrPrefix || "").replace(/^\//, "");
+    const basePrefix = ROLE_BASE_PATHS[rawKey]
+        || ROLE_BASE_PATHS[roleOrPrefix]
+        || (roleOrPrefix?.startsWith?.("/") ? roleOrPrefix : `/${roleOrPrefix}`);
 
     return {
         title: sectionTitle,

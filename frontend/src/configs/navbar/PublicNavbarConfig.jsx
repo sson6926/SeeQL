@@ -1,4 +1,4 @@
-import {buildNavbarFromItems} from "@constants/defaultNavbar.js";
+import {buildNavbarFromItems} from "@configs/navbar/defaultNavbar.js";
 
 export const PUBLIC_NAV_LINKS = [
     {label: "Trang chủ", href: "/"},

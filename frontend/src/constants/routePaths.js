@@ -61,6 +61,8 @@ export const STUDENT_PATHS = {
     DASHBOARD: `${STUDENT_UI_PATH}/dashboard`,
     PROBLEMS: `${STUDENT_UI_PATH}/problems`,
     PROBLEMS_DETAIL: `${STUDENT_UI_PATH}/problems/:slug`,
+    TOPICS: `${STUDENT_UI_PATH}/topics`,
+    TOPICS_DETAIL: `${STUDENT_UI_PATH}/topics/:id`,
     CONTESTS: `${STUDENT_UI_PATH}/contests`,
     CONTESTS_DETAIL: `${STUDENT_UI_PATH}/contests/:id`,
     CONTESTS_ARENA: `${STUDENT_UI_PATH}/contests/:contestSlug/problems/:problemLabel`,

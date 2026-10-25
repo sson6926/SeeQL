@@ -41,20 +41,35 @@ export const TOPIC_ENDPOINTS = {
     REMOVE_PROBLEM: (topicId, problemId) => `${TOPICS_API_PATH}/${topicId}/problems/${problemId}`,
 };
 
-const PROBLEMS_API_PATH = "/problems";
+const PROBLEMS_API_PATH = "/v1/problems";
+const ADMIN_PROBLEMS_API_PATH = "/v1/admin/problems";
 
 export const PROBLEM_ENDPOINTS = {
     LIST: `${PROBLEMS_API_PATH}`,
-    CREATE: `${PROBLEMS_API_PATH}`,
-    DETAIL: (id) => `${PROBLEMS_API_PATH}/${id}`,
+    DETAIL: (id) => `${PROBLEMS_API_PATH}/id/${id}`,
     BY_SLUG: (slug) => `${PROBLEMS_API_PATH}/slug/${slug}`,
-    UPDATE: (id) => `${PROBLEMS_API_PATH}/${id}`,
-    DELETE: (id) => `${PROBLEMS_API_PATH}/${id}`,
-    SOLUTION: (id) => `${PROBLEMS_API_PATH}/${id}/solution`,
-    SCHEMAS: (problemId) => `${PROBLEMS_API_PATH}/${problemId}/schemas`,
-    DELETE_SCHEMA: (problemId) => `${PROBLEMS_API_PATH}/${problemId}/schemas`,
-    TESTCASES: (problemId) => `${PROBLEMS_API_PATH}/${problemId}/testcases`,
-    TESTCASE_DETAIL: (problemId, id) => `${PROBLEMS_API_PATH}/${problemId}/testcases/${id}`,
+
+    ADMIN_LIST: `${ADMIN_PROBLEMS_API_PATH}`,
+    ADMIN_CREATE: `${ADMIN_PROBLEMS_API_PATH}`,
+    ADMIN_DETAIL: (id) => `${ADMIN_PROBLEMS_API_PATH}/${id}`,
+    ADMIN_UPDATE: (id) => `${ADMIN_PROBLEMS_API_PATH}/${id}`,
+    ADMIN_DELETE: (id) => `${ADMIN_PROBLEMS_API_PATH}/${id}`,
+    ADMIN_DIALECTS: (id) => `${ADMIN_PROBLEMS_API_PATH}/${id}/dialects`,
+    ADMIN_SOLUTION: (id) => `${ADMIN_PROBLEMS_API_PATH}/${id}/solution`,
+    ADMIN_SCHEMA: (id) => `${ADMIN_PROBLEMS_API_PATH}/${id}/schema`,
+    ADMIN_SCHEMA_UPLOAD: (id) => `${ADMIN_PROBLEMS_API_PATH}/${id}/schema/upload`,
+    ADMIN_TESTCASES: (id) => `${ADMIN_PROBLEMS_API_PATH}/${id}/testcases`,
+    ADMIN_TESTCASES_UPLOAD: (id) => `${ADMIN_PROBLEMS_API_PATH}/${id}/testcases/upload`,
+    ADMIN_TESTCASE_DETAIL: (id, testCaseId) => `${ADMIN_PROBLEMS_API_PATH}/${id}/testcases/${testCaseId}`,
+
+    CREATE: `${ADMIN_PROBLEMS_API_PATH}`,
+    UPDATE: (id) => `${ADMIN_PROBLEMS_API_PATH}/${id}`,
+    DELETE: (id) => `${ADMIN_PROBLEMS_API_PATH}/${id}`,
+    SOLUTION: (id) => `${ADMIN_PROBLEMS_API_PATH}/${id}/solution`,
+    SCHEMAS: (id) => `${ADMIN_PROBLEMS_API_PATH}/${id}/schema`,
+    DELETE_SCHEMA: (id) => `${ADMIN_PROBLEMS_API_PATH}/${id}/dialects`,
+    TESTCASES: (id) => `${ADMIN_PROBLEMS_API_PATH}/${id}/testcases`,
+    TESTCASE_DETAIL: (id, testCaseId) => `${ADMIN_PROBLEMS_API_PATH}/${id}/testcases/${testCaseId}`,
 };
 
 const SUBMISSIONS_API_PATH = "/v1/submissions";

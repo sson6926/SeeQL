@@ -2,17 +2,20 @@ export const ROLE_DEFINITIONS = {
     ADMIN: {
         value: "admin",
         label: "Quản trị viên",
-        color: "error"
+        color: "error",
+        basePath: "/admin"
     },
     TEACHER: {
         value: "teacher",
         label: "Giảng viên",
-        color: "warning"
+        color: "warning",
+        basePath: "/teacher"
     },
     USER: {
         value: "user",
         label: "Học viên",
-        color: "info"
+        color: "success",
+        basePath: "/student"
     }
 };
 
@@ -22,6 +25,10 @@ export const USER_ROLES = {
     ),
     STUDENT: "user"
 };
+
+export const ROLE_BASE_PATHS = Object.fromEntries(
+    Object.values(ROLE_DEFINITIONS).map((def) => [def.value, def.basePath])
+);
 
 export const ROLE_CONFIG_MAP = Object.fromEntries(
     Object.entries(ROLE_DEFINITIONS).map(([key, def]) => [key, { label: def.label, color: def.color }])

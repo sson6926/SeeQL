@@ -1,6 +1,6 @@
 import {UserProfileMenu} from "@ui/user/UserProfileMenu.jsx";
 import {NotificationsButton} from "@ui/notification/NotificationsButton.jsx";
-import {buildNavbarFromItems} from "@constants/defaultNavbar.js";
+import {buildNavbarFromItems} from "@configs/navbar/defaultNavbar.js";
 
 export const WORKSPACE_NAVBAR_WIDGETS = [
     {
