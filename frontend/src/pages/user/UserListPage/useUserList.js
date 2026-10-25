@@ -38,6 +38,10 @@ export const useUserList = () => {
                 size: queryParams.rowsPerPage
             };
 
+            if (queryParams.searchTerm?.trim()) {
+                params.name = queryParams.searchTerm.trim();
+            }
+
             if (role) {
                 params.role = role;
             }
@@ -210,7 +214,7 @@ export const useUserList = () => {
     }, []);
 
     const filteredUsers = useMemo(() => {
-        const {searchTerm} = queryParams;
+        const searchTerm = queryParams.searchTerm;
         if (!searchTerm) return rawUsers;
 
         const term = searchTerm.toLowerCase();
@@ -237,7 +241,9 @@ export const useUserList = () => {
             searchTerm: queryParams.searchTerm,
             onSearchChange: (val) => updateQueryParams({searchTerm: val, page: 0}),
             selectedRole: queryParams.selectedRole,
-            onRoleChange: (val) => updateQueryParams({selectedRole: val, page: 0})
+            onRoleChange: (val) => updateQueryParams({selectedRole: val, page: 0}),
+            onResetFilters: () => updateQueryParams({searchTerm: "", selectedRole: "", page: 0}),
+            isFiltered: Boolean(queryParams.searchTerm?.trim() || queryParams.selectedRole)
         },
         pagination: {
             page: queryParams.page,

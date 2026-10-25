@@ -12,8 +12,10 @@ export const createRole = async (formData) => {
 };
 
 export const getRoleById = async (id) => {
-    const {data} = await v1HttpClient.get(ROLE_ENDPOINTS.DETAIL(id));
-    return data;
+    const {data} = await v1HttpClient.get(ROLE_ENDPOINTS.LIST);
+    const list = Array.isArray(data?.data) ? data.data : (Array.isArray(data) ? data : []);
+    const found = list.find((r) => String(r.id) === String(id));
+    return {code: 200, message: "Success", data: found || null};
 };
 
 export const updateRole = async (id, formData) => {

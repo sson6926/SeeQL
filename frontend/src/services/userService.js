@@ -7,8 +7,10 @@ export const getUsers = async (params = {}) => {
 };
 
 export const getUserById = async (id) => {
-    const {data} = await v1HttpClient.get(USER_ENDPOINTS.DETAIL(id));
-    return data;
+    const {data} = await v1HttpClient.get(USER_ENDPOINTS.LIST, {params: {page: 0, size: 100}});
+    const users = data?.data?.content || data?.content || (Array.isArray(data?.data) ? data.data : []);
+    const found = users.find((u) => String(u.id) === String(id));
+    return {code: 200, message: "Success", data: found || null};
 };
 
 export const getMe = async () => {
