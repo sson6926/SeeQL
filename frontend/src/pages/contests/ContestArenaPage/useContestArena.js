@@ -1,0 +1,190 @@
+import {useCallback, useMemo, useState} from "react";
+import {useLocation, useNavigate, useParams} from "react-router-dom";
+import {useMutation, useQuery, useQueryClient} from "@tanstack/react-query";
+import {useAppSnackbar} from "@hooks/useAppSnackbar.js";
+import {useContestTimer} from "@hooks/contest/useContestTimer.js";
+import {getContestBySlug, getContestProblem, getContestProblems, getContestSubmissions, runContestProblem, submitContestProblem} from "@services/contestService.js";
+import {getProblemBySlug} from "@services/problemService.js";
+import {getDifficultyTagProps, getProblemRoutePrefix} from "@utils/problem/problemHelpers.js";
+
+export const useContestArena = () => {
+    const {contestSlug, problemLabel} = useParams();
+    const navigate = useNavigate();
+    const location = useLocation();
+    const queryClient = useQueryClient();
+    const {showSuccess, showError} = useAppSnackbar();
+    const prefix = getProblemRoutePrefix(location.pathname);
+
+    const [customSql, setCustomSql] = useState(null);
+    const [executionResult, setExecutionResult] = useState(null);
+    const [isConsoleExpanded, setIsConsoleExpanded] = useState(false);
+    const [consoleTab, setConsoleTab] = useState(0);
+
+    const {data: contestData, isLoading: isContestLoading} = useQuery({
+        queryKey: ["contest", contestSlug],
+        queryFn: () => getContestBySlug(contestSlug),
+        enabled: Boolean(contestSlug)
+    });
+
+    const contest = contestData?.data || contestData;
+    const {formattedTime} = useContestTimer(contest);
+
+    const {data: contestProblemsData} = useQuery({
+        queryKey: ["contestProblems", contestSlug],
+        queryFn: () => getContestProblems(contestSlug),
+        enabled: Boolean(contestSlug)
+    });
+
+    const problemList = useMemo(() => {
+        const raw = contestProblemsData?.data || contestProblemsData || [];
+        return Array.isArray(raw) ? raw : [];
+    }, [contestProblemsData]);
+
+    const currentContestProblem = useMemo(() => {
+        return problemList.find(
+            (p) => String(p.label || p.code || "").toUpperCase() === String(problemLabel || "").toUpperCase()
+        );
+    }, [problemList, problemLabel]);
+
+    const {data: problemDetailData, isLoading: isProblemLoading} = useQuery({
+        queryKey: ["contestProblem", contestSlug, problemLabel],
+        queryFn: () => getContestProblem(contestSlug, problemLabel),
+        enabled: Boolean(contestSlug && problemLabel)
+    });
+
+    const {data: fallbackProblemData} = useQuery({
+        queryKey: ["problemBySlug", currentContestProblem?.slug],
+        queryFn: () => getProblemBySlug(currentContestProblem.slug),
+        enabled: Boolean(!problemDetailData?.data && currentContestProblem?.slug)
+    });
+
+    const [selectedDialect, setSelectedDialect] = useState(null);
+
+    const problem = problemDetailData?.data || fallbackProblemData?.data || problemDetailData || fallbackProblemData;
+    const userSql = customSql ?? (problem?.starterSql || "SELECT * FROM ");
+
+    const supportedDialects = useMemo(() => {
+        return Array.isArray(problem?.supportedDialects) && problem.supportedDialects.length > 0
+            ? problem.supportedDialects
+            : ["MYSQL"];
+    }, [problem]);
+
+    const activeDialect = selectedDialect || supportedDialects[0] || "MYSQL";
+
+    const setUserSql = useCallback((newSql) => {
+        setCustomSql(newSql);
+    }, []);
+
+    const {data: mySubmissionsData} = useQuery({
+        queryKey: ["contestMySubmissions", contestSlug, problemLabel],
+        queryFn: () => getContestSubmissions(contestSlug, {me: true, page: 0, size: 50}),
+        enabled: Boolean(contestSlug)
+    });
+
+    const mySubmissions = useMemo(() => {
+        const raw = mySubmissionsData?.data?.content || mySubmissionsData?.data || mySubmissionsData?.content || [];
+        if (!Array.isArray(raw)) return [];
+        return raw.filter(
+            (s) => String(s.label || "").toUpperCase() === String(problemLabel || "").toUpperCase()
+        );
+    }, [mySubmissionsData, problemLabel]);
+
+    const sampleTestCases = useMemo(() => {
+        return problem?.sampleTestCases || problem?.testCases?.filter((tc) => tc.isSample) || [];
+    }, [problem]);
+
+    const runMutation = useMutation({
+        mutationFn: (sql) => runContestProblem(contestSlug, problemLabel, {sql, dialect: activeDialect}),
+        onSuccess: (res) => {
+            const data = res?.data || res;
+            setExecutionResult(data);
+        },
+        onError: (err) => {
+            setExecutionResult({
+                kind: "RUN",
+                status: "FAILED",
+                isServerError: true,
+                errorMessage: err?.response?.data?.message || "Có lỗi xảy ra khi chạy thử!"
+            });
+        }
+    });
+
+    const submitMutation = useMutation({
+        mutationFn: (sql) => submitContestProblem(contestSlug, problemLabel, {sql, dialect: activeDialect}),
+        onSuccess: (res) => {
+            const data = res?.data || res;
+            setExecutionResult(data);
+            queryClient.invalidateQueries({queryKey: ["contestMySubmissions", contestSlug, problemLabel]});
+            if (data?.status === "FAILED" || data?.isServerError) {
+                showError(data?.errorMessage || "Lỗi máy chủ chấm bài! Vui lòng thử lại sau.");
+            } else if (data?.verdict === "ACCEPTED") {
+                showSuccess("Chúc mừng! Bạn đã hoàn thành chính xác bài thi này!");
+            } else {
+                showError(`Kết quả nộp bài: ${data?.verdict || "Chưa đạt"}`);
+            }
+        },
+        onError: (err) => {
+            showError(err?.response?.data?.message || "Có lỗi xảy ra khi nộp bài!");
+        }
+    });
+
+    const handleRun = useCallback((code) => {
+        setIsConsoleExpanded(true);
+        setConsoleTab(1);
+        runMutation.mutate(code || userSql);
+    }, [runMutation, userSql]);
+
+    const handleSubmit = useCallback((code) => {
+        setIsConsoleExpanded(true);
+        setConsoleTab(1);
+        submitMutation.mutate(code || userSql);
+    }, [submitMutation, userSql]);
+
+    const handleResetCode = useCallback(() => {
+        setCustomSql(problem?.starterSql || "SELECT * FROM ");
+    }, [problem?.starterSql]);
+
+    const handleSwitchProblem = useCallback((label) => {
+        setCustomSql(null);
+        setExecutionResult(null);
+        setSelectedDialect(null);
+        navigate(`${prefix}/contests/${contestSlug}/problems/${label}`);
+    }, [navigate, prefix, contestSlug]);
+
+    const handleBack = useCallback(() => {
+        navigate(`${prefix}/contests/${contestSlug}`);
+    }, [navigate, prefix, contestSlug]);
+
+    const diffProps = getDifficultyTagProps(problem?.difficulty || "MEDIUM");
+    const points = problem?.point ?? currentContestProblem?.point ?? currentContestProblem?.score ?? 100;
+
+    return {
+        contest,
+        problem,
+        problemList,
+        problemLabel,
+        formattedTime,
+        mySubmissions,
+        sampleTestCases,
+        userSql,
+        setUserSql,
+        executionResult,
+        isConsoleExpanded,
+        setIsConsoleExpanded,
+        consoleTab,
+        setConsoleTab,
+        isRunning: runMutation.isPending,
+        isSubmitting: submitMutation.isPending,
+        isLoading: isContestLoading || isProblemLoading,
+        diffProps,
+        points,
+        dialect: activeDialect,
+        setDialect: setSelectedDialect,
+        supportedDialects,
+        handleRun,
+        handleSubmit,
+        handleResetCode,
+        handleSwitchProblem,
+        handleBack
+    };
+};

@@ -1,0 +1,107 @@
+import {Box, CircularProgress, Grid} from "@mui/material";
+import {SqlCodeEditorCard} from "@ui/editor/code/SqlCodeEditorCard.jsx";
+import {ProblemConsoleAccordion} from "@pages/problems/ProblemDetailPage/components/ProblemConsoleAccordion.jsx";
+import {ContestArenaHeader} from "./components/ContestArenaHeader.jsx";
+import {ContestArenaLeftPanel} from "./components/ContestArenaLeftPanel.jsx";
+import {useContestArena} from "./useContestArena.js";
+
+export const ContestArenaPage = () => {
+    const {
+        contest,
+        problem,
+        problemList,
+        problemLabel,
+        formattedTime,
+        mySubmissions,
+        sampleTestCases,
+        userSql,
+        setUserSql,
+        executionResult,
+        isConsoleExpanded,
+        setIsConsoleExpanded,
+        consoleTab,
+        setConsoleTab,
+        isRunning,
+        isSubmitting,
+        isLoading,
+        diffProps,
+        points,
+        dialect,
+        setDialect,
+        supportedDialects,
+        handleRun,
+        handleSubmit,
+        handleResetCode,
+        handleSwitchProblem,
+        handleBack
+    } = useContestArena();
+
+    if (isLoading) {
+        return (
+            <Box sx={{display: "flex", justifyContent: "center", alignItems: "center", minHeight: "60vh"}}>
+                <CircularProgress color="primary" />
+            </Box>
+        );
+    }
+
+    return (
+        <Box
+            sx={{
+                height: {xs: "auto", lg: "calc(100vh - 110px)"},
+                display: "flex",
+                flexDirection: "column",
+                overflow: {xs: "visible", lg: "hidden"},
+                gap: 2,
+                pb: {xs: 4, lg: 1}
+            }}
+        >
+            <ContestArenaHeader
+                contest={contest}
+                problemList={problemList}
+                problemLabel={problemLabel}
+                onSwitchProblem={handleSwitchProblem}
+                formattedTime={formattedTime}
+                onBack={handleBack}
+            />
+
+            <Grid container spacing={2.5} sx={{flex: 1, minHeight: 0, height: {xs: "auto", lg: "100%"}, alignItems: "stretch"}}>
+                <Grid size={{xs: 12, lg: 6}} sx={{display: "flex", flexDirection: "column", minHeight: 0, height: {xs: "auto", lg: "100%"}}}>
+                    <ContestArenaLeftPanel
+                        problem={problem}
+                        problemLabel={problemLabel}
+                        diffProps={diffProps}
+                        points={points}
+                        submissions={mySubmissions}
+                        sx={{flex: 1, minHeight: 0, height: "100%"}}
+                    />
+                </Grid>
+
+                <Grid size={{xs: 12, lg: 6}} sx={{display: "flex", flexDirection: "column", minHeight: 0, height: {xs: "auto", lg: "100%"}, gap: 1.5}}>
+                    <SqlCodeEditorCard
+                        title="Trình soạn thảo SQL"
+                        value={userSql}
+                        onChange={setUserSql}
+                        dialect={dialect}
+                        onDialectChange={setDialect}
+                        supportedDialects={supportedDialects}
+                        onRun={handleRun}
+                        onSubmit={handleSubmit}
+                        onReset={handleResetCode}
+                        height="100%"
+                        sx={{flex: 1, minHeight: 180}}
+                    />
+
+                    <ProblemConsoleAccordion
+                        expanded={isConsoleExpanded}
+                        onToggle={() => setIsConsoleExpanded((prev) => !prev)}
+                        activeTab={consoleTab}
+                        onTabChange={setConsoleTab}
+                        testcases={sampleTestCases}
+                        result={executionResult}
+                        isLoading={isRunning || isSubmitting}
+                    />
+                </Grid>
+            </Grid>
+        </Box>
+    );
+};

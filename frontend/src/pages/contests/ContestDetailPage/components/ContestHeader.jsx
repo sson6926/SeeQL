@@ -12,7 +12,9 @@ const STATUS_CHIPS = {
 export const ContestHeader = ({contest, formattedTime, progressPercent, onBackClick}) => {
     const statusCfg = STATUS_CHIPS[contest.status] || STATUS_CHIPS.ONGOING;
     const isCancelled = contest.status === "CANCELLED";
+    const isOngoing = contest.status === "ONGOING";
     const isAssigned = contest.participationType === "ASSIGNED";
+    const participantCount = contest.totalParticipants ?? 0;
 
     return (
         <Card
@@ -92,7 +94,7 @@ export const ContestHeader = ({contest, formattedTime, progressPercent, onBackCl
                             )}
                             <Chip
                                 icon={<PeopleOutlined sx={{fontSize: 16}} />}
-                                label={`${contest.totalParticipants} thí sinh`}
+                                label={`${participantCount} thí sinh`}
                                 variant="outlined"
                                 size="small"
                                 sx={{borderRadius: 1, fontSize: "0.75rem"}}
@@ -124,34 +126,45 @@ export const ContestHeader = ({contest, formattedTime, progressPercent, onBackCl
                     {isCancelled ? (
                         <BlockOutlined sx={{fontSize: 32, color: "error.main"}} />
                     ) : (
-                        <TimerOutlined sx={{fontSize: 32, color: contest.status === "ONGOING" ? "warning.main" : "text.secondary"}} />
+                        <TimerOutlined sx={{fontSize: 32, color: isOngoing ? "warning.main" : "text.secondary"}} />
                     )}
                     <Box>
                         <Typography variant="caption" sx={{color: isCancelled ? "error.main" : "text.secondary", fontWeight: 600, display: "block"}}>
                             {statusCfg.timerLabel}
                         </Typography>
-                        <Typography variant="h6" sx={{fontWeight: 800, fontFamily: "monospace", letterSpacing: 1, color: isCancelled ? "error.main" : "inherit"}}>
+                        <Typography variant="h6" sx={{fontWeight: 800, fontSize: {xs: "0.95rem", sm: "1.125rem"}, color: isCancelled ? "error.main" : "inherit", whiteSpace: "nowrap"}}>
                             {formattedTime}
                         </Typography>
                     </Box>
                 </Box>
             </Box>
 
-            <Box>
-                <Box sx={{display: "flex", justifyContent: "space-between", mb: 0.75}}>
+            {isOngoing ? (
+                <Box>
+                    <Box sx={{display: "flex", justifyContent: "space-between", mb: 0.75}}>
+                        <Typography variant="caption" sx={{color: "text.secondary"}}>
+                            {`Tiến độ kỳ thi (${progressPercent}%)`}
+                        </Typography>
+                        <Typography variant="caption" sx={{color: "text.secondary"}}>
+                            Thời lượng: {contest.formattedDuration || `${contest.durationMinutes} phút`}
+                        </Typography>
+                    </Box>
+                    <LinearProgress
+                        variant="determinate"
+                        value={progressPercent}
+                        sx={{height: 6, borderRadius: 3, backgroundColor: "divider"}}
+                    />
+                </Box>
+            ) : (
+                <Box sx={{display: "flex", justifyContent: "space-between", alignItems: "center", pt: 1, borderTop: "1px solid", borderColor: "divider"}}>
                     <Typography variant="caption" sx={{color: "text.secondary"}}>
-                        {contest.status === "FINISHED" ? "Kỳ thi đã kết thúc" : (contest.status === "UPCOMING" ? "Chưa bắt đầu" : `Tiến độ kỳ thi (${progressPercent}%)`)}
+                        {contest.status === "FINISHED" ? "Kỳ thi đã kết thúc" : "Kỳ thi chưa bắt đầu"}
                     </Typography>
                     <Typography variant="caption" sx={{color: "text.secondary"}}>
-                        Thời lượng: {contest.durationMinutes} phút
+                        Thời lượng làm bài: {contest.formattedDuration || `${contest.durationMinutes} phút`}
                     </Typography>
                 </Box>
-                <LinearProgress
-                    variant="determinate"
-                    value={progressPercent}
-                    sx={{height: 6, borderRadius: 3, backgroundColor: "divider"}}
-                />
-            </Box>
+            )}
         </Card>
     );
 };

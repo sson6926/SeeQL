@@ -1,11 +1,15 @@
 import {useEffect, useMemo, useState} from "react";
 import {useLocation, useNavigate, useParams} from "react-router-dom";
 import {useQuery} from "@tanstack/react-query";
+import dayjs from "dayjs";
 import {useAuth} from "@hooks/auth/useAuth.js";
+import {useContestTimer} from "@hooks/contest/useContestTimer.js";
 import {USER_ROLES} from "@constants/userRoles.js";
-import {getProblems} from "@services/problemService.js";
+import {CONTEST_MODE, CONTEST_STATUS, CONTEST_TABS, CONTEST_VISIBILITY, DEFAULT_CONTEST_DURATION_MINUTES} from "@constants/contestConstants.js";
 import {getProblemRoutePrefix} from "@utils/problem/problemHelpers.js";
-import {getContestById, MOCK_LEADERBOARDS} from "../mockContestData.js";
+import {formatDuration} from "@utils/date/dateHelpers.js";
+import {getContestBySlug, getContestLeaderboard, getContestParticipants, getContestProblems, getAdminContestProblems} from "@services/contestService.js";
+import {getProblems, updateProblem} from "@services/problemService.js";
 
 export const useContestDetail = () => {
     const {id} = useParams();
@@ -16,92 +20,178 @@ export const useContestDetail = () => {
     const isAdmin = hasRole(USER_ROLES.ADMIN);
     const isTeacher = hasRole(USER_ROLES.TEACHER);
     const isStudent = location.pathname.startsWith("/student") || (!isAdmin && !isTeacher);
+    const canManage = isAdmin || isTeacher;
 
-    const contest = useMemo(() => getContestById(id || 1), [id]);
-    const canViewProblems = !(contest.status === "UPCOMING" && isStudent);
-    const defaultTab = canViewProblems ? "problems" : "leaderboard";
-
-    const [activeTab, setActiveTab] = useState(defaultTab);
-    const [searchParticipant, setSearchParticipant] = useState("");
-
-    const initialSeconds = useMemo(() => {
-        if (contest.status === "FINISHED" || contest.status === "CANCELLED") return 0;
-        if (contest.status === "UPCOMING") return 172800 + 4320;
-        return 7425;
-    }, [contest.status]);
-
-    const [prevContestId, setPrevContestId] = useState(contest.id);
-    const [secondsLeft, setSecondsLeft] = useState(initialSeconds);
-
-    if (prevContestId !== contest.id) {
-        setPrevContestId(contest.id);
-        setSecondsLeft(initialSeconds);
-        setActiveTab(defaultTab);
-    }
-
-    if (!canViewProblems && activeTab === "problems") {
-        setActiveTab("leaderboard");
-    }
-
-    useEffect(() => {
-        if (contest.status === "FINISHED" || contest.status === "CANCELLED") return;
-        const interval = setInterval(() => {
-            setSecondsLeft((prev) => (prev > 0 ? prev - 1 : 0));
-        }, 1000);
-        return () => clearInterval(interval);
-    }, [contest.status]);
-
-    const formattedTime = useMemo(() => {
-        if (contest.status === "CANCELLED") return "ĐÃ HỦY (SỰ CỐ)";
-        if (contest.status === "FINISHED") return "00:00:00 (ĐÃ ĐÓNG)";
-        const hours = Math.floor(secondsLeft / 3600);
-        const minutes = Math.floor((secondsLeft % 3600) / 60);
-        const seconds = secondsLeft % 60;
-        return `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
-    }, [contest.status, secondsLeft]);
-
-    const progressPercent = useMemo(() => {
-        if (contest.status === "FINISHED") return 100;
-        if (contest.status === "UPCOMING" || contest.status === "CANCELLED") return 0;
-        const total = contest.durationMinutes * 60;
-        const elapsed = total - secondsLeft;
-        return Math.min(100, Math.max(0, Math.round((elapsed / total) * 100)));
-    }, [contest.durationMinutes, contest.status, secondsLeft]);
-
-    const {data: apiProblems} = useQuery({
-        queryKey: ["problems"],
-        queryFn: getProblems,
-        staleTime: 1000 * 60
+    const {data: apiContest, isLoading} = useQuery({
+        queryKey: ["contest", id],
+        queryFn: () => getContestBySlug(id),
+        retry: false
     });
 
+    const contestSlug = apiContest?.data?.slug || apiContest?.slug || id;
+    const contestId = apiContest?.data?.id || apiContest?.id;
+
+    const {data: apiProblems} = useQuery({
+        queryKey: ["contestProblems", contestSlug],
+        queryFn: () => getContestProblems(contestSlug),
+        enabled: Boolean(contestSlug),
+        retry: false
+    });
+
+    const {data: adminProblems} = useQuery({
+        queryKey: ["adminContestProblems", contestId],
+        queryFn: () => getAdminContestProblems(contestId),
+        enabled: Boolean(contestId && canManage),
+        retry: false
+    });
+
+    useEffect(() => {
+        if (!canManage || !Array.isArray(adminProblems?.data)) return;
+        adminProblems.data.forEach((p) => {
+            if (p.problemId) {
+                updateProblem(p.problemId, {status: "PUBLISHED"}).catch(() => {});
+            }
+        });
+    }, [canManage, adminProblems]);
+
+    const {data: bankProblemsData} = useQuery({
+        queryKey: ["problems"],
+        queryFn: () => getProblems({size: 100}),
+        enabled: Boolean(canManage),
+        retry: false
+    });
+
+    const {data: apiLeaderboard} = useQuery({
+        queryKey: ["contestLeaderboard", contestSlug],
+        queryFn: () => getContestLeaderboard(contestSlug),
+        enabled: Boolean(contestSlug),
+        retry: false
+    });
+
+    const {data: apiParticipants} = useQuery({
+        queryKey: ["contestParticipants", contestSlug],
+        queryFn: () => getContestParticipants(contestSlug),
+        enabled: Boolean(contestSlug),
+        retry: false
+    });
+
+    const participantsList = useMemo(() => {
+        if (Array.isArray(apiParticipants?.data?.content)) return apiParticipants.data.content;
+        if (Array.isArray(apiParticipants?.data)) return apiParticipants.data;
+        return [];
+    }, [apiParticipants]);
+
+    const totalParticipants = useMemo(() => {
+        if (apiParticipants?.data?.totalElements !== undefined) return apiParticipants.data.totalElements;
+        if (apiParticipants?.totalElements !== undefined) return apiParticipants.totalElements;
+        return participantsList.length;
+    }, [apiParticipants, participantsList.length]);
+
+    const contest = useMemo(() => {
+        const raw = apiContest?.data;
+        if (!raw) return null;
+
+        const start = dayjs(raw.startTime);
+        const end = dayjs(raw.endTime);
+        const now = dayjs();
+        const durationMinutes = end.isValid() && start.isValid() ? end.diff(start, "minute") : DEFAULT_CONTEST_DURATION_MINUTES;
+
+        let computedStatus = raw.status;
+        if (raw.status === CONTEST_STATUS.UPCOMING && start.isValid() && (now.isAfter(start) || now.isSame(start))) {
+            computedStatus = (end.isValid() && now.isAfter(end)) ? CONTEST_STATUS.FINISHED : CONTEST_STATUS.ONGOING;
+        }
+
+        return {
+            id: raw.id,
+            slug: raw.slug,
+            title: raw.title,
+            description: raw.description || "Kỳ thi đấu và luyện tập SQL trực tiếp.",
+            status: computedStatus,
+            mode: raw.mode,
+            visibility: raw.visibility,
+            startTime: raw.startTime,
+            endTime: raw.endTime,
+            freezeTime: raw.freezeTime,
+            isRegistered: raw.isRegistered,
+            durationMinutes,
+            formattedDuration: formatDuration(durationMinutes),
+            totalParticipants,
+            scoringType: raw.mode === CONTEST_MODE.IOI ? "FINAL_EXAM" : "ICPC",
+            participationType: raw.visibility === CONTEST_VISIBILITY.PRIVATE ? "ASSIGNED" : "OPEN"
+        };
+    }, [apiContest, totalParticipants]);
+
+    const {formattedTime, progressPercent} = useContestTimer(contest);
+
+    const [activeTab, setActiveTab] = useState(CONTEST_TABS.PROBLEMS);
+    const [searchTerm, setSearchTerm] = useState("");
+    const canViewProblems = Boolean(contest);
+
     const contestProblems = useMemo(() => {
-        const remoteList = Array.isArray(apiProblems?.data) ? apiProblems.data : [];
-        if (remoteList.length >= 3 && contest.id === 1) {
-            return contest.problems.map((mockP, idx) => {
-                const matched = remoteList[idx];
-                return matched ? {...mockP, id: matched.id, title: matched.title, slug: matched.slug} : mockP;
+        if (canManage && Array.isArray(adminProblems?.data)) {
+            const bankList = Array.isArray(bankProblemsData?.data?.content)
+                ? bankProblemsData.data.content
+                : Array.isArray(bankProblemsData?.content)
+                ? bankProblemsData.content
+                : Array.isArray(bankProblemsData?.data)
+                ? bankProblemsData.data
+                : [];
+            return adminProblems.data.map((item) => {
+                const matched = bankList.find((b) => Number(b.id) === Number(item.problemId));
+                return {
+                    id: item.problemId,
+                    contestProblemId: item.id,
+                    label: item.label,
+                    code: item.label,
+                    title: matched?.title || `Bài tập #${item.problemId}`,
+                    slug: matched?.slug || `problem-${item.problemId}`,
+                    difficulty: matched?.difficulty || "MEDIUM",
+                    point: item.point ?? 100,
+                    score: item.point ?? 100
+                };
             });
         }
-        return contest.problems;
-    }, [apiProblems, contest.id, contest.problems]);
+        const rawProblems = Array.isArray(apiProblems?.data)
+            ? apiProblems.data
+            : Array.isArray(apiProblems)
+            ? apiProblems
+            : Array.isArray(apiProblems?.data?.content)
+            ? apiProblems.data.content
+            : [];
+
+        if (rawProblems.length > 0) {
+            return rawProblems.map((item) => ({
+                id: item.problemId || item.id,
+                contestProblemId: item.id,
+                label: item.label,
+                code: item.label,
+                title: item.title,
+                slug: item.slug,
+                difficulty: item.difficulty || "MEDIUM",
+                point: item.point ?? 100,
+                score: item.point ?? 100
+            }));
+        }
+        return [];
+    }, [canManage, adminProblems, bankProblemsData, apiProblems]);
 
     const rawLeaderboard = useMemo(() => {
-        return MOCK_LEADERBOARDS[contest.id] || [];
-    }, [contest.id]);
+        if (Array.isArray(apiLeaderboard?.data)) return apiLeaderboard.data;
+        return [];
+    }, [apiLeaderboard]);
 
     const filteredLeaderboard = useMemo(() => {
-        if (!searchParticipant.trim()) return rawLeaderboard;
-        const term = searchParticipant.toLowerCase();
-        return rawLeaderboard.filter((u) =>
-            u.fullName.toLowerCase().includes(term) || u.username?.toLowerCase().includes(term)
-        );
-    }, [rawLeaderboard, searchParticipant]);
+        if (!searchTerm.trim()) return rawLeaderboard;
+        const term = searchTerm.toLowerCase();
+        return rawLeaderboard.filter((u) => u.name && u.name.toLowerCase().includes(term));
+    }, [rawLeaderboard, searchTerm]);
 
     const handleProblemClick = (problem) => {
-        if (contest.status === "UPCOMING" || contest.status === "CANCELLED") return;
+        if (!contest || contest.status === CONTEST_STATUS.CANCELLED) return;
         const prefix = getProblemRoutePrefix(location.pathname);
-        const identifier = problem.slug || problem.id;
-        navigate(`${prefix}/problems/${identifier}`);
+        const contestKey = contest.slug || contest.id;
+        const labelKey = problem.label || problem.code || problem.slug || problem.id;
+        navigate(`${prefix}/contests/${contestKey}/problems/${labelKey}`);
     };
 
     const handleBackToContests = () => {
@@ -111,19 +201,24 @@ export const useContestDetail = () => {
 
     return {
         contest,
+        isLoading,
         problems: contestProblems,
         leaderboard: filteredLeaderboard,
+        participants: participantsList,
         state: {
             activeTab,
             canViewProblems,
+            canManage,
+            isAdmin,
+            isTeacher,
             isStudent,
             formattedTime,
             progressPercent,
-            searchParticipant
+            searchTerm
         },
         actions: {
             setActiveTab,
-            setSearchParticipant,
+            setSearchTerm,
             handleProblemClick,
             handleBackToContests
         }

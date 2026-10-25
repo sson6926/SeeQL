@@ -1,5 +1,5 @@
 import {Avatar, Box, Card, Grid, InputAdornment, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography} from "@mui/material";
-import {Search} from "@mui/icons-material";
+import {EmojiEventsOutlined, HourglassEmptyOutlined, Search} from "@mui/icons-material";
 
 const RANK_BADGES = {
     1: {color: "#eab308", label: "Quán quân", icon: "🥇"},
@@ -7,13 +7,35 @@ const RANK_BADGES = {
     3: {color: "#b45309", label: "Hạng ba", icon: "🥉"}
 };
 
-export const ContestLeaderboard = ({leaderboard, searchTerm, onSearchChange}) => {
+export const ContestLeaderboard = ({leaderboard = [], searchTerm = "", onSearchChange, isUpcoming = false}) => {
+    if (isUpcoming) {
+        return (
+            <Card
+                elevation={0}
+                sx={{
+                    p: 6,
+                    textAlign: "center",
+                    borderRadius: 1.5,
+                    border: "1px solid",
+                    borderColor: "divider",
+                    backgroundColor: "background.paper"
+                }}
+            >
+                <HourglassEmptyOutlined sx={{fontSize: 48, color: "text.secondary", mb: 1.5}} />
+                <Typography variant="h6" sx={{fontWeight: 800, mb: 0.5}}>
+                    Kỳ thi chưa bắt đầu
+                </Typography>
+                <Typography variant="body2" sx={{color: "text.secondary", maxWidth: 450, mx: "auto"}}>
+                    Bảng xếp hạng sẽ tự động hiển thị và cập nhật kết quả điểm số ngay sau khi kỳ thi chính thức bắt đầu.
+                </Typography>
+            </Card>
+        );
+    }
+
     const rank1 = leaderboard.find((u) => u.rank === 1);
     const rank2 = leaderboard.find((u) => u.rank === 2);
     const rank3 = leaderboard.find((u) => u.rank === 3);
-
     const podiumUsers = [rank2, rank1, rank3].filter(Boolean);
-    const problemCodes = ["A", "B", "C", "D", "E"];
 
     return (
         <Box>
@@ -25,7 +47,7 @@ export const ContestLeaderboard = ({leaderboard, searchTerm, onSearchChange}) =>
 
                         return (
                             <Grid
-                                key={user.username || user.rank}
+                                key={user.userId || user.rank}
                                 size={{xs: 12, sm: 4}}
                                 sx={{
                                     order: {
@@ -43,9 +65,7 @@ export const ContestLeaderboard = ({leaderboard, searchTerm, onSearchChange}) =>
                                         borderColor: isFirst ? "#eab308" : "divider",
                                         backgroundColor: "background.paper",
                                         textAlign: "center",
-                                        position: "relative",
                                         transform: {sm: isFirst ? "translateY(-6px)" : "none"},
-                                        transition: "transform 0.2s ease, border-color 0.2s ease",
                                         boxShadow: isFirst ? "0 4px 16px rgba(234, 179, 8, 0.12)" : "none"
                                     }}
                                 >
@@ -56,23 +76,16 @@ export const ContestLeaderboard = ({leaderboard, searchTerm, onSearchChange}) =>
                                         {badge.label}
                                     </Typography>
                                     <Typography variant="subtitle1" sx={{fontWeight: 800, mt: 0.5}}>
-                                        {user.fullName}
+                                        {user.name || "Thí sinh"}
                                     </Typography>
-                                    <Typography variant="caption" sx={{color: "text.secondary", display: "block", mb: 1.5}}>
-                                        @{user.username}
-                                    </Typography>
-                                    <Box sx={{display: "flex", justifyContent: "center", gap: 3}}>
+                                    <Box sx={{display: "flex", justifyContent: "center", gap: 3, mt: 1.5}}>
                                         <Box>
-                                            <Typography variant="caption" sx={{color: "text.secondary"}}>ĐIỂM</Typography>
+                                            <Typography variant="caption" sx={{color: "text.secondary"}}>ĐIỂM SỐ</Typography>
                                             <Typography variant="subtitle2" sx={{fontWeight: 800, color: "primary.main"}}>{user.score}</Typography>
                                         </Box>
                                         <Box>
-                                            <Typography variant="caption" sx={{color: "text.secondary"}}>GIẢI</Typography>
-                                            <Typography variant="subtitle2" sx={{fontWeight: 800, color: "success.main"}}>{user.solvedCount}/5</Typography>
-                                        </Box>
-                                        <Box>
-                                            <Typography variant="caption" sx={{color: "text.secondary"}}>PHẠT</Typography>
-                                            <Typography variant="subtitle2" sx={{fontWeight: 800}}>{user.penaltyTime}p</Typography>
+                                            <Typography variant="caption" sx={{color: "text.secondary"}}>BÀI ĐÃ GIẢI</Typography>
+                                            <Typography variant="subtitle2" sx={{fontWeight: 800, color: "success.main"}}>{user.solvedCount}</Typography>
                                         </Box>
                                     </Box>
                                 </Card>
@@ -95,7 +108,7 @@ export const ContestLeaderboard = ({leaderboard, searchTerm, onSearchChange}) =>
                 <Box sx={{p: 2, borderBottom: "1px solid", borderColor: "divider"}}>
                     <TextField
                         size="small"
-                        placeholder="Tìm kiếm thí sinh theo tên hoặc username..."
+                        placeholder="Tìm kiếm thí sinh theo tên..."
                         value={searchTerm}
                         onChange={(e) => onSearchChange(e.target.value)}
                         slotProps={{
@@ -107,37 +120,37 @@ export const ContestLeaderboard = ({leaderboard, searchTerm, onSearchChange}) =>
                                 )
                             }
                         }}
-                        sx={{maxWidth: 400, width: "100%"}}
+                        sx={{maxWidth: 380, width: "100%"}}
                     />
                 </Box>
 
-                <TableContainer>
-                    <Table sx={{minWidth: 800}}>
-                        <TableHead>
-                            <TableRow sx={{backgroundColor: "action.hover"}}>
-                                <TableCell sx={{fontWeight: 700, width: 80, textAlign: "center"}}>HẠNG</TableCell>
-                                <TableCell sx={{fontWeight: 700}}>THÍ SINH</TableCell>
-                                <TableCell sx={{fontWeight: 700, width: 100, textAlign: "center"}}>TỔNG ĐIỂM</TableCell>
-                                <TableCell sx={{fontWeight: 700, width: 100, textAlign: "center"}}>SỐ BÀI</TableCell>
-                                <TableCell sx={{fontWeight: 700, width: 110, textAlign: "center"}}>PHẠT (PHÚT)</TableCell>
-                                {problemCodes.map((code) => (
-                                    <TableCell key={code} sx={{fontWeight: 700, width: 80, textAlign: "center"}}>
-                                        BÀI {code}
-                                    </TableCell>
-                                ))}
-                            </TableRow>
-                        </TableHead>
-                        <TableBody>
-                            {leaderboard.map((u) => {
-                                const isCurrent = Boolean(u.isCurrentStudent);
-                                return (
+                {leaderboard.length === 0 ? (
+                    <Box sx={{p: 6, textAlign: "center"}}>
+                        <EmojiEventsOutlined sx={{fontSize: 48, color: "text.disabled", mb: 1.5}} />
+                        <Typography variant="subtitle1" sx={{fontWeight: 700, mb: 0.5}}>
+                            Chưa có dữ liệu bảng xếp hạng
+                        </Typography>
+                        <Typography variant="body2" sx={{color: "text.secondary"}}>
+                            Chưa có thí sinh nào nộp bài giải trong kỳ thi này.
+                        </Typography>
+                    </Box>
+                ) : (
+                    <TableContainer>
+                        <Table sx={{minWidth: 600}}>
+                            <TableHead>
+                                <TableRow sx={{backgroundColor: "action.hover"}}>
+                                    <TableCell sx={{fontWeight: 700, width: 90, textAlign: "center"}}>HẠNG</TableCell>
+                                    <TableCell sx={{fontWeight: 700}}>THÍ SINH</TableCell>
+                                    <TableCell sx={{fontWeight: 700, width: 140, textAlign: "center"}}>TỔNG ĐIỂM</TableCell>
+                                    <TableCell sx={{fontWeight: 700, width: 140, textAlign: "center"}}>SỐ BÀI ĐÃ GIẢI</TableCell>
+                                </TableRow>
+                            </TableHead>
+                            <TableBody>
+                                {leaderboard.map((u) => (
                                     <TableRow
-                                        key={u.username}
+                                        key={u.userId || u.rank}
                                         hover
-                                        sx={{
-                                            backgroundColor: isCurrent ? "action.hover" : "inherit",
-                                            "&:last-child td, &:last-child th": {border: 0}
-                                        }}
+                                        sx={{"&:last-child td, &:last-child th": {border: 0}}}
                                     >
                                         <TableCell sx={{textAlign: "center"}}>
                                             <Typography variant="body2" sx={{fontWeight: 800, color: u.rank <= 3 ? "primary.main" : "text.secondary"}}>
@@ -146,17 +159,12 @@ export const ContestLeaderboard = ({leaderboard, searchTerm, onSearchChange}) =>
                                         </TableCell>
                                         <TableCell>
                                             <Box sx={{display: "flex", alignItems: "center", gap: 1.5}}>
-                                                <Avatar sx={{width: 32, height: 32, fontSize: 13, bgcolor: isCurrent ? "primary.main" : "divider"}}>
-                                                    {u.fullName.charAt(0)}
+                                                <Avatar sx={{width: 32, height: 32, fontSize: 13, bgcolor: "divider", color: "text.primary"}}>
+                                                    {u.name ? u.name.charAt(0).toUpperCase() : "U"}
                                                 </Avatar>
-                                                <Box>
-                                                    <Typography variant="body2" sx={{fontWeight: 700, color: isCurrent ? "primary.main" : "text.primary"}}>
-                                                        {u.fullName}
-                                                    </Typography>
-                                                    <Typography variant="caption" sx={{color: "text.secondary"}}>
-                                                        @{u.username}
-                                                    </Typography>
-                                                </Box>
+                                                <Typography variant="body2" sx={{fontWeight: 700}}>
+                                                    {u.name || "Thí sinh ẩn danh"}
+                                                </Typography>
                                             </Box>
                                         </TableCell>
                                         <TableCell sx={{textAlign: "center"}}>
@@ -166,50 +174,15 @@ export const ContestLeaderboard = ({leaderboard, searchTerm, onSearchChange}) =>
                                         </TableCell>
                                         <TableCell sx={{textAlign: "center"}}>
                                             <Typography variant="body2" sx={{fontWeight: 700, color: "success.main"}}>
-                                                {u.solvedCount}/5
+                                                {u.solvedCount} bài
                                             </Typography>
                                         </TableCell>
-                                        <TableCell sx={{textAlign: "center"}}>
-                                            <Typography variant="body2" sx={{color: "text.secondary"}}>
-                                                {u.penaltyTime}
-                                            </Typography>
-                                        </TableCell>
-                                        {problemCodes.map((code) => {
-                                            const pScore = u.problemScores?.[code];
-                                            const isAccepted = pScore?.status === "ACCEPTED";
-                                            const isAttempted = pScore?.status === "ATTEMPTED";
-
-                                            return (
-                                                <TableCell key={code} sx={{textAlign: "center", p: 1}}>
-                                                    {isAccepted ? (
-                                                        <Box sx={{borderRadius: 1, p: 0.5, bgcolor: "rgba(34, 197, 94, 0.12)"}}>
-                                                            <Typography variant="caption" sx={{fontWeight: 700, color: "success.main", display: "block"}}>
-                                                                +{pScore.attempts}
-                                                            </Typography>
-                                                            <Typography variant="caption" sx={{fontSize: 10, color: "text.secondary"}}>
-                                                                {pScore.time}p
-                                                            </Typography>
-                                                        </Box>
-                                                    ) : isAttempted ? (
-                                                        <Box sx={{borderRadius: 1, p: 0.5, bgcolor: "rgba(239, 68, 68, 0.12)"}}>
-                                                            <Typography variant="caption" sx={{fontWeight: 700, color: "error.main", display: "block"}}>
-                                                                -{pScore.attempts}
-                                                            </Typography>
-                                                        </Box>
-                                                    ) : (
-                                                        <Typography variant="caption" sx={{color: "text.disabled"}}>
-                                                            —
-                                                        </Typography>
-                                                    )}
-                                                </TableCell>
-                                            );
-                                        })}
                                     </TableRow>
-                                );
-                            })}
-                        </TableBody>
-                    </Table>
-                </TableContainer>
+                                ))}
+                            </TableBody>
+                        </Table>
+                    </TableContainer>
+                )}
             </Card>
         </Box>
     );

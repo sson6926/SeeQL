@@ -1,65 +1,76 @@
 import {useMemo, useState} from "react";
-import {useLocation, useNavigate} from "react-router-dom";
-import {Box, Button, Card, Chip, Grid, InputAdornment, Tab, Tabs, TextField, Typography} from "@mui/material";
-import {AccessTime, BlockOutlined, LockOutlined, PeopleOutlined, PlayArrow, PublicOutlined, Search, VisibilityOutlined} from "@mui/icons-material";
-import {useAuth} from "@hooks/auth/useAuth.js";
-import {USER_ROLES} from "@constants/userRoles.js";
-import {getProblemRoutePrefix} from "@utils/problem/problemHelpers.js";
-import {MOCK_CONTESTS} from "../mockContestData.js";
-
-const STATUS_CONFIGS = {
-    ONGOING: {label: "ĐANG DIỄN RA", color: "success", cta: "Vào thi đấu ngay", icon: <PlayArrow />},
-    UPCOMING: {label: "SẮP DIỄN RA", color: "info", cta: "Xem thông tin & Đăng ký", icon: <AccessTime />},
-    FINISHED: {label: "ĐÃ KẾT THÚC", color: "default", cta: "Xem bảng xếp hạng", icon: <VisibilityOutlined />},
-    CANCELLED: {label: "ĐÃ HỦY", color: "error", cta: "Kỳ thi đã bị hủy", icon: <BlockOutlined />}
-};
+import {Box, Button, Card, Grid, Typography} from "@mui/material";
+import {Add, RotateLeftOutlined} from "@mui/icons-material";
+import {FormSelect} from "@ui/form/FormSelect.jsx";
+import {SearchBarInput} from "@ui/inputs/SearchBarInput.jsx";
+import {CreateContestDialog} from "../components/CreateContestDialog.jsx";
+import {RegisterContestDialog} from "../components/RegisterContestDialog.jsx";
+import {ContestCardItem} from "./components/ContestCardItem.jsx";
+import {useContestList} from "./useContestList.js";
 
 export const ContestListPage = () => {
-    const location = useLocation();
-    const navigate = useNavigate();
-    const {hasRole} = useAuth();
+    const {
+        isAdmin,
+        isTeacher,
+        isStudent,
+        statusFilter,
+        setStatusFilter,
+        searchTerm,
+        setSearchTerm,
+        createOpen,
+        setCreateOpen,
+        registerContestTarget,
+        setRegisterContestTarget,
+        statusCounts,
+        filteredContests,
+        isPendingRegister,
+        handleNavigateDetail,
+        handleRegisterClick
+    } = useContestList();
 
-    const isAdmin = hasRole(USER_ROLES.ADMIN);
-    const isTeacher = hasRole(USER_ROLES.TEACHER);
-    const isStudent = location.pathname.startsWith("/student") || (!isAdmin && !isTeacher);
+    const [inputValue, setInputValue] = useState(searchTerm || "");
 
-    const [statusFilter, setStatusFilter] = useState("ALL");
-    const [searchTerm, setSearchTerm] = useState("");
-
-    const statusCounts = useMemo(() => {
-        const counts = {ALL: MOCK_CONTESTS.length, ONGOING: 0, UPCOMING: 0, FINISHED: 0, CANCELLED: 0};
-        MOCK_CONTESTS.forEach((c) => {
-            if (counts[c.status] !== undefined) {
-                counts[c.status] += 1;
-            }
-        });
-        return counts;
-    }, []);
-
-    const filteredContests = useMemo(() => {
-        return MOCK_CONTESTS.filter((c) => {
-            const matchStatus = statusFilter === "ALL" || c.status === statusFilter;
-            const matchSearch = !searchTerm.trim() ||
-                c.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                c.description.toLowerCase().includes(searchTerm.toLowerCase());
-            return matchStatus && matchSearch;
-        });
-    }, [searchTerm, statusFilter]);
-
-    const handleNavigateDetail = (contestId) => {
-        const prefix = getProblemRoutePrefix(location.pathname);
-        navigate(`${prefix}/contests/${contestId}`);
+    const handleSearch = () => {
+        setSearchTerm(inputValue.trim());
     };
+
+    const isFiltered = Boolean(searchTerm?.trim() || statusFilter !== "ALL");
+
+    const handleReset = () => {
+        setInputValue("");
+        setSearchTerm("");
+        setStatusFilter("ALL");
+    };
+
+    const statusOptions = useMemo(() => [
+        {value: "ALL", label: `Tất cả trạng thái (${statusCounts.ALL})`},
+        {value: "ONGOING", label: `Đang diễn ra (${statusCounts.ONGOING})`},
+        {value: "UPCOMING", label: `Sắp diễn ra (${statusCounts.UPCOMING})`},
+        {value: "FINISHED", label: `Đã kết thúc (${statusCounts.FINISHED})`},
+        {value: "CANCELLED", label: `Đã hủy (${statusCounts.CANCELLED})`}
+    ], [statusCounts]);
 
     return (
         <Box sx={{pb: 6}}>
-            <Box sx={{mb: 3}}>
-                <Typography variant="h5" sx={{fontWeight: 800, fontSize: {xs: "1.25rem", sm: "1.5rem"}}}>
-                    Danh sách kỳ thi & Đấu trường SQL
-                </Typography>
-                <Typography variant="body2" sx={{color: "text.secondary", mt: 0.5}}>
-                    Tham gia các cuộc thi lập trình SQL trực tiếp, thi kết thúc học phần và nâng cao thứ hạng trên bảng tổng sắp.
-                </Typography>
+            <Box sx={{mb: 3, display: "flex", justifyContent: "space-between", alignItems: {xs: "flex-start", sm: "center"}, flexWrap: "wrap", gap: 2}}>
+                <Box>
+                    <Typography variant="h5" sx={{fontWeight: 800, fontSize: {xs: "1.25rem", sm: "1.5rem"}}}>
+                        Danh sách kỳ thi SQL
+                    </Typography>
+                    <Typography variant="body2" sx={{color: "text.secondary", mt: 0.5}}>
+                        Tham gia các cuộc thi lập trình SQL trực tiếp, thi kết thúc học phần và nâng cao thứ hạng trên bảng tổng sắp.
+                    </Typography>
+                </Box>
+                {(isAdmin || isTeacher) && (
+                    <Button
+                        variant="contained"
+                        startIcon={<Add />}
+                        onClick={() => setCreateOpen(true)}
+                        sx={{fontWeight: 700, borderRadius: 1.5, textTransform: "none"}}
+                    >
+                        Tạo kỳ thi
+                    </Button>
+                )}
             </Box>
 
             <Card
@@ -72,167 +83,104 @@ export const ContestListPage = () => {
                     borderColor: "divider",
                     backgroundColor: "background.paper",
                     display: "flex",
-                    flexDirection: {xs: "column", md: "row"},
-                    justifyContent: "space-between",
-                    alignItems: {xs: "stretch", md: "center"},
-                    gap: 2
+                    flexDirection: "column",
+                    gap: 1.5
                 }}
             >
-                <Tabs
-                    value={statusFilter}
-                    onChange={(_e, val) => setStatusFilter(val)}
-                    variant="scrollable"
-                    allowScrollButtonsMobile
+                <SearchBarInput
+                    label="Tìm kiếm kỳ thi"
+                    placeholder="Nhập tiêu đề hoặc từ khóa..."
+                    value={inputValue}
+                    onChange={(e) => setInputValue(e.target.value)}
+                    onSearch={handleSearch}
+                    sx={{width: "100%"}}
+                />
+
+                <Box
                     sx={{
-                        "& .MuiTab-root": {
-                            textTransform: "none",
-                            fontWeight: 700,
-                            minHeight: 40,
-                            fontSize: "0.875rem"
-                        }
+                        display: "flex",
+                        flexDirection: {xs: "column", sm: "row"},
+                        alignItems: "center",
+                        gap: 1.5,
+                        width: "100%"
                     }}
                 >
-                    <Tab label={`Tất cả (${statusCounts.ALL})`} value="ALL" />
-                    <Tab label={`Đang diễn ra (${statusCounts.ONGOING})`} value="ONGOING" />
-                    <Tab label={`Sắp diễn ra (${statusCounts.UPCOMING})`} value="UPCOMING" />
-                    <Tab label={`Đã kết thúc (${statusCounts.FINISHED})`} value="FINISHED" />
-                    <Tab
-                        label={`Đã hủy (${statusCounts.CANCELLED})`}
-                        value="CANCELLED"
-                        sx={{
-                            color: statusFilter === "CANCELLED" ? "error.main" : "text.secondary",
-                            "&.Mui-selected": {color: "error.main"}
-                        }}
-                    />
-                </Tabs>
+                    <Box sx={{width: {xs: "100%", sm: 260}, minWidth: 0}}>
+                        <FormSelect
+                            value={statusFilter}
+                            onChange={(e) => setStatusFilter(e.target.value)}
+                            options={statusOptions}
+                        />
+                    </Box>
 
-                <TextField
-                    size="small"
-                    placeholder="Tìm kiếm kỳ thi..."
-                    value={searchTerm}
-                    onChange={(e) => setSearchTerm(e.target.value)}
-                    slotProps={{
-                        input: {
-                            startAdornment: (
-                                <InputAdornment position="start">
-                                    <Search sx={{fontSize: 20, color: "text.secondary"}} />
-                                </InputAdornment>
-                            )
-                        }
-                    }}
-                    sx={{maxWidth: {xs: "100%", md: 320}}}
-                />
+                    <Button
+                        variant="outlined"
+                        color="inherit"
+                        startIcon={<RotateLeftOutlined sx={{fontSize: 18}} />}
+                        disabled={!isFiltered}
+                        onClick={handleReset}
+                        sx={{
+                            height: 40,
+                            px: 2,
+                            whiteSpace: "nowrap",
+                            borderRadius: 1.5,
+                            borderColor: "divider",
+                            textTransform: "none",
+                            fontWeight: 600,
+                            width: {xs: "100%", sm: "auto"}
+                        }}
+                    >
+                        Đặt lại
+                    </Button>
+                </Box>
             </Card>
 
             <Grid container spacing={3}>
-                {filteredContests.map((contest) => {
-                    const statusCfg = STATUS_CONFIGS[contest.status] || STATUS_CONFIGS.ONGOING;
-                    const isOngoing = contest.status === "ONGOING";
-                    const isCancelled = contest.status === "CANCELLED";
-                    const isAssigned = contest.participationType === "ASSIGNED";
-
-                    const ctaText = isCancelled
-                        ? "Kỳ thi đã bị hủy"
-                        : isOngoing
-                            ? (isAssigned ? "Vào phòng thi kín" : "Vào thi đấu ngay")
-                            : statusCfg.cta;
-
-                    return (
-                        <Grid key={contest.id} size={{xs: 12, md: 6, lg: 4}}>
-                            <Card
-                                elevation={0}
-                                sx={{
-                                    p: 2.5,
-                                    height: "100%",
-                                    display: "flex",
-                                    flexDirection: "column",
-                                    borderRadius: 1.5,
-                                    border: "1px solid",
-                                    borderColor: isCancelled ? "error.main" : "divider",
-                                    backgroundColor: "background.paper",
-                                    transition: "border-color 0.2s ease, transform 0.2s ease",
-                                    "&:hover": {borderColor: isCancelled ? "error.main" : "primary.main", transform: isCancelled ? "none" : "translateY(-2px)"}
-                                }}
-                            >
-                                <Box sx={{display: "flex", justifyContent: "space-between", alignItems: "flex-start", mb: 1.5, gap: 1, flexWrap: "wrap"}}>
-                                    <Box sx={{display: "flex", gap: 1, flexWrap: "wrap", alignItems: "center"}}>
-                                        <Chip
-                                            label={statusCfg.label}
-                                            color={statusCfg.color}
-                                            size="small"
-                                            sx={{fontWeight: 700, fontSize: "0.75rem", borderRadius: 1}}
-                                        />
-                                        <Chip
-                                            size="small"
-                                            variant="outlined"
-                                            color={isAssigned ? "warning" : "default"}
-                                            icon={isAssigned ? <LockOutlined sx={{fontSize: 14}} /> : <PublicOutlined sx={{fontSize: 14}} />}
-                                            label={isAssigned ? "Kỳ thi kín" : "Tham gia tự do"}
-                                            sx={{fontSize: "0.75rem", borderRadius: 1, fontWeight: 600}}
-                                        />
-                                    </Box>
-                                    <Box sx={{display: "flex", alignItems: "center", gap: 0.5, color: "text.secondary"}}>
-                                        <PeopleOutlined sx={{fontSize: 16}} />
-                                        <Typography variant="caption">{contest.totalParticipants} thí sinh</Typography>
-                                    </Box>
-                                </Box>
-
-                                <Typography variant="h6" sx={{fontWeight: 800, fontSize: "1.125rem", mb: 1, wordBreak: "break-word"}}>
-                                    {contest.title}
-                                </Typography>
-
-                                <Typography
-                                    variant="body2"
-                                    sx={{
-                                        color: "text.secondary",
-                                        mb: 2.5,
-                                        flex: 1,
-                                        display: "-webkit-box",
-                                        WebkitLineClamp: 2,
-                                        WebkitBoxOrient: "vertical",
-                                        overflow: "hidden"
-                                    }}
-                                >
-                                    {contest.description}
-                                </Typography>
-
-                                <Box sx={{display: "flex", justifyContent: "space-between", mb: 2.5, p: 1.5, bgcolor: "action.hover", borderRadius: 1}}>
-                                    <Box>
-                                        <Typography variant="caption" sx={{color: "text.secondary", display: "block"}}>Thời lượng</Typography>
-                                        <Typography variant="body2" sx={{fontWeight: 700}}>{contest.durationMinutes} phút</Typography>
-                                    </Box>
-                                    <Box sx={{textAlign: "center"}}>
-                                        <Typography variant="caption" sx={{color: "text.secondary", display: "block"}}>Số bài thi</Typography>
-                                        <Typography variant="body2" sx={{fontWeight: 700}}>
-                                            {isStudent && contest.status === "UPCOMING" ? "Bảo mật" : `${contest.problems.length} câu`}
-                                        </Typography>
-                                    </Box>
-                                    <Box sx={{textAlign: "right"}}>
-                                        <Typography variant="caption" sx={{color: "text.secondary", display: "block"}}>Thể thức</Typography>
-                                        <Typography variant="body2" sx={{fontWeight: 700, color: "primary.main"}}>
-                                            {contest.scoringType === "FINAL_EXAM" ? "Cuối học phần" : "ICPC"}
-                                        </Typography>
-                                    </Box>
-                                </Box>
-
-                                <Button
-                                    variant={isOngoing ? "contained" : "outlined"}
-                                    color={isCancelled ? "error" : (isOngoing ? "primary" : "inherit")}
-                                    startIcon={statusCfg.icon}
-                                    fullWidth
-                                    disabled={isCancelled}
-                                    onClick={() => handleNavigateDetail(contest.id)}
-                                    sx={{borderRadius: 1.5, textTransform: "none", fontWeight: 700}}
-                                >
-                                    {ctaText}
-                                </Button>
-                            </Card>
-                        </Grid>
-                    );
-                })}
+                {filteredContests.length === 0 ? (
+                    <Grid size={12}>
+                        <Card
+                            elevation={0}
+                            sx={{
+                                p: 6,
+                                textAlign: "center",
+                                borderRadius: 1.5,
+                                border: "1px solid",
+                                borderColor: "divider",
+                                backgroundColor: "background.paper"
+                            }}
+                        >
+                            <Typography variant="subtitle1" sx={{fontWeight: 700, mb: 0.5}}>
+                                Không tìm thấy kỳ thi phù hợp
+                            </Typography>
+                            <Typography variant="body2" sx={{color: "text.secondary"}}>
+                                Thử thay đổi bộ lọc trạng thái hoặc từ khóa tìm kiếm.
+                            </Typography>
+                        </Card>
+                    </Grid>
+                ) : (
+                    filteredContests.map((contest) => (
+                        <ContestCardItem
+                            key={contest.id}
+                            contest={contest}
+                            isStudent={isStudent}
+                            isPendingRegister={isPendingRegister}
+                            onNavigateDetail={handleNavigateDetail}
+                            onRegisterClick={handleRegisterClick}
+                        />
+                    ))
+                )}
             </Grid>
+
+            <CreateContestDialog
+                open={createOpen}
+                onClose={() => setCreateOpen(false)}
+            />
+
+            <RegisterContestDialog
+                open={Boolean(registerContestTarget)}
+                contest={registerContestTarget}
+                onClose={() => setRegisterContestTarget(null)}
+            />
         </Box>
     );
 };
-
-export default ContestListPage;

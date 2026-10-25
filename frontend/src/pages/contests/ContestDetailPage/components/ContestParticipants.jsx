@@ -1,0 +1,183 @@
+import {Avatar, Box, Button, Card, Chip, InputAdornment, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography} from "@mui/material";
+import {Add, CheckCircleOutlined, HowToRegOutlined, PeopleOutlined, RemoveCircleOutlineOutlined, Search} from "@mui/icons-material";
+import dayjs from "dayjs";
+
+export const ContestParticipants = ({
+    participants = [],
+    searchTerm = "",
+    onSearchChange,
+    canManage = false,
+    onAddParticipantsClick,
+    onDisqualify,
+    onRestore,
+    isPrivateContest = false
+}) => {
+    const filtered = participants.filter((p) => {
+        if (!searchTerm.trim()) return true;
+        const term = searchTerm.toLowerCase();
+        return p.name && p.name.toLowerCase().includes(term);
+    });
+
+    return (
+        <Card
+            elevation={0}
+            sx={{
+                borderRadius: 1.5,
+                border: "1px solid",
+                borderColor: "divider",
+                backgroundColor: "background.paper",
+                overflow: "hidden"
+            }}
+        >
+            <Box
+                sx={{
+                    p: 2,
+                    borderBottom: "1px solid",
+                    borderColor: "divider",
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                    flexWrap: "wrap",
+                    gap: 1.5
+                }}
+            >
+                <TextField
+                    size="small"
+                    placeholder="Tìm kiếm theo tên thí sinh..."
+                    value={searchTerm}
+                    onChange={(e) => onSearchChange(e.target.value)}
+                    slotProps={{
+                        input: {
+                            startAdornment: (
+                                <InputAdornment position="start">
+                                    <Search sx={{fontSize: 20, color: "text.secondary"}} />
+                                </InputAdornment>
+                            )
+                        }
+                    }}
+                    sx={{maxWidth: 360, width: "100%"}}
+                />
+
+                <Box sx={{display: "flex", alignItems: "center", gap: 2}}>
+                    <Box sx={{display: "flex", alignItems: "center", gap: 1}}>
+                        <PeopleOutlined sx={{fontSize: 20, color: "text.secondary"}} />
+                        <Typography variant="body2" sx={{fontWeight: 700}}>
+                            Tổng cộng: {filtered.length} thí sinh
+                        </Typography>
+                    </Box>
+
+                    {canManage && isPrivateContest && (
+                        <Button
+                            variant="contained"
+                            size="small"
+                            startIcon={<Add />}
+                            onClick={onAddParticipantsClick}
+                            sx={{borderRadius: 1.5, textTransform: "none", fontWeight: 700, boxShadow: "none"}}
+                        >
+                            Thêm thí sinh
+                        </Button>
+                    )}
+                </Box>
+            </Box>
+
+            {filtered.length === 0 ? (
+                <Box sx={{p: 6, textAlign: "center"}}>
+                    <HowToRegOutlined sx={{fontSize: 48, color: "text.disabled", mb: 1.5}} />
+                    <Typography variant="subtitle1" sx={{fontWeight: 700, mb: 0.5}}>
+                        Chưa có thí sinh tham gia
+                    </Typography>
+                    <Typography variant="body2" sx={{color: "text.secondary"}}>
+                        Danh sách sẽ cập nhật khi có học viên đăng ký hoặc được chỉ định vào kỳ thi.
+                    </Typography>
+                </Box>
+            ) : (
+                <TableContainer>
+                    <Table sx={{minWidth: 550}}>
+                        <TableHead>
+                            <TableRow sx={{backgroundColor: "action.hover"}}>
+                                <TableCell sx={{fontWeight: 700, width: 80, textAlign: "center"}}>STT</TableCell>
+                                <TableCell sx={{fontWeight: 700}}>HỌ VÀ TÊN</TableCell>
+                                <TableCell sx={{fontWeight: 700, textAlign: "center"}}>TRẠNG THÁI</TableCell>
+                                <TableCell sx={{fontWeight: 700, textAlign: "right"}}>THỜI GIAN ĐĂNG KÝ</TableCell>
+                                {canManage && (
+                                    <TableCell sx={{fontWeight: 700, width: 140, textAlign: "right"}}>THAO TÁC</TableCell>
+                                )}
+                            </TableRow>
+                        </TableHead>
+                        <TableBody>
+                            {filtered.map((item, index) => {
+                                const isDisqualified = item.status === "DISQUALIFIED";
+                                const formattedDate = item.registeredAt ? dayjs(item.registeredAt).format("DD/MM/YYYY HH:mm") : "—";
+                                const participantId = item.id || item.participantId;
+
+                                return (
+                                    <TableRow
+                                        key={item.id || item.userId || index}
+                                        hover
+                                        sx={{"&:last-child td, &:last-child th": {border: 0}}}
+                                    >
+                                        <TableCell sx={{textAlign: "center"}}>
+                                            <Typography variant="body2" sx={{fontWeight: 700, color: "text.secondary"}}>
+                                                #{index + 1}
+                                            </Typography>
+                                        </TableCell>
+                                        <TableCell>
+                                            <Box sx={{display: "flex", alignItems: "center", gap: 1.5}}>
+                                                <Avatar sx={{width: 32, height: 32, fontSize: 13, bgcolor: "divider", color: "text.primary"}}>
+                                                    {item.name ? item.name.charAt(0).toUpperCase() : "U"}
+                                                </Avatar>
+                                                <Typography variant="body2" sx={{fontWeight: 700}}>
+                                                    {item.name || "Thí sinh ẩn danh"}
+                                                </Typography>
+                                            </Box>
+                                        </TableCell>
+                                        <TableCell sx={{textAlign: "center"}}>
+                                            <Chip
+                                                icon={isDisqualified ? <RemoveCircleOutlineOutlined sx={{fontSize: 14}} /> : <CheckCircleOutlined sx={{fontSize: 14}} />}
+                                                label={isDisqualified ? "Đã bị loại" : "Đã đăng ký"}
+                                                color={isDisqualified ? "error" : "success"}
+                                                size="small"
+                                                variant="outlined"
+                                                sx={{borderRadius: 1, fontWeight: 700, fontSize: "0.75rem"}}
+                                            />
+                                        </TableCell>
+                                        <TableCell sx={{textAlign: "right"}}>
+                                            <Typography variant="body2" sx={{color: "text.secondary"}}>
+                                                {formattedDate}
+                                            </Typography>
+                                        </TableCell>
+                                        {canManage && (
+                                            <TableCell sx={{textAlign: "right"}}>
+                                                {isDisqualified ? (
+                                                    <Button
+                                                        size="small"
+                                                        variant="outlined"
+                                                        color="success"
+                                                        onClick={() => onRestore?.(participantId)}
+                                                        sx={{borderRadius: 1, textTransform: "none", fontSize: "0.75rem", py: 0.5}}
+                                                    >
+                                                        Khôi phục
+                                                    </Button>
+                                                ) : (
+                                                    <Button
+                                                        size="small"
+                                                        variant="outlined"
+                                                        color="error"
+                                                        onClick={() => onDisqualify?.(participantId)}
+                                                        sx={{borderRadius: 1, textTransform: "none", fontSize: "0.75rem", py: 0.5}}
+                                                    >
+                                                        Loại thí sinh
+                                                    </Button>
+                                                )}
+                                            </TableCell>
+                                        )}
+                                    </TableRow>
+                                );
+                            })}
+                        </TableBody>
+                    </Table>
+                </TableContainer>
+            )}
+        </Card>
+    );
+};
