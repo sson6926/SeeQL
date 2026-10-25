@@ -35,6 +35,7 @@ import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
@@ -183,30 +184,70 @@ public class SubmissionService {
 
     @Transactional(readOnly = true)
     public SubmissionResponse get(Long submissionId, SubmissionKind submissionKind, UserPrincipal authenticatedUser) {
+        boolean isStaff = authenticatedUser.roles() != null && authenticatedUser.roles().stream()
+                .anyMatch(r -> r.equalsIgnoreCase("ADMIN") || r.equalsIgnoreCase("TEACHER"));
+
         SubmissionResponse cached = submissionResultCache.get(submissionId);
         if (cached != null) {
             if (cached.kind() != submissionKind) {
                 throw new AppException(ErrorCode.SUBMISSION_NOT_FOUND);
             }
-            if (!cached.userId().equals(authenticatedUser.id())
-                    && !authenticatedUser.roles().contains("ADMIN")) {
+            if (!cached.userId().equals(authenticatedUser.id()) && !isStaff) {
                 throw new AppException(ErrorCode.SUBMISSION_NOT_FOUND);
             }
-            return cached;
+            if (cached.sql() != null) {
+                return cached;
+            }
         }
 
         Submission submission = submissionRepository.findById(submissionId)
                 .filter(item -> item.getKind() == submissionKind)
                 .orElseThrow(() -> new AppException(ErrorCode.SUBMISSION_NOT_FOUND));
 
-        if (!submission.getUser().getId().equals(authenticatedUser.id())
-                && !authenticatedUser.roles().contains("ADMIN")) {
+        if (!submission.getUser().getId().equals(authenticatedUser.id()) && !isStaff) {
             throw new AppException(ErrorCode.SUBMISSION_NOT_FOUND);
         }
 
-        SubmissionResponse response = SubmissionResponse.from(submission, null);
+        String sql = null;
+        try {
+            sql = minioService.readText(submission.getSqlQueryKey());
+        } catch (Exception ignored) {}
+
+        List<JudgeMessages.Case> cases = cached != null ? cached.cases() : null;
+        SubmissionResponse response = SubmissionResponse.from(submission, cases, sql);
         submissionResultCache.put(response);
         return response;
+    }
+
+    @Transactional(readOnly = true)
+    public PaginationResponse<SubmissionResponse> history(
+            Long problemId,
+            SubmissionKind submissionKind,
+            UserPrincipal authenticatedUser,
+            Pageable pageable
+    ) {
+        validatePageable(pageable);
+        boolean isStaff = authenticatedUser.roles() != null && authenticatedUser.roles().stream()
+                .anyMatch(r -> r.equalsIgnoreCase("ADMIN") || r.equalsIgnoreCase("TEACHER"));
+
+        Page<Submission> submissionPage;
+        if (problemId != null) {
+            if (isStaff) {
+                submissionPage = submissionRepository.findByProblem_IdAndKind(problemId, submissionKind, pageable);
+            } else {
+                submissionPage = submissionRepository.findByProblem_IdAndUser_IdAndKind(problemId, authenticatedUser.id(), submissionKind, pageable);
+            }
+        } else {
+            submissionPage = submissionRepository.findByUser_IdAndKind(authenticatedUser.id(), submissionKind, pageable);
+        }
+
+        return PaginationResponse.from(submissionPage, submission -> {
+            String sql = null;
+            try {
+                sql = minioService.readText(submission.getSqlQueryKey());
+            } catch (Exception ignored) {}
+            return SubmissionResponse.from(submission, null, sql);
+        });
     }
 
     @Transactional(readOnly = true)
@@ -215,14 +256,7 @@ public class SubmissionService {
             UserPrincipal authenticatedUser,
             Pageable pageable
     ) {
-        validatePageable(pageable);
-        var submissionPage = submissionRepository.findByUser_IdAndKind(
-                authenticatedUser.id(),
-                submissionKind,
-                pageable
-        );
-
-        return PaginationResponse.from(submissionPage, submission -> SubmissionResponse.from(submission, null));
+        return history(null, submissionKind, authenticatedUser, pageable);
     }
 
     private User findActiveUserForUpdate(Long userId) {

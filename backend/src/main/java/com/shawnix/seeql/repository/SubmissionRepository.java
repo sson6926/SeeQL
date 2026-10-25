@@ -21,6 +21,8 @@ public interface SubmissionRepository extends JpaRepository<Submission, Long> {
     Optional<Submission> findContestSubmission(@Param("slug") String slug, @Param("submissionId") Long submissionId);
 
     Page<Submission> findByUser_IdAndKind(Long userId, SubmissionKind submissionKind, Pageable pageable);
+    Page<Submission> findByProblem_IdAndKind(Long problemId, SubmissionKind submissionKind, Pageable pageable);
+    Page<Submission> findByProblem_IdAndUser_IdAndKind(Long problemId, Long userId, SubmissionKind submissionKind, Pageable pageable);
     long countByUser_IdAndSubmittedAtAfter(Long userId, LocalDateTime since);
     boolean existsBySqlQueryKey(String sqlQueryKey);
     boolean existsByContestProblem_Id(Long contestProblemId);
