@@ -68,7 +68,7 @@ export const CreateTopicDialog = ({
                     fontWeight: 700,
                     fontSize: "1.125rem",
                     p: 0,
-                    mb: 2.5,
+                    mb: 3.5,
                     color: "text.primary"
                 }}
             >

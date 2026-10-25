@@ -94,13 +94,13 @@ export const CodeViewerMockup = ({
                 sx={{
                     p: 2,
                     backgroundColor: "transparent",
-                    fontFamily: '"Consolas", "Courier New", monospace',
+                    fontFamily: '"JetBrains Mono", monospace',
                     fontSize: "0.875rem",
                     lineHeight: 1.65,
                     overflowX: "auto",
                     color: isDarkMode ? "#e2e8f0" : "#334155",
                     "& code, & pre": {
-                        fontFamily: '"Consolas", "Courier New", monospace !important',
+                        fontFamily: '"JetBrains Mono", monospace !important',
                         margin: 0,
                         padding: 0,
                         backgroundColor: "transparent !important",

@@ -25,7 +25,7 @@ export const MonacoCodeEditor = forwardRef(({
     height = 480,
     fontSize = 14,
     readOnly = false,
-    fontFamily = '"Consolas", "Courier New", monospace',
+    fontFamily = '"JetBrains Mono", monospace',
     onMount,
     options = {},
     sx = {},
@@ -36,12 +36,21 @@ export const MonacoCodeEditor = forwardRef(({
 
     const isSql = language === "sql";
 
+    const isProgrammaticUpdateRef = useRef(false);
+    const onChangeRef = useRef(onChange);
+
+    useEffect(() => {
+        onChangeRef.current = onChange;
+    }, [onChange]);
+
     useEffect(() => {
         const editor = editorInstanceRef.current;
         if (editor) {
             const currentValue = editor.getValue();
-            if (value !== currentValue && !editor.hasTextFocus()) {
-                editor.setValue(value);
+            if (value !== currentValue) {
+                isProgrammaticUpdateRef.current = true;
+                editor.setValue(value ?? "");
+                isProgrammaticUpdateRef.current = false;
             }
         }
     }, [value]);
@@ -197,8 +206,8 @@ export const MonacoCodeEditor = forwardRef(({
         }
 
         editor.onDidChangeModelContent(() => {
-            if (!readOnly) {
-                onChange?.(editor.getValue());
+            if (!readOnly && !isProgrammaticUpdateRef.current) {
+                onChangeRef.current?.(editor.getValue());
             }
         });
 

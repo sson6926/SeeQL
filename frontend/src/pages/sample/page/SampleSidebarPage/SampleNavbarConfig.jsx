@@ -1,7 +1,7 @@
 import { SearchBar } from "@ui/query/SearchBar.jsx";
 import { NotificationsButton } from "@ui/notification/NotificationsButton.jsx";
 import { UserProfileMenu } from "@ui/user/UserProfileMenu.jsx";
-import { buildNavbarFromItems } from "@constants/defaultNavbar.js";
+import { buildNavbarFromItems } from "@configs/navbar/defaultNavbar.js";
 import { TEST_BREADCRUMBS } from "./SampleSidebarConfig.jsx";
 
 export const SAMPLE_NAVBAR_WIDGETS = [

@@ -19,6 +19,7 @@ export const ResponsiveDataTable = ({
     sorting = {},
     actions = {},
     cardConfig = {},
+    onRowClick = null,
     ...legacyProps
 }) => {
     const {
@@ -27,7 +28,7 @@ export const ResponsiveDataTable = ({
         rowsPerPageOptions = legacyProps.rowsPerPageOptions ?? [5, 10, 25],
         totalCount = legacyProps.totalCount ?? 0,
         onPageChange = legacyProps.onPageChange ?? (() => {}),
-        onRowsPerPageChange = legacyProps.onRowsPerPageChange ?? (() => {})
+        onRowsPerPageChange = pagination.onRowsPerPageChange ?? pagination.onPageSizeChange ?? legacyProps.onRowsPerPageChange ?? legacyProps.onPageSizeChange ?? (() => {})
     } = pagination;
 
     const {
@@ -126,6 +127,7 @@ export const ResponsiveDataTable = ({
                         actionColumnLabel={actionColumnLabel}
                         actionAriaLabel={actionAriaLabel}
                         tableMinWidth={tableMinWidth}
+                        onRowClick={onRowClick || legacyProps.onRowClick}
                     />
                 </Card>
             )}

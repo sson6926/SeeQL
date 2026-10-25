@@ -92,14 +92,6 @@ ORDER BY total DESC;`}
                                         2180 pts
                                     </Typography>
                                 </Box>
-                                <Box sx={{display: "flex", justifyContent: "space-between", alignItems: "center"}}>
-                                    <Typography variant="body2" sx={{fontWeight: 600, color: "text.primary"}}>
-                                        #4 EskiwelExpert
-                                    </Typography>
-                                    <Typography variant="body2" sx={{fontWeight: 600, color: "text.secondary"}}>
-                                        2030 pts
-                                    </Typography>
-                                </Box>
                             </Box>
                         </FeatureCard>
                     </Grid>

@@ -1,5 +1,6 @@
 import {useNavigate} from "react-router-dom";
 import {Button, Dialog, DialogActions, DialogContent, DialogContentText, DialogTitle} from "@mui/material";
+import {WarningAmberOutlined} from "@mui/icons-material";
 
 export const CancelConfirmDialog = ({
     open = false,
@@ -7,7 +8,7 @@ export const CancelConfirmDialog = ({
     onConfirm,
     title = "Xác nhận hủy và thoát?",
     description = "Mọi thay đổi và dữ liệu chưa được lưu sẽ bị mất.",
-    cancelText = "Hủy bỏ và thoát",
+    cancelText = "Thoát",
     continueText = "Tiếp tục chỉnh sửa",
     to = -1
 }) => {
@@ -45,13 +46,17 @@ export const CancelConfirmDialog = ({
             <DialogTitle
                 id="cancel-confirm-title"
                 sx={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 1.25,
                     fontWeight: 700,
                     fontSize: "1.125rem",
                     p: 0,
                     mb: 2,
-                    color: "text.primary"
+                    color: "warning.main"
                 }}
             >
+                <WarningAmberOutlined sx={{color: "warning.main", fontSize: 24}} />
                 {title}
             </DialogTitle>
 

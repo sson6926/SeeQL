@@ -22,7 +22,7 @@ export const LandingHeroSection = () => {
                 indicator={<AutoAwesome fontSize="small" sx={{ color: "primary.main" }} />}
                 sx={{ mb: 4 }}
             >
-                Bắt đầu nào
+                Xin chào thế giới
             </IndicatorBadge>
 
             <Typography

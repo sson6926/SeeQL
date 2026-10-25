@@ -1,19 +1,21 @@
 import {useState, useRef, useEffect} from "react";
-import {Box, Button, Card, Typography, Divider} from "@mui/material";
-import {Fullscreen, FullscreenExit, Lock, PlayArrow, RestartAlt, Terminal} from "@mui/icons-material";
-import {TooltipButton} from "@ui/button/TooltipButton.jsx";
+import {Box, Card} from "@mui/material";
 import {MonacoCodeEditor} from "@ui/editor/code/MonacoCodeEditor.jsx";
-import {EditorZoomControls} from "@ui/editor/markdown/EditorZoomControls.jsx";
+import {SqlCodeEditorToolbar} from "@ui/editor/code/SqlCodeEditorToolbar.jsx";
 
 export const SqlCodeEditorCard = ({
     value = "",
     onChange,
     onRun,
     onReset,
+    onSubmit,
     height = 360,
     readOnly = false,
     title = "Trình soạn thảo truy vấn SQL",
     defaultFontSize = 14,
+    dialect = "",
+    onDialectChange,
+    supportedDialects = [],
     sx = {},
     ...props
 }) => {
@@ -22,7 +24,9 @@ export const SqlCodeEditorCard = ({
     const editorRef = useRef(null);
 
     const onRunRef = useRef(onRun);
-    onRunRef.current = onRun;
+    useEffect(() => {
+        onRunRef.current = onRun;
+    }, [onRun]);
 
     useEffect(() => {
         const handleKeyDown = (e) => {
@@ -80,6 +84,9 @@ export const SqlCodeEditorCard = ({
         };
 
     const editorHeight = isFullscreen ? "calc(100vh - 70px)" : height;
+    const resolvedSubmit = onSubmit || props.onSubmit;
+    const handleRunClick = onRun ? () => onRun(editorRef.current?.getValue() || value) : undefined;
+    const handleSubmitClick = resolvedSubmit ? () => resolvedSubmit(editorRef.current?.getValue() || value) : undefined;
 
     return (
         <Card
@@ -94,139 +101,26 @@ export const SqlCodeEditorCard = ({
             }}
             {...props}
         >
-            <Box
-                sx={{
-                    px: 2,
-                    py: 1,
-                    borderBottom: "1px solid",
-                    borderColor: "divider",
-                    display: "flex",
-                    justifyContent: "space-between",
-                    alignItems: "center",
-                    flexWrap: "wrap",
-                    gap: 1
+            <SqlCodeEditorToolbar
+                title={title}
+                readOnly={readOnly}
+                dialectConfig={{dialect, onDialectChange, supportedDialects}}
+                zoomConfig={{
+                    fontSize,
+                    onZoomIn: handleZoomIn,
+                    onZoomOut: handleZoomOut,
+                    onResetZoom: handleResetZoom
                 }}
-            >
-                <Box sx={{display: "flex", alignItems: "center", gap: 1}}>
-                    {readOnly ? (
-                        <Lock sx={{fontSize: 18, color: "text.secondary"}} />
-                    ) : (
-                        <Terminal sx={{fontSize: 18, color: "primary.main"}} />
-                    )}
-                    <Typography variant="subtitle2" sx={{fontWeight: 700, color: "text.primary"}}>
-                        {title}
-                    </Typography>
-                    {readOnly && (
-                        <Box
-                            sx={{
-                                fontSize: "0.6875rem",
-                                fontWeight: 700,
-                                px: 1,
-                                py: 0.25,
-                                borderRadius: 1,
-                                backgroundColor: "action.hover",
-                                color: "text.secondary"
-                            }}
-                        >
-                            CHỈ ĐỌC
-                        </Box>
-                    )}
-                </Box>
-
-                <Box sx={{display: "flex", alignItems: "center", gap: 1, flexWrap: "wrap"}}>
-                    <EditorZoomControls
-                        fontSize={fontSize}
-                        onZoomIn={handleZoomIn}
-                        onZoomOut={handleZoomOut}
-                        onResetZoom={handleResetZoom}
-                    />
-
-                    {!readOnly && (
-                        <>
-                            <Divider orientation="vertical" flexItem sx={{mx: 0.5, height: 20, alignSelf: "center"}} />
-
-                            {onReset && (
-                                <TooltipButton
-                                    title="Đặt lại câu lệnh ban đầu"
-                                    onClick={onReset}
-                                    variant="outlined"
-                                    size="small"
-                                    sx={{
-                                        minWidth: 32,
-                                        width: 32,
-                                        height: 32,
-                                        p: 0,
-                                        borderRadius: 1.5,
-                                        borderColor: "divider",
-                                        color: "text.secondary",
-                                        "&:hover": {color: "text.primary", borderColor: "text.secondary"}
-                                    }}
-                                >
-                                    <RestartAlt sx={{fontSize: 18}} />
-                                </TooltipButton>
-                            )}
-
-                            {onRun && (
-                                <TooltipButton
-                                    title="Chạy (Ctrl + Enter)"
-                                    variant="outlined"
-                                    color="primary"
-                                    size="small"
-                                    startIcon={<PlayArrow sx={{fontSize: 18}} />}
-                                    onClick={() => onRun?.(editorRef.current?.getValue() || value)}
-                                    sx={{
-                                        textTransform: "none",
-                                        fontWeight: 600,
-                                        borderRadius: 1.5,
-                                        px: 1.75,
-                                        height: 32
-                                    }}
-                                >
-                                    Chạy
-                                </TooltipButton>
-                            )}
-
-                            {props.onSubmit && (
-                                <Button
-                                    variant="contained"
-                                    color="success"
-                                    size="small"
-                                    onClick={() => props.onSubmit?.(editorRef.current?.getValue() || value)}
-                                    sx={{
-                                        textTransform: "none",
-                                        fontWeight: 600,
-                                        borderRadius: 1.5,
-                                        px: 2,
-                                        height: 32,
-                                        boxShadow: "none"
-                                    }}
-                                >
-                                    Nộp bài
-                                </Button>
-                            )}
-                        </>
-                    )}
-
-                    <TooltipButton
-                        title={isFullscreen ? "Thu nhỏ (Thoát toàn màn hình)" : "Phóng to toàn màn hình"}
-                        onClick={handleToggleFullscreen}
-                        variant="outlined"
-                        size="small"
-                        sx={{
-                            minWidth: 32,
-                            width: 32,
-                            height: 32,
-                            p: 0,
-                            borderRadius: 1.5,
-                            borderColor: "divider",
-                            color: "text.secondary",
-                            "&:hover": {color: "text.primary", borderColor: "text.secondary"}
-                        }}
-                    >
-                        {isFullscreen ? <FullscreenExit sx={{fontSize: 18}} /> : <Fullscreen sx={{fontSize: 18}} />}
-                    </TooltipButton>
-                </Box>
-            </Box>
+                actions={{
+                    onReset,
+                    onRun: handleRunClick,
+                    onSubmit: handleSubmitClick
+                }}
+                fullscreenConfig={{
+                    isFullscreen,
+                    onToggleFullscreen: handleToggleFullscreen
+                }}
+            />
 
             <Box sx={{height: editorHeight, flex: 1, minHeight: 0}}>
                 <MonacoCodeEditor

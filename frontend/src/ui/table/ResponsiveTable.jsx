@@ -16,7 +16,8 @@ export const ResponsiveTable = ({
     hasActions = false,
     actionColumnLabel = "Thao tác",
     actionAriaLabel = "Thao tác",
-    tableMinWidth = 700
+    tableMinWidth = 700,
+    onRowClick = null
 }) => {
     return (
         <TableContainer>
@@ -77,7 +78,11 @@ export const ResponsiveTable = ({
                             <TableRow
                                 key={keyExtractor(item, index)}
                                 hover
-                                sx={{"&:last-child td, &:last-child th": {border: 0}}}
+                                onClick={(e) => onRowClick && onRowClick(item, e)}
+                                sx={{
+                                    "&:last-child td, &:last-child th": {border: 0},
+                                    ...(onRowClick ? {cursor: "pointer"} : {})
+                                }}
                             >
                                 {columns.map((col) => (
                                     <TableCell
@@ -94,7 +99,7 @@ export const ResponsiveTable = ({
                                     </TableCell>
                                 ))}
                                 {hasActions && (
-                                    <TableCell align="right">
+                                    <TableCell align="right" onClick={(e) => e.stopPropagation()}>
                                         <IconButton
                                             size="small"
                                             onClick={(e) => onActionClick && onActionClick(e, item)}

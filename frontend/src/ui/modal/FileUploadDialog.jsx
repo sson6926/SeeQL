@@ -1,5 +1,5 @@
 import {Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, Divider, Typography} from "@mui/material";
-import {CloudDownloadOutlined} from "@mui/icons-material";
+import {CloudDownloadOutlined, CloudUploadOutlined} from "@mui/icons-material";
 import {useFileUpload} from "./useFileUpload.js";
 import {FileUploadDropzone} from "./components/FileUploadDropzone.jsx";
 import {FileUploadFileList} from "./components/FileUploadFileList.jsx";
@@ -72,6 +72,9 @@ export const FileUploadDialog = ({
             <DialogTitle
                 id="file-upload-dialog-title"
                 sx={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 1.25,
                     fontWeight: 700,
                     fontSize: "1.125rem",
                     p: 0,
@@ -79,6 +82,7 @@ export const FileUploadDialog = ({
                     color: "text.primary"
                 }}
             >
+                <CloudUploadOutlined sx={{color: "primary.main", fontSize: 24}} />
                 {title}
             </DialogTitle>
 

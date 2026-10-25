@@ -1,7 +1,7 @@
 import {Button} from "@mui/material";
 import {Link} from "react-router-dom";
 import {AUTH_PATHS} from "@constants/routePaths.js";
-import {buildNavbarFromItems} from "@constants/defaultNavbar.js";
+import {buildNavbarFromItems} from "@configs/navbar/defaultNavbar.js";
 
 export const LANDING_LINKS = [
     {label: "Giới thiệu", href: "#landing"},

@@ -179,7 +179,7 @@ export const MarkdownPreview = ({content = "", sx = {}, ...props}) => {
                     px: 0.85,
                     py: 0.25,
                     borderRadius: 1,
-                    fontFamily: '"Consolas", "Courier New", monospace',
+                    fontFamily: '"JetBrains Mono", monospace',
                     fontSize: "0.875em"
                 },
                 "& pre": {
@@ -193,7 +193,7 @@ export const MarkdownPreview = ({content = "", sx = {}, ...props}) => {
                     "& code": {
                         backgroundColor: "transparent !important",
                         p: 0,
-                        fontFamily: '"Consolas", "Courier New", monospace',
+                        fontFamily: '"JetBrains Mono", monospace',
                         fontSize: "0.85rem",
                         lineHeight: 1.65,
                         color: isDarkMode ? "#abb2bf" : "#334155"
