@@ -5,7 +5,7 @@ import {Badge, Box, Divider, IconButton, Menu, MenuItem, Typography} from "@mui/
 import {NotificationsOutlined} from "@mui/icons-material";
 import dayjs from "dayjs";
 import {useAuth} from "@hooks/auth/useAuth.js";
-import {useNotificationSocket} from "@hooks/notification/useNotificationSocket.js";
+import {useSocket} from "@hooks/notification/useSocket.js";
 import {getNotifications, markNotificationRead} from "@services/notificationService.js";
 
 export const NotificationsButton = () => {
@@ -14,7 +14,7 @@ export const NotificationsButton = () => {
     const {isAuthenticated} = useAuth();
     const [anchorEl, setAnchorEl] = useState(null);
 
-    useNotificationSocket();
+    useSocket();
 
     const {data} = useQuery({
         queryKey: ["notifications"],
