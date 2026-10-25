@@ -1,7 +1,8 @@
-import {Card, Grid, Typography} from "@mui/material";
+import {Box, Button, Card, Grid, Typography} from "@mui/material";
 import {FormInput} from "@ui/form/FormInput.jsx";
 import {FormSelect} from "@ui/form/FormSelect.jsx";
 import {MarkdownEditorCard} from "@ui/editor/markdown/MarkdownEditorCard.jsx";
+import {AVAILABLE_DIALECTS, VISIBILITY_OPTIONS} from "@constants/problemConstants.js";
 import {PROBLEM_DIFFICULTIES, PROBLEM_TOPICS} from "@pages/sample/data/problem/mockProblemEditorConfig.js";
 import {toSlug} from "@utils/string/stringHelpers.js";
 
@@ -21,7 +22,9 @@ export const ProblemBasicInfoStep = ({
         questionType = "QUERY",
         timeLimit = 1000,
         memoryLimit = 256,
-        markdownContent = ""
+        markdownContent = "",
+        visibility = "PUBLIC",
+        supportedDialects = ["MYSQL"]
     } = formData;
 
     const availableTopics = topicOptions.length > 0 ? topicOptions : PROBLEM_TOPICS;
@@ -39,6 +42,18 @@ export const ProblemBasicInfoStep = ({
         if (!isNaN(selectedId) && selectedId > 0) {
             updateField("topicIds", [selectedId]);
         }
+    };
+
+    const handleToggleDialect = (val) => {
+        const current = Array.isArray(supportedDialects) && supportedDialects.length > 0 ? supportedDialects : ["MYSQL"];
+        let next;
+        if (current.includes(val)) {
+            if (current.length === 1) return;
+            next = current.filter((d) => d !== val);
+        } else {
+            next = [...current, val];
+        }
+        updateField("supportedDialects", next);
     };
 
     return (
@@ -126,6 +141,53 @@ export const ProblemBasicInfoStep = ({
                                 options={PROBLEM_DIFFICULTIES}
                                 error={Boolean(errors.difficulty)}
                                 helperText={errors.difficulty}
+                            />
+                        </Grid>
+
+                        <Grid size={12}>
+                            <Typography variant="body2" sx={{fontWeight: 600, mb: 1, color: "text.primary"}}>
+                                Phương ngữ hỗ trợ
+                            </Typography>
+                            <Box sx={{display: "flex", gap: 1, flexWrap: "wrap"}}>
+                                {AVAILABLE_DIALECTS.map((item) => {
+                                    const isSelected = (supportedDialects || []).includes(item.value);
+                                    return (
+                                        <Button
+                                            key={item.value}
+                                            variant={isSelected ? "contained" : "outlined"}
+                                            color={isSelected ? "primary" : "inherit"}
+                                            size="small"
+                                            onClick={() => handleToggleDialect(item.value)}
+                                            sx={{
+                                                fontWeight: 600,
+                                                borderRadius: 1,
+                                                textTransform: "none",
+                                                minWidth: 96,
+                                                py: 0.75,
+                                                boxShadow: "none"
+                                            }}
+                                        >
+                                            {item.label}
+                                        </Button>
+                                    );
+                                })}
+                            </Box>
+                            {errors.supportedDialects && (
+                                <Typography variant="caption" sx={{color: "error.main", mt: 0.5, display: "block"}}>
+                                    {errors.supportedDialects}
+                                </Typography>
+                            )}
+                        </Grid>
+
+                        <Grid size={12}>
+                            <FormSelect
+                                label="Chế độ hiển thị"
+                                required
+                                value={visibility}
+                                onChange={(e) => updateField("visibility", e.target.value)}
+                                options={VISIBILITY_OPTIONS}
+                                description="Bài tập chỉ cho kỳ thi sẽ không xuất hiện trong danh sách bài tập công khai."
+                                descriptionPosition="top"
                             />
                         </Grid>
 

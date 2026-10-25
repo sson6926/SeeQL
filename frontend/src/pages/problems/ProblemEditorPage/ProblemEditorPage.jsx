@@ -19,13 +19,83 @@ const FileUploadDialog = lazyNamed(() => import("@ui/modal/FileUploadDialog.jsx"
 export const ProblemEditorPage = () => {
     const location = useLocation();
     const {form, stepper, dialogs, actions} = useProblemEditor();
-    const {id, isEditMode, formData, errors, updateField} = form;
+    const {id, isEditMode, formData, setFormData, errors, updateField} = form;
     const {activeStep, setActiveStep, isLastStep, onNextStep, onPrevStep} = stepper;
 
     const cancelRedirectUrl = useMemo(() => {
         const prefix = getProblemRoutePrefix(location.pathname);
         return isEditMode ? getProblemDetailUrl(formData.slug || id, location.pathname) : `${prefix}/problems`;
     }, [formData.slug, id, isEditMode, location.pathname]);
+
+    const primaryDialect = formData.supportedDialects?.[0] || "MYSQL";
+
+    const handleSchemaChange = (val, dialect) => {
+        const target = dialect || primaryDialect;
+        setFormData((prev) => {
+            const currentSchemas = prev.schemasByDialect || {};
+            const baseSchemas = {
+                ...currentSchemas,
+                ...(currentSchemas[primaryDialect] === undefined && prev.schemaSql ? {[primaryDialect]: prev.schemaSql} : {})
+            };
+            const nextSchemas = {...baseSchemas, [target]: val};
+            return {
+                ...prev,
+                schemasByDialect: nextSchemas,
+                ...(target === primaryDialect ? {schemaSql: val} : {})
+            };
+        });
+    };
+
+    const handleStarterChange = (val, dialect) => {
+        const target = dialect || primaryDialect;
+        setFormData((prev) => {
+            const currentStarters = prev.startersByDialect || {};
+            const baseStarters = {
+                ...currentStarters,
+                ...(currentStarters[primaryDialect] === undefined && prev.starterSql ? {[primaryDialect]: prev.starterSql} : {})
+            };
+            const nextStarters = {...baseStarters, [target]: val};
+            return {
+                ...prev,
+                startersByDialect: nextStarters,
+                ...(target === primaryDialect ? {starterSql: val} : {})
+            };
+        });
+    };
+
+    const handleSolutionChange = (val, dialect) => {
+        const target = dialect || primaryDialect;
+        setFormData((prev) => {
+            const currentSolutions = prev.solutionsByDialect || {};
+            const baseSolutions = {
+                ...currentSolutions,
+                ...(currentSolutions[primaryDialect] === undefined && prev.solutionSql ? {[primaryDialect]: prev.solutionSql} : {})
+            };
+            const nextSolutions = {...baseSolutions, [target]: val};
+            return {
+                ...prev,
+                solutionsByDialect: nextSolutions,
+                ...(target === primaryDialect ? {solutionSql: val} : {})
+            };
+        });
+    };
+
+    const handleTestcasesChange = (newCases, dialect) => {
+        const target = dialect || primaryDialect;
+        setFormData((prev) => {
+            const currentCases = prev.testcasesByDialect || {};
+            const baseCases = {
+                ...currentCases,
+                ...(currentCases[primaryDialect] === undefined && prev.testcases ? {[primaryDialect]: prev.testcases} : {})
+            };
+            const nextCases = {...baseCases, [target]: newCases};
+            return {
+                ...prev,
+                testcasesByDialect: nextCases,
+                ...(target === primaryDialect ? {testcases: newCases} : {})
+            };
+        });
+    };
 
     return (
         <Box sx={{pb: 6}}>
@@ -66,16 +136,22 @@ export const ProblemEditorPage = () => {
                     schemaSql={formData.schemaSql}
                     starterSql={formData.starterSql}
                     solutionSql={formData.solutionSql}
-                    onChange={(val) => updateField("schemaSql", val)}
-                    onStarterSqlChange={(val) => updateField("starterSql", val)}
-                    onSolutionSqlChange={(val) => updateField("solutionSql", val)}
+                    supportedDialects={formData.supportedDialects}
+                    schemasByDialect={formData.schemasByDialect}
+                    startersByDialect={formData.startersByDialect}
+                    solutionsByDialect={formData.solutionsByDialect}
+                    onChange={handleSchemaChange}
+                    onStarterSqlChange={handleStarterChange}
+                    onSolutionSqlChange={handleSolutionChange}
                 />
             )}
 
             {activeStep === 3 && (
                 <ProblemTestCaseStep
                     testcases={formData.testcases}
-                    onChange={(newCases) => updateField("testcases", newCases)}
+                    supportedDialects={formData.supportedDialects}
+                    testcasesByDialect={formData.testcasesByDialect}
+                    onChange={handleTestcasesChange}
                 />
             )}
 

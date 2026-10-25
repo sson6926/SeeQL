@@ -93,10 +93,11 @@ export const PracticeOutputPanel = ({result, isLoading}) => {
         );
     }
 
-    const {kind = "RUN", verdict, executionTimeMs, passedCount, totalCount, errorMessage, cases} = result;
+    const {kind = "RUN", verdict, executionTimeMs, passedCount, totalCount, errorMessage, cases, status, isServerError} = result;
     const isRun = kind === "RUN";
+    const isFailedStatus = status === "FAILED" || isServerError || verdict === "FAILED" || verdict === "SERVER_ERROR";
     const isAccepted = verdict === "ACCEPTED";
-    const hasError = Boolean(errorMessage);
+    const hasError = Boolean(errorMessage) || isFailedStatus;
 
     const rawCases = Array.isArray(cases) ? cases : [];
     const selectedCase = rawCases[activeTab] || rawCases[0] || null;
@@ -125,13 +126,13 @@ export const PracticeOutputPanel = ({result, isLoading}) => {
         if (uv === "TIME_LIMIT_EXCEEDED") return "Quá thời gian";
         if (uv === "MEMORY_LIMIT_EXCEEDED") return "Quá bộ nhớ";
         if (uv === "COMPILATION_ERROR") return "Lỗi biên dịch";
-        if (uv === "FAILED" || uv === "SERVER_ERROR") return "Lỗi server";
+        if (uv === "FAILED" || uv === "SERVER_ERROR") return "Lỗi máy chủ";
         return v || "Kết quả chấm điểm";
     };
 
     const headerTitle = isRun
-        ? (hasError ? "Lỗi truy vấn SQL" : "Kết quả thực thi truy vấn")
-        : getVerdictTitle(verdict);
+        ? (isFailedStatus ? "Lỗi máy chủ" : (hasError ? "Lỗi truy vấn SQL" : "Kết quả thực thi truy vấn"))
+        : (isFailedStatus ? "Lỗi máy chủ" : getVerdictTitle(verdict));
 
     return (
         <Box sx={{display: "flex", flexDirection: "column", gap: 1.5, minWidth: 0}}>
@@ -165,10 +166,10 @@ export const PracticeOutputPanel = ({result, isLoading}) => {
                 )}
             </Box>
 
-            {errorMessage && (
+            {(errorMessage || isFailedStatus) && (
                 <Box sx={{p: 2, borderRadius: 1, border: "1px solid", borderColor: "divider", backgroundColor: "action.hover"}}>
                     <Typography variant="body2" sx={{color: "error.main", fontFamily: "monospace"}}>
-                        {errorMessage}
+                        {errorMessage || "Máy chủ gặp sự cố trong quá trình thực thi."}
                     </Typography>
                 </Box>
             )}

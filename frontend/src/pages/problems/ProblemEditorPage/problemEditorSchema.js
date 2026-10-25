@@ -24,6 +24,9 @@ export const problemEditorSchema = z.object({
     starterSql: z.string().optional().default(""),
     solutionSql: z.string().optional().default(""),
     schemaSql: z.string().optional().default(""),
+    schemasByDialect: z.record(z.string()).optional().default({}),
+    startersByDialect: z.record(z.string()).optional().default({}),
+    solutionsByDialect: z.record(z.string()).optional().default({}),
     testcases: z.array(
         z.object({
             id: z.string(),
@@ -32,6 +35,9 @@ export const problemEditorSchema = z.object({
             sql: z.string().default("")
         })
     ).optional().default([]),
+    testcasesByDialect: z.record(z.array(z.any())).optional().default({}),
+    supportedDialects: z.array(z.string()).min(1, "Vui lòng chọn ít nhất một phương ngữ").default(["MYSQL"]),
+    visibility: z.string().default("PUBLIC"),
     problemStatus: z.string().default(PROBLEM_STATUS.DRAFT)
 });
 
@@ -49,6 +55,12 @@ export const INITIAL_PROBLEM_FORM_DATA = {
     starterSql: "",
     solutionSql: "",
     schemaSql: "",
+    schemasByDialect: {},
+    startersByDialect: {},
+    solutionsByDialect: {},
     testcases: [],
+    testcasesByDialect: {},
+    supportedDialects: ["MYSQL"],
+    visibility: "PUBLIC",
     problemStatus: PROBLEM_STATUS.DRAFT
 };

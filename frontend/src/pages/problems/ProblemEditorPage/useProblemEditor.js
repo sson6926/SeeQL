@@ -75,7 +75,10 @@ export const useProblemEditor = () => {
     });
 
     const updateField = useCallback((field, value) => {
-        setFormData((prev) => ({...prev, [field]: value}));
+        setFormData((prev) => ({
+            ...prev,
+            [field]: typeof value === "function" ? value(prev[field], prev) : value
+        }));
         setErrors((prev) => {
             if (prev[field]) {
                 const next = {...prev};
@@ -266,6 +269,7 @@ export const useProblemEditor = () => {
             id: resolvedProblemId || problemIdentifier,
             isEditMode,
             formData,
+            setFormData,
             errors,
             topicOptions,
             updateField,

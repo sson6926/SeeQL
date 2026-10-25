@@ -66,36 +66,50 @@ export const useProblemDetail = () => {
     }, [problemKey]);
     const [executionResult, setExecutionResult] = useState(null);
 
+    const supportedDialects = useMemo(() => {
+        if (Array.isArray(problem?.supportedDialects)) {
+            return problem.supportedDialects;
+        }
+        return [];
+    }, [problem?.supportedDialects]);
+
+    const [userSelectedDialect, setUserSelectedDialect] = useState(null);
+    const selectedDialect = userSelectedDialect && supportedDialects.includes(userSelectedDialect)
+        ? userSelectedDialect
+        : (supportedDialects[0] || "");
+
     const runMutation = useMutation({
         mutationFn: (sql) => {
             if (!problem?.id) throw new Error("Chưa tải được thông tin bài tập");
-            return runProblemCode(problem.id, {sql, dialect: "MYSQL"});
+            return runProblemCode(problem.id, {sql, dialect: selectedDialect});
         },
         onSuccess: (data) => {
             const res = data?.data || data;
             setExecutionResult(res);
-            if (res.errorMessage) {
-                showError(`Lỗi thực thi SQL: ${res.errorMessage}`);
-            } else {
-                showSuccess("Thực thi câu lệnh SQL thành công!");
-            }
         },
         onError: (err) => {
             const msg = err?.response?.data?.message || err?.message || "Có lỗi xảy ra khi thực thi câu lệnh SQL";
-            showError(msg);
+            setExecutionResult({
+                kind: "RUN",
+                status: "FAILED",
+                isServerError: true,
+                errorMessage: msg
+            });
         }
     });
 
     const submitMutation = useMutation({
         mutationFn: (sql) => {
             if (!problem?.id) throw new Error("Chưa tải được thông tin bài tập");
-            return submitProblemCode(problem.id, {sql, dialect: "MYSQL"});
+            return submitProblemCode(problem.id, {sql, dialect: selectedDialect});
         },
         onSuccess: (data) => {
             const res = data?.data || data;
             setExecutionResult(res);
             queryClient.invalidateQueries({queryKey: ["submissions", problem?.id]});
-            if (res.verdict === "ACCEPTED") {
+            if (res.status === "FAILED" || res.isServerError) {
+                showError(res.errorMessage || "Lỗi máy chủ chấm bài! Vui lòng thử lại sau.");
+            } else if (res.verdict === "ACCEPTED") {
                 showSuccess("Tuyệt vời! Bạn đã vượt qua toàn bộ các bộ kiểm thử.");
             } else {
                 showError(`Bài nộp chưa đạt: ${res.verdict || res.errorMessage || "Chưa đạt"}`);
@@ -199,6 +213,9 @@ export const useProblemDetail = () => {
         deleteDialog,
         userSql,
         setUserSql,
+        selectedDialect,
+        setSelectedDialect: setUserSelectedDialect,
+        supportedDialects,
         executionResult,
         isRunning: runMutation.isPending,
         isSubmitting: submitMutation.isPending,

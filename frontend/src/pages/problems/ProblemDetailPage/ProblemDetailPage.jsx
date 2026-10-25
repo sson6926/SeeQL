@@ -27,6 +27,9 @@ export const ProblemDetailPage = () => {
         deleteDialog,
         userSql,
         setUserSql,
+        selectedDialect,
+        setSelectedDialect,
+        supportedDialects,
         executionResult,
         isRunning,
         isSubmitting,
@@ -201,6 +204,9 @@ export const ProblemDetailPage = () => {
                         title="Trình viết mã"
                         value={userSql}
                         onChange={setUserSql}
+                        dialect={selectedDialect}
+                        onDialectChange={setSelectedDialect}
+                        supportedDialects={supportedDialects}
                         onRun={handleRun}
                         onSubmit={handleSubmit}
                         onReset={handleResetCode}
