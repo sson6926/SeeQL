@@ -23,5 +23,6 @@ public interface ContestProblemRepository extends JpaRepository<ContestProblem, 
     boolean existsByContestIdAndLabelIgnoreCase(Long contestId, String label);
 
     boolean existsByContestIdAndLabelIgnoreCaseAndIdNot(Long contestId, String label, Long id);
+    boolean existsByProblem_IdAndContest_DeletedAtIsNull(Long problemId);
 }
 

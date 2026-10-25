@@ -29,7 +29,7 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping("/api/v1/admin/contests")
 @RequiredArgsConstructor
-@PreAuthorize("hasRole('ADMIN')")
+@PreAuthorize("hasAnyRole('ADMIN', 'TEACHER')")
 public class AdminContestController {
 
     private final AdminContestService adminContestService;
@@ -75,9 +75,10 @@ public class AdminContestController {
     @PutMapping("/{id}")
     public ApiResponse<AdminContestDetailResponse> updateContest(
             @PathVariable Long id,
-            @Valid @RequestBody UpdateContestRequest request
+            @Valid @RequestBody UpdateContestRequest request,
+            @AuthenticationPrincipal UserPrincipal authenticatedUser
     ) {
-        AdminContestDetailResponse response = adminContestService.updateContest(id, request);
+        AdminContestDetailResponse response = adminContestService.updateContest(id, request, authenticatedUser);
         return ApiResponse.<AdminContestDetailResponse>builder()
                 .code(HttpStatus.OK.value())
                 .message("Contest updated successfully")
@@ -86,8 +87,11 @@ public class AdminContestController {
     }
 
     @DeleteMapping("/{id}")
-    public ApiResponse<Void> deleteContest(@PathVariable Long id) {
-        adminContestService.deleteContest(id);
+    public ApiResponse<Void> deleteContest(
+            @PathVariable Long id,
+            @AuthenticationPrincipal UserPrincipal authenticatedUser
+    ) {
+        adminContestService.deleteContest(id, authenticatedUser);
         return ApiResponse.<Void>builder()
                 .code(HttpStatus.OK.value())
                 .message("Contest deleted successfully")
@@ -108,9 +112,10 @@ public class AdminContestController {
     @ResponseStatus(HttpStatus.CREATED)
     public ApiResponse<ContestProblemAdminResponse> addContestProblem(
             @PathVariable Long contestId,
-            @Valid @RequestBody AddContestProblemRequest request
+            @Valid @RequestBody AddContestProblemRequest request,
+            @AuthenticationPrincipal UserPrincipal authenticatedUser
     ) {
-        ContestProblemAdminResponse response = adminContestService.addContestProblem(contestId, request);
+        ContestProblemAdminResponse response = adminContestService.addContestProblem(contestId, request, authenticatedUser);
         return ApiResponse.<ContestProblemAdminResponse>builder()
                 .code(HttpStatus.CREATED.value())
                 .message("Problem added to contest successfully")
@@ -122,9 +127,10 @@ public class AdminContestController {
     public ApiResponse<ContestProblemAdminResponse> updateContestProblem(
             @PathVariable Long contestId,
             @PathVariable Long contestProblemId,
-            @Valid @RequestBody UpdateContestProblemRequest request
+            @Valid @RequestBody UpdateContestProblemRequest request,
+            @AuthenticationPrincipal UserPrincipal authenticatedUser
     ) {
-        ContestProblemAdminResponse response = adminContestService.updateContestProblem(contestId, contestProblemId, request);
+        ContestProblemAdminResponse response = adminContestService.updateContestProblem(contestId, contestProblemId, request, authenticatedUser);
         return ApiResponse.<ContestProblemAdminResponse>builder()
                 .code(HttpStatus.OK.value())
                 .message("Contest problem updated successfully")
@@ -135,9 +141,10 @@ public class AdminContestController {
     @DeleteMapping("/{contestId}/problems/{contestProblemId}")
     public ApiResponse<Void> deleteContestProblem(
             @PathVariable Long contestId,
-            @PathVariable Long contestProblemId
+            @PathVariable Long contestProblemId,
+            @AuthenticationPrincipal UserPrincipal authenticatedUser
     ) {
-        adminContestService.deleteContestProblem(contestId, contestProblemId);
+        adminContestService.deleteContestProblem(contestId, contestProblemId, authenticatedUser);
         return ApiResponse.<Void>builder()
                 .code(HttpStatus.OK.value())
                 .message("Problem removed from contest successfully")
@@ -158,9 +165,10 @@ public class AdminContestController {
     @ResponseStatus(HttpStatus.CREATED)
     public ApiResponse<List<ContestParticipantAdminResponse>> addContestParticipants(
             @PathVariable Long contestId,
-            @Valid @RequestBody ContestParticipantIdsRequest request
+            @Valid @RequestBody ContestParticipantIdsRequest request,
+            @AuthenticationPrincipal UserPrincipal authenticatedUser
     ) {
-        List<ContestParticipantAdminResponse> response = adminContestService.addContestParticipants(contestId, request.getUserIds());
+        List<ContestParticipantAdminResponse> response = adminContestService.addContestParticipants(contestId, request.getUserIds(), authenticatedUser);
         return ApiResponse.<List<ContestParticipantAdminResponse>>builder()
                 .code(HttpStatus.CREATED.value())
                 .message("Contest participants added successfully")
@@ -171,9 +179,10 @@ public class AdminContestController {
     @DeleteMapping("/{contestId}/participants")
     public ApiResponse<Void> removeContestParticipants(
             @PathVariable Long contestId,
-            @Valid @RequestBody ContestParticipantIdsRequest request
+            @Valid @RequestBody ContestParticipantIdsRequest request,
+            @AuthenticationPrincipal UserPrincipal authenticatedUser
     ) {
-        adminContestService.removeContestParticipants(contestId, request.getUserIds());
+        adminContestService.removeContestParticipants(contestId, request.getUserIds(), authenticatedUser);
         return ApiResponse.<Void>builder()
                 .code(HttpStatus.OK.value())
                 .message("Contest participants removed successfully")
@@ -183,9 +192,10 @@ public class AdminContestController {
     @PostMapping("/{contestId}/participants/{participantId}/disqualify")
     public ApiResponse<ContestParticipantAdminResponse> disqualifyContestParticipant(
             @PathVariable Long contestId,
-            @PathVariable Long participantId
+            @PathVariable Long participantId,
+            @AuthenticationPrincipal UserPrincipal authenticatedUser
     ) {
-        ContestParticipantAdminResponse response = adminContestService.disqualifyContestParticipant(contestId, participantId);
+        ContestParticipantAdminResponse response = adminContestService.disqualifyContestParticipant(contestId, participantId, authenticatedUser);
         return ApiResponse.<ContestParticipantAdminResponse>builder()
                 .code(HttpStatus.OK.value())
                 .message("Contest participant disqualified successfully")
@@ -196,9 +206,10 @@ public class AdminContestController {
     @PostMapping("/{contestId}/participants/{participantId}/restore")
     public ApiResponse<ContestParticipantAdminResponse> restoreContestParticipant(
             @PathVariable Long contestId,
-            @PathVariable Long participantId
+            @PathVariable Long participantId,
+            @AuthenticationPrincipal UserPrincipal authenticatedUser
     ) {
-        ContestParticipantAdminResponse response = adminContestService.restoreContestParticipant(contestId, participantId);
+        ContestParticipantAdminResponse response = adminContestService.restoreContestParticipant(contestId, participantId, authenticatedUser);
         return ApiResponse.<ContestParticipantAdminResponse>builder()
                 .code(HttpStatus.OK.value())
                 .message("Contest participant restored successfully")
