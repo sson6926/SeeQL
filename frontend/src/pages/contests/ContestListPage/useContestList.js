@@ -170,6 +170,9 @@ export const useContestList = () => {
         onSuccess: () => {
             enqueueSnackbar("Đăng ký kỳ thi thành công!", {variant: "success"});
             queryClient.invalidateQueries({queryKey: ["contests"]});
+            queryClient.invalidateQueries({queryKey: ["contest"]});
+            queryClient.invalidateQueries({queryKey: ["contestParticipants"]});
+            queryClient.invalidateQueries({queryKey: ["contestProblems"]});
         },
         onError: (err) => {
             const rawMsg = err?.response?.data?.message || "";

@@ -28,9 +28,9 @@ export const ContestDetailPage = () => {
         mutationFn: (contestProblemId) => deleteContestProblem(contest.id, contestProblemId),
         onSuccess: () => {
             showSuccess("Đã gỡ bài tập khỏi kỳ thi!");
-            queryClient.invalidateQueries({queryKey: ["adminContestProblems", contest?.id]});
-            queryClient.invalidateQueries({queryKey: ["contestProblems", contest?.slug]});
-            queryClient.invalidateQueries({queryKey: ["contest", contest?.slug]});
+            queryClient.invalidateQueries({queryKey: ["adminContestProblems"]});
+            queryClient.invalidateQueries({queryKey: ["contestProblems"]});
+            queryClient.invalidateQueries({queryKey: ["contest"]});
         },
         onError: (err) => {
             showError(err?.response?.data?.message || "Không thể gỡ bài tập đã có lượt nộp!");
@@ -41,8 +41,9 @@ export const ContestDetailPage = () => {
         mutationFn: (participantId) => disqualifyParticipant(contest.id, participantId),
         onSuccess: () => {
             showSuccess("Đã loại thí sinh khỏi kỳ thi!");
-            queryClient.invalidateQueries({queryKey: ["contestParticipants", contest?.slug]});
-            queryClient.invalidateQueries({queryKey: ["contest", contest?.slug]});
+            queryClient.invalidateQueries({queryKey: ["contestParticipants"]});
+            queryClient.invalidateQueries({queryKey: ["contestLeaderboard"]});
+            queryClient.invalidateQueries({queryKey: ["contest"]});
         },
         onError: (err) => {
             showError(err?.response?.data?.message || "Có lỗi xảy ra khi loại thí sinh!");
@@ -53,8 +54,9 @@ export const ContestDetailPage = () => {
         mutationFn: (participantId) => restoreParticipant(contest.id, participantId),
         onSuccess: () => {
             showSuccess("Đã khôi phục quyền thi cho thí sinh!");
-            queryClient.invalidateQueries({queryKey: ["contestParticipants", contest?.slug]});
-            queryClient.invalidateQueries({queryKey: ["contest", contest?.slug]});
+            queryClient.invalidateQueries({queryKey: ["contestParticipants"]});
+            queryClient.invalidateQueries({queryKey: ["contestLeaderboard"]});
+            queryClient.invalidateQueries({queryKey: ["contest"]});
         },
         onError: (err) => {
             showError(err?.response?.data?.message || "Có lỗi xảy ra khi khôi phục quyền thí sinh!");

@@ -1,8 +1,8 @@
-import {useEffect, useMemo, useState} from "react";
+import {useMemo, useState} from "react";
 import {useLocation, useNavigate, useParams} from "react-router-dom";
 import {useQuery} from "@tanstack/react-query";
 import {getContestBySlug, getContestProblem, getContestSubmission, getContestSubmissions, getAdminContestProblems} from "@services/contestService.js";
-import {getAdminProblemById, getAdminProblems, getProblemBySlug, getProblemSchemas, getProblemSolution, getProblemTestCases, updateProblem} from "@services/problemService.js";
+import {getProblemDetail} from "@services/problemService.js";
 import {useAuthStore} from "@stores/useAuthStore.js";
 import {getProblemRoutePrefix, mapProblemToFormData} from "@utils/problem/problemHelpers.js";
 
@@ -39,90 +39,26 @@ export const useContestProblemAdminView = () => {
         enabled: Boolean(contestId)
     });
 
-    const {data: bankProblemsData} = useQuery({
-        queryKey: ["adminProblemsBank"],
-        queryFn: () => getAdminProblems({size: 100}),
-        enabled: Boolean(contestId)
-    });
-
     const matchedAdminProblem = useMemo(() => {
         const list = Array.isArray(adminProblemsData?.data) ? adminProblemsData.data : [];
         return list.find((p) => String(p.label).toUpperCase() === String(problemLabel).toUpperCase());
     }, [adminProblemsData, problemLabel]);
 
-    useEffect(() => {
-        if (matchedAdminProblem?.problemId) {
-            updateProblem(matchedAdminProblem.problemId, {status: "PUBLISHED"}).catch(() => {});
-        }
-    }, [matchedAdminProblem?.problemId]);
+    const targetProblemIdentifier = matchedAdminProblem?.problemId || contestProblemData?.data?.id || contestProblemData?.data?.problemId || contestProblemData?.data?.slug;
 
-    const bankList = useMemo(() => {
-        if (Array.isArray(bankProblemsData?.data?.content)) return bankProblemsData.data.content;
-        if (Array.isArray(bankProblemsData?.data)) return bankProblemsData.data;
-        return [];
-    }, [bankProblemsData]);
-
-    const matchedBankProblem = useMemo(() => {
-        if (!matchedAdminProblem?.problemId) return null;
-        return bankList.find((b) => Number(b.id) === Number(matchedAdminProblem.problemId));
-    }, [bankList, matchedAdminProblem]);
-
-    const problemSlug = matchedBankProblem?.slug || contestProblemData?.data?.slug;
-    const problemId = matchedAdminProblem?.problemId;
-
-    const {data: slugProblemData} = useQuery({
-        queryKey: ["problemBySlug", problemSlug],
-        queryFn: () => getProblemBySlug(problemSlug),
-        enabled: Boolean(problemSlug && !contestProblemData?.data?.content)
+    const {data: authoringProblemData} = useQuery({
+        queryKey: ["problemAuthoring", targetProblemIdentifier],
+        queryFn: () => getProblemDetail(targetProblemIdentifier, {includeAuthoringData: true}),
+        enabled: Boolean(targetProblemIdentifier),
+        refetchOnMount: "always"
     });
 
-    const {data: fallbackProblemData} = useQuery({
-        queryKey: ["problem", problemId],
-        queryFn: () => getAdminProblemById(problemId),
-        enabled: Boolean(!contestProblemData?.data && !slugProblemData?.data && problemId)
-    });
-
-    const problem = contestProblemData?.data || slugProblemData?.data || fallbackProblemData?.data || slugProblemData || fallbackProblemData;
-
-    const {data: schemasData} = useQuery({
-        queryKey: ["problemSchemas", problemId],
-        queryFn: () => getProblemSchemas(problemId),
-        enabled: Boolean(problemId)
-    });
-
-    const {data: testCasesData} = useQuery({
-        queryKey: ["problemTestCases", problemId],
-        queryFn: () => getProblemTestCases(problemId),
-        enabled: Boolean(problemId)
-    });
-
-    const {data: solutionData} = useQuery({
-        queryKey: ["problemSolution", problemId],
-        queryFn: () => getProblemSolution(problemId),
-        enabled: Boolean(problemId)
-    });
+    const problem = authoringProblemData || contestProblemData?.data;
 
     const previewFormData = useMemo(() => {
         if (!problem) return null;
-        const schemasList = schemasData?.data || schemasData || [];
-        const schemaSql = Array.isArray(schemasList) && schemasList.length > 0
-            ? schemasList.map((s) => s.content || s.sql).filter(Boolean).join("\n\n")
-            : (problem.schemaSql || problem.schema || "");
-
-        const testcasesList = testCasesData?.data || testCasesData || [];
-        const rawTestcases = Array.isArray(testcasesList) && testcasesList.length > 0
-            ? testcasesList
-            : (Array.isArray(problem.testcases) ? problem.testcases : (problem.sampleTestCases || []));
-
-        const solSql = solutionData?.data?.sql || solutionData?.data || solutionData?.sql || problem.solutionSql || problem.solution || "";
-
-        return mapProblemToFormData({
-            ...problem,
-            schemaSql,
-            solutionSql: solSql,
-            testcases: rawTestcases
-        });
-    }, [problem, schemasData, testCasesData, solutionData]);
+        return mapProblemToFormData(problem);
+    }, [problem]);
 
     const {data: submissionsData} = useQuery({
         queryKey: ["contestSubmissions", contestSlug],

@@ -5,7 +5,6 @@ import {useAuth} from "@hooks/auth/useAuth.js";
 import {useAppSnackbar} from "@hooks/useAppSnackbar.js";
 import {useContestTimer} from "@hooks/contest/useContestTimer.js";
 import {getContestBySlug, getContestParticipants, getContestProblem, getContestProblems, getContestSubmissions, runContestProblem, submitContestProblem} from "@services/contestService.js";
-import {getProblemBySlug} from "@services/problemService.js";
 import {getDifficultyTagProps, getProblemRoutePrefix} from "@utils/problem/problemHelpers.js";
 
 export const useContestArena = () => {
@@ -52,7 +51,8 @@ export const useContestArena = () => {
     const {data: contestProblemsData} = useQuery({
         queryKey: ["contestProblems", contestSlug],
         queryFn: () => getContestProblems(contestSlug),
-        enabled: Boolean(contestSlug)
+        enabled: Boolean(contestSlug),
+        refetchOnMount: "always"
     });
 
     const problemList = useMemo(() => {
@@ -72,15 +72,9 @@ export const useContestArena = () => {
         enabled: Boolean(contestSlug && problemLabel)
     });
 
-    const {data: fallbackProblemData} = useQuery({
-        queryKey: ["problemBySlug", currentContestProblem?.slug],
-        queryFn: () => getProblemBySlug(currentContestProblem.slug),
-        enabled: Boolean(!problemDetailData?.data && currentContestProblem?.slug)
-    });
-
     const [selectedDialect, setSelectedDialect] = useState(null);
 
-    const problem = problemDetailData?.data || fallbackProblemData?.data || problemDetailData || fallbackProblemData;
+    const problem = problemDetailData?.data || problemDetailData;
     const userSql = customSql ?? (problem?.starterSql || "SELECT * FROM ");
 
     const supportedDialects = useMemo(() => {
@@ -98,7 +92,8 @@ export const useContestArena = () => {
     const {data: mySubmissionsData} = useQuery({
         queryKey: ["contestMySubmissions", contestSlug, problemLabel],
         queryFn: () => getContestSubmissions(contestSlug, {me: true, page: 0, size: 50}),
-        enabled: Boolean(contestSlug)
+        enabled: Boolean(contestSlug),
+        refetchOnMount: "always"
     });
 
     const mySubmissions = useMemo(() => {
@@ -134,7 +129,10 @@ export const useContestArena = () => {
         onSuccess: (res) => {
             const data = res?.data || res;
             setExecutionResult(data);
-            queryClient.invalidateQueries({queryKey: ["contestMySubmissions", contestSlug, problemLabel]});
+            queryClient.invalidateQueries({queryKey: ["contestMySubmissions"]});
+            queryClient.invalidateQueries({queryKey: ["contestProblems"]});
+            queryClient.invalidateQueries({queryKey: ["contestLeaderboard"]});
+            queryClient.invalidateQueries({queryKey: ["contest"]});
             if (data?.status === "FAILED" || data?.isServerError) {
                 showError(data?.errorMessage || "Lỗi máy chủ chấm bài! Vui lòng thử lại sau.");
             } else if (data?.verdict === "ACCEPTED") {

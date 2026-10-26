@@ -152,9 +152,9 @@ export const ContestProblemsManagePage = () => {
                 contestProblemId: p.id,
                 label: p.label,
                 point: p.point ?? 100,
-                title: matched?.title || `Bài tập #${p.problemId}`,
-                difficulty: matched?.difficulty || "MEDIUM",
-                questionType: matched?.questionType || "QUERY",
+                title: p.title || matched?.title || `Bài tập ${p.label}`,
+                difficulty: p.difficulty || matched?.difficulty || "MEDIUM",
+                questionType: p.questionType || matched?.questionType || "QUERY",
                 topics: matched?.topics || []
             };
         });

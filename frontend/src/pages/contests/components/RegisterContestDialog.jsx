@@ -15,8 +15,11 @@ export const RegisterContestDialog = ({ open = false, contest = null, onClose, o
     const mutation = useMutation({
         mutationFn: (pwd) => registerContest(contest?.id, pwd),
         onSuccess: () => {
-            enqueueSnackbar("Đăng ký kỳ thi thành công!", { variant: "success" });
-            queryClient.invalidateQueries({ queryKey: ["contests"] });
+            enqueueSnackbar("Đăng ký kỳ thi thành công!", {variant: "success"});
+            queryClient.invalidateQueries({queryKey: ["contests"]});
+            queryClient.invalidateQueries({queryKey: ["contest"]});
+            queryClient.invalidateQueries({queryKey: ["contestParticipants"]});
+            queryClient.invalidateQueries({queryKey: ["contestProblems"]});
             setPassword("");
             setError("");
             onSuccess?.();

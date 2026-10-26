@@ -1,9 +1,10 @@
 import {Box, Button, Card, Chip, CircularProgress, Tab, Tabs, Typography} from "@mui/material";
-import {ArrowBack, DescriptionOutlined, HistoryOutlined, SchoolOutlined, VisibilityOutlined} from "@mui/icons-material";
+import {ArrowBack, DescriptionOutlined, HistoryOutlined, MenuBookOutlined, SchoolOutlined, VisibilityOutlined} from "@mui/icons-material";
 import {getDifficultyTagProps} from "@utils/problem/problemHelpers.js";
 import {TagBadge} from "@ui/badge/TagBadge.jsx";
 import {MarkdownPreview} from "@ui/editor/markdown/MarkdownPreview.jsx";
 import {ProblemPreviewStep} from "@pages/problems/ProblemEditorPage/components/ProblemPreviewStep.jsx";
+import {ProblemSolutionTab} from "@pages/problems/ProblemDetailPage/components/ProblemSolutionTab.jsx";
 import {useContestProblemAdminView} from "./useContestProblemAdminView.js";
 import {ContestSubmissionViewerDialog} from "./components/ContestSubmissionViewerDialog.jsx";
 import {ContestProblemAdminSubmissionsTab} from "./components/ContestProblemAdminSubmissionsTab.jsx";
@@ -107,6 +108,7 @@ export const ContestProblemAdminViewPage = () => {
                 <Tabs value={activeTab} onChange={(_e, val) => setActiveTab(val)} sx={{borderBottom: "1px solid", borderColor: "divider", px: 2, "& .MuiTab-root": {textTransform: "none", fontWeight: 700, minHeight: 48, fontSize: "0.875rem"}}}>
                     <Tab icon={<DescriptionOutlined sx={{fontSize: 18}} />} iconPosition="start" label="Đề bài" />
                     <Tab icon={<SchoolOutlined sx={{fontSize: 18}} />} iconPosition="start" label="Cấu hình chi tiết" />
+                    <Tab icon={<MenuBookOutlined sx={{fontSize: 18}} />} iconPosition="start" label="Lời giải chuẩn" />
                     <Tab icon={<HistoryOutlined sx={{fontSize: 18}} />} iconPosition="start" label={`Lượt nộp của thí sinh (${problemSubmissions.length})`} />
                 </Tabs>
 
@@ -132,6 +134,10 @@ export const ContestProblemAdminViewPage = () => {
                 )}
 
                 {activeTab === 2 && (
+                    <ProblemSolutionTab previewFormData={previewFormData} />
+                )}
+
+                {activeTab === 3 && (
                     <ContestProblemAdminSubmissionsTab
                         submissions={filteredSubmissions}
                         searchTerm={submissionSearch}

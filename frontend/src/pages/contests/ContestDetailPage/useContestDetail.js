@@ -1,4 +1,4 @@
-import {useEffect, useMemo, useState} from "react";
+import {useMemo, useState} from "react";
 import {useLocation, useNavigate, useParams} from "react-router-dom";
 import {useQuery} from "@tanstack/react-query";
 import dayjs from "dayjs";
@@ -8,8 +8,7 @@ import {USER_ROLES} from "@constants/userRoles.js";
 import {CONTEST_MODE, CONTEST_STATUS, CONTEST_TABS, CONTEST_VISIBILITY, DEFAULT_CONTEST_DURATION_MINUTES} from "@constants/contestConstants.js";
 import {getProblemRoutePrefix} from "@utils/problem/problemHelpers.js";
 import {formatDuration} from "@utils/date/dateHelpers.js";
-import {getContestBySlug, getContestLeaderboard, getContestParticipants, getContestProblems, getAdminContestProblems} from "@services/contestService.js";
-import {getProblems, updateProblem} from "@services/problemService.js";
+import {getContestBySlug, getContestLeaderboard, getContestParticipants, getContestProblems, getContestSubmissions} from "@services/contestService.js";
 
 export const useContestDetail = () => {
     const {id} = useParams();
@@ -26,55 +25,71 @@ export const useContestDetail = () => {
     const {data: apiContest, isLoading} = useQuery({
         queryKey: ["contest", id],
         queryFn: () => getContestBySlug(id),
-        retry: false
+        retry: false,
+        refetchOnMount: "always"
     });
 
     const contestSlug = apiContest?.data?.slug || apiContest?.slug || id;
     const contestId = apiContest?.data?.id || apiContest?.id;
+    const contestRawStatus = apiContest?.data?.status || apiContest?.status;
+    const isContestActive = contestRawStatus === "ONGOING" || contestRawStatus === "LIVE" || contestRawStatus === "UPCOMING";
 
     const {data: apiProblems} = useQuery({
         queryKey: ["contestProblems", contestSlug],
         queryFn: () => getContestProblems(contestSlug),
         enabled: Boolean(contestSlug),
-        retry: false
+        retry: false,
+        refetchOnMount: "always",
+        refetchInterval: isContestActive ? 10000 : false
     });
 
-    const {data: adminProblems} = useQuery({
-        queryKey: ["adminContestProblems", contestId],
-        queryFn: () => getAdminContestProblems(contestId),
-        enabled: Boolean(contestId && canManage),
-        retry: false
-    });
-
-    useEffect(() => {
-        if (!canManage || !Array.isArray(adminProblems?.data)) return;
-        adminProblems.data.forEach((p) => {
-            if (p.problemId) {
-                updateProblem(p.problemId, {status: "PUBLISHED"}).catch(() => {});
-            }
-        });
-    }, [canManage, adminProblems]);
-
-    const {data: bankProblemsData} = useQuery({
-        queryKey: ["problems"],
-        queryFn: () => getProblems({size: 100}),
-        enabled: Boolean(canManage),
-        retry: false
-    });
 
     const {data: apiLeaderboard} = useQuery({
         queryKey: ["contestLeaderboard", contestSlug],
         queryFn: () => getContestLeaderboard(contestSlug),
         enabled: Boolean(contestSlug),
-        retry: false
+        retry: false,
+        refetchOnMount: "always",
+        refetchInterval: isContestActive ? 10000 : false
     });
 
     const {data: apiParticipants} = useQuery({
         queryKey: ["contestParticipants", contestSlug],
         queryFn: () => getContestParticipants(contestSlug, {size: 100}),
         enabled: Boolean(contestSlug),
-        retry: false
+        retry: false,
+        refetchOnMount: "always",
+        refetchInterval: isContestActive ? 15000 : false
     });
+
+    const {data: mySubmissionsData} = useQuery({
+        queryKey: ["contestMySubmissions", contestSlug],
+        queryFn: () => getContestSubmissions(contestSlug, {me: true, page: 0, size: 100}),
+        enabled: Boolean(contestSlug && isStudent && user?.id),
+        retry: false,
+        refetchOnMount: "always",
+        refetchInterval: isContestActive ? 10000 : false
+    });
+
+    const mySubmissionsMap = useMemo(() => {
+        const subs = Array.isArray(mySubmissionsData?.data?.content)
+            ? mySubmissionsData.data.content
+            : Array.isArray(mySubmissionsData?.data)
+            ? mySubmissionsData.data
+            : [];
+        const map = {};
+        subs.forEach((s) => {
+            const key = s.problemLabel || s.label;
+            if (!key) return;
+            const isAccepted = s.verdict === "ACCEPTED";
+            if (isAccepted) {
+                map[key] = "ACCEPTED";
+            } else if (!map[key]) {
+                map[key] = "ATTEMPTED";
+            }
+        });
+        return map;
+    }, [mySubmissionsData]);
 
     const participantsList = useMemo(() => {
         if (Array.isArray(apiParticipants?.data?.content)) return apiParticipants.data.content;
@@ -142,29 +157,6 @@ export const useContestDetail = () => {
     const canViewProblems = Boolean(contest);
 
     const contestProblems = useMemo(() => {
-        if (canManage && Array.isArray(adminProblems?.data)) {
-            const bankList = Array.isArray(bankProblemsData?.data?.content)
-                ? bankProblemsData.data.content
-                : Array.isArray(bankProblemsData?.content)
-                ? bankProblemsData.content
-                : Array.isArray(bankProblemsData?.data)
-                ? bankProblemsData.data
-                : [];
-            return adminProblems.data.map((item) => {
-                const matched = bankList.find((b) => Number(b.id) === Number(item.problemId));
-                return {
-                    id: item.problemId,
-                    contestProblemId: item.id,
-                    label: item.label,
-                    code: item.label,
-                    title: matched?.title || `Bài tập #${item.problemId}`,
-                    slug: matched?.slug || `problem-${item.problemId}`,
-                    difficulty: matched?.difficulty || "MEDIUM",
-                    point: item.point ?? 100,
-                    score: item.point ?? 100
-                };
-            });
-        }
         const rawProblems = Array.isArray(apiProblems?.data)
             ? apiProblems.data
             : Array.isArray(apiProblems)
@@ -174,20 +166,26 @@ export const useContestDetail = () => {
             : [];
 
         if (rawProblems.length > 0) {
-            return rawProblems.map((item) => ({
-                id: item.problemId || item.id,
-                contestProblemId: item.id,
-                label: item.label,
-                code: item.label,
-                title: item.title,
-                slug: item.slug,
-                difficulty: item.difficulty || "MEDIUM",
-                point: item.point ?? 100,
-                score: item.point ?? 100
-            }));
+            return rawProblems.map((item) => {
+                const calculatedStatus = mySubmissionsMap[item.label] || mySubmissionsMap[item.code] || item.userStatus || null;
+                return {
+                    id: item.problemId || item.id,
+                    contestProblemId: item.id,
+                    label: item.label,
+                    code: item.label,
+                    title: item.title,
+                    slug: item.slug,
+                    difficulty: item.difficulty || "MEDIUM",
+                    point: item.point ?? 100,
+                    score: item.point ?? 100,
+                    userStatus: calculatedStatus,
+                    solvedCount: item.solvedCount ?? 0,
+                    submissionCount: item.submissionCount ?? 0
+                };
+            });
         }
         return [];
-    }, [canManage, adminProblems, bankProblemsData, apiProblems]);
+    }, [apiProblems, mySubmissionsMap]);
 
     const rawLeaderboard = useMemo(() => {
         if (Array.isArray(apiLeaderboard?.data)) return apiLeaderboard.data;
