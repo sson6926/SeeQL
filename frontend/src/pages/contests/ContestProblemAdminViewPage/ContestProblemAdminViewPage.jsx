@@ -1,4 +1,4 @@
-import {Alert, Box, Button, Card, Chip, CircularProgress, Stack, Tab, Tabs, Typography} from "@mui/material";
+import {Box, Button, Card, Chip, CircularProgress, Tab, Tabs, Typography} from "@mui/material";
 import {ArrowBack, DescriptionOutlined, HistoryOutlined, SchoolOutlined, VisibilityOutlined} from "@mui/icons-material";
 import {getDifficultyTagProps} from "@utils/problem/problemHelpers.js";
 import {TagBadge} from "@ui/badge/TagBadge.jsx";
@@ -27,6 +27,7 @@ export const ContestProblemAdminViewPage = () => {
         setSelectedSubmissionId,
         submissionDetail,
         isCodeLoading,
+        canSeeOriginalTitle,
         navigateBack
     } = useContestProblemAdminView();
 
@@ -39,6 +40,10 @@ export const ContestProblemAdminViewPage = () => {
             </Box>
         );
     }
+
+    const displayedTitle = canSeeOriginalTitle && problem?.title
+        ? problem.title
+        : `Bài thi ${String(problemLabel).toUpperCase()}`;
 
     return (
         <Box sx={{pb: 5}}>
@@ -63,22 +68,39 @@ export const ContestProblemAdminViewPage = () => {
 
             <Box sx={{display: "flex", justifyContent: "space-between", alignItems: {xs: "flex-start", sm: "center"}, flexDirection: {xs: "column", sm: "row"}, gap: 1.5, mb: 2.5}}>
                 <Box>
-                    <Stack direction="row" spacing={1} alignItems="center" sx={{mb: 0.5, flexWrap: "wrap", gap: 0.75}}>
+                    <Box sx={{display: "flex", alignItems: "center", gap: 1.25, flexWrap: "wrap", mb: 0.5}}>
                         <Chip label={`Bài ${String(problemLabel).toUpperCase()}`} color="primary" size="small" sx={{fontWeight: 800, fontSize: "0.8125rem", borderRadius: 1}} />
-                        <Typography variant="h5" sx={{fontWeight: 800}}>
-                            {problem?.title || `Bài thi ${problemLabel}`}
+                        <Typography variant="h5" sx={{fontWeight: 800, lineHeight: 1.2}}>
+                            {displayedTitle}
                         </Typography>
                         <TagBadge color={diffProps.color} size="small">{diffProps.label}</TagBadge>
                         <Chip label={`${pointValue} điểm`} size="small" variant="outlined" sx={{fontWeight: 700, borderRadius: 1, borderColor: "primary.main", color: "primary.main"}} />
-                    </Stack>
-                    <Typography variant="body2" sx={{color: "text.secondary"}}>
+                    </Box>
+                    <Typography variant="body2" sx={{color: "text.secondary", mt: 0.5}}>
                         Thời gian chạy tối đa: {problem?.timeLimit || 1000} ms | Thể loại: {problem?.questionType || "QUERY"}
                     </Typography>
                 </Box>
 
-                <Alert severity="info" icon={<VisibilityOutlined sx={{fontSize: 20}} />} sx={{py: 0.5, px: 1.5, borderRadius: 1.5, fontSize: "0.8125rem", fontWeight: 600, "& .MuiAlert-message": {py: 0}}}>
-                    Chế độ giám sát bài thi (Không thao tác nộp hoặc chạy code)
-                </Alert>
+                <Box
+                    sx={{
+                        display: "inline-flex",
+                        alignItems: "center",
+                        gap: 1,
+                        py: 0.75,
+                        px: 1.5,
+                        borderRadius: 1.5,
+                        border: "1px solid",
+                        borderColor: "divider",
+                        bgcolor: "action.hover",
+                        color: "text.secondary",
+                        fontSize: "0.8125rem",
+                        fontWeight: 600,
+                        whiteSpace: "nowrap"
+                    }}
+                >
+                    <VisibilityOutlined sx={{fontSize: 18}} />
+                    <span>Chế độ giám sát bài thi</span>
+                </Box>
             </Box>
 
             <Card elevation={0} sx={{borderRadius: 1.5, border: "1px solid", borderColor: "divider", backgroundColor: "background.paper", overflow: "hidden"}}>

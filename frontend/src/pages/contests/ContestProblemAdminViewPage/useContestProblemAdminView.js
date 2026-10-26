@@ -3,12 +3,14 @@ import {useLocation, useNavigate, useParams} from "react-router-dom";
 import {useQuery} from "@tanstack/react-query";
 import {getContestBySlug, getContestProblem, getContestSubmission, getContestSubmissions, getAdminContestProblems} from "@services/contestService.js";
 import {getAdminProblemById, getAdminProblems, getProblemBySlug, getProblemSchemas, getProblemSolution, getProblemTestCases, updateProblem} from "@services/problemService.js";
+import {useAuthStore} from "@stores/useAuthStore.js";
 import {getProblemRoutePrefix, mapProblemToFormData} from "@utils/problem/problemHelpers.js";
 
 export const useContestProblemAdminView = () => {
     const {contestSlug, problemLabel} = useParams();
     const navigate = useNavigate();
     const location = useLocation();
+    const {user} = useAuthStore();
     const prefix = getProblemRoutePrefix(location.pathname);
 
     const [activeTab, setActiveTab] = useState(0);
@@ -152,6 +154,10 @@ export const useContestProblemAdminView = () => {
     const pointValue = matchedAdminProblem?.point ?? problem?.point ?? 100;
     const isLoading = isContestLoading || (isProblemLoading && !problem);
 
+    const isAdmin = Boolean(user?.roles?.some((r) => String(r).toUpperCase().includes("ADMIN")));
+    const isOwner = Boolean(user?.id && (contest?.author?.id === user.id || contest?.createdBy === user.id || contest?.created_by === user.id));
+    const canSeeOriginalTitle = isAdmin || isOwner;
+
     return {
         contest,
         contestSlug,
@@ -170,6 +176,7 @@ export const useContestProblemAdminView = () => {
         setSelectedSubmissionId,
         submissionDetail: submissionDetailData?.data || submissionDetailData,
         isCodeLoading,
+        canSeeOriginalTitle,
         navigateBack: () => navigate(`${prefix}/contests/${contestSlug}`)
     };
 };
