@@ -1,4 +1,4 @@
-import {Box, Button, Card, Divider, Stack, Typography} from "@mui/material";
+import {Box, Button, Card, Divider, Typography} from "@mui/material";
 import {AccessTimeOutlined, ArrowBack} from "@mui/icons-material";
 import {ContestArenaProblemPicker} from "./ContestArenaProblemPicker.jsx";
 
@@ -28,21 +28,43 @@ export const ContestArenaHeader = ({
                 flexShrink: 0
             }}
         >
-            <Stack direction="row" spacing={1.5} alignItems="center" sx={{minWidth: 0}}>
+            <Box sx={{display: "flex", alignItems: "center", gap: 1.5, minWidth: 0}}>
                 <Button
-                    variant="text"
+                    variant="outlined"
                     color="inherit"
+                    size="small"
                     startIcon={<ArrowBack sx={{fontSize: 18}} />}
                     onClick={onBack}
-                    sx={{textTransform: "none", fontWeight: 700, fontSize: "0.85rem", flexShrink: 0}}
+                    sx={{
+                        textTransform: "none",
+                        fontWeight: 700,
+                        fontSize: "0.85rem",
+                        height: 36,
+                        px: 1.5,
+                        borderRadius: 1.5,
+                        borderColor: "divider",
+                        flexShrink: 0,
+                        display: "inline-flex",
+                        alignItems: "center"
+                    }}
                 >
                     Kỳ thi
                 </Button>
-                <Divider orientation="vertical" flexItem sx={{height: 20, my: "auto"}} />
-                <Typography variant="subtitle1" sx={{fontWeight: 800}} noWrap>
+                <Divider orientation="vertical" flexItem sx={{height: 20, alignSelf: "center", my: 0}} />
+                <Typography
+                    variant="h6"
+                    sx={{
+                        fontWeight: 800,
+                        fontSize: "1.05rem",
+                        lineHeight: 1,
+                        display: "flex",
+                        alignItems: "center"
+                    }}
+                    noWrap
+                >
                     {contest?.title || "Kỳ thi trực tuyến"}
                 </Typography>
-            </Stack>
+            </Box>
 
             <ContestArenaProblemPicker
                 problemList={problemList}

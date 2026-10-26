@@ -1,4 +1,4 @@
-import {Box, CircularProgress, Grid} from "@mui/material";
+import {Alert, Box, CircularProgress, Grid} from "@mui/material";
 import {SqlCodeEditorCard} from "@ui/editor/code/SqlCodeEditorCard.jsx";
 import {ProblemConsoleAccordion} from "@pages/problems/ProblemDetailPage/components/ProblemConsoleAccordion.jsx";
 import {ContestArenaHeader} from "./components/ContestArenaHeader.jsx";
@@ -24,6 +24,7 @@ export const ContestArenaPage = () => {
         isRunning,
         isSubmitting,
         isLoading,
+        isDisqualified,
         diffProps,
         points,
         dialect,
@@ -64,6 +65,12 @@ export const ContestArenaPage = () => {
                 onBack={handleBack}
             />
 
+            {isDisqualified && (
+                <Alert severity="error" sx={{borderRadius: 1.5}}>
+                    Bạn đã bị ban tổ chức hủy quyền thi trong kỳ thi này. Bạn không thể thực hiện chạy thử hoặc nộp bài.
+                </Alert>
+            )}
+
             <Grid container spacing={2.5} sx={{flex: 1, minHeight: 0, height: {xs: "auto", lg: "100%"}, alignItems: "stretch"}}>
                 <Grid size={{xs: 12, lg: 6}} sx={{display: "flex", flexDirection: "column", minHeight: 0, height: {xs: "auto", lg: "100%"}}}>
                     <ContestArenaLeftPanel
@@ -87,6 +94,7 @@ export const ContestArenaPage = () => {
                         onRun={handleRun}
                         onSubmit={handleSubmit}
                         onReset={handleResetCode}
+                        readOnly={isDisqualified}
                         height="100%"
                         sx={{flex: 1, minHeight: 180}}
                     />

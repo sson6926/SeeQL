@@ -1,9 +1,10 @@
 import {useCallback, useMemo, useState} from "react";
 import {useLocation, useNavigate, useParams} from "react-router-dom";
 import {useMutation, useQuery, useQueryClient} from "@tanstack/react-query";
+import {useAuth} from "@hooks/auth/useAuth.js";
 import {useAppSnackbar} from "@hooks/useAppSnackbar.js";
 import {useContestTimer} from "@hooks/contest/useContestTimer.js";
-import {getContestBySlug, getContestProblem, getContestProblems, getContestSubmissions, runContestProblem, submitContestProblem} from "@services/contestService.js";
+import {getContestBySlug, getContestParticipants, getContestProblem, getContestProblems, getContestSubmissions, runContestProblem, submitContestProblem} from "@services/contestService.js";
 import {getProblemBySlug} from "@services/problemService.js";
 import {getDifficultyTagProps, getProblemRoutePrefix} from "@utils/problem/problemHelpers.js";
 
@@ -12,6 +13,7 @@ export const useContestArena = () => {
     const navigate = useNavigate();
     const location = useLocation();
     const queryClient = useQueryClient();
+    const {user} = useAuth();
     const {showSuccess, showError} = useAppSnackbar();
     const prefix = getProblemRoutePrefix(location.pathname);
 
@@ -28,6 +30,24 @@ export const useContestArena = () => {
 
     const contest = contestData?.data || contestData;
     const {formattedTime} = useContestTimer(contest);
+
+    const {data: apiParticipants} = useQuery({
+        queryKey: ["contestParticipants", contestSlug],
+        queryFn: () => getContestParticipants(contestSlug, {size: 100}),
+        enabled: Boolean(contestSlug)
+    });
+
+    const isDisqualified = useMemo(() => {
+        const raw = apiParticipants?.data?.content || apiParticipants?.data || apiParticipants?.content || [];
+        if (!user?.id || !Array.isArray(raw)) return false;
+        const found = raw.find((p) => {
+            const pUid = String(p.userId ?? p.user_id ?? "");
+            const myUid = String(user.id ?? user.userId ?? "");
+            return (pUid && myUid && pUid === myUid) ||
+                (user.name && p.name && user.name.trim().toLowerCase() === p.name.trim().toLowerCase());
+        });
+        return found?.status === "DISQUALIFIED";
+    }, [user, apiParticipants]);
 
     const {data: contestProblemsData} = useQuery({
         queryKey: ["contestProblems", contestSlug],
@@ -129,16 +149,24 @@ export const useContestArena = () => {
     });
 
     const handleRun = useCallback((code) => {
+        if (isDisqualified) {
+            showError("Bạn đã bị ban tổ chức hủy quyền thi trong kỳ thi này!");
+            return;
+        }
         setIsConsoleExpanded(true);
         setConsoleTab(1);
         runMutation.mutate(code || userSql);
-    }, [runMutation, userSql]);
+    }, [isDisqualified, showError, runMutation, userSql]);
 
     const handleSubmit = useCallback((code) => {
+        if (isDisqualified) {
+            showError("Bạn đã bị ban tổ chức hủy quyền thi trong kỳ thi này!");
+            return;
+        }
         setIsConsoleExpanded(true);
         setConsoleTab(1);
         submitMutation.mutate(code || userSql);
-    }, [submitMutation, userSql]);
+    }, [isDisqualified, showError, submitMutation, userSql]);
 
     const handleResetCode = useCallback(() => {
         setCustomSql(problem?.starterSql || "SELECT * FROM ");
@@ -176,6 +204,7 @@ export const useContestArena = () => {
         isRunning: runMutation.isPending,
         isSubmitting: submitMutation.isPending,
         isLoading: isContestLoading || isProblemLoading,
+        isDisqualified,
         diffProps,
         points,
         dialect: activeDialect,
