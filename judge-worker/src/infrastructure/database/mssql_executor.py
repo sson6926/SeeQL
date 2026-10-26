@@ -1,5 +1,4 @@
 import time
-from typing import Any
 
 import pymssql
 import sqlparse
@@ -25,15 +24,15 @@ class MSSQLExecutor:
         try:
             result_set = self._execute(sandbox, sql, timeout_ms)
         except pymssql.ProgrammingError as error:
-            message = str(error)
-            if "syntax" in message.lower() or "line" in message.lower():
-                raise QuerySyntaxError(message) from error
-            raise QueryRuntimeError(message) from error
+            message, line = self._parse_mssql_error(error)
+            if error.args and error.args[0] in {102, 156}:
+                raise QuerySyntaxError(message, line=line) from error
+            raise QueryRuntimeError(message, line=line) from error
         except pymssql.OperationalError as error:
-            message = str(error)
+            message, line = self._parse_mssql_error(error)
             if "timeout" in message.lower() or "interrupted" in message.lower():
                 raise QueryTimeoutError("Query exceeded its time limit") from error
-            raise QueryRuntimeError(message) from error
+            raise QueryRuntimeError(message, line=line) from error
         except (QuerySyntaxError, QueryTimeoutError, QueryRuntimeError, ResultLimitError):
             raise
         except Exception as error:
@@ -86,3 +85,24 @@ class MSSQLExecutor:
                     )
                 return ResultSet(columns=columns, rows=[list(row) for row in rows])
 
+    @staticmethod
+    def _parse_mssql_error(error: Exception) -> tuple[str, int | None]:
+        payload = error.args[1] if len(error.args) > 1 else None
+        if isinstance(payload, bytes):
+            message = payload.decode("utf-8", errors="replace")
+        elif isinstance(payload, str):
+            message = payload
+        else:
+            message = str(error)
+
+        # pymssql wraps the low-level exception, whose structured line is
+        # retained in the exception context rather than the DB-API args.
+        current: BaseException | None = error
+        visited: set[int] = set()
+        while current is not None and id(current) not in visited:
+            visited.add(id(current))
+            line = getattr(current, "line", None)
+            if isinstance(line, int) and not isinstance(line, bool) and line > 0:
+                return message, line
+            current = current.__cause__ or current.__context__
+        return message, None

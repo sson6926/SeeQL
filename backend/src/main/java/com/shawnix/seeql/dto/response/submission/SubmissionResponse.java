@@ -15,14 +15,16 @@ public record SubmissionResponse(Long id, Long userId, String userName, Long pro
             SqlDialect dialect, SubmissionStatus status, Verdict verdict, Long executionTimeMs,
             Integer passedCount, Integer totalCount, String errorMessage,
             LocalDateTime submittedAt, LocalDateTime finishedAt, List<JudgeMessages.Case> cases) {
-        this(id, userId, null, problemId, kind, dialect, status, verdict, executionTimeMs, passedCount, totalCount, errorMessage, submittedAt, finishedAt, cases, null);
+        this(id, userId, null, problemId, kind, dialect, status, verdict, executionTimeMs, passedCount,
+                totalCount, errorMessage, submittedAt, finishedAt, cases, null);
     }
 
     public SubmissionResponse(Long id, Long userId, String userName, Long problemId, SubmissionKind kind,
             SqlDialect dialect, SubmissionStatus status, Verdict verdict, Long executionTimeMs,
             Integer passedCount, Integer totalCount, String errorMessage,
             LocalDateTime submittedAt, LocalDateTime finishedAt, List<JudgeMessages.Case> cases) {
-        this(id, userId, userName, problemId, kind, dialect, status, verdict, executionTimeMs, passedCount, totalCount, errorMessage, submittedAt, finishedAt, cases, null);
+        this(id, userId, userName, problemId, kind, dialect, status, verdict, executionTimeMs, passedCount,
+                totalCount, errorMessage, submittedAt, finishedAt, cases, null);
     }
 
     public static SubmissionResponse from(Submission submission, List<JudgeMessages.Case> runCases) {

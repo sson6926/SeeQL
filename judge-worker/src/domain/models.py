@@ -67,6 +67,7 @@ class CaseResult(DomainModel):
     actual_output: ResultSet | None = None
     expected_output: ResultSet | None = None
     error_message: str | None = None
+    error_line: int | None = Field(default=None, ge=1)
 
 
 class JudgeResult(DomainModel):
@@ -87,7 +88,10 @@ class JudgeResult(DomainModel):
             raise ValueError("COMPLETED results require a verdict")
         if self.passed_count > self.total_count:
             raise ValueError("passed cases cannot exceed total cases")
-        exposes_details = self.error_message is not None or self.cases is not None
+        exposes_details = (
+            self.error_message is not None
+            or self.cases is not None
+        )
         if self.status is JudgeStatus.FAILED and exposes_details:
             raise ValueError("FAILED results cannot expose error details or cases")
         return self

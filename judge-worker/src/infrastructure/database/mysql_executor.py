@@ -1,3 +1,4 @@
+import re
 import time
 
 import pymysql
@@ -28,13 +29,15 @@ class MySQLExecutor:
         try:
             result_set = self._execute(sandbox, sql, timeout_ms)
         except err.ProgrammingError as error:
+            message = self._mysql_error_message(error)
             if self._mysql_error_code(error) == MYSQL_SYNTAX_ERROR:
-                raise QuerySyntaxError(self._mysql_error_message(error)) from error
-            raise QueryRuntimeError(self._mysql_error_message(error)) from error
+                raise QuerySyntaxError(message, line=self._mysql_error_line(message)) from error
+            raise QueryRuntimeError(message, line=self._mysql_error_line(message)) from error
         except err.MySQLError as error:
             if self._mysql_error_code(error) in MYSQL_INTERRUPTED_ERRORS:
                 raise QueryTimeoutError("Query exceeded its time limit") from error
-            raise QueryRuntimeError(self._mysql_error_message(error)) from error
+            message = self._mysql_error_message(error)
+            raise QueryRuntimeError(message, line=self._mysql_error_line(message)) from error
         except (QuerySyntaxError, QueryTimeoutError, QueryRuntimeError):
             raise
         except Exception as error:
@@ -95,3 +98,8 @@ class MySQLExecutor:
         if len(error.args) > 1 and isinstance(error.args[1], str):
             return error.args[1]
         return str(error)
+
+    @staticmethod
+    def _mysql_error_line(message: str) -> int | None:
+        match = re.search(r"\bat line ([1-9]\d*)\s*$", message, re.IGNORECASE)
+        return int(match.group(1)) if match else None

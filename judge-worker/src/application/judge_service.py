@@ -1,11 +1,11 @@
 import logging
 from typing import Protocol
 
+from application.judge_results import completed_result, failed_result
 from domain.comparator import ResultComparator
-from domain.enums import JobKind, JudgeStatus, Verdict
+from domain.enums import Verdict
 from domain.errors import (
     QueryRuntimeError,
-    QuerySyntaxError,
     QueryTimeoutError,
     ResultLimitError,
 )
@@ -19,6 +19,12 @@ from domain.models import (
 from infrastructure.database.mysql_sandbox import Sandbox
 
 logger = logging.getLogger(__name__)
+
+_ERROR_VERDICTS = (
+    (ResultLimitError, Verdict.OUTPUT_LIMIT_EXCEEDED),
+    (QueryTimeoutError, Verdict.TIME_LIMIT_EXCEEDED),
+    (QueryRuntimeError, Verdict.RUNTIME_ERROR),
+)
 
 
 class TextStore(Protocol):
@@ -58,14 +64,14 @@ class JudgeService:
 
     def judge(self, job: JudgeJob) -> JudgeResult:
         try:
-            return self._judge(job, job.test_cases)
+            return self._judge(job)
         except Exception:
             logger.exception(
                 "Judge job failed submissionId=%s", job.submission_id
             )
-            return self._error_result(job, len(job.test_cases))
+            return failed_result(job)
 
-    def _judge(self, job: JudgeJob, test_cases: list[JudgeTestCase]) -> JudgeResult:
+    def _judge(self, job: JudgeJob) -> JudgeResult:
         user_sql = self._storage.get_text(job.sql_query_key)
         solution_sql = self._storage.get_text(job.solution_query_key)
         schema_sql = self._storage.get_text(job.schema_key)
@@ -73,14 +79,13 @@ class JudgeService:
         sandbox = self._sandbox_manager.create(job.submission_id)
         try:
             self._sandbox_manager.apply_schema(sandbox, schema_sql)
-            return self._judge_cases(job, test_cases, sandbox, solution_sql, user_sql)
+            return self._judge_cases(job, sandbox, solution_sql, user_sql)
         finally:
             self._sandbox_manager.drop(sandbox)
 
     def _judge_cases(
         self,
         job: JudgeJob,
-        test_cases: list[JudgeTestCase],
         sandbox: Sandbox,
         solution_sql: str,
         user_sql: str,
@@ -89,7 +94,7 @@ class JudgeService:
         passed_cases = 0
         execution_time_ms = 0
 
-        for test_case in test_cases:
+        for test_case in job.test_cases:
             self._sandbox_manager.truncate(sandbox)
             if test_case.seed_data_key is not None:
                 seed_sql = self._storage.get_text(test_case.seed_data_key)
@@ -107,38 +112,16 @@ class JudgeService:
             elif case_result.verdict is not Verdict.WRONG_ANSWER:
                 break
 
-        verdict = self._aggregate_verdict(case_results, passed_cases, len(test_cases))
-        error_message = next(
-            (case.error_message for case in case_results if case.error_message is not None),
-            None,
+        verdict = self._aggregate_verdict(case_results, passed_cases, len(job.test_cases))
+        return completed_result(
+            job, case_results, verdict, passed_cases, execution_time_ms,
+            self._max_run_result_bytes,
         )
-        result = JudgeResult(
-            submission_id=job.submission_id,
-            status=JudgeStatus.COMPLETED,
-            verdict=verdict,
-            passed_count=passed_cases,
-            total_count=len(test_cases),
-            execution_time_ms=execution_time_ms,
-            error_message=error_message,
-            cases=case_results if job.kind is JobKind.RUN else None,
-        )
-        result_size = len(result.model_dump_json(by_alias=True).encode())
-        if job.kind is JobKind.RUN and result_size > self._max_run_result_bytes:
-            return JudgeResult(
-                submission_id=job.submission_id,
-                status=JudgeStatus.COMPLETED,
-                verdict=Verdict.OUTPUT_LIMIT_EXCEEDED,
-                passed_count=passed_cases,
-                total_count=len(test_cases),
-                execution_time_ms=execution_time_ms,
-                cases=[],
-            )
-        return result
 
     def _execute_solution(self, sandbox: Sandbox, sql: str, timeout_ms: int) -> ExecutionResult:
         try:
             return self._executor.execute(sandbox, sql, timeout_ms)
-        except (QuerySyntaxError, QueryTimeoutError, QueryRuntimeError) as error:
+        except (QueryTimeoutError, QueryRuntimeError) as error:
             raise RuntimeError("Reference solution execution failed") from error
 
     def _execute_user(
@@ -149,12 +132,6 @@ class JudgeService:
         timeout_ms: int,
         expected: ExecutionResult,
     ) -> CaseResult:
-        mappings: list[tuple[type[Exception], Verdict]] = [
-            (ResultLimitError, Verdict.OUTPUT_LIMIT_EXCEEDED),
-            (QuerySyntaxError, Verdict.RUNTIME_ERROR),
-            (QueryTimeoutError, Verdict.TIME_LIMIT_EXCEEDED),
-            (QueryRuntimeError, Verdict.RUNTIME_ERROR),
-        ]
         try:
             actual = self._executor.execute(sandbox, sql, timeout_ms)
             matched = self._comparator.compare(expected.result_set, actual.result_set)
@@ -165,9 +142,9 @@ class JudgeService:
                 actual_output=actual.result_set,
                 expected_output=expected.result_set,
             )
-        except tuple(error for error, _ in mappings) as error:
+        except (QueryRuntimeError, QueryTimeoutError) as error:
             verdict = next(
-                verdict for error_type, verdict in mappings if isinstance(error, error_type)
+                verdict for error_type, verdict in _ERROR_VERDICTS if isinstance(error, error_type)
             )
             return CaseResult(
                 test_case_id=test_case.id,
@@ -175,6 +152,11 @@ class JudgeService:
                 execution_time_ms=0,
                 expected_output=expected.result_set,
                 error_message=str(error) if verdict is Verdict.RUNTIME_ERROR else None,
+                error_line=(
+                    error.line
+                    if isinstance(error, QueryRuntimeError) and verdict is Verdict.RUNTIME_ERROR
+                    else None
+                ),
             )
 
     @staticmethod
@@ -192,15 +174,3 @@ class JudgeService:
         if passed_cases == total_cases:
             return Verdict.ACCEPTED
         return Verdict.WRONG_ANSWER
-
-    @staticmethod
-    def _error_result(job: JudgeJob, total_cases: int) -> JudgeResult:
-        return JudgeResult(
-            submission_id=job.submission_id,
-            status=JudgeStatus.FAILED,
-            verdict=None,
-            passed_count=0,
-            total_count=total_cases,
-            execution_time_ms=0,
-            error_message=None,
-        )
