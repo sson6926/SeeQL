@@ -2,6 +2,7 @@ package com.shawnix.seeql;
 
 import com.shawnix.seeql.dto.request.submission.SubmissionRequest;
 import com.shawnix.seeql.dto.response.problem.ProblemDetailResponse;
+import com.shawnix.seeql.dto.response.submission.SubmissionResponse;
 import com.shawnix.seeql.entity.*;
 import com.shawnix.seeql.enums.*;
 import com.shawnix.seeql.exception.AppException;
@@ -184,18 +185,18 @@ class ContestProblemApiServiceTests {
                 saved.setId(kind == SubmissionKind.SUBMIT ? 51L : 52L);
                 return saved;
             });
-            when(submissions.findById(submission.getId())).thenReturn(Optional.of(submission));
             TransactionSynchronizationManager.initSynchronization();
+            SubmissionResponse res;
             try {
-                submissionService.createContestSubmission("spring-open", "A", kind,
+                res = submissionService.createContestSubmission("spring-open", "A", kind,
                         new SubmissionRequest("select 1", SqlDialect.MYSQL), user, "127.0.0.1");
             } finally {
                 TransactionSynchronizationManager.clearSynchronization();
             }
-            assertThat(submission.getContestProblem()).isSameAs(cp);
-            verify(resultCache).evictAfterCommit(submission.getId());
+            assertThat(res.contestProblemId()).isEqualTo(cp.getId());
         }
-        verify(submissions, times(2)).save(argThat(s -> s.getContestProblem() == null));
+        verify(resultCache, times(2)).putAfterCommit(any(SubmissionResponse.class));
+        verify(submissions, times(2)).save(argThat(s -> s.getContestProblem() != null));
     }
 
     private ContestProblem contestProblem(ContestStatus status, ParticipantStatus participantStatus) {

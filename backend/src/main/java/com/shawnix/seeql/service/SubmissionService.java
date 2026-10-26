@@ -86,11 +86,12 @@ public class SubmissionService {
             UserPrincipal authenticatedUser,
             String clientIp
     ) {
-        return createInternal(problemId, submissionKind, submissionRequest, authenticatedUser, clientIp, false);
+        return createInternal(problemId, null, submissionKind, submissionRequest, authenticatedUser, clientIp, false);
     }
 
     private SubmissionResponse createInternal(
             Long problemId,
+            ContestProblem contestProblem,
             SubmissionKind submissionKind,
             SubmissionRequest submissionRequest,
             UserPrincipal authenticatedUser,
@@ -132,6 +133,7 @@ public class SubmissionService {
         Submission submission = saveSubmission(
                 user,
                 problem,
+                contestProblem,
                 submissionKind,
                 submissionRequest,
                 clientIp,
@@ -174,12 +176,7 @@ public class SubmissionService {
             throw new AppException(ErrorCode.NOT_REGISTERED_FOR_CONTEST);
         }
 
-        SubmissionResponse response = createInternal(contestProblem.getProblem().getId(), kind, request, authenticatedUser, clientIp, true);
-        Submission submission = submissionRepository.findById(response.id())
-                .orElseThrow(() -> new AppException(ErrorCode.SUBMISSION_NOT_FOUND));
-        submission.setContestProblem(contestProblem);
-        submissionResultCache.evictAfterCommit(response.id());
-        return SubmissionResponse.from(submission, null);
+        return createInternal(contestProblem.getProblem().getId(), contestProblem, kind, request, authenticatedUser, clientIp, true);
     }
 
     @Transactional(readOnly = true)
@@ -318,6 +315,7 @@ public class SubmissionService {
     private Submission saveSubmission(
             User user,
             Problem problem,
+            ContestProblem contestProblem,
             SubmissionKind submissionKind,
             SubmissionRequest submissionRequest,
             String clientIp,
@@ -327,6 +325,7 @@ public class SubmissionService {
         return submissionRepository.save(Submission.builder()
                 .user(user)
                 .problem(problem)
+                .contestProblem(contestProblem)
                 .kind(submissionKind)
                 .sqlQueryKey(submissionObjectPrefix + "query.sql")
                 .dialect(submissionRequest.dialect())
