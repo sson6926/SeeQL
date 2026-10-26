@@ -15,12 +15,13 @@ export const useContestDetail = () => {
     const {id} = useParams();
     const location = useLocation();
     const navigate = useNavigate();
-    const {hasRole} = useAuth();
+    const {user, hasRole} = useAuth();
 
-    const isAdmin = hasRole(USER_ROLES.ADMIN);
-    const isTeacher = hasRole(USER_ROLES.TEACHER);
-    const isStudent = location.pathname.startsWith("/student") || (!isAdmin && !isTeacher);
-    const canManage = isAdmin || isTeacher;
+    const isManagementRoute = location.pathname.startsWith("/admin") || location.pathname.startsWith("/teacher");
+    const isAdmin = location.pathname.startsWith("/admin") || hasRole(USER_ROLES.ADMIN);
+    const isTeacher = location.pathname.startsWith("/teacher") || hasRole(USER_ROLES.TEACHER);
+    const isStudent = !isManagementRoute;
+    const canManage = isManagementRoute || isAdmin || isTeacher;
 
     const {data: apiContest, isLoading} = useQuery({
         queryKey: ["contest", id],
@@ -70,7 +71,7 @@ export const useContestDetail = () => {
 
     const {data: apiParticipants} = useQuery({
         queryKey: ["contestParticipants", contestSlug],
-        queryFn: () => getContestParticipants(contestSlug),
+        queryFn: () => getContestParticipants(contestSlug, {size: 100}),
         enabled: Boolean(contestSlug),
         retry: false
     });
@@ -78,8 +79,21 @@ export const useContestDetail = () => {
     const participantsList = useMemo(() => {
         if (Array.isArray(apiParticipants?.data?.content)) return apiParticipants.data.content;
         if (Array.isArray(apiParticipants?.data)) return apiParticipants.data;
+        if (Array.isArray(apiParticipants?.content)) return apiParticipants.content;
         return [];
     }, [apiParticipants]);
+
+    const myParticipant = useMemo(() => {
+        if (!user?.id || !participantsList.length) return null;
+        return participantsList.find((p) => {
+            const pUid = String(p.userId ?? p.user_id ?? "");
+            const myUid = String(user.id ?? user.userId ?? "");
+            return (pUid && myUid && pUid === myUid) ||
+                (user.name && p.name && user.name.trim().toLowerCase() === p.name.trim().toLowerCase());
+        });
+    }, [user, participantsList]);
+
+    const isDisqualified = myParticipant?.status === "DISQUALIFIED";
 
     const totalParticipants = useMemo(() => {
         if (apiParticipants?.data?.totalElements !== undefined) return apiParticipants.data.totalElements;
@@ -188,6 +202,7 @@ export const useContestDetail = () => {
 
     const handleProblemClick = (problem) => {
         if (!contest || contest.status === CONTEST_STATUS.CANCELLED) return;
+        if (isStudent && isDisqualified) return;
         const prefix = getProblemRoutePrefix(location.pathname);
         const contestKey = contest.slug || contest.id;
         const labelKey = problem.label || problem.code || problem.slug || problem.id;
@@ -198,6 +213,16 @@ export const useContestDetail = () => {
         const prefix = getProblemRoutePrefix(location.pathname);
         navigate(`${prefix}/contests`);
     };
+
+    const isOwner = Boolean(
+        user?.id && (
+            contest?.author?.id === user.id ||
+            contest?.createdBy === user.id ||
+            contest?.created_by === user.id ||
+            contest?.createdBy?.id === user.id
+        )
+    );
+    const canEditContest = isAdmin || isOwner;
 
     return {
         contest,
@@ -212,6 +237,9 @@ export const useContestDetail = () => {
             isAdmin,
             isTeacher,
             isStudent,
+            isOwner,
+            canEditContest,
+            isDisqualified,
             formattedTime,
             progressPercent,
             searchTerm
