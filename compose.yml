@@ -139,6 +139,17 @@ services:
       start_period: 30s
     restart: unless-stopped
 
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        VITE_BASE_API_URL: http://localhost:8080/api
+        VITE_SOCKET_URL: http://localhost:9092
+    ports:
+      - "127.0.0.1:5174:80"
+    restart: unless-stopped
+
   # ==========================================
   # MySQL Judge Pod (Worker + Sandbox on tmpfs)
   # ==========================================

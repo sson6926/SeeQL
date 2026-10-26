@@ -16,3 +16,5 @@ services:
     environment:
       AUTH_COOKIE_SECURE: "false"
       APP_JUDGE_RATE_PER_MINUTE: 100
+  frontend:
+    ports: !override ["127.0.0.1::80"]

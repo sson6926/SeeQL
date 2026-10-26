@@ -1,6 +1,7 @@
 package com.shawnix.seeql.dto.response.problem.admin;
 
 import com.shawnix.seeql.dto.response.topic.TopicRefResponse;
+import com.shawnix.seeql.dto.response.user.UserRefResponse;
 import com.shawnix.seeql.enums.Difficulty;
 import com.shawnix.seeql.enums.QuestionStatus;
 import com.shawnix.seeql.enums.ProblemVisibility;
@@ -28,6 +29,7 @@ public class AdminProblemSummaryResponse {
     private ProblemVisibility visibility;
     private Long timeLimit;
     private LocalDateTime createdAt;
+    private UserRefResponse author;
     private List<TopicRefResponse> topics;
     private List<SqlDialect> supportedDialects;
 }

@@ -20,6 +20,7 @@ import com.shawnix.seeql.enums.ContestVisibility;
 import com.shawnix.seeql.enums.ParticipantStatus;
 import com.shawnix.seeql.exception.AppException;
 import com.shawnix.seeql.exception.ErrorCode;
+import com.shawnix.seeql.security.UserPrincipal;
 import com.shawnix.seeql.repository.ContestProblemRepository;
 import com.shawnix.seeql.repository.ContestRepository;
 import com.shawnix.seeql.repository.ContestParticipantRepository;
@@ -57,9 +58,10 @@ public class AdminContestService {
     }
 
     @Transactional
-    public List<ContestParticipantAdminResponse> addContestParticipants(Long contestId, List<Long> userIds) {
+    public List<ContestParticipantAdminResponse> addContestParticipants(Long contestId, List<Long> userIds, UserPrincipal authenticatedUser) {
         Contest contest = contestRepository.findByIdAndDeletedAtIsNull(contestId)
                 .orElseThrow(() -> new AppException(ErrorCode.CONTEST_NOT_FOUND));
+        checkContestOwnerOrAdmin(contest, authenticatedUser);
         ensureInvitationContest(contest);
         if (contest.getStatus() == ContestStatus.ENDED || contest.getStatus() == ContestStatus.CANCELLED) {
             throw new AppException(ErrorCode.CONTEST_ALREADY_ENDED);
@@ -89,9 +91,10 @@ public class AdminContestService {
     }
 
     @Transactional
-    public void removeContestParticipants(Long contestId, List<Long> userIds) {
+    public void removeContestParticipants(Long contestId, List<Long> userIds, UserPrincipal authenticatedUser) {
         Contest contest = contestRepository.findByIdAndDeletedAtIsNull(contestId)
                 .orElseThrow(() -> new AppException(ErrorCode.CONTEST_NOT_FOUND));
+        checkContestOwnerOrAdmin(contest, authenticatedUser);
         ensureInvitationContest(contest);
         if (contest.getStatus() != ContestStatus.UPCOMING || !LocalDateTime.now().isBefore(contest.getStartTime())) {
             throw new AppException(ErrorCode.CANNOT_REMOVE_STARTED_CONTEST_PARTICIPANT);
@@ -108,7 +111,10 @@ public class AdminContestService {
     }
 
     @Transactional
-    public ContestParticipantAdminResponse disqualifyContestParticipant(Long contestId, Long participantId) {
+    public ContestParticipantAdminResponse disqualifyContestParticipant(Long contestId, Long participantId, UserPrincipal authenticatedUser) {
+        Contest contest = contestRepository.findByIdAndDeletedAtIsNull(contestId)
+                .orElseThrow(() -> new AppException(ErrorCode.CONTEST_NOT_FOUND));
+        checkContestOwnerOrAdmin(contest, authenticatedUser);
         ContestParticipant participant = getParticipant(contestId, participantId);
         if (participant.getStatus() == ParticipantStatus.DISQUALIFIED) {
             throw new AppException(ErrorCode.PARTICIPANT_ALREADY_DISQUALIFIED);
@@ -118,7 +124,10 @@ public class AdminContestService {
     }
 
     @Transactional
-    public ContestParticipantAdminResponse restoreContestParticipant(Long contestId, Long participantId) {
+    public ContestParticipantAdminResponse restoreContestParticipant(Long contestId, Long participantId, UserPrincipal authenticatedUser) {
+        Contest contest = contestRepository.findByIdAndDeletedAtIsNull(contestId)
+                .orElseThrow(() -> new AppException(ErrorCode.CONTEST_NOT_FOUND));
+        checkContestOwnerOrAdmin(contest, authenticatedUser);
         ContestParticipant participant = getParticipant(contestId, participantId);
         if (participant.getStatus() != ParticipantStatus.DISQUALIFIED) {
             throw new AppException(ErrorCode.PARTICIPANT_NOT_DISQUALIFIED);
@@ -208,9 +217,10 @@ public class AdminContestService {
     }
 
     @Transactional
-    public AdminContestDetailResponse updateContest(Long id, UpdateContestRequest request) {
+    public AdminContestDetailResponse updateContest(Long id, UpdateContestRequest request, UserPrincipal authenticatedUser) {
         Contest contest = contestRepository.findByIdAndDeletedAtIsNull(id)
                 .orElseThrow(() -> new AppException(ErrorCode.CONTEST_NOT_FOUND));
+        checkContestOwnerOrAdmin(contest, authenticatedUser);
 
         validateTimes(request.getStartTime(), request.getEndTime(), request.getFreezeTime());
 
@@ -252,9 +262,10 @@ public class AdminContestService {
     }
 
     @Transactional
-    public void deleteContest(Long id) {
+    public void deleteContest(Long id, UserPrincipal authenticatedUser) {
         Contest contest = contestRepository.findByIdAndDeletedAtIsNull(id)
                 .orElseThrow(() -> new AppException(ErrorCode.CONTEST_NOT_FOUND));
+        checkContestOwnerOrAdmin(contest, authenticatedUser);
         contest.setDeletedAt(LocalDateTime.now());
         contestRepository.save(contest);
     }
@@ -270,9 +281,10 @@ public class AdminContestService {
     }
 
     @Transactional
-    public ContestProblemAdminResponse addContestProblem(Long contestId, AddContestProblemRequest request) {
+    public ContestProblemAdminResponse addContestProblem(Long contestId, AddContestProblemRequest request, UserPrincipal authenticatedUser) {
         Contest contest = contestRepository.findByIdAndDeletedAtIsNull(contestId)
                 .orElseThrow(() -> new AppException(ErrorCode.CONTEST_NOT_FOUND));
+        checkContestOwnerOrAdmin(contest, authenticatedUser);
 
         if (contest.getStatus() == ContestStatus.ENDED) {
             throw new AppException(ErrorCode.CONTEST_ALREADY_ENDED);
@@ -301,9 +313,10 @@ public class AdminContestService {
     }
 
     @Transactional
-    public ContestProblemAdminResponse updateContestProblem(Long contestId, Long contestProblemId, UpdateContestProblemRequest request) {
+    public ContestProblemAdminResponse updateContestProblem(Long contestId, Long contestProblemId, UpdateContestProblemRequest request, UserPrincipal authenticatedUser) {
         Contest contest = contestRepository.findByIdAndDeletedAtIsNull(contestId)
                 .orElseThrow(() -> new AppException(ErrorCode.CONTEST_NOT_FOUND));
+        checkContestOwnerOrAdmin(contest, authenticatedUser);
 
         if (contest.getStatus() == ContestStatus.ENDED) {
             throw new AppException(ErrorCode.CONTEST_ALREADY_ENDED);
@@ -324,10 +337,10 @@ public class AdminContestService {
     }
 
     @Transactional
-    public void deleteContestProblem(Long contestId, Long contestProblemId) {
-        if (!contestRepository.existsById(contestId)) {
-            throw new AppException(ErrorCode.CONTEST_NOT_FOUND);
-        }
+    public void deleteContestProblem(Long contestId, Long contestProblemId, UserPrincipal authenticatedUser) {
+        Contest contest = contestRepository.findByIdAndDeletedAtIsNull(contestId)
+                .orElseThrow(() -> new AppException(ErrorCode.CONTEST_NOT_FOUND));
+        checkContestOwnerOrAdmin(contest, authenticatedUser);
 
         ContestProblem contestProblem = contestProblemRepository.findByIdAndContestId(contestProblemId, contestId)
                 .orElseThrow(() -> new AppException(ErrorCode.CONTEST_PROBLEM_NOT_FOUND));
@@ -393,6 +406,65 @@ public class AdminContestService {
                 .endTime(contest.getEndTime())
                 .createdAt(contest.getCreatedAt())
                 .build();
+    }
+
+    @Transactional
+    public AdminContestDetailResponse updateContest(Long id, UpdateContestRequest request) {
+        return updateContest(id, request, null);
+    }
+
+    @Transactional
+    public void deleteContest(Long id) {
+        deleteContest(id, null);
+    }
+
+    @Transactional
+    public ContestProblemAdminResponse addContestProblem(Long contestId, AddContestProblemRequest request) {
+        return addContestProblem(contestId, request, null);
+    }
+
+    @Transactional
+    public ContestProblemAdminResponse updateContestProblem(Long contestId, Long contestProblemId, UpdateContestProblemRequest request) {
+        return updateContestProblem(contestId, contestProblemId, request, null);
+    }
+
+    @Transactional
+    public void deleteContestProblem(Long contestId, Long contestProblemId) {
+        deleteContestProblem(contestId, contestProblemId, null);
+    }
+
+    @Transactional
+    public List<ContestParticipantAdminResponse> addContestParticipants(Long contestId, List<Long> userIds) {
+        return addContestParticipants(contestId, userIds, null);
+    }
+
+    @Transactional
+    public void removeContestParticipants(Long contestId, List<Long> userIds) {
+        removeContestParticipants(contestId, userIds, null);
+    }
+
+    @Transactional
+    public ContestParticipantAdminResponse disqualifyContestParticipant(Long contestId, Long participantId) {
+        return disqualifyContestParticipant(contestId, participantId, null);
+    }
+
+    @Transactional
+    public ContestParticipantAdminResponse restoreContestParticipant(Long contestId, Long participantId) {
+        return restoreContestParticipant(contestId, participantId, null);
+    }
+
+    private void checkContestOwnerOrAdmin(Contest contest, UserPrincipal authenticatedUser) {
+        if (authenticatedUser == null) {
+            return;
+        }
+        boolean isTeacher = authenticatedUser.roles() != null && authenticatedUser.roles().stream()
+                .anyMatch(r -> r.equalsIgnoreCase("TEACHER"))
+                && authenticatedUser.roles().stream().noneMatch(r -> r.equalsIgnoreCase("ADMIN"));
+        if (isTeacher) {
+            if (contest.getCreatedBy() == null || !contest.getCreatedBy().getId().equals(authenticatedUser.id())) {
+                throw new AppException(ErrorCode.FORBIDDEN);
+            }
+        }
     }
 }
 

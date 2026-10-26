@@ -1,0 +1,14 @@
+import {Box, Typography} from "@mui/material";
+
+export const DashboardPage = () => {
+    return (
+        <Box sx={{p: 2}}>
+            <Typography variant="h5" sx={{fontWeight: 700, mb: 1}}>
+                Tổng quan
+            </Typography>
+            <Typography variant="body2" sx={{color: "text.secondary"}}>
+                Tính năng đang phát triển
+            </Typography>
+        </Box>
+    );
+};

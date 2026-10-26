@@ -25,8 +25,9 @@ public class RefreshTokenCookie {
     public void clear(HttpServletResponse response) { set(response, "", 0); }
 
     private void set(HttpServletResponse response, String value, long maxAge) {
+        String sameSite = secure ? "None" : "Lax";
         response.addHeader(HttpHeaders.SET_COOKIE, ResponseCookie.from(NAME, value)
-                .httpOnly(true).secure(secure).sameSite("None").path("/api/auth")
+                .httpOnly(true).secure(secure).sameSite(sameSite).path("/api/auth")
                 .maxAge(maxAge).build().toString());
         response.setHeader(HttpHeaders.CACHE_CONTROL, "no-store");
     }

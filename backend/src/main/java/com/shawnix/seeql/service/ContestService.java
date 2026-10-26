@@ -32,12 +32,14 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import com.shawnix.seeql.entity.ContestProblem;
 import com.shawnix.seeql.service.MinioService;
 import org.springframework.data.domain.Sort;
 
 import java.time.LocalDateTime;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -132,23 +134,57 @@ public class ContestService {
 
     @Transactional(readOnly = true)
     public List<ContestProblemResponse> getContestProblems(String slug) {
-        if (contestRepository.findBySlugAndDeletedAtIsNull(slug).isEmpty()) {
-            throw new AppException(ErrorCode.CONTEST_NOT_FOUND);
-        }
-        return contestProblemRepository
+        return getContestProblems(slug, null);
+    }
+
+    @Transactional(readOnly = true)
+    public List<ContestProblemResponse> getContestProblems(String slug, Long currentUserId) {
+        Contest contest = contestRepository.findBySlugAndDeletedAtIsNull(slug)
+                .orElseThrow(() -> new AppException(ErrorCode.CONTEST_NOT_FOUND));
+
+        List<ContestProblem> problems = contestProblemRepository
                 .findByContest_SlugAndContest_DeletedAtIsNullAndProblem_DeletedAtIsNullOrderByLabelAsc(slug)
                 .stream()
                 .filter(cp -> cp.getProblem().getStatus() == com.shawnix.seeql.enums.QuestionStatus.PUBLISHED)
-                .map(cp -> ContestProblemResponse.builder()
-                        .label(cp.getLabel())
-                        .problemId(cp.getProblem().getId())
-                        .title(cp.getProblem().getTitle())
-                        .slug(cp.getProblem().getSlug())
-                        .questionType(cp.getProblem().getQuestionType())
-                        .difficulty(cp.getProblem().getDifficulty())
-                        .point(cp.getPoint())
-                        .build())
                 .toList();
+
+        List<ContestProblemResult> allResults = contestProblemResultRepository.findByContestId(contest.getId());
+        Map<Long, List<ContestProblemResult>> resultsByProblem = allResults.stream()
+                .collect(Collectors.groupingBy(r -> r.getContestProblem().getId()));
+
+        return problems.stream().map(cp -> {
+            List<ContestProblemResult> cpResults = resultsByProblem.getOrDefault(cp.getId(), Collections.emptyList());
+            long solved = cpResults.stream().filter(r -> Boolean.TRUE.equals(r.getAccepted())).count();
+            long totalSubs = cpResults.stream().mapToLong(r -> r.getAttemptCount() != null ? r.getAttemptCount() : 0).sum();
+
+            String userStatus = null;
+            if (currentUserId != null) {
+                var myResult = cpResults.stream()
+                        .filter(r -> r.getUser().getId().equals(currentUserId))
+                        .findFirst();
+                if (myResult.isPresent()) {
+                    if (Boolean.TRUE.equals(myResult.get().getAccepted())) {
+                        userStatus = "ACCEPTED";
+                    } else if (myResult.get().getAttemptCount() != null && myResult.get().getAttemptCount() > 0) {
+                        userStatus = "ATTEMPTED";
+                    }
+                }
+            }
+
+            return ContestProblemResponse.builder()
+                    .id(cp.getId())
+                    .label(cp.getLabel())
+                    .problemId(cp.getProblem().getId())
+                    .title(cp.getProblem().getTitle())
+                    .slug(cp.getProblem().getSlug())
+                    .questionType(cp.getProblem().getQuestionType())
+                    .difficulty(cp.getProblem().getDifficulty())
+                    .point(cp.getPoint())
+                    .userStatus(userStatus)
+                    .solvedCount(solved)
+                    .submissionCount(totalSubs)
+                    .build();
+        }).toList();
     }
 
     @Transactional(readOnly = true)

@@ -21,6 +21,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
@@ -106,18 +107,20 @@ public class SubmissionController {
 
     @GetMapping
     public ApiResponse<PaginationResponse<SubmissionResponse>> submissions(
+            @RequestParam(required = false) Long problemId,
             @AuthenticationPrincipal UserPrincipal authenticatedUser,
             @PageableDefault(size = 20, sort = "id", direction = Sort.Direction.DESC) Pageable pageable
     ) {
-        return success(submissionService.history(SubmissionKind.SUBMIT, authenticatedUser, pageable));
+        return success(submissionService.history(problemId, SubmissionKind.SUBMIT, authenticatedUser, pageable));
     }
 
     @GetMapping("/runs")
     public ApiResponse<PaginationResponse<SubmissionResponse>> runs(
+            @RequestParam(required = false) Long problemId,
             @AuthenticationPrincipal UserPrincipal authenticatedUser,
             @PageableDefault(size = 20, sort = "id", direction = Sort.Direction.DESC) Pageable pageable
     ) {
-        return success(submissionService.history(SubmissionKind.RUN, authenticatedUser, pageable));
+        return success(submissionService.history(problemId, SubmissionKind.RUN, authenticatedUser, pageable));
     }
 
     private <T> ApiResponse<T> success(T responseData) {

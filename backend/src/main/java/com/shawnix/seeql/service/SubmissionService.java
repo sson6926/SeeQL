@@ -35,6 +35,7 @@ import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
@@ -85,11 +86,12 @@ public class SubmissionService {
             UserPrincipal authenticatedUser,
             String clientIp
     ) {
-        return createInternal(problemId, submissionKind, submissionRequest, authenticatedUser, clientIp, false);
+        return createInternal(problemId, null, submissionKind, submissionRequest, authenticatedUser, clientIp, false);
     }
 
     private SubmissionResponse createInternal(
             Long problemId,
+            ContestProblem contestProblem,
             SubmissionKind submissionKind,
             SubmissionRequest submissionRequest,
             UserPrincipal authenticatedUser,
@@ -131,6 +133,7 @@ public class SubmissionService {
         Submission submission = saveSubmission(
                 user,
                 problem,
+                contestProblem,
                 submissionKind,
                 submissionRequest,
                 clientIp,
@@ -173,40 +176,75 @@ public class SubmissionService {
             throw new AppException(ErrorCode.NOT_REGISTERED_FOR_CONTEST);
         }
 
-        SubmissionResponse response = createInternal(contestProblem.getProblem().getId(), kind, request, authenticatedUser, clientIp, true);
-        Submission submission = submissionRepository.findById(response.id())
-                .orElseThrow(() -> new AppException(ErrorCode.SUBMISSION_NOT_FOUND));
-        submission.setContestProblem(contestProblem);
-        submissionResultCache.evictAfterCommit(response.id());
-        return SubmissionResponse.from(submission, null);
+        return createInternal(contestProblem.getProblem().getId(), contestProblem, kind, request, authenticatedUser, clientIp, true);
     }
 
     @Transactional(readOnly = true)
     public SubmissionResponse get(Long submissionId, SubmissionKind submissionKind, UserPrincipal authenticatedUser) {
+        boolean isStaff = authenticatedUser.roles() != null && authenticatedUser.roles().stream()
+                .anyMatch(r -> r.equalsIgnoreCase("ADMIN") || r.equalsIgnoreCase("TEACHER"));
+
         SubmissionResponse cached = submissionResultCache.get(submissionId);
         if (cached != null) {
             if (cached.kind() != submissionKind) {
                 throw new AppException(ErrorCode.SUBMISSION_NOT_FOUND);
             }
-            if (!cached.userId().equals(authenticatedUser.id())
-                    && !authenticatedUser.roles().contains("ADMIN")) {
+            if (!cached.userId().equals(authenticatedUser.id()) && !isStaff) {
                 throw new AppException(ErrorCode.SUBMISSION_NOT_FOUND);
             }
-            return cached;
+            if (cached.sql() != null) {
+                return cached;
+            }
         }
 
         Submission submission = submissionRepository.findById(submissionId)
                 .filter(item -> item.getKind() == submissionKind)
                 .orElseThrow(() -> new AppException(ErrorCode.SUBMISSION_NOT_FOUND));
 
-        if (!submission.getUser().getId().equals(authenticatedUser.id())
-                && !authenticatedUser.roles().contains("ADMIN")) {
+        if (!submission.getUser().getId().equals(authenticatedUser.id()) && !isStaff) {
             throw new AppException(ErrorCode.SUBMISSION_NOT_FOUND);
         }
 
-        SubmissionResponse response = SubmissionResponse.from(submission, null);
+        String sql = null;
+        try {
+            sql = minioService.readText(submission.getSqlQueryKey());
+        } catch (Exception ignored) {}
+
+        List<JudgeMessages.Case> cases = cached != null ? cached.cases() : null;
+        SubmissionResponse response = SubmissionResponse.from(submission, cases, sql);
         submissionResultCache.put(response);
         return response;
+    }
+
+    @Transactional(readOnly = true)
+    public PaginationResponse<SubmissionResponse> history(
+            Long problemId,
+            SubmissionKind submissionKind,
+            UserPrincipal authenticatedUser,
+            Pageable pageable
+    ) {
+        validatePageable(pageable);
+        boolean isStaff = authenticatedUser.roles() != null && authenticatedUser.roles().stream()
+                .anyMatch(r -> r.equalsIgnoreCase("ADMIN") || r.equalsIgnoreCase("TEACHER"));
+
+        Page<Submission> submissionPage;
+        if (problemId != null) {
+            if (isStaff) {
+                submissionPage = submissionRepository.findByProblem_IdAndKind(problemId, submissionKind, pageable);
+            } else {
+                submissionPage = submissionRepository.findByProblem_IdAndUser_IdAndKind(problemId, authenticatedUser.id(), submissionKind, pageable);
+            }
+        } else {
+            submissionPage = submissionRepository.findByUser_IdAndKind(authenticatedUser.id(), submissionKind, pageable);
+        }
+
+        return PaginationResponse.from(submissionPage, submission -> {
+            String sql = null;
+            try {
+                sql = minioService.readText(submission.getSqlQueryKey());
+            } catch (Exception ignored) {}
+            return SubmissionResponse.from(submission, null, sql);
+        });
     }
 
     @Transactional(readOnly = true)
@@ -215,14 +253,7 @@ public class SubmissionService {
             UserPrincipal authenticatedUser,
             Pageable pageable
     ) {
-        validatePageable(pageable);
-        var submissionPage = submissionRepository.findByUser_IdAndKind(
-                authenticatedUser.id(),
-                submissionKind,
-                pageable
-        );
-
-        return PaginationResponse.from(submissionPage, submission -> SubmissionResponse.from(submission, null));
+        return history(null, submissionKind, authenticatedUser, pageable);
     }
 
     private User findActiveUserForUpdate(Long userId) {
@@ -284,6 +315,7 @@ public class SubmissionService {
     private Submission saveSubmission(
             User user,
             Problem problem,
+            ContestProblem contestProblem,
             SubmissionKind submissionKind,
             SubmissionRequest submissionRequest,
             String clientIp,
@@ -293,6 +325,7 @@ public class SubmissionService {
         return submissionRepository.save(Submission.builder()
                 .user(user)
                 .problem(problem)
+                .contestProblem(contestProblem)
                 .kind(submissionKind)
                 .sqlQueryKey(submissionObjectPrefix + "query.sql")
                 .dialect(submissionRequest.dialect())
