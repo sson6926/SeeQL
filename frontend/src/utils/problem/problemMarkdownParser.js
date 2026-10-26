@@ -72,14 +72,19 @@ const FRONTMATTER_FIELD_HANDLERS = {
 };
 
 const extractCodeBlock = (body, blockType) => {
-    const regex = new RegExp(`\`\`\`(?:sql:)?${blockType}[^\\r\\n]*\\r?\\n([\\s\\S]*?)\`\`\``, "i");
-    const match = body.match(regex);
-    if (!match) return {content: "", cleanedBody: body};
-    const content = match[1].trim();
-    const startIndex = match.index;
-    const endIndex = startIndex + match[0].length;
-    const cleanedBody = (body.slice(0, startIndex) + body.slice(endIndex)).trim();
-    return {content, cleanedBody};
+    const regex = new RegExp(`\`\`\`(?:sql:)?${blockType}[^\\r\\n]*\\r?\\n([\\s\\S]*?)\`\`\``, "gi");
+    const contents = [];
+    let match;
+    while ((match = regex.exec(body)) !== null) {
+        if (match[1]?.trim()) {
+            contents.push(match[1].trim());
+        }
+    }
+    const cleanedBody = body.replace(regex, "").trim();
+    return {
+        content: contents.join("\n\n"),
+        cleanedBody
+    };
 };
 
 export const parseProblemMarkdown = (markdownText) => {

@@ -172,8 +172,10 @@ export const getProblemDetail = async (idOrSlug, {includeAuthoringData = false} 
 
     const content = prob.content || "";
     prob.starterSql = prob.starterSql || prob.starter || "";
-    prob.solutionSql = content.match(/```(?:sql:)?solution[^\r\n]*\r?\n([\s\S]*?)```/i)?.[1]?.trim() || "";
-    prob.schemaSql = content.match(/```(?:sql:)?schema[^\r\n]*\r?\n([\s\S]*?)```/i)?.[1]?.trim() || prob.schema || "";
+    const solutionMatches = [...content.matchAll(/```(?:sql:)?solution[^\r\n]*\r?\n([\s\S]*?)```/gi)];
+    prob.solutionSql = solutionMatches.length > 0 ? solutionMatches.map((m) => m[1].trim()).join("\n\n") : "";
+    const schemaMatches = [...content.matchAll(/```(?:sql:)?schema[^\r\n]*\r?\n([\s\S]*?)```/gi)];
+    prob.schemaSql = schemaMatches.length > 0 ? schemaMatches.map((m) => m[1].trim()).join("\n\n") : (prob.schema || "");
     prob.description = content
         ? content.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n?/, "")
             .replace(/```(?:sql:)?(?:starter|solution|schema)[^\r\n]*\r?\n[\s\S]*?```/gi, "")
