@@ -96,7 +96,11 @@ export const ProblemPreviewStep = ({
                     <Divider sx={{mt: 1, mb: 2}} />
                     <Box sx={{display: "flex", flexDirection: "column", gap: 2}}>
                         {dialects.map((d) => {
-                            const code = schemasByDialect[d] !== undefined ? schemasByDialect[d] : (d === dialects[0] ? schemaSql : "");
+                            const code = schemasByDialect[d] !== undefined
+                                ? schemasByDialect[d]
+                                : (schemasByDialect[d?.toUpperCase()] !== undefined
+                                    ? schemasByDialect[d?.toUpperCase()]
+                                    : (Object.keys(schemasByDialect).length === 0 && d === dialects[0] ? schemaSql : ""));
                             return (
                                 <Box key={d}>
                                     <Box sx={{mb: 1}}>
@@ -125,7 +129,11 @@ export const ProblemPreviewStep = ({
                 <Divider sx={{mt: 1, mb: 2}} />
                 <Box sx={{display: "flex", flexDirection: "column", gap: 2}}>
                     {dialects.map((d) => {
-                        const code = startersByDialect[d] !== undefined ? startersByDialect[d] : (d === dialects[0] ? starterSql : "");
+                        const code = startersByDialect[d] !== undefined
+                            ? startersByDialect[d]
+                            : (startersByDialect[d?.toUpperCase()] !== undefined
+                                ? startersByDialect[d?.toUpperCase()]
+                                : (Object.keys(startersByDialect).length === 0 && d === dialects[0] ? starterSql : ""));
                         return (
                             <Box key={d}>
                                 <Box sx={{mb: 1}}>
@@ -154,7 +162,11 @@ export const ProblemPreviewStep = ({
                     <Divider sx={{mt: 1, mb: 2}} />
                     <Box sx={{display: "flex", flexDirection: "column", gap: 2}}>
                         {dialects.map((d) => {
-                            const code = solutionsByDialect[d] !== undefined ? solutionsByDialect[d] : (d === dialects[0] ? solutionSql : "");
+                            const code = solutionsByDialect[d]?.trim()
+                                ? solutionsByDialect[d]
+                                : (solutionsByDialect[d?.toUpperCase()]?.trim()
+                                    ? solutionsByDialect[d?.toUpperCase()]
+                                    : (Object.keys(solutionsByDialect).length === 0 && d === dialects[0] && solutionSql?.trim() ? solutionSql : (solutionsByDialect[d] || "")));
                             return (
                                 <Box key={d}>
                                     <Box sx={{mb: 1}}>

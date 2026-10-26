@@ -137,12 +137,22 @@ export const deleteProblemTestCase = async (problemId, id) => {
 const extractSqlString = (data, dialect = "MYSQL") => {
     if (!data) return "";
     if (typeof data === "string") return data;
-    if (typeof data.schemaContent === "string") return data.schemaContent;
+    if (data.data) {
+        const nested = extractSqlString(data.data, dialect);
+        if (nested) return nested;
+    }
     if (typeof data.sql === "string") return data.sql;
+    if (typeof data.schemaContent === "string") return data.schemaContent;
     if (typeof data.content === "string") return data.content;
     if (typeof data[dialect] === "string") return data[dialect];
+    if (typeof data[dialect?.toLowerCase()] === "string") return data[dialect.toLowerCase()];
+    if (typeof data[dialect?.toUpperCase()] === "string") return data[dialect.toUpperCase()];
     const values = Object.values(data);
-    if (values.length > 0 && typeof values[0] === "string") return values[0];
+    for (const val of values) {
+        if (typeof val === "string" && val.trim().length > 0 && val !== "MYSQL" && val !== "MSSQL" && val !== "POSTGRESQL") {
+            return val;
+        }
+    }
     return "";
 };
 

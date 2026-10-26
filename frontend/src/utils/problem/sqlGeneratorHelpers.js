@@ -74,20 +74,30 @@ export const convertTestCaseSql = (sourceSql = "", targetDialect = "MSSQL", tabl
     let sql = sourceSql.trim();
 
     if (targetDialect === "MSSQL") {
+        sql = sql.replace(/SET\s+IDENTITY_INSERT\s+[^;]+;\s*/gi, "");
         sql = sql.replace(/`([^`]+)`/g, "[$1]");
         sql = sql.replace(/\bTRUE\b/gi, "1").replace(/\bFALSE\b/gi, "0");
 
-        const detectedTables = new Set(tableNames.map((t) => (typeof t === "string" ? t : t.name).trim()));
-        const insertMatches = sql.matchAll(/INSERT\s+INTO\s+([`[]?\w+[`\]]?)/gi);
-        for (const match of insertMatches) {
-            const cleanTable = match[1].replace(/[`[\]]/g, "");
-            detectedTables.add(cleanTable);
+        const identityTables = new Set();
+        if (Array.isArray(tableNames)) {
+            tableNames.forEach((t) => {
+                if (typeof t === "object" && t?.name) {
+                    const hasAutoInc = Array.isArray(t.columns) && t.columns.some((c) => Boolean(c.isAutoIncrement));
+                    if (hasAutoInc) {
+                        identityTables.add(t.name.trim());
+                    }
+                }
+            });
+        }
+
+        if (identityTables.size === 0) {
+            return sql.trim();
         }
 
         const lines = sql.split(/\r?\n/);
         const processed = [];
 
-        for (const t of detectedTables) {
+        for (const t of identityTables) {
             if (t && new RegExp(`INSERT\\s+INTO\\s+[\\[]?${t}[\\]]?`, "i").test(sql)) {
                 processed.push(`SET IDENTITY_INSERT [${t}] ON;`);
             }
@@ -95,13 +105,13 @@ export const convertTestCaseSql = (sourceSql = "", targetDialect = "MSSQL", tabl
 
         processed.push(...lines);
 
-        for (const t of detectedTables) {
+        for (const t of identityTables) {
             if (t && new RegExp(`INSERT\\s+INTO\\s+[\\[]?${t}[\\]]?`, "i").test(sql)) {
                 processed.push(`SET IDENTITY_INSERT [${t}] OFF;`);
             }
         }
 
-        return processed.join("\n");
+        return processed.join("\n").trim();
     }
 
     let mysqlSql = sql.replace(/SET\s+IDENTITY_INSERT\s+[^;]+;\s*/gi, "");

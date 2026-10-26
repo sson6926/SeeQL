@@ -122,9 +122,10 @@ export const mapProblemToFormData = (problem = {}) => {
         ? {...problem.startersByDialect}
         : (problem.starterSql ? {[primary]: problem.starterSql} : {});
 
-    const solutionsByDialect = problem.solutionsByDialect && Object.keys(problem.solutionsByDialect).length > 0
+    const hasValidSolutions = problem.solutionsByDialect && Object.values(problem.solutionsByDialect).some((v) => typeof v === "string" && v.trim().length > 0);
+    const solutionsByDialect = hasValidSolutions
         ? {...problem.solutionsByDialect}
-        : (problem.solutionSql ? {[primary]: problem.solutionSql} : {});
+        : (problem.solutionSql ? {[primary]: problem.solutionSql} : (problem.solutionsByDialect ? {...problem.solutionsByDialect} : {}));
 
     const testcasesByDialect = problem.testcasesByDialect && Object.keys(problem.testcasesByDialect).length > 0
         ? {...problem.testcasesByDialect}
