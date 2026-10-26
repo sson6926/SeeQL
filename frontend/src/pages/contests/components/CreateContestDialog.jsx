@@ -1,11 +1,13 @@
 import {useEffect, useRef} from "react";
 import {Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, MenuItem, Stack} from "@mui/material";
-import {EmojiEventsOutlined} from "@mui/icons-material";
 import {useMutation, useQueryClient} from "@tanstack/react-query";
-import {useForm} from "react-hook-form";
+import {Controller, useForm} from "react-hook-form";
 import {zodResolver} from "@hookform/resolvers/zod";
 import {useSnackbar} from "notistack";
 import dayjs from "dayjs";
+import {LocalizationProvider} from "@mui/x-date-pickers/LocalizationProvider";
+import {AdapterDayjs} from "@mui/x-date-pickers/AdapterDayjs";
+import {DateTimePicker} from "@mui/x-date-pickers/DateTimePicker";
 import {FormInput} from "@ui/form/FormInput.jsx";
 import {CONTEST_MODE, CONTEST_VISIBILITY} from "@constants/contestConstants.js";
 import {toSlug} from "@utils/string/stringHelpers.js";
@@ -26,6 +28,7 @@ export const CreateContestDialog = ({open = false, onClose, onSuccess}) => {
         setValue,
         watch,
         reset,
+        control,
         formState: {errors}
     } = useForm({
         resolver: zodResolver(createContestSchema),
@@ -84,9 +87,9 @@ export const CreateContestDialog = ({open = false, onClose, onSuccess}) => {
             mode: data.mode,
             visibility: data.visibility,
             password: data.visibility === CONTEST_VISIBILITY.PRIVATE ? data.password.trim() : null,
-            startTime: dayjs(data.startTime).toISOString(),
-            endTime: dayjs(data.endTime).toISOString(),
-            freezeTime: data.freezeTime ? dayjs(data.freezeTime).toISOString() : null
+            startTime: dayjs(data.startTime).format("YYYY-MM-DDTHH:mm:ss"),
+            endTime: dayjs(data.endTime).format("YYYY-MM-DDTHH:mm:ss"),
+            freezeTime: data.freezeTime ? dayjs(data.freezeTime).format("YYYY-MM-DDTHH:mm:ss") : null
         });
     };
 
@@ -117,9 +120,6 @@ export const CreateContestDialog = ({open = false, onClose, onSuccess}) => {
             <DialogTitle
                 id="create-contest-dialog-title"
                 sx={{
-                    display: "flex",
-                    alignItems: "center",
-                    gap: 1.25,
                     fontWeight: 700,
                     fontSize: "1.125rem",
                     p: 0,
@@ -127,7 +127,6 @@ export const CreateContestDialog = ({open = false, onClose, onSuccess}) => {
                     color: "text.primary"
                 }}
             >
-                <EmojiEventsOutlined sx={{color: "primary.main", fontSize: 24}} />
                 Tạo kỳ thi mới
             </DialogTitle>
 
@@ -209,36 +208,71 @@ export const CreateContestDialog = ({open = false, onClose, onSuccess}) => {
                         />
                     )}
 
-                    <Box sx={{display: "flex", gap: 2}}>
-                        <FormInput
-                            label="Bắt đầu"
-                            type="datetime-local"
-                            required
-                            {...register("startTime")}
-                            error={Boolean(errors.startTime)}
-                            helperText={errors.startTime?.message}
-                            slotProps={{inputLabel: {shrink: true}}}
-                        />
+                    <LocalizationProvider dateAdapter={AdapterDayjs}>
+                        <Box sx={{display: "flex", flexDirection: {xs: "column", sm: "row"}, gap: 2}}>
+                            <Controller
+                                name="startTime"
+                                control={control}
+                                render={({field}) => (
+                                    <DateTimePicker
+                                        label="Bắt đầu"
+                                        value={field.value ? dayjs(field.value) : null}
+                                        onChange={(val) => field.onChange(val && val.isValid() ? val.format("YYYY-MM-DDTHH:mm") : "")}
+                                        format="DD/MM/YYYY HH:mm"
+                                        slotProps={{
+                                            textField: {
+                                                required: true,
+                                                fullWidth: true,
+                                                error: Boolean(errors.startTime),
+                                                helperText: errors.startTime?.message
+                                            }
+                                        }}
+                                    />
+                                )}
+                            />
 
-                        <FormInput
-                            label="Kết thúc"
-                            type="datetime-local"
-                            required
-                            {...register("endTime")}
-                            error={Boolean(errors.endTime)}
-                            helperText={errors.endTime?.message}
-                            slotProps={{inputLabel: {shrink: true}}}
-                        />
-                    </Box>
+                            <Controller
+                                name="endTime"
+                                control={control}
+                                render={({field}) => (
+                                    <DateTimePicker
+                                        label="Kết thúc"
+                                        value={field.value ? dayjs(field.value) : null}
+                                        onChange={(val) => field.onChange(val && val.isValid() ? val.format("YYYY-MM-DDTHH:mm") : "")}
+                                        format="DD/MM/YYYY HH:mm"
+                                        slotProps={{
+                                            textField: {
+                                                required: true,
+                                                fullWidth: true,
+                                                error: Boolean(errors.endTime),
+                                                helperText: errors.endTime?.message
+                                            }
+                                        }}
+                                    />
+                                )}
+                            />
+                        </Box>
 
-                    <FormInput
-                        label="Thời điểm đóng băng bảng điểm (Tùy chọn)"
-                        type="datetime-local"
-                        {...register("freezeTime")}
-                        error={Boolean(errors.freezeTime)}
-                        helperText={errors.freezeTime?.message}
-                        slotProps={{inputLabel: {shrink: true}}}
-                    />
+                        <Controller
+                            name="freezeTime"
+                            control={control}
+                            render={({field}) => (
+                                <DateTimePicker
+                                    label="Thời điểm đóng băng bảng điểm (Tùy chọn)"
+                                    value={field.value ? dayjs(field.value) : null}
+                                    onChange={(val) => field.onChange(val && val.isValid() ? val.format("YYYY-MM-DDTHH:mm") : "")}
+                                    format="DD/MM/YYYY HH:mm"
+                                    slotProps={{
+                                        textField: {
+                                            fullWidth: true,
+                                            error: Boolean(errors.freezeTime),
+                                            helperText: errors.freezeTime?.message
+                                        }
+                                    }}
+                                />
+                            )}
+                        />
+                    </LocalizationProvider>
                 </Stack>
             </DialogContent>
 

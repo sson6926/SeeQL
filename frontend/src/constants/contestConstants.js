@@ -19,6 +19,7 @@ export const CONTEST_TABS = {
     PROBLEMS: "problems",
     LEADERBOARD: "leaderboard",
     PARTICIPANTS: "participants",
+    SUBMISSIONS: "submissions",
     RULES: "rules"
 };
 
