@@ -37,7 +37,7 @@ public class SecurityConfig {
 
     @Bean
     CorsConfigurationSource corsConfigurationSource(
-            @Value("${app.auth.allowed-origins:http://localhost:3000,http://localhost:5173}") List<String> origins) {
+            @Value("${app.auth.allowed-origins:http://localhost:3000,http://localhost:5173,http://localhost:5174}") List<String> origins) {
         CorsConfiguration config = new CorsConfiguration();
         config.setAllowedOrigins(origins);
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
