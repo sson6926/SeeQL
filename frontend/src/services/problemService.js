@@ -181,7 +181,13 @@ export const getProblemDetail = async (idOrSlug, {includeAuthoringData = false} 
     if (!prob?.id) return prob;
 
     const content = prob.content || "";
-    prob.starterSql = prob.starterSql || prob.starter || "";
+    prob.startersByDialect = {};
+    const starterMatches = [...content.matchAll(/```(?:sql:)?starter:?([a-zA-Z0-9_-]+)?[^\r\n]*\r?\n([\s\S]*?)```/gi)];
+    starterMatches.forEach((m) => {
+        const d = (m[1] || "MYSQL").toUpperCase();
+        prob.startersByDialect[d] = m[2].trim();
+    });
+    prob.starterSql = prob.starterSql || prob.startersByDialect["MYSQL"] || (starterMatches.length > 0 ? starterMatches[0][2].trim() : (prob.starter || ""));
     const solutionMatches = [...content.matchAll(/```(?:sql:)?solution[^\r\n]*\r?\n([\s\S]*?)```/gi)];
     prob.solutionSql = solutionMatches.length > 0 ? solutionMatches.map((m) => m[1].trim()).join("\n\n") : "";
     const schemaMatches = [...content.matchAll(/```(?:sql:)?schema[^\r\n]*\r?\n([\s\S]*?)```/gi)];
@@ -298,12 +304,12 @@ export const saveProblem = async (formData) => {
 
     const starterRegex = /```(?:sql:)?starter[^\r\n]*\r?\n[\s\S]*?```/gi;
     let content = (markdownContent || description || "").replace(starterRegex, "").trim();
-    const effectiveStarter = startersByDialect[primaryDialect] !== undefined
-        ? startersByDialect[primaryDialect]
-        : starterSql;
-    if (effectiveStarter && effectiveStarter.trim()) {
-        content = `${content}\n\n\`\`\`sql:starter\n${effectiveStarter.trim()}\n\`\`\``;
-    }
+    dialects.forEach((d) => {
+        const dStarter = startersByDialect[d] !== undefined ? startersByDialect[d] : (d === primaryDialect ? starterSql : "");
+        if (dStarter && dStarter.trim()) {
+            content = `${content}\n\n\`\`\`sql:starter:${d.toLowerCase()}\n${dStarter.trim()}\n\`\`\``;
+        }
+    });
 
     const payload = {
         title,

@@ -58,18 +58,8 @@ export const useProblemDetail = () => {
         return [];
     }, [rawSubmissions]);
 
-    const [customSqlMap, setCustomSqlMap] = useState({});
-    const problemKey = problem?.id || problemIdentifier || "default";
-    const userSql = customSqlMap[problemKey] ?? (problem?.starterSql || "SELECT * FROM ");
-    const setUserSql = useCallback((newSql) => {
-        setCustomSqlMap((prev) => ({...prev, [problemKey]: newSql}));
-    }, [problemKey]);
-    const [executionResult, setExecutionResult] = useState(null);
-
     const supportedDialects = useMemo(() => {
-        if (Array.isArray(problem?.supportedDialects)) {
-            return problem.supportedDialects;
-        }
+        if (Array.isArray(problem?.supportedDialects)) return problem.supportedDialects;
         return [];
     }, [problem?.supportedDialects]);
 
@@ -77,6 +67,19 @@ export const useProblemDetail = () => {
     const selectedDialect = userSelectedDialect && supportedDialects.includes(userSelectedDialect)
         ? userSelectedDialect
         : (supportedDialects[0] || "");
+
+    const [customSqlMap, setCustomSqlMap] = useState({});
+    const problemKey = problem?.id || problemIdentifier || "default";
+    const dialectKey = `${problemKey}_${selectedDialect}`;
+    const starterForDialect = problem?.startersByDialect?.[selectedDialect]
+        || (selectedDialect === supportedDialects[0] ? problem?.starterSql : "")
+        || problem?.starterSql
+        || "SELECT * FROM ";
+    const userSql = customSqlMap[dialectKey] ?? starterForDialect;
+    const setUserSql = useCallback((newSql) => {
+        setCustomSqlMap((prev) => ({...prev, [`${problemKey}_${selectedDialect}`]: newSql}));
+    }, [problemKey, selectedDialect]);
+    const [executionResult, setExecutionResult] = useState(null);
 
     const runMutation = useMutation({
         mutationFn: (sql) => {
@@ -181,9 +184,12 @@ export const useProblemDetail = () => {
     }, [canDelete, deleteMutation, problem, showError]);
 
     const sampleTestCases = useMemo(() => {
-        const raw = (Array.isArray(problem?.testcases) && problem.testcases.length > 0)
-            ? problem.testcases
-            : (Array.isArray(problem?.sampleTestCases) ? problem.sampleTestCases : []);
+        const dialectCases = problem?.testcasesByDialect?.[selectedDialect];
+        const raw = (Array.isArray(dialectCases) && dialectCases.length > 0)
+            ? dialectCases
+            : ((Array.isArray(problem?.testcases) && problem.testcases.length > 0)
+                ? problem.testcases
+                : (Array.isArray(problem?.sampleTestCases) ? problem.sampleTestCases : []));
         return raw
             .filter((tc) => tc.visible !== false)
             .map((tc, idx) => ({
@@ -191,7 +197,7 @@ export const useProblemDetail = () => {
                 name: tc.name || `Testcase ${idx + 1}`,
                 sql: tc.sql || tc.seed || tc.input || ""
             }));
-    }, [problem]);
+    }, [problem, selectedDialect]);
 
     return {
         id,
