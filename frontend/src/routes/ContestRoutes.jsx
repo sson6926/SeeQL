@@ -10,6 +10,7 @@ import {lazyNamed} from "@utils/routing/lazyNamed.js";
 const ContestListPage = lazyNamed(() => import("@pages/contests/ContestListPage/ContestListPage.jsx"), "ContestListPage");
 const ContestDetailPage = lazyNamed(() => import("@pages/contests/ContestDetailPage/ContestDetailPage.jsx"), "ContestDetailPage");
 const ContestProblemsManagePage = lazyNamed(() => import("@pages/contests/ContestProblemsManagePage/ContestProblemsManagePage.jsx"), "ContestProblemsManagePage");
+const ContestParticipantsManagePage = lazyNamed(() => import("@pages/contests/ContestParticipantsManagePage/ContestParticipantsManagePage.jsx"), "ContestParticipantsManagePage");
 const ContestProblemAdminViewPage = lazyNamed(() => import("@pages/contests/ContestProblemAdminViewPage/ContestProblemAdminViewPage.jsx"), "ContestProblemAdminViewPage");
 const ContestArenaPage = lazyNamed(() => import("@pages/contests/ContestArenaPage/ContestArenaPage.jsx"), "ContestArenaPage");
 
@@ -27,6 +28,7 @@ export const ContestRoutes = () => (
             <Route path={ADMIN_PATHS.CONTESTS} element={<ContestListPage />} />
             <Route path={ADMIN_PATHS.CONTESTS_DETAIL} element={<ContestDetailPage />} />
             <Route path={ADMIN_PATHS.CONTESTS_PROBLEMS_MANAGE} element={<ContestProblemsManagePage />} />
+            <Route path={ADMIN_PATHS.CONTESTS_PARTICIPANTS_MANAGE} element={<ContestParticipantsManagePage />} />
             <Route path={ADMIN_PATHS.CONTESTS_PROBLEMS_VIEW} element={<ContestProblemAdminViewPage />} />
         </Route>
 
@@ -42,6 +44,7 @@ export const ContestRoutes = () => (
             <Route path={TEACHER_PATHS.CONTESTS} element={<ContestListPage />} />
             <Route path={TEACHER_PATHS.CONTESTS_DETAIL} element={<ContestDetailPage />} />
             <Route path={TEACHER_PATHS.CONTESTS_PROBLEMS_MANAGE} element={<ContestProblemsManagePage />} />
+            <Route path={TEACHER_PATHS.CONTESTS_PARTICIPANTS_MANAGE} element={<ContestParticipantsManagePage />} />
             <Route path={TEACHER_PATHS.CONTESTS_PROBLEMS_VIEW} element={<ContestProblemAdminViewPage />} />
         </Route>
 

@@ -7,6 +7,7 @@ export const ContestParticipants = ({
     searchTerm = "",
     onSearchChange,
     canManage = false,
+    canEditContest = false,
     onAddParticipantsClick,
     onDisqualify,
     onRestore,
@@ -66,7 +67,7 @@ export const ContestParticipants = ({
                         </Typography>
                     </Box>
 
-                    {canManage && isPrivateContest && (
+                    {canManage && canEditContest && isPrivateContest && (
                         <Button
                             variant="contained"
                             size="small"
@@ -96,11 +97,11 @@ export const ContestParticipants = ({
                         <TableHead>
                             <TableRow sx={{backgroundColor: "action.hover"}}>
                                 <TableCell sx={{fontWeight: 700, width: 80, textAlign: "center"}}>STT</TableCell>
-                                <TableCell sx={{fontWeight: 700}}>HỌ VÀ TÊN</TableCell>
-                                <TableCell sx={{fontWeight: 700, textAlign: "center"}}>TRẠNG THÁI</TableCell>
-                                <TableCell sx={{fontWeight: 700, textAlign: "right"}}>THỜI GIAN ĐĂNG KÝ</TableCell>
-                                {canManage && (
-                                    <TableCell sx={{fontWeight: 700, width: 140, textAlign: "right"}}>THAO TÁC</TableCell>
+                                <TableCell sx={{fontWeight: 700}}>Họ và tên</TableCell>
+                                <TableCell sx={{fontWeight: 700, textAlign: "center"}}>Trạng thái</TableCell>
+                                <TableCell sx={{fontWeight: 700, textAlign: "right"}}>Thời gian đăng ký</TableCell>
+                                {canManage && canEditContest && (
+                                    <TableCell sx={{fontWeight: 700, width: 140, textAlign: "right"}}>Thao tác</TableCell>
                                 )}
                             </TableRow>
                         </TableHead>

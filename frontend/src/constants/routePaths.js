@@ -36,6 +36,7 @@ export const ADMIN_PATHS = {
     CONTESTS: `${ADMIN_UI_PATH}/contests`,
     CONTESTS_DETAIL: `${ADMIN_UI_PATH}/contests/:id`,
     CONTESTS_PROBLEMS_MANAGE: `${ADMIN_UI_PATH}/contests/:id/problems/manage`,
+    CONTESTS_PARTICIPANTS_MANAGE: `${ADMIN_UI_PATH}/contests/:id/participants/manage`,
     CONTESTS_PROBLEMS_VIEW: `${ADMIN_UI_PATH}/contests/:contestSlug/problems/:problemLabel`,
     SUBMISSIONS: `${ADMIN_UI_PATH}/submissions`,
     SETTINGS: `${ADMIN_UI_PATH}/settings`,
@@ -53,6 +54,7 @@ export const TEACHER_PATHS = {
     CONTESTS: `${TEACHER_UI_PATH}/contests`,
     CONTESTS_DETAIL: `${TEACHER_UI_PATH}/contests/:id`,
     CONTESTS_PROBLEMS_MANAGE: `${TEACHER_UI_PATH}/contests/:id/problems/manage`,
+    CONTESTS_PARTICIPANTS_MANAGE: `${TEACHER_UI_PATH}/contests/:id/participants/manage`,
     CONTESTS_PROBLEMS_VIEW: `${TEACHER_UI_PATH}/contests/:contestSlug/problems/:problemLabel`,
     SUBMISSIONS: `${TEACHER_UI_PATH}/submissions`
 };

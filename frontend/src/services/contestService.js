@@ -168,6 +168,13 @@ export const addContestParticipants = async (contestId, userIds) => {
     return data;
 };
 
+export const removeContestParticipants = async (contestId, userIds) => {
+    const {data} = await v1HttpClient.delete(CONTEST_ENDPOINTS.ADMIN_PARTICIPANTS(contestId), {
+        data: {userIds}
+    });
+    return data;
+};
+
 export const disqualifyParticipant = async (contestId, participantId) => {
     const {data} = await v1HttpClient.post(CONTEST_ENDPOINTS.ADMIN_DISQUALIFY_PARTICIPANT(contestId, participantId));
     return data;
