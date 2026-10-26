@@ -1,9 +1,10 @@
 import {useMemo, useState} from "react";
 import {Box, Card, Tab, Tabs} from "@mui/material";
-import {DescriptionOutlined, FactCheckOutlined, HistoryOutlined, SchoolOutlined} from "@mui/icons-material";
+import {DescriptionOutlined, FactCheckOutlined, HistoryOutlined, MenuBookOutlined, SchoolOutlined} from "@mui/icons-material";
 import {ProblemDescriptionTab} from "./ProblemDescriptionTab.jsx";
 import {ProblemConfigDetailTab} from "./ProblemConfigDetailTab.jsx";
 import {ProblemTestCasesTab} from "./ProblemTestCasesTab.jsx";
+import {ProblemSolutionTab} from "./ProblemSolutionTab.jsx";
 import {ProblemSubmissionsTab} from "./ProblemSubmissionsTab.jsx";
 
 export const ProblemPracticeWorkspaceLeftPanel = ({
@@ -19,7 +20,7 @@ export const ProblemPracticeWorkspaceLeftPanel = ({
     const [activeTab, setActiveTab] = useState("description");
 
     const currentTab = useMemo(() => {
-        if (!canViewInternalDetails && (activeTab === "config" || activeTab === "testcases")) {
+        if (!canViewInternalDetails && (activeTab === "config" || activeTab === "testcases" || activeTab === "solution")) {
             return "description";
         }
         return activeTab;
@@ -113,6 +114,15 @@ export const ProblemPracticeWorkspaceLeftPanel = ({
                         />
                     )}
 
+                    {canViewSolutionSql && (
+                        <Tab
+                            value="solution"
+                            icon={<MenuBookOutlined sx={{fontSize: 16}} />}
+                            iconPosition="start"
+                            label="Lời giải chuẩn"
+                        />
+                    )}
+
                     <Tab
                         value="history"
                         icon={<HistoryOutlined sx={{fontSize: 16}} />}
@@ -137,6 +147,10 @@ export const ProblemPracticeWorkspaceLeftPanel = ({
 
                 {canViewInternalDetails && currentTab === "testcases" && (
                     <ProblemTestCasesTab previewFormData={previewFormData} />
+                )}
+
+                {canViewSolutionSql && currentTab === "solution" && (
+                    <ProblemSolutionTab previewFormData={previewFormData} />
                 )}
 
                 {currentTab === "history" && (
