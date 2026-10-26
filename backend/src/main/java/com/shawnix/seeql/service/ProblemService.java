@@ -132,9 +132,7 @@ public class ProblemService {
     }
 
     public ProblemDetailResponse toDetail(Problem problem, SqlDialect requestedDialect) {
-        List<ProblemDialect> activeDialects = isAdminOrTeacher()
-                ? problemDialectRepository.findByProblem_Id(problem.getId())
-                : problemDialectRepository.findByProblem_IdAndIsActiveTrue(problem.getId());
+        List<ProblemDialect> activeDialects = problemDialectRepository.findByProblem_IdAndIsActiveTrue(problem.getId());
 
         List<SqlDialect> supportedDialects = activeDialects.stream()
                 .map(ProblemDialect::getDialect)

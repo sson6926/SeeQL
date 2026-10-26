@@ -8,6 +8,7 @@ import lombok.Data;
 @Data
 @Builder
 public class ContestProblemResponse {
+    private Long id;
     private String label;
     private Long problemId;
     private String title;
@@ -15,4 +16,7 @@ public class ContestProblemResponse {
     private QuestionType questionType;
     private Difficulty difficulty;
     private Integer point;
+    private String userStatus;
+    private Long solvedCount;
+    private Long submissionCount;
 }

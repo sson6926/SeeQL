@@ -14,6 +14,7 @@ public class ContestSubmissionResponse {
     private Long id;
     private Long userId;
     private String username;
+    private Long contestProblemId;
     private Long problemId;
     private String problemTitle;
     private String label;
@@ -27,9 +28,10 @@ public class ContestSubmissionResponse {
                 .id(submission.getId())
                 .userId(submission.getUser().getId())
                 .username(submission.getUser().getName())
+                .contestProblemId(submission.getContestProblem() != null ? submission.getContestProblem().getId() : null)
                 .problemId(submission.getProblem().getId())
                 .problemTitle(submission.getProblem().getTitle())
-                .label(submission.getContestProblem().getLabel())
+                .label(submission.getContestProblem() != null ? submission.getContestProblem().getLabel() : null)
                 .status(submission.getStatus())
                 .verdict(submission.getVerdict())
                 .executionTimeMs(submission.getExecutionTimeMs())

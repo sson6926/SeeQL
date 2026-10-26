@@ -68,10 +68,13 @@ public class ContestController {
     }
 
     @GetMapping("/{slug}/problems")
-    public ApiResponse<java.util.List<ContestProblemResponse>> getContestProblems(@PathVariable String slug) {
+    public ApiResponse<java.util.List<ContestProblemResponse>> getContestProblems(
+            @PathVariable String slug,
+            @AuthenticationPrincipal UserPrincipal authenticatedUser) {
+        Long userId = authenticatedUser == null ? null : authenticatedUser.id();
         return ApiResponse.<java.util.List<ContestProblemResponse>>builder()
                 .code(HttpStatus.OK.value()).message("Contest problems fetched successfully")
-                .data(contestService.getContestProblems(slug)).build();
+                .data(contestService.getContestProblems(slug, userId)).build();
     }
 
     @GetMapping("/{slug}/problems/{label}")
