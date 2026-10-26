@@ -53,11 +53,13 @@ const ContestProblemsManageContent = ({
     return (
         <Box
             sx={{
-                height: {xs: "calc(100vh - 96px)", md: "calc(100vh - 112px)"},
+                minHeight: {xs: "auto", lg: "calc(100vh - 112px)"},
+                height: {xs: "auto", lg: "calc(100vh - 112px)"},
                 display: "flex",
                 flexDirection: "column",
-                overflow: "hidden",
-                boxSizing: "border-box"
+                overflow: {xs: "visible", lg: "hidden"},
+                boxSizing: "border-box",
+                pb: {xs: 4, lg: 0}
             }}
         >
             <ContestBuilderHeader
@@ -70,8 +72,8 @@ const ContestProblemsManageContent = ({
                 onSave={handleSaveAll}
             />
 
-            <Grid container spacing={2.5} sx={{flex: 1, minHeight: 0, overflow: "hidden"}} alignItems="stretch">
-                <Grid size={{xs: 12, md: 5}} sx={{height: "100%", minHeight: 0, overflow: "hidden"}}>
+            <Grid container spacing={2.5} sx={{flex: 1, minHeight: 0, overflow: {xs: "visible", lg: "hidden"}, alignItems: "stretch"}}>
+                <Grid size={{xs: 12, lg: 5}} sx={{height: {xs: 520, lg: "100%"}, minHeight: {xs: 420, lg: 0}, overflow: "hidden"}}>
                     <ProblemBankPanel
                         bankProblems={pagedBankProblems}
                         selectedProblemIdSet={selectedProblemIdSet}
@@ -87,7 +89,7 @@ const ContestProblemsManageContent = ({
                     />
                 </Grid>
 
-                <Grid size={{xs: 12, md: 7}} sx={{height: "100%", minHeight: 0, overflow: "hidden"}}>
+                <Grid size={{xs: 12, lg: 7}} sx={{height: {xs: 520, lg: "100%"}, minHeight: {xs: 420, lg: 0}, overflow: "hidden"}}>
                     <ContestProblemsCanvas
                         rows={rows}
                         onUpdateRow={handleUpdateRow}

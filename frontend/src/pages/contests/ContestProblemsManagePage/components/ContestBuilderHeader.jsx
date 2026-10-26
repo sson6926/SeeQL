@@ -1,4 +1,4 @@
-import {Box, Button, Chip, CircularProgress, Stack, Typography} from "@mui/material";
+import {Box, Button, Chip, CircularProgress, Typography} from "@mui/material";
 import {ArrowBack, SaveOutlined} from "@mui/icons-material";
 
 export const ContestBuilderHeader = ({
@@ -35,14 +35,14 @@ export const ContestBuilderHeader = ({
                 sx={{
                     display: "flex",
                     justifyContent: "space-between",
-                    alignItems: {xs: "flex-start", sm: "center"},
-                    flexDirection: {xs: "column", sm: "row"},
-                    gap: 1.5
+                    alignItems: {xs: "stretch", md: "center"},
+                    flexDirection: {xs: "column", md: "row"},
+                    gap: 2
                 }}
             >
-                <Box>
-                    <Box sx={{display: "flex", alignItems: "center", gap: 1.25, flexWrap: "wrap"}}>
-                        <Typography variant="h5" sx={{fontWeight: 700, fontSize: {xs: "1.25rem", md: "1.4rem"}}}>
+                <Box sx={{minWidth: 0, flex: 1}}>
+                    <Box sx={{display: "flex", alignItems: "center", gap: 1.25, flexWrap: "wrap", mb: 0.5}}>
+                        <Typography variant="h5" sx={{fontWeight: 700, fontSize: {xs: "1.2rem", sm: "1.35rem", md: "1.4rem"}, wordBreak: "break-word"}}>
                             {contest?.title || "Cấu hình đề thi"}
                         </Typography>
                         {contest?.type && (
@@ -55,18 +55,28 @@ export const ContestBuilderHeader = ({
                             />
                         )}
                     </Box>
-                    <Typography variant="caption" sx={{color: "text.secondary"}}>
+                    <Typography variant="caption" sx={{color: "text.secondary", display: "block"}}>
                         Xây dựng đề thi từ ngân hàng bài tập, cấu hình mã nhãn thứ tự và thang điểm.
                     </Typography>
                 </Box>
-                <Stack direction="row" spacing={1.5} alignItems="center">
+                <Box
+                    sx={{
+                        display: "flex",
+                        flexDirection: {xs: "column", sm: "row"},
+                        alignItems: {xs: "stretch", sm: "center"},
+                        gap: 1.5,
+                        width: {xs: "100%", md: "auto"},
+                        flexShrink: 0
+                    }}
+                >
                     <Box
                         sx={{
                             display: "flex",
                             alignItems: "center",
+                            justifyContent: {xs: "center", sm: "flex-start"},
                             gap: 1.5,
                             px: 1.75,
-                            py: 0.6,
+                            py: 0.75,
                             borderRadius: 1.5,
                             border: "1px solid",
                             borderColor: "divider",
@@ -92,13 +102,15 @@ export const ContestBuilderHeader = ({
                             textTransform: "none",
                             fontWeight: 600,
                             px: 2.25,
-                            py: 0.75,
-                            boxShadow: "none"
+                            height: 38,
+                            boxShadow: "none",
+                            whiteSpace: "nowrap",
+                            width: {xs: "100%", sm: "auto"}
                         }}
                     >
                         {isSaving ? "Đang lưu..." : "Lưu thay đổi"}
                     </Button>
-                </Stack>
+                </Box>
             </Box>
         </Box>
     );
