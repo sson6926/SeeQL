@@ -1,10 +1,14 @@
 package com.shawnix.seeql.judge;
 
 import com.shawnix.seeql.dto.response.submission.SubmissionResponse;
+import com.shawnix.seeql.entity.ContestProblem;
+import com.shawnix.seeql.entity.ContestProblemResult;
 import com.shawnix.seeql.entity.Submission;
+import com.shawnix.seeql.entity.User;
 import com.shawnix.seeql.enums.SubmissionKind;
 import com.shawnix.seeql.enums.SubmissionStatus;
 import com.shawnix.seeql.enums.Verdict;
+import com.shawnix.seeql.repository.ContestProblemResultRepository;
 import com.shawnix.seeql.repository.SubmissionRepository;
 import com.shawnix.seeql.service.SubmissionResultCache;
 import lombok.RequiredArgsConstructor;
@@ -22,6 +26,7 @@ public class JudgeResultService {
 
     private final SubmissionRepository submissionRepository;
     private final SubmissionResultCache submissionResultCache;
+    private final ContestProblemResultRepository contestProblemResultRepository;
 
     @Transactional
     public void apply(JudgeMessages.Result result) {
@@ -48,7 +53,43 @@ public class JudgeResultService {
         submission.setPassedCount(result.passedCount());
         submission.setErrorMessage(truncate(result.errorMessage()));
         submission.setFinishedAt(LocalDateTime.now(ZoneOffset.UTC));
+        updateContestProblemResult(submission);
         submissionResultCache.putAfterCommit(SubmissionResponse.from(submission, result.cases()));
+    }
+
+    private void updateContestProblemResult(Submission submission) {
+        if (submission.getContestProblem() == null || submission.getKind() != SubmissionKind.SUBMIT) {
+            return;
+        }
+        ContestProblem cp = submission.getContestProblem();
+        User user = submission.getUser();
+        if (cp == null || user == null) return;
+
+        ContestProblemResult cpr = contestProblemResultRepository
+                .findByContestProblem_IdAndUser_Id(cp.getId(), user.getId())
+                .orElseGet(() -> ContestProblemResult.builder()
+                        .contestProblem(cp)
+                        .user(user)
+                        .attemptCount(0)
+                        .bestScore(0)
+                        .accepted(false)
+                        .build());
+
+        cpr.setAttemptCount((cpr.getAttemptCount() == null ? 0 : cpr.getAttemptCount()) + 1);
+        cpr.setLastSubmitAt(submission.getFinishedAt() != null ? submission.getFinishedAt() : LocalDateTime.now(ZoneOffset.UTC));
+
+        boolean isAccepted = submission.getVerdict() == Verdict.ACCEPTED;
+        if (isAccepted || Boolean.TRUE.equals(cpr.getAccepted())) {
+            cpr.setAccepted(true);
+            int problemPoints = cp.getPoint() != null ? cp.getPoint() : 0;
+            cpr.setBestScore(Math.max(cpr.getBestScore() != null ? cpr.getBestScore() : 0, problemPoints));
+        } else if (submission.getPassedCount() != null && submission.getTotalCount() != null && submission.getTotalCount() > 0) {
+            int problemPoints = cp.getPoint() != null ? cp.getPoint() : 0;
+            int partialScore = (submission.getPassedCount() * problemPoints) / submission.getTotalCount();
+            cpr.setBestScore(Math.max(cpr.getBestScore() != null ? cpr.getBestScore() : 0, partialScore));
+        }
+
+        contestProblemResultRepository.save(cpr);
     }
 
     private void validateFinalResult(JudgeMessages.Result result, Submission submission) {
