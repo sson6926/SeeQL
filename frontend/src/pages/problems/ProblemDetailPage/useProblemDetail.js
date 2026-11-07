@@ -15,6 +15,7 @@ import {
 } from "@utils/problem/problemHelpers.js";
 import {PROBLEM_STATUS} from "@constants/problemConstants.js";
 import {useProblemPermission} from "@pages/problems/hooks/useProblemPermission.js";
+import {setDocumentTitle} from "@hooks/useDocumentTitle.js";
 
 export const useProblemDetail = () => {
     const {id, slug} = useParams();
@@ -43,6 +44,12 @@ export const useProblemDetail = () => {
         staleTime: 0,
         refetchOnMount: "always"
     });
+
+    useEffect(() => {
+        if (problem?.title) {
+            setDocumentTitle(problem.title);
+        }
+    }, [problem?.title]);
 
     const {data: rawSubmissions, isLoading: isSubmissionsLoading} = useQuery({
         queryKey: ["submissions", problem?.id],

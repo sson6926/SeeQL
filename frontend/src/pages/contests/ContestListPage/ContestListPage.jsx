@@ -9,6 +9,7 @@ import {CreateContestDialog} from "../components/CreateContestDialog.jsx";
 import {RegisterContestDialog} from "../components/RegisterContestDialog.jsx";
 import {ContestCardItem} from "./components/ContestCardItem.jsx";
 import {useContestList} from "./useContestList.js";
+import {useDocumentTitle} from "@hooks/useDocumentTitle.js";
 
 const STATUS_CHIPS = {
     ONGOING: {label: "ĐANG DIỄN RA", color: "success"},
@@ -18,6 +19,8 @@ const STATUS_CHIPS = {
 };
 
 export const ContestListPage = () => {
+    useDocumentTitle("Kỳ thi");
+
     const {
         isAdmin,
         isTeacher,

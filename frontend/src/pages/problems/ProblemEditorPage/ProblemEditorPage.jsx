@@ -11,6 +11,7 @@ import {ProblemBasicInfoStep} from "./components/ProblemBasicInfoStep.jsx";
 import {ProblemSchemaStep} from "./components/ProblemSchemaStep.jsx";
 import {ProblemTestCaseStep} from "./components/ProblemTestCaseStep.jsx";
 import {ProblemPreviewStep} from "./components/ProblemPreviewStep.jsx";
+import {useDocumentTitle} from "@hooks/useDocumentTitle.js";
 import {lazyNamed} from "@utils/routing/lazyNamed.js";
 
 const CancelConfirmDialog = lazyNamed(() => import("@ui/modal/CancelConfirmDialog.jsx"), "CancelConfirmDialog");
@@ -21,6 +22,8 @@ export const ProblemEditorPage = () => {
     const {form, stepper, dialogs, actions} = useProblemEditor();
     const {id, isEditMode, formData, setFormData, errors, updateField} = form;
     const {activeStep, setActiveStep, isLastStep, onNextStep, onPrevStep} = stepper;
+
+    useDocumentTitle(isEditMode ? "Chỉnh sửa bài tập" : "Tạo bài tập");
 
     const cancelRedirectUrl = useMemo(() => {
         const prefix = getProblemRoutePrefix(location.pathname);

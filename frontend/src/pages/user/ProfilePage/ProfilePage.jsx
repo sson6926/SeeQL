@@ -6,10 +6,13 @@ import {useProfile} from "./useProfile.js";
 import {ProfileHeader} from "./components/ProfileHeader.jsx";
 import {ProfileActivityCard} from "./components/ProfileActivityCard.jsx";
 import {ChangePasswordCard} from "./components/ChangePasswordCard.jsx";
+import {useDocumentTitle} from "@hooks/useDocumentTitle.js";
 
 const EditUserDialog = lazyNamed(() => import("@ui/modal/EditUserDialog.jsx"), "EditUserDialog");
 
 export const ProfilePage = () => {
+    useDocumentTitle("Hồ sơ cá nhân");
+
     const {
         userProfile,
         isOwnProfile,

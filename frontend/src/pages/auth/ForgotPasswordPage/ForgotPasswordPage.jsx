@@ -2,8 +2,11 @@ import {Box, Button, Card, Link, TextField, Typography} from "@mui/material";
 import {Link as RouterLink} from "react-router-dom";
 import {AUTH_PATHS} from "@constants/routePaths.js";
 import {useForgotPassword} from "@pages/auth/ForgotPasswordPage/useForgotPassword.js";
+import {useDocumentTitle} from "@hooks/useDocumentTitle.js";
 
 export const ForgotPasswordPage = () => {
+    useDocumentTitle("Quên mật khẩu");
+
     const {
         step,
         isCodeSent,
