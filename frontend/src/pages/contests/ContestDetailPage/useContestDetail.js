@@ -1,4 +1,4 @@
-import {useMemo, useState} from "react";
+import {useEffect, useMemo, useState} from "react";
 import {useLocation, useNavigate, useParams} from "react-router-dom";
 import {useQuery} from "@tanstack/react-query";
 import dayjs from "dayjs";
@@ -9,6 +9,7 @@ import {CONTEST_MODE, CONTEST_STATUS, CONTEST_TABS, CONTEST_VISIBILITY, DEFAULT_
 import {getProblemRoutePrefix} from "@utils/problem/problemHelpers.js";
 import {formatDuration} from "@utils/date/dateHelpers.js";
 import {getContestBySlug, getContestLeaderboard, getContestParticipants, getContestProblems, getContestSubmissions} from "@services/contestService.js";
+import {setDocumentTitle} from "@hooks/useDocumentTitle.js";
 
 export const useContestDetail = () => {
     const {id} = useParams();
@@ -28,6 +29,13 @@ export const useContestDetail = () => {
         retry: false,
         refetchOnMount: "always"
     });
+
+    const contestTitle = apiContest?.data?.title || apiContest?.title;
+    useEffect(() => {
+        if (contestTitle) {
+            setDocumentTitle(contestTitle);
+        }
+    }, [contestTitle]);
 
     const contestSlug = apiContest?.data?.slug || apiContest?.slug || id;
     const contestId = apiContest?.data?.id || apiContest?.id;

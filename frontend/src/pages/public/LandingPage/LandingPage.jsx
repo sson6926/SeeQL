@@ -6,9 +6,12 @@ import {LandingFooter} from "@pages/public/LandingPage/LandingFooter.jsx";
 import {LandingHeroSection} from "@pages/public/LandingPage/LandingHeroSection.jsx";
 import {LandingFeaturesSection} from "@pages/public/LandingPage/LandingFeaturesSection.jsx";
 import {useAuth} from "@hooks/auth/useAuth.js";
+import {useDocumentTitle} from "@hooks/useDocumentTitle.js";
 import {getRedirectPathByRole} from "@utils/auth/roleNavigation.js";
 
 export const LandingPage = () => {
+    useDocumentTitle("Nền tảng luyện tập truy vấn SQL");
+
     const {isAuthenticated, activeRole, isInitialized} = useAuth();
     const navigate = useNavigate();
 

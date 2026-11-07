@@ -9,6 +9,7 @@ import {ArrowBack} from "@mui/icons-material";
 import {useContestParticipantsManage} from "./useContestParticipantsManage.js";
 import {CandidateBankPanel} from "./components/CandidateBankPanel.jsx";
 import {CurrentParticipantsPanel} from "./components/CurrentParticipantsPanel.jsx";
+import {useDocumentTitle} from "@hooks/useDocumentTitle.js";
 
 export const ContestParticipantsManagePage = () => {
     const {
@@ -34,6 +35,8 @@ export const ContestParticipantsManagePage = () => {
         handleToggleAllAvailable,
         handleAddSelected
     } = useContestParticipantsManage();
+
+    useDocumentTitle(contest?.title ? `Thí sinh kỳ thi ${contest.title}` : "Quản lý thí sinh");
 
     if (isContestLoading) {
         return (

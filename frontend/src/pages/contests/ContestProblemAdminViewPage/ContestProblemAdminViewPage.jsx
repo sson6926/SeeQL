@@ -8,6 +8,7 @@ import {ProblemSolutionTab} from "@pages/problems/ProblemDetailPage/components/P
 import {useContestProblemAdminView} from "./useContestProblemAdminView.js";
 import {ContestSubmissionViewerDialog} from "./components/ContestSubmissionViewerDialog.jsx";
 import {ContestProblemAdminSubmissionsTab} from "./components/ContestProblemAdminSubmissionsTab.jsx";
+import {useDocumentTitle} from "@hooks/useDocumentTitle.js";
 
 export const ContestProblemAdminViewPage = () => {
     const {
@@ -31,6 +32,12 @@ export const ContestProblemAdminViewPage = () => {
         canSeeOriginalTitle,
         navigateBack
     } = useContestProblemAdminView();
+
+    const displayedTitle = canSeeOriginalTitle && problem?.title
+        ? problem.title
+        : (problemLabel ? `Bài thi ${String(problemLabel).toUpperCase()}` : "Chi tiết bài thi");
+
+    useDocumentTitle(displayedTitle);
 
     const diffProps = getDifficultyTagProps(problem?.difficulty || "MEDIUM");
 

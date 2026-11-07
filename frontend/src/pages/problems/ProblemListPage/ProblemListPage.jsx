@@ -11,11 +11,14 @@ import {ProblemListToolbar} from "./components/ProblemListToolbar.jsx";
 import {ProblemCardItem} from "./components/ProblemCardItem.jsx";
 import {ProblemActionMenu} from "./components/ProblemActionMenu.jsx";
 import {ProblemCreateButtonGroup} from "./components/ProblemCreateButtonGroup.jsx";
+import {useDocumentTitle} from "@hooks/useDocumentTitle.js";
 
 const FileUploadDialog = lazyNamed(() => import("@ui/modal/FileUploadDialog.jsx"), "FileUploadDialog");
 const DeleteConfirmDialog = lazyNamed(() => import("@ui/modal/DeleteConfirmDialog.jsx"), "DeleteConfirmDialog");
 
 export const ProblemListPage = () => {
+    useDocumentTitle("Danh sách bài tập");
+
     const location = useLocation();
     const {data, filters, pagination, sorting, menus, dialogs, permissions, actions} = useProblemList();
     const {handleDownloadTemplate, handleFileSelected} = useProblemImport({

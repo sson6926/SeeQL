@@ -9,6 +9,7 @@ import {useContestProblemsManage} from "./useContestProblemsManage.js";
 import {ContestBuilderHeader} from "./components/ContestBuilderHeader.jsx";
 import {ProblemBankPanel} from "./components/ProblemBankPanel.jsx";
 import {ContestProblemsCanvas} from "./components/ContestProblemsCanvas.jsx";
+import {useDocumentTitle} from "@hooks/useDocumentTitle.js";
 
 const ContestProblemsManageContent = ({
     contest,
@@ -120,6 +121,8 @@ export const ContestProblemsManagePage = () => {
     const contest = contestData?.data || contestData;
     const actualSlug = contest?.slug || contestParam;
     const contestId = contest?.id || (Number(contestParam) && !isNaN(Number(contestParam)) ? Number(contestParam) : null);
+
+    useDocumentTitle(contest?.title ? `Đề thi ${contest.title}` : "Quản lý đề thi");
 
     const {data: problemsData, isLoading: isProblemsLoading} = useQuery({
         queryKey: ["adminContestProblems", contestId],

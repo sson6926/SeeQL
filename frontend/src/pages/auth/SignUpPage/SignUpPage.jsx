@@ -2,8 +2,11 @@ import {Box, Button, Card, Link, TextField, Typography} from "@mui/material";
 import {Link as RouterLink} from "react-router-dom";
 import {AUTH_PATHS} from "@constants/routePaths.js";
 import {useSignUp} from "@pages/auth/SignUpPage/useSignUp.js";
+import {useDocumentTitle} from "@hooks/useDocumentTitle.js";
 
 export const SignUpPage = () => {
+    useDocumentTitle("Đăng ký");
+
     const {
         register,
         handleSubmit,

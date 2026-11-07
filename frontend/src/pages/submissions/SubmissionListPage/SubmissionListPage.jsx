@@ -10,9 +10,12 @@ import {SubmissionCardItem} from "./components/SubmissionCardItem.jsx";
 import {SubmissionDetailModal} from "./components/SubmissionDetailModal.jsx";
 import {SubmissionActionMenu} from "./components/SubmissionActionMenu.jsx";
 import {useAuth} from "@hooks/auth/useAuth.js";
+import {useDocumentTitle} from "@hooks/useDocumentTitle.js";
 import {getDialectLabel} from "@constants/problemConstants.js";
 
 export const SubmissionListPage = () => {
+    useDocumentTitle("Lịch sử nộp bài");
+
     const location = useLocation();
     const isStudent = location.pathname.startsWith("/student");
     const {data, problemsMap, pagination, detailModal} = useSubmissionList();
