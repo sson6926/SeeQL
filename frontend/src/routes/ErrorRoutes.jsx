@@ -29,8 +29,6 @@ export const ErrorRoutes = () => {
         >
             <Route path={ERROR_PATHS[403]} element={<ErrorPage errorCode={403} />} />
             <Route path={ERROR_PATHS[404]} element={<ErrorPage errorCode={404} />} />
-            <Route path={ERROR_PATHS[500]} element={<ErrorPage errorCode={500} />} />
-            <Route path={ERROR_PATHS.MAINTENANCE} element={<ErrorPage errorCode="maintenance" />} />
             <Route path="*" element={<ErrorPage errorCode={404} />} />
         </Route>
     );
