@@ -12,13 +12,13 @@ export function buildNavbarFromItems(items) {
         const positions = Array.isArray(item.position) ? item.position : [item.position];
 
         positions.forEach(pos => {
-            if (config[pos])  config[pos].push({ ...item, __order: item.order?.[pos] ?? 999 });
+            if (config[pos])  config[pos].push({...item, __order: item.order?.[pos] ?? 999});
             else console.warn(`Position "${pos}" is invalid. Item is passed:`, item);
         });
     });
 
     Object.keys(config).forEach(pos => {
-        config[pos] = config[pos].sort((a, b) => a.__order - b.__order) .map(({ ...rest}) => rest);
+        config[pos] = config[pos].sort((a, b) => a.__order - b.__order) .map(({...rest}) => rest);
     });
 
     return config;

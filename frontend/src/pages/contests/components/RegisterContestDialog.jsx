@@ -1,13 +1,13 @@
-import { useState } from "react";
+import {useState} from "react";
 import {Button, Dialog, DialogActions, DialogContent, DialogTitle, Typography} from "@mui/material";
 import {LockOutlined} from "@mui/icons-material";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useSnackbar } from "notistack";
-import { FormInput } from "@ui/form/FormInput.jsx";
-import { registerContest } from "@services/contestService.js";
+import {useMutation, useQueryClient} from "@tanstack/react-query";
+import {useSnackbar} from "notistack";
+import {FormInput} from "@ui/form/FormInput.jsx";
+import {registerContest} from "@services/contestService.js";
 
-export const RegisterContestDialog = ({ open = false, contest = null, onClose, onSuccess }) => {
-    const { enqueueSnackbar } = useSnackbar();
+export const RegisterContestDialog = ({open = false, contest = null, onClose, onSuccess}) => {
+    const {enqueueSnackbar} = useSnackbar();
     const queryClient = useQueryClient();
     const [password, setPassword] = useState("");
     const [error, setError] = useState("");
@@ -88,8 +88,8 @@ export const RegisterContestDialog = ({ open = false, contest = null, onClose, o
                 Đăng ký kỳ thi kín
             </DialogTitle>
 
-            <DialogContent sx={{ p: 0, mb: 3 }}>
-                <Typography variant="body2" sx={{ color: "text.secondary", mb: 2 }}>
+            <DialogContent sx={{p: 0, mb: 3}}>
+                <Typography variant="body2" sx={{color: "text.secondary", mb: 2}}>
                     Kỳ thi <b>{contest?.title}</b> là kỳ thi kín. Vui lòng nhập mật khẩu do giảng viên hoặc ban tổ chức cung cấp để tham gia.
                 </Typography>
                 <FormInput
@@ -109,7 +109,7 @@ export const RegisterContestDialog = ({ open = false, contest = null, onClose, o
                 />
             </DialogContent>
 
-            <DialogActions sx={{ p: 0, justifyContent: "flex-end", gap: 1.25 }}>
+            <DialogActions sx={{p: 0, justifyContent: "flex-end", gap: 1.25}}>
                 <Button
                     onClick={handleClose}
                     variant="text"

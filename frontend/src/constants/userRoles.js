@@ -31,11 +31,11 @@ export const ROLE_BASE_PATHS = Object.fromEntries(
 );
 
 export const ROLE_CONFIG_MAP = Object.fromEntries(
-    Object.entries(ROLE_DEFINITIONS).map(([key, def]) => [key, { label: def.label, color: def.color }])
+    Object.entries(ROLE_DEFINITIONS).map(([key, def]) => [key, {label: def.label, color: def.color}])
 );
 
 export const USER_ROLE_OPTIONS = [
-    { value: "", label: "Tất cả vai trò" },
+    {value: "", label: "Tất cả vai trò"},
     ...Object.entries(ROLE_DEFINITIONS).map(([key, def]) => ({
         value: key,
         label: def.label

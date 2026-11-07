@@ -1,4 +1,4 @@
-import { alpha } from "@mui/material/styles";
+import {alpha} from "@mui/material/styles";
 
 export const components = {
     MuiButton: {
@@ -7,8 +7,8 @@ export const components = {
                 textTransform: "none",
                 borderRadius: 8,
                 boxShadow: "none",
-                "&:hover": { boxShadow: "none" },
-                "&:active": { boxShadow: "none" },
+                "&:hover": {boxShadow: "none"},
+                "&:active": {boxShadow: "none"},
             },
             sizeSmall: {
                 height: 30,
@@ -22,7 +22,7 @@ export const components = {
                 fontSize: "0.875rem",
                 padding: "0 16px",
             },
-            outlinedPrimary: ({ theme }) => ({
+            outlinedPrimary: ({theme}) => ({
                 color: theme.palette.mode === "dark" ? (theme.palette.primary.light || "#93c5fd") : theme.palette.primary.main,
                 borderColor: theme.palette.mode === "dark" ? (theme.palette.primary.light || "#93c5fd") : undefined,
                 fontWeight: 600,
@@ -39,7 +39,7 @@ export const components = {
             scrollButtons: "auto",
         },
         styleOverrides: {
-            indicator: ({ theme }) => ({
+            indicator: ({theme}) => ({
                 backgroundColor: theme.palette.mode === "dark" ? (theme.palette.primary.light || "#93c5fd") : theme.palette.primary.main,
             }),
         },
@@ -47,7 +47,7 @@ export const components = {
 
     MuiTab: {
         styleOverrides: {
-            root: ({ theme }) => ({
+            root: ({theme}) => ({
                 "&.Mui-selected": {
                     color: theme.palette.mode === "dark" ? (theme.palette.primary.light || "#93c5fd") : theme.palette.primary.main,
                     "& .MuiSvgIcon-root": {
@@ -60,7 +60,7 @@ export const components = {
 
     MuiLink: {
         styleOverrides: {
-            root: ({ theme }) => ({
+            root: ({theme}) => ({
                 color: theme.palette.mode === "dark" ? (theme.palette.primary.light || "#93c5fd") : theme.palette.primary.main,
             }),
         },
@@ -68,7 +68,7 @@ export const components = {
 
     MuiSvgIcon: {
         styleOverrides: {
-            colorPrimary: ({ theme }) => ({
+            colorPrimary: ({theme}) => ({
                 color: theme.palette.mode === "dark" ? (theme.palette.primary.light || "#93c5fd") : theme.palette.primary.main,
             }),
         },
@@ -95,7 +95,7 @@ export const components = {
 
     MuiAlert: {
         styleOverrides: {
-            root: ({ ownerState, theme }) => {
+            root: ({ownerState, theme}) => {
                 const severity = ownerState?.severity || "info";
                 const alertColors = theme.palette.alert;
 
@@ -129,7 +129,7 @@ export const components = {
 
     MuiInput: {
         styleOverrides: {
-            input: ({ theme }) => ({
+            input: ({theme}) => ({
                 fontSize: "0.875rem",
                 "&:-webkit-autofill": {
                     WebkitBoxShadow: `0 0 0 1000px ${theme.palette.background.paper} inset !important`,
@@ -142,7 +142,7 @@ export const components = {
 
     MuiOutlinedInput: {
         styleOverrides: {
-            root: ({ theme }) => {
+            root: ({theme}) => {
                 const inputColors = theme.palette.input;
 
                 return {
@@ -167,7 +167,7 @@ export const components = {
                 };
             },
 
-            input: ({ theme }) => ({
+            input: ({theme}) => ({
                 padding: "0.375rem 0.75rem",
                 fontSize: "0.875rem",
                 "&.MuiInputBase-inputSizeSmall": {
