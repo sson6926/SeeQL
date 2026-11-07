@@ -1,8 +1,8 @@
-import { useState } from "react";
-import { Alert, AlertTitle, Box, Card, Chip, Grid, Tab, Tabs, Typography } from "@mui/material";
-import { CheckCircleOutlined, Code, EditNote, Person, School, Visibility } from "@mui/icons-material";
-import { MarkdownEditorCard } from "@ui/editor/markdown/MarkdownEditorCard.jsx";
-import { SqlCodeEditorCard } from "@ui/editor/code/SqlCodeEditorCard.jsx";
+import {useState} from "react";
+import {Alert, AlertTitle, Box, Card, Chip, Grid, Tab, Tabs, Typography} from "@mui/material";
+import {CheckCircleOutlined, Code, EditNote, Person, School, Visibility} from "@mui/icons-material";
+import {MarkdownEditorCard} from "@ui/editor/markdown/MarkdownEditorCard.jsx";
+import {SqlCodeEditorCard} from "@ui/editor/code/SqlCodeEditorCard.jsx";
 
 const SAMPLE_TEACHER_MARKDOWN = `# Bài tập SQL: Nhân viên có lương cao hơn quản lý
 
@@ -76,7 +76,7 @@ export const SampleEditorPage = () => {
             message: "Truy vấn thực thi thành công! Khớp 100% kết quả kiểm thử mẫu.",
             executedAt: new Date().toLocaleTimeString(),
             rows: [
-                { Employee: "Joe" }
+                {Employee: "Joe"}
             ]
         });
     };
@@ -87,15 +87,15 @@ export const SampleEditorPage = () => {
     };
 
     return (
-        <Box sx={{ pb: 8 }}>
-            <Box sx={{ mb: 4 }}>
-                <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, mb: 1 }}>
-                    <Typography variant="h4" sx={{ fontWeight: 800, color: "text.primary" }}>
+        <Box sx={{pb: 8}}>
+            <Box sx={{mb: 4}}>
+                <Box sx={{display: "flex", alignItems: "center", gap: 1.5, mb: 1}}>
+                    <Typography variant="h4" sx={{fontWeight: 800, color: "text.primary"}}>
                         Bộ công cụ Soạn thảo Code (SeeQL Editor Suite)
                     </Typography>
-                    <Chip label="Sample Showcase" color="primary" size="small" sx={{ fontWeight: 700 }} />
+                    <Chip label="Sample Showcase" color="primary" size="small" sx={{fontWeight: 700}} />
                 </Box>
-                <Typography variant="body1" sx={{ color: "text.secondary" }}>
+                <Typography variant="body1" sx={{color: "text.secondary"}}>
                     Trang trình diễn 3 biến thể Editor tối ưu cho từng vai trò người dùng: Soạn đề Markdown cho Giáo
                     viên, Viết truy vấn cho Sinh viên, và Xem lại bài nộp (Chỉ đọc).
                 </Typography>
@@ -125,11 +125,11 @@ export const SampleEditorPage = () => {
                         }
                     }}
                 >
-                    <Tab icon={<School sx={{ fontSize: 18 }} />} iconPosition="start"
+                    <Tab icon={<School sx={{fontSize: 18}} />} iconPosition="start"
                         label="1. Giảng viên: Soạn đề Markdown & SQL" />
-                    <Tab icon={<Code sx={{ fontSize: 18 }} />} iconPosition="start"
+                    <Tab icon={<Code sx={{fontSize: 18}} />} iconPosition="start"
                         label="2. Sinh viên: Viết & Chạy truy vấn SQL" />
-                    <Tab icon={<Visibility sx={{ fontSize: 18 }} />} iconPosition="start"
+                    <Tab icon={<Visibility sx={{fontSize: 18}} />} iconPosition="start"
                         label="3. Sinh viên / Chấm bài: Xem lại Code (Read-Only)" />
                 </Tabs>
             </Card>
@@ -137,8 +137,8 @@ export const SampleEditorPage = () => {
             {activeTab === 0 && (
                 <Grid container spacing={3}>
                     <Grid size={12}>
-                        <Alert severity="info" sx={{ mb: 2, borderRadius: 1.5 }}>
-                            <AlertTitle sx={{ fontWeight: 700 }}>Chế độ Giảng viên Soạn đề bài</AlertTitle>
+                        <Alert severity="info" sx={{mb: 2, borderRadius: 1.5}}>
+                            <AlertTitle sx={{fontWeight: 700}}>Chế độ Giảng viên Soạn đề bài</AlertTitle>
                             Tích hợp đầy đủ: Macro định dạng, Menu mẫu đề bài 1-click, Căn thẳng hàng bảng tự động,
                             Dán ảnh trực tiếp từ Clipboard, Tự động viết HOA SQL trong khối code và Tab xem trước
                             sống động.
@@ -154,7 +154,7 @@ export const SampleEditorPage = () => {
 
             {activeTab === 1 && (
                 <Grid container spacing={3}>
-                    <Grid size={{ xs: 12, lg: 8 }}>
+                    <Grid size={{xs: 12, lg: 8}}>
                         <SqlCodeEditorCard
                             title="Trình soạn thảo SQL (Sinh viên làm bài)"
                             value={studentSql}
@@ -168,19 +168,19 @@ export const SampleEditorPage = () => {
                             <Alert
                                 icon={<CheckCircleOutlined fontSize="inherit" />}
                                 severity="success"
-                                sx={{ mt: 2.5, borderRadius: 1.5 }}
+                                sx={{mt: 2.5, borderRadius: 1.5}}
                             >
-                                <AlertTitle sx={{ fontWeight: 700 }}>
+                                <AlertTitle sx={{fontWeight: 700}}>
                                     {runOutput.message} ({runOutput.executedAt})
                                 </AlertTitle>
-                                <Typography variant="body2" sx={{ fontFamily: "monospace", mt: 0.5 }}>
+                                <Typography variant="body2" sx={{fontFamily: "monospace", mt: 0.5}}>
                                     Kết quả trả về: {JSON.stringify(runOutput.rows)}
                                 </Typography>
                             </Alert>
                         )}
                     </Grid>
 
-                    <Grid size={{ xs: 12, lg: 4 }}>
+                    <Grid size={{xs: 12, lg: 4}}>
                         <Card elevation={0} sx={{
                             p: 3,
                             borderRadius: 1.5,
@@ -188,26 +188,26 @@ export const SampleEditorPage = () => {
                             borderColor: "divider",
                             height: "100%"
                         }}>
-                            <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 2 }}>
-                                <EditNote sx={{ color: "primary.main" }} />
-                                <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>
+                            <Box sx={{display: "flex", alignItems: "center", gap: 1, mb: 2}}>
+                                <EditNote sx={{color: "primary.main"}} />
+                                <Typography variant="subtitle1" sx={{fontWeight: 700}}>
                                     Tính năng Trình làm bài SQL
                                 </Typography>
                             </Box>
-                            <Typography variant="body2" sx={{ color: "text.secondary", lineHeight: 1.7, mb: 2 }}>
+                            <Typography variant="body2" sx={{color: "text.secondary", lineHeight: 1.7, mb: 2}}>
                                 • <b>Gợi ý từ khóa toàn màn hình:</b> Nhấn <code>Ctrl + Space</code> để hiển thị gợi ý
                                 60+ từ khóa SQL.
                             </Typography>
-                            <Typography variant="body2" sx={{ color: "text.secondary", lineHeight: 1.7, mb: 2 }}>
+                            <Typography variant="body2" sx={{color: "text.secondary", lineHeight: 1.7, mb: 2}}>
                                 • <b>Tự động viết HOA SQL:</b> Gõ chữ thường
                                 (như <code>select</code>, <code>from</code>, <code>where</code>) và nhấn dấu
                                 cách/Enter để tự động chuyển thành chữ HOA.
                             </Typography>
-                            <Typography variant="body2" sx={{ color: "text.secondary", lineHeight: 1.7, mb: 2 }}>
+                            <Typography variant="body2" sx={{color: "text.secondary", lineHeight: 1.7, mb: 2}}>
                                 • <b>Phím tắt Chạy code:</b> Nhấn <code>Ctrl + Enter</code> để thực thi truy vấn
                                 ngay lập tức.
                             </Typography>
-                            <Typography variant="body2" sx={{ color: "text.secondary", lineHeight: 1.7 }}>
+                            <Typography variant="body2" sx={{color: "text.secondary", lineHeight: 1.7}}>
                                 • <b>Phóng to / Thu nhỏ:</b> Cụm nút +/- kích thước font chữ trực quan.
                             </Typography>
                         </Card>
@@ -217,7 +217,7 @@ export const SampleEditorPage = () => {
 
             {activeTab === 2 && (
                 <Grid container spacing={3}>
-                    <Grid size={{ xs: 12, lg: 8 }}>
+                    <Grid size={{xs: 12, lg: 8}}>
                         <SqlCodeEditorCard
                             title="Xem lại bài nộp (Lịch sử làm bài)"
                             value={SAMPLE_REVIEW_QUERY}
@@ -226,7 +226,7 @@ export const SampleEditorPage = () => {
                         />
                     </Grid>
 
-                    <Grid size={{ xs: 12, lg: 4 }}>
+                    <Grid size={{xs: 12, lg: 4}}>
                         <Card elevation={0} sx={{
                             p: 3,
                             borderRadius: 1.5,
@@ -234,19 +234,19 @@ export const SampleEditorPage = () => {
                             borderColor: "divider",
                             height: "100%"
                         }}>
-                            <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 2 }}>
-                                <Person sx={{ color: "text.secondary" }} />
-                                <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>
+                            <Box sx={{display: "flex", alignItems: "center", gap: 1, mb: 2}}>
+                                <Person sx={{color: "text.secondary"}} />
+                                <Typography variant="subtitle1" sx={{fontWeight: 700}}>
                                     Chế độ Khóa chỉnh sửa (Read-Only)
                                 </Typography>
                             </Box>
-                            <Typography variant="body2" sx={{ color: "text.secondary", lineHeight: 1.7, mb: 2 }}>
+                            <Typography variant="body2" sx={{color: "text.secondary", lineHeight: 1.7, mb: 2}}>
                                 • Khóa toàn bộ con trỏ và thao tác sửa đổi nội dung.
                             </Typography>
-                            <Typography variant="body2" sx={{ color: "text.secondary", lineHeight: 1.7, mb: 2 }}>
+                            <Typography variant="body2" sx={{color: "text.secondary", lineHeight: 1.7, mb: 2}}>
                                 • Giữ nguyên tính năng tô màu cú pháp, đánh số dòng và sao chép văn bản.
                             </Typography>
-                            <Typography variant="body2" sx={{ color: "text.secondary", lineHeight: 1.7 }}>
+                            <Typography variant="body2" sx={{color: "text.secondary", lineHeight: 1.7}}>
                                 • Tích hợp nhãn <b>CHỈ ĐỌC</b> góc trên và phóng to/thu nhỏ cỡ chữ linh hoạt.
                             </Typography>
                         </Card>
