@@ -16,6 +16,7 @@ public class JudgeResultListener {
 
     private final ObjectMapper objectMapper;
     private final JudgeResultService judgeResultService;
+    private final AiJudgeRequests aiJudgeRequests;
     private final ConfirmedPublisher confirmedPublisher;
 
     @RabbitListener(queues = "judge.result", ackMode = "MANUAL",
@@ -27,7 +28,9 @@ public class JudgeResultListener {
                     resultMessage.getBody(),
                     JudgeMessages.Result.class
             );
-            judgeResultService.apply(judgeResult); // Transaction commits before ACK.
+            if (!aiJudgeRequests.complete(judgeResult)) {
+                judgeResultService.apply(judgeResult); // Transaction commits before ACK.
+            }
         } catch (tools.jackson.core.JacksonException | IllegalArgumentException exception) {
             log.warn("Rejecting invalid judging result", exception);
             rabbitChannel.basicReject(deliveryTag, false);

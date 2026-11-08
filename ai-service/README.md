@@ -96,6 +96,16 @@ Fixtures chỉ có các trường allowlist `id`, `title`, `statement`, `schema`
 
 ## API và SSE
 
+### Tool chạy thử SQL qua judge backend
+
+Backend Java cung cấp endpoint nội bộ `POST /api/internal/ai/sql-runs`. AI service gửi `X-AI-Service-Key` (cấu hình cùng giá trị `AI_SERVICE_API_KEY` ở backend) và JSON:
+
+```json
+{"problemId": 1, "sql": "SELECT * FROM orders", "dialect": "MYSQL"}
+```
+
+Endpoint chạy job `RUN` qua cùng RabbitMQ queue và judge worker như lượt chạy thử của người dùng; trả kết quả judge đồng bộ và không tạo submission trong DB. Lượt chạy chỉ dùng test case mẫu. Cấu hình `AI_JUDGE_TIMEOUT_MS` kiểm soát thời gian chờ kết quả. Hiện correlation registry ở backend lưu trong bộ nhớ, nên endpoint này yêu cầu một backend instance.
+
 | API | Chức năng |
 |---|---|
 | `GET /health/live` | Tiến trình sống |

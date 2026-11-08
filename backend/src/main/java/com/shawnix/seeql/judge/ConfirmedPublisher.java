@@ -33,4 +33,14 @@ public class ConfirmedPublisher {
 
         send("judge.jobs", routingKey, new Message(payloadJson.getBytes(StandardCharsets.UTF_8), messageProperties));
     }
+
+    public void publishJob(String routingKey, String payloadJson, long correlationId) throws Exception {
+        MessageProperties properties = new MessageProperties();
+        properties.setContentType("application/json");
+        properties.setDeliveryMode(MessageDeliveryMode.PERSISTENT);
+        properties.setCorrelationId(Long.toString(correlationId));
+        properties.setMessageId(Long.toString(correlationId));
+        send("judge.jobs", routingKey,
+                new Message(payloadJson.getBytes(StandardCharsets.UTF_8), properties));
+    }
 }
