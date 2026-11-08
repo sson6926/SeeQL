@@ -15,7 +15,8 @@ from app.infrastructure.llm.client import LLMClient
 def create_app(settings=None, llm=None):
     settings = settings or Settings()
     repo = Repository(settings.database_path)
-    registry = ToolRegistry(settings.fixtures_path, settings.backend_base_url)
+    registry = ToolRegistry(settings.fixtures_path, settings.backend_base_url,
+                            settings.ai_service_api_key, settings.judge_timeout_seconds)
 
     @asynccontextmanager
     async def lifespan(app):

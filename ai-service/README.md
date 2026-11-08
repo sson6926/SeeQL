@@ -104,7 +104,7 @@ Backend Java cung cấp endpoint nội bộ `POST /api/internal/ai/sql-runs`. AI
 {"problemId": 1, "sql": "SELECT * FROM orders", "dialect": "MYSQL"}
 ```
 
-Endpoint chạy job `RUN` qua cùng RabbitMQ queue và judge worker như lượt chạy thử của người dùng; trả kết quả judge đồng bộ và không tạo submission trong DB. Lượt chạy chỉ dùng test case mẫu. Cấu hình `AI_JUDGE_TIMEOUT_MS` kiểm soát thời gian chờ kết quả. Hiện correlation registry ở backend lưu trong bộ nhớ, nên endpoint này yêu cầu một backend instance.
+Endpoint chạy job `RUN` qua cùng RabbitMQ queue và judge worker như lượt chạy thử của người dùng; trả kết quả judge đồng bộ và không tạo submission trong DB. Lượt chạy chỉ dùng test case mẫu. AI service gọi endpoint này bằng `AI_SERVICE_API_KEY`; `JUDGE_TIMEOUT_SECONDS` và `TOOL_TIMEOUT_SECONDS` cần đủ dài cho thời gian chạy judge. Backend dùng `AI_JUDGE_TIMEOUT_MS` để đặt thời gian chờ kết quả. Hiện correlation registry ở backend lưu trong bộ nhớ, nên endpoint này yêu cầu một backend instance.
 
 | API | Chức năng |
 |---|---|

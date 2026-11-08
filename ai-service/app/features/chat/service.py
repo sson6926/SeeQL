@@ -147,18 +147,19 @@ class ChatService:
                 started = monotonic()
                 fn = tc["function"]
                 try:
-                    await emit("tool_start", {"tool_call_id":tc["id"],"name":fn["name"],"arguments":fn["arguments"],"mock":fn["name"] != "get_problem"})
+                    is_mock = fn["name"] in ("get_database_schema", "check_sql")
+                    await emit("tool_start", {"tool_call_id":tc["id"],"name":fn["name"],"arguments":fn["arguments"],"mock":is_mock})
                     async with asyncio.timeout(self.s.tool_timeout_seconds):
                         result = await self.registry.execute(fn["name"], fn["arguments"], body.problem_id)
                     if len(json.dumps(result)) > 20000:
-                        result = {"ok":False,"mock":fn["name"] != "get_problem","error":{"code":"tool_result_limit"}}
+                        result = {"ok":False,"mock":is_mock,"error":{"code":"tool_result_limit"}}
                 except TimeoutError:
-                    result = {"ok":False,"mock":fn["name"] != "get_problem","error":{"code":"tool_timeout","message":"Tool quá thời gian."}}
+                    result = {"ok":False,"mock":is_mock,"error":{"code":"tool_timeout","message":"Tool quá thời gian."}}
                 except asyncio.CancelledError:
                     self.repo.finish_tool(eid, "cancelled", None, int((monotonic()-started)*1000))
                     raise
                 except Exception:
-                    result = {"ok":False,"mock":fn["name"] != "get_problem","error":{"code":"tool_error","message":"Tool không hoàn tất."}}
+                    result = {"ok":False,"mock":is_mock,"error":{"code":"tool_error","message":"Tool không hoàn tất."}}
                 self.repo.finish_tool(eid, "completed" if result["ok"] else "error", result, int((monotonic()-started)*1000))
                 raw_result = json.dumps(result, ensure_ascii=False)
                 messages.append({"role":"tool","tool_call_id":tc["id"],"content":raw_result})

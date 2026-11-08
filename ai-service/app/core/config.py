@@ -6,6 +6,8 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
     llm_base_url: str = "https://api.openai.com/v1"
     backend_base_url: str = "http://localhost:8080"
+    ai_service_api_key: SecretStr = SecretStr("")
+    judge_timeout_seconds: float = Field(50, gt=0, le=180)
     llm_api_key: SecretStr = SecretStr("")
     llm_model: str = ""
     llm_include_usage: bool = True
@@ -14,7 +16,7 @@ class Settings(BaseSettings):
     llm_token_parameter: str = "max_completion_tokens"
     llm_timeout_seconds: float = Field(60, gt=0, le=600)
     turn_timeout_seconds: float = Field(180, gt=0, le=1800)
-    tool_timeout_seconds: float = Field(10, gt=0, le=60)
+    tool_timeout_seconds: float = Field(60, gt=0, le=180)
     max_tool_rounds: int = Field(4, ge=0, le=10)
     max_history_messages: int = Field(20, ge=2, le=200)
     max_context_chars: int = Field(30000, ge=4000, le=200000)
