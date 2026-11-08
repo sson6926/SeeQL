@@ -1,0 +1,43 @@
+from pydantic import Field, SecretStr, field_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+    llm_base_url: str = "https://api.openai.com/v1"
+    backend_base_url: str = "http://localhost:8080"
+    llm_api_key: SecretStr = SecretStr("")
+    llm_model: str = ""
+    llm_include_usage: bool = True
+    llm_require_done: bool = True
+    llm_max_output_tokens: int = Field(2048, ge=1, le=16384)
+    llm_token_parameter: str = "max_completion_tokens"
+    llm_timeout_seconds: float = Field(60, gt=0, le=600)
+    turn_timeout_seconds: float = Field(180, gt=0, le=1800)
+    tool_timeout_seconds: float = Field(10, gt=0, le=60)
+    max_tool_rounds: int = Field(4, ge=0, le=10)
+    max_history_messages: int = Field(20, ge=2, le=200)
+    max_context_chars: int = Field(30000, ge=4000, le=200000)
+    max_output_chars: int = Field(64000, ge=100, le=500000)
+    database_path: str = "data/seeql.db"
+    fixtures_path: str = "fixtures/problems.json"
+    cors_origins: list[str] = ["http://localhost:5173", "http://127.0.0.1:5173"]
+
+    @field_validator("llm_base_url")
+    @classmethod
+    def valid_url(cls, value):
+        from urllib.parse import urlsplit
+        parts = urlsplit(value)
+        if parts.scheme not in ("http", "https") or not parts.netloc or parts.query or parts.fragment or parts.username:
+            raise ValueError("LLM_BASE_URL must be an HTTP(S) base URL without credentials/query")
+        return value.rstrip("/")
+
+    @field_validator("llm_token_parameter")
+    @classmethod
+    def token_parameter(cls, value):
+        if value not in ("max_tokens", "max_completion_tokens"):
+            raise ValueError("Use max_tokens or max_completion_tokens")
+        return value
+
+    def configured(self):
+        return bool(self.llm_api_key.get_secret_value() and self.llm_model.strip())
