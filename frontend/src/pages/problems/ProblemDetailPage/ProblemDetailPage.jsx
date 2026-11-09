@@ -17,36 +17,50 @@ export const ProblemDetailPage = () => {
     const [isConsoleExpanded, setIsConsoleExpanded] = useState(false);
     const [consoleTab, setConsoleTab] = useState(0);
     const {
+        data,
+        editor,
+        execution,
+        permissions,
+        dialogs,
+        actions
+    } = useProblemDetail();
+
+    const {
         problem,
         sampleTestCases,
+        submissions,
         isLoading,
+        isSubmissionsLoading,
         statusProps,
         diffProps,
-        editUrl,
         previewFormData,
-        deleteDialog,
-        userSql,
-        setUserSql,
-        selectedDialect,
-        setSelectedDialect,
-        supportedDialects,
-        executionResult,
+        editUrl
+    } = data;
+    const {
+        sql: userSql,
+        setSql: setUserSql,
+        dialect: selectedDialect,
+        setDialect: setSelectedDialect,
+        supportedDialects
+    } = editor;
+    const {
+        result: executionResult,
         isRunning,
         isSubmitting,
-        submissions,
-        isSubmissionsLoading,
-        handleRunCode,
-        handleSubmitCode,
-        handleResetCode,
+        onRun: handleRunCode,
+        onSubmit: handleSubmitCode,
+        onReset: handleResetCode
+    } = execution;
+    const {
         canEdit,
         canDelete,
         canViewInternalDetails,
         canViewTestCases,
         canViewSchemaSql,
-        canViewSolutionSql,
-        handleBack,
-        handleDelete
-    } = useProblemDetail();
+        canViewSolutionSql
+    } = permissions;
+    const {deleteDialog} = dialogs;
+    const {handleBack, handleDelete} = actions;
 
     const handleRun = (code) => {
         setIsConsoleExpanded(true);
