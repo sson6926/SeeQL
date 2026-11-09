@@ -8,6 +8,7 @@ import {useContestProblemColumns} from "./useContestProblemColumns.jsx";
 export const ContestProblemList = ({
     problems = [],
     onProblemClick,
+    isUpcoming = false,
     canManage = false,
     canSeeOriginalTitle = false,
     canEditContest = false,
@@ -34,6 +35,7 @@ export const ContestProblemList = ({
         canSeeOriginalTitle,
         isStudent,
         isDisqualified,
+        isUpcoming,
         canManage,
         onProblemClick,
         onOpenMenu: handleOpenMenu
@@ -95,7 +97,7 @@ export const ContestProblemList = ({
                     : "Ban tổ chức đang chuẩn bị đề thi, vui lòng quay lại sau."}
                 tableMinWidth={650}
                 onRowClick={(p) => {
-                    if (isDisqualified) return;
+                    if (isDisqualified || (isStudent && isUpcoming)) return;
                     onProblemClick(p);
                 }}
             />
