@@ -1,8 +1,7 @@
-import {lazy, Suspense, useState} from "react";
-import {Box, Button, Card, CircularProgress, Collapse, Typography} from "@mui/material";
+import {useState} from "react";
+import {Box, Button, Card, Collapse, Typography} from "@mui/material";
 import {LockResetOutlined} from "@mui/icons-material";
-
-const ChangePasswordForm = lazy(() => import("./ChangePasswordForm.jsx"));
+import {ChangePasswordForm} from "./ChangePasswordForm.jsx";
 
 export const ChangePasswordCard = ({onConfirm, loading = false}) => {
     const [isExpanded, setIsExpanded] = useState(false);
@@ -63,19 +62,11 @@ export const ChangePasswordCard = ({onConfirm, loading = false}) => {
             </Box>
 
             <Collapse in={isExpanded} timeout="auto" unmountOnExit>
-                <Suspense
-                    fallback={
-                        <Box sx={{display: "flex", justifyContent: "center", py: 3}}>
-                            <CircularProgress size={24}/>
-                        </Box>
-                    }
-                >
-                    <ChangePasswordForm
-                        onConfirm={handleConfirm}
-                        onCancel={() => setIsExpanded(false)}
-                        loading={loading}
-                    />
-                </Suspense>
+                <ChangePasswordForm
+                    onConfirm={handleConfirm}
+                    onCancel={() => setIsExpanded(false)}
+                    loading={loading}
+                />
             </Collapse>
         </Card>
     );
