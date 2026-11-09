@@ -27,7 +27,7 @@ export const SubmissionRoutes = () => (
             </Route>
         </Route>
 
-        <Route element={<ProtectedRoute allowedRoles={[USER_ROLES.TEACHER, USER_ROLES.ADMIN]} />}>
+        <Route element={<ProtectedRoute allowedRoles={[USER_ROLES.TEACHER]} />}>
             <Route
                 key="teacher-submission-routes"
                 element={
@@ -41,7 +41,7 @@ export const SubmissionRoutes = () => (
             </Route>
         </Route>
 
-        <Route element={<ProtectedRoute allowedRoles={[USER_ROLES.USER, USER_ROLES.STUDENT, USER_ROLES.TEACHER, USER_ROLES.ADMIN]} />}>
+        <Route element={<ProtectedRoute allowedRoles={[USER_ROLES.USER]} />}>
             <Route
                 key="student-submission-routes"
                 element={
