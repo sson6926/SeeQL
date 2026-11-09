@@ -3,8 +3,7 @@ import {io} from "socket.io-client";
 import {useQueryClient} from "@tanstack/react-query";
 import {useSnackbar} from "notistack";
 import {useAuth} from "@hooks/auth/useAuth.js";
-
-const SOCKET_URL = import.meta.env.VITE_SOCKET_URL || "http://localhost:9092";
+import {SOCKET_CONFIG} from "@configs/socket/socketConfig.js";
 
 export const useSocket = () => {
     const {token, isAuthenticated} = useAuth();
@@ -13,7 +12,7 @@ export const useSocket = () => {
     const socketRef = useRef(null);
 
     useEffect(() => {
-        if (!isAuthenticated || !token) {
+        if (!isAuthenticated || !token || !SOCKET_CONFIG.url) {
             if (socketRef.current) {
                 socketRef.current.disconnect();
                 socketRef.current = null;
@@ -21,11 +20,12 @@ export const useSocket = () => {
             return;
         }
 
-        const socket = io(SOCKET_URL, {
-            query: {token},
-            transports: ["websocket", "polling"],
-            reconnectionAttempts: 5,
-            reconnectionDelay: 3000
+        const socket = io(SOCKET_CONFIG.url, {
+            ...SOCKET_CONFIG.options,
+            query: {token}
+        });
+
+        socket.on("connect_error", () => {
         });
 
         socket.on("notification", (data) => {
