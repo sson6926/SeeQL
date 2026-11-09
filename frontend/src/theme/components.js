@@ -1,6 +1,27 @@
 import {alpha} from "@mui/material/styles";
 
 export const components = {
+    MuiCssBaseline: {
+        styleOverrides: {
+            html: {
+                scrollbarGutter: "stable",
+            },
+            "*::-webkit-scrollbar": {
+                width: "4px !important",
+                height: "4px !important",
+            },
+            "*::-webkit-scrollbar-track": {
+                backgroundColor: "transparent !important",
+            },
+            "*::-webkit-scrollbar-thumb": {
+                backgroundColor: "rgba(148, 163, 184, 0.3) !important",
+                borderRadius: "99px !important",
+            },
+            "*::-webkit-scrollbar-thumb:hover": {
+                backgroundColor: "rgba(148, 163, 184, 0.6) !important",
+            },
+        },
+    },
     MuiButton: {
         styleOverrides: {
             root: {

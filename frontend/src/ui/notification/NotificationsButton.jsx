@@ -84,16 +84,21 @@ export const NotificationsButton = () => {
                             width: {xs: 300, sm: 360},
                             maxHeight: 420,
                             borderRadius: 1.5,
-                            mt: 1,
                             border: "1px solid",
                             borderColor: "divider",
-                            boxShadow: "0 8px 24px rgba(0,0,0,0.12)"
+                            backgroundColor: "background.paper",
+                            backgroundImage: "none",
+                            boxShadow: (theme) =>
+                                theme.palette.mode === "dark"
+                                    ? "0 10px 30px rgba(0, 0, 0, 0.5)"
+                                    : "0 10px 30px rgba(0, 0, 0, 0.08)",
+                            mt: 1
                         }
                     }
                 }}
             >
                 <Box sx={{px: 2, py: 1.5, display: "flex", justifyContent: "space-between", alignItems: "center"}}>
-                    <Typography variant="subtitle2" sx={{fontWeight: 700}}>
+                    <Typography variant="subtitle2" sx={{fontWeight: 600, lineHeight: 1.2}}>
                         Thông báo
                     </Typography>
                     {unreadCount > 0 && (
@@ -116,16 +121,19 @@ export const NotificationsButton = () => {
                             key={n.id}
                             onClick={() => handleClickItem(n)}
                             sx={{
-                                py: 1.5,
+                                py: 1.25,
                                 px: 2,
                                 display: "flex",
                                 flexDirection: "column",
                                 alignItems: "flex-start",
                                 backgroundColor: n.read ? "transparent" : "action.hover",
-                                whiteSpace: "normal"
+                                borderBottom: "1px solid",
+                                borderColor: "divider",
+                                whiteSpace: "normal",
+                                "&:last-child": {borderBottom: "none"}
                             }}
                         >
-                            <Typography variant="body2" sx={{fontWeight: n.read ? 400 : 700, mb: 0.5}}>
+                            <Typography variant="body2" sx={{fontWeight: n.read ? 400 : 600, mb: 0.35}}>
                                 {n.message}
                             </Typography>
                             <Typography variant="caption" sx={{color: "text.secondary", fontSize: "0.75rem"}}>
