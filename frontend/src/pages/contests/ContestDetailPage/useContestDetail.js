@@ -38,7 +38,6 @@ export const useContestDetail = () => {
     }, [contestTitle]);
 
     const contestSlug = apiContest?.data?.slug || apiContest?.slug || id;
-    const contestId = apiContest?.data?.id || apiContest?.id;
     const contestRawStatus = apiContest?.data?.status || apiContest?.status;
     const isContestActive = contestRawStatus === "ONGOING" || contestRawStatus === "LIVE" || contestRawStatus === "UPCOMING";
 
@@ -206,9 +205,11 @@ export const useContestDetail = () => {
         return rawLeaderboard.filter((u) => u.name && u.name.toLowerCase().includes(term));
     }, [rawLeaderboard, searchTerm]);
 
+    const isUpcoming = contest?.status === CONTEST_STATUS.UPCOMING;
+
     const handleProblemClick = (problem) => {
         if (!contest || contest.status === CONTEST_STATUS.CANCELLED) return;
-        if (isStudent && isDisqualified) return;
+        if (isStudent && (isDisqualified || isUpcoming)) return;
         const prefix = getProblemRoutePrefix(location.pathname);
         const contestKey = contest.slug || contest.id;
         const labelKey = problem.label || problem.code || problem.slug || problem.id;
@@ -246,6 +247,7 @@ export const useContestDetail = () => {
             isOwner,
             canEditContest,
             isDisqualified,
+            isUpcoming,
             formattedTime,
             progressPercent,
             searchTerm

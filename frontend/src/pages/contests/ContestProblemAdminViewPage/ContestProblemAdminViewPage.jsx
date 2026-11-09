@@ -48,11 +48,7 @@ export const ContestProblemAdminViewPage = () => {
             </Box>
         );
     }
-
-    const displayedTitle = canSeeOriginalTitle && problem?.title
-        ? problem.title
-        : `Bài thi ${String(problemLabel).toUpperCase()}`;
-
+    
     return (
         <Box sx={{pb: 5}}>
             <Button
