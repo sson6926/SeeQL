@@ -17,7 +17,7 @@ export const useProblemPermission = () => {
     const isOwner = (problem) => {
         if (!user?.id || !problem) return false;
         const authorId = problem.author?.id ?? problem.created_by ?? problem.createdBy ?? problem.authorId;
-        if (authorId === undefined || authorId === null) return true;
+        if (authorId === undefined || authorId === null) return false;
         return String(authorId) === String(user.id);
     };
 

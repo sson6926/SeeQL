@@ -1,0 +1,137 @@
+import {useCallback, useMemo, useState} from "react";
+
+export const useProblemListFilters = ({canViewInternalDetails}) => {
+    const [queryParams, setQueryParams] = useState({
+        searchTerm: "",
+        selectedTopic: "",
+        selectedDifficulty: "",
+        selectedStatus: "",
+        selectedVisibility: "",
+        orderBy: "createdAt",
+        order: "desc",
+        page: 0,
+        rowsPerPage: 10
+    });
+
+    const apiParams = useMemo(() => {
+        const params = {
+            page: queryParams.page,
+            size: queryParams.rowsPerPage
+        };
+
+        if (queryParams.searchTerm?.trim()) {
+            params.keyword = queryParams.searchTerm.trim();
+        }
+
+        if (queryParams.selectedDifficulty) {
+            params.difficulty = queryParams.selectedDifficulty;
+        }
+
+        if (canViewInternalDetails && queryParams.selectedStatus) {
+            params.status = queryParams.selectedStatus;
+        }
+
+        if (canViewInternalDetails && queryParams.selectedVisibility) {
+            params.visibility = queryParams.selectedVisibility;
+        }
+
+        if (queryParams.selectedTopic) {
+            const topicNum = Number(queryParams.selectedTopic);
+            if (!isNaN(topicNum) && topicNum > 0) {
+                params.topicId = topicNum;
+            }
+        }
+
+        if (queryParams.orderBy) {
+            params.sort = `${queryParams.orderBy},${queryParams.order}`;
+        }
+
+        return params;
+    }, [canViewInternalDetails, queryParams]);
+
+    const updateQueryParams = useCallback((patch) => {
+        setQueryParams((prev) => ({...prev, ...patch}));
+    }, []);
+
+    const handleRequestSort = useCallback((property) => {
+        setQueryParams((prev) => {
+            const isAsc = prev.orderBy === property && prev.order === "asc";
+            return {
+                ...prev,
+                order: isAsc ? "desc" : "asc",
+                orderBy: property,
+                page: 0
+            };
+        });
+    }, []);
+
+    const handleChangePage = useCallback((eventOrNewPage, maybeNewPage) => {
+        const newPage = typeof maybeNewPage === "number"
+            ? maybeNewPage
+            : (typeof eventOrNewPage === "number" ? eventOrNewPage : 0);
+        setQueryParams((prev) => ({...prev, page: newPage}));
+    }, []);
+
+    const handleChangeRowsPerPage = useCallback((eventOrValue) => {
+        const value = typeof eventOrValue === "object"
+            ? eventOrValue?.target?.value
+            : eventOrValue;
+
+        const rows = parseInt(value, 10) || 10;
+        setQueryParams((prev) => ({
+            ...prev,
+            rowsPerPage: rows,
+            page: 0
+        }));
+    }, []);
+
+    const handleResetFilters = useCallback(() => {
+        setQueryParams((prev) => ({
+            ...prev,
+            searchTerm: "",
+            selectedTopic: "",
+            selectedDifficulty: "",
+            selectedStatus: "",
+            selectedVisibility: "",
+            page: 0
+        }));
+    }, []);
+
+    const isFiltered = Boolean(
+        queryParams.searchTerm?.trim() ||
+        queryParams.selectedTopic ||
+        queryParams.selectedDifficulty ||
+        queryParams.selectedStatus ||
+        queryParams.selectedVisibility
+    );
+
+    return {
+        apiParams,
+        queryParams,
+        filters: {
+            searchTerm: queryParams.searchTerm,
+            onSearchChange: (val) => updateQueryParams({searchTerm: val, page: 0}),
+            selectedTopic: queryParams.selectedTopic,
+            onTopicChange: (val) => updateQueryParams({selectedTopic: val, page: 0}),
+            selectedDifficulty: queryParams.selectedDifficulty,
+            onDifficultyChange: (val) => updateQueryParams({selectedDifficulty: val, page: 0}),
+            selectedStatus: queryParams.selectedStatus,
+            onStatusChange: (val) => updateQueryParams({selectedStatus: val, page: 0}),
+            selectedVisibility: queryParams.selectedVisibility,
+            onVisibilityChange: (val) => updateQueryParams({selectedVisibility: val, page: 0}),
+            onResetFilters: handleResetFilters,
+            isFiltered
+        },
+        pagination: {
+            page: queryParams.page,
+            rowsPerPage: queryParams.rowsPerPage,
+            onPageChange: handleChangePage,
+            onRowsPerPageChange: handleChangeRowsPerPage
+        },
+        sorting: {
+            orderBy: queryParams.orderBy,
+            order: queryParams.order,
+            onRequestSort: handleRequestSort
+        }
+    };
+};

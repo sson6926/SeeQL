@@ -9,6 +9,7 @@ import {useLoadingBackdrop} from "@stores/useLoadingBackdropStore.js";
 import {parseProblemMarkdown} from "@utils/problem/problemMarkdownParser.js";
 import {getProblemRoutePrefix, mapProblemToFormData} from "@utils/problem/problemHelpers.js";
 import {useDialog} from "@hooks/useDialog.js";
+import {useProblemPermission} from "@pages/problems/hooks/useProblemPermission.js";
 import sampleMarkdownTemplate from "@assets/files/problem-template.md?raw";
 import {INITIAL_PROBLEM_FORM_DATA, problemEditorSchema} from "./problemEditorSchema.js";
 
@@ -21,6 +22,7 @@ export const useProblemEditor = () => {
     const queryClient = useQueryClient();
 
     const routePrefix = getProblemRoutePrefix(location.pathname);
+    const {canCreate, canEdit} = useProblemPermission();
 
     const {showLoadingBackdrop, hideLoadingBackdrop} = useLoadingBackdrop();
     const {showError, showSuccess} = useAppSnackbar();
@@ -50,13 +52,13 @@ export const useProblemEditor = () => {
         return base;
     }, [rawTopics]);
 
-    const {data: existingProblem} = useQuery({
+    const {data: problemDetail} = useQuery({
         queryKey: ["problem", problemIdentifier],
         queryFn: () => getProblemDetail(problemIdentifier, {includeAuthoringData: true}),
         enabled: isEditMode
     });
 
-    const resolvedProblemId = existingProblem?.id || (rawId && /^\d+$/.test(rawId) ? rawId : undefined);
+    const resolvedProblemId = problemDetail?.id || (rawId && /^\d+$/.test(rawId) ? rawId : undefined);
 
     const saveMutation = useMutation({
         mutationFn: saveProblem,
@@ -108,12 +110,24 @@ export const useProblemEditor = () => {
     }, [rawTopics]);
 
     useEffect(() => {
-        if (existingProblem && isEditMode) {
-            const mapped = mapProblemToFormData(existingProblem);
+        if (!isEditMode && !canCreate) {
+            showError("Bạn không có quyền tạo bài tập mới!");
+            navigate(`${routePrefix}/problems`);
+        }
+    }, [canCreate, isEditMode, navigate, routePrefix, showError]);
+
+    useEffect(() => {
+        if (isEditMode && problemDetail) {
+            if (!canEdit(problemDetail)) {
+                showError("Bạn không có quyền chỉnh sửa bài tập này!");
+                navigate(`${routePrefix}/problems`);
+                return;
+            }
+            const mapped = mapProblemToFormData(problemDetail);
             // eslint-disable-next-line react-hooks/set-state-in-effect
             setFormData(mapped);
         }
-    }, [existingProblem, isEditMode]);
+    }, [canEdit, isEditMode, navigate, problemDetail, routePrefix, showError]);
 
     useEffect(() => {
         if (!isEditMode) {
