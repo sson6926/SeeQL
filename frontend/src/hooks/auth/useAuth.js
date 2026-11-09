@@ -18,14 +18,18 @@ export const useAuth = () => {
     const hasRole = (targetRole) => {
         if (!targetRole) return false;
         const normalizedTarget = String(targetRole).toLowerCase().replace(/^role_/, "");
-        if (activeRole && activeRole.replace(/^role_/, "") === normalizedTarget) return true;
+        if (activeRole) {
+            return activeRole.replace(/^role_/, "") === normalizedTarget;
+        }
         return normalizedRoles.includes(normalizedTarget);
     };
 
     const hasAnyRole = (allowedRoles = []) => {
         if (!Array.isArray(allowedRoles) || allowedRoles.length === 0) return false;
         const normalizedTargets = allowedRoles.map((r) => String(r).toLowerCase().replace(/^role_/, ""));
-        if (activeRole && normalizedTargets.includes(activeRole.replace(/^role_/, ""))) return true;
+        if (activeRole) {
+            return normalizedTargets.includes(activeRole.replace(/^role_/, ""));
+        }
         return normalizedRoles.some((r) => normalizedTargets.includes(r));
     };
 

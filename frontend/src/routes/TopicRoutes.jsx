@@ -29,7 +29,7 @@ export const TopicRoutes = () => (
             </Route>
         </Route>
 
-        <Route element={<ProtectedRoute allowedRoles={[USER_ROLES.TEACHER, USER_ROLES.ADMIN]} />}>
+        <Route element={<ProtectedRoute allowedRoles={[USER_ROLES.TEACHER]} />}>
             <Route
                 key="teacher-topic-routes"
                 element={
@@ -44,17 +44,19 @@ export const TopicRoutes = () => (
             </Route>
         </Route>
 
-        <Route
-            key="student-topic-routes"
-            element={
-                <SidebarLayout
-                    sidebarSections={STUDENT_SIDEBAR_SECTIONS}
-                    navbarConfig={WORKSPACE_NAVBAR_CONFIG}
-                />
-            }
-        >
-            <Route path={STUDENT_PATHS.TOPICS} element={<TopicListPage />} />
-            <Route path={STUDENT_PATHS.TOPICS_DETAIL} element={<TopicDetailPage />} />
+        <Route element={<ProtectedRoute allowedRoles={[USER_ROLES.USER]} />}>
+            <Route
+                key="student-topic-routes"
+                element={
+                    <SidebarLayout
+                        sidebarSections={STUDENT_SIDEBAR_SECTIONS}
+                        navbarConfig={WORKSPACE_NAVBAR_CONFIG}
+                    />
+                }
+            >
+                <Route path={STUDENT_PATHS.TOPICS} element={<TopicListPage />} />
+                <Route path={STUDENT_PATHS.TOPICS_DETAIL} element={<TopicDetailPage />} />
+            </Route>
         </Route>
     </>
 );
