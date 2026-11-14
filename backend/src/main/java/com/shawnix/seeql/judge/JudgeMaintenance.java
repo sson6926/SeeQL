@@ -3,8 +3,6 @@ package com.shawnix.seeql.judge;
 import com.shawnix.seeql.dto.response.submission.SubmissionResponse;
 import com.shawnix.seeql.repository.SubmissionRepository;
 import com.shawnix.seeql.service.SubmissionResultCache;
-import com.shawnix.seeql.enums.SubmissionKind;
-import com.shawnix.seeql.entity.Submission;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -17,7 +15,6 @@ import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
-import java.util.ArrayList;
 
 @Component
 @RequiredArgsConstructor
@@ -31,9 +28,6 @@ public class JudgeMaintenance {
 
     @Value("${app.judge.stale-minutes:15}")
     private long staleMinutes;
-
-    @Value("${app.judge.run-retention-days:14}")
-    private long runRetentionDays;
 
     // Tìm các bản ghi submit quá 15p chưa hoàn thành thì sẽ update là fail
     @Scheduled(fixedDelay = 60000)
@@ -59,31 +53,9 @@ public class JudgeMaintenance {
         });
     }
 
-    // Xóa bản ghi run, nó dọn các object phục vụ chấm bài không còn submission tham chiếu, với ngưỡng tuổi 1 ngày.
+    // Clean up judge objects that no submission references.
     @Scheduled(fixedDelay = 3600000, initialDelay = 60000)
-    public void removeExpiredRunsAndOrphanedObjects() {
-        LocalDateTime retentionCutoff = LocalDateTime.now(ZoneOffset.UTC).minusDays(runRetentionDays);
-        List<Long> expiredIds = submissionRepository.findExpiredRunSubmissionIds(retentionCutoff);
-        if (!expiredIds.isEmpty()) {
-            new TransactionTemplate(transactionManager).executeWithoutResult(ignoredTransactionStatus -> {
-                List<Submission> expiredRuns = new ArrayList<>();
-                for (var submission : submissionRepository.findAllByIdForUpdate(expiredIds)) {
-                    if (submission.getKind() != SubmissionKind.RUN || !submission.isTerminal()
-                            || submission.getFinishedAt() == null
-                            || !submission.getFinishedAt().isBefore(retentionCutoff)) {
-                        continue;
-                    }
-                    expiredRuns.add(submission);
-                }
-                if (!expiredRuns.isEmpty()) {
-                    submissionRepository.deleteAllInBatch(expiredRuns);
-                }
-                for (var submission : expiredRuns) {
-                    submissionResultCache.evictAfterCommit(submission.getId());
-                }
-            });
-        }
-
+    public void removeOrphanedObjects() {
         judgeStorage.deleteOrphanedObjects(
                 Instant.now().minus(Duration.ofDays(1)),
                 submissionRepository::existsBySqlQueryKey
