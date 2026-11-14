@@ -26,8 +26,7 @@ public class StudentDashboardService {
 
     public StudentDashboardResponse.Streak streak(Long userId) {
         LocalDate today = LocalDate.now(ZoneOffset.UTC);
-        Set<LocalDate> days = new HashSet<>(repository.activeDates(userId, today.plusDays(1).atStartOfDay()).stream()
-                .map(java.sql.Date::toLocalDate).toList());
+        Set<LocalDate> days = new HashSet<>(repository.activeDates(userId, today.plusDays(1).atStartOfDay()));
         int current = 0;
         LocalDate cursor = days.contains(today) ? today : today.minusDays(1);
         while (days.contains(cursor)) {
@@ -54,7 +53,7 @@ public class StudentDashboardService {
         LocalDate first = LocalDate.of(year, 1, 1);
         LocalDate last = LocalDate.of(year, 12, 31);
         Map<LocalDate, Long> counts = repository.activity(userId, first.atStartOfDay(), last.plusDays(1).atStartOfDay())
-                .stream().collect(Collectors.toMap(row -> row.getDay().toLocalDate(),
+                .stream().collect(Collectors.toMap(StudentDashboardRepository.ActivityRow::getDay,
                         StudentDashboardRepository.ActivityRow::getTotal));
         LocalDate today = LocalDate.now(ZoneOffset.UTC);
         LocalDate cursor = first.minusDays(first.getDayOfWeek().getValue() - 1);

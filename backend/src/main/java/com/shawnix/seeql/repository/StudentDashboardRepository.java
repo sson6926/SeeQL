@@ -5,14 +5,14 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
-import java.sql.Date;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 
 public interface StudentDashboardRepository extends JpaRepository<Submission, Long> {
 
     interface ActivityRow {
-        Date getDay();
+        LocalDate getDay();
 
         Long getTotal();
     }
@@ -62,7 +62,7 @@ public interface StudentDashboardRepository extends JpaRepository<Submission, Lo
             and submitted_at < :end
             order by day
             """, nativeQuery = true)
-    List<Date> activeDates(@Param("userId") Long userId, @Param("end") LocalDateTime end);
+    List<LocalDate> activeDates(@Param("userId") Long userId, @Param("end") LocalDateTime end);
 
     @Query(value = """
             select count(distinct problem_id)

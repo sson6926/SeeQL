@@ -49,10 +49,11 @@ public class AdminProblemController {
             @Valid @RequestBody CreateProblemRequest request,
             @AuthenticationPrincipal UserPrincipal authenticatedUser
     ) {
+        AdminProblemDetailResponse result = adminProblemService.createProblem(request, authenticatedUser.id());
         return ApiResponse.<AdminProblemDetailResponse>builder()
                 .code(HttpStatus.CREATED.value())
                 .message("Problem created successfully")
-                .data(adminProblemService.createProblem(request, authenticatedUser.id()))
+                .data(result)
                 .build();
     }
 
@@ -97,10 +98,11 @@ public class AdminProblemController {
             @Valid @RequestBody UpdateProblemRequest request,
             @AuthenticationPrincipal UserPrincipal authenticatedUser
     ) {
+        AdminProblemDetailResponse result = adminProblemService.updateProblem(id, request, authenticatedUser);
         return ApiResponse.<AdminProblemDetailResponse>builder()
                 .code(HttpStatus.OK.value())
                 .message("Problem updated successfully")
-                .data(adminProblemService.updateProblem(id, request, authenticatedUser))
+                .data(result)
                 .build();
     }
 
