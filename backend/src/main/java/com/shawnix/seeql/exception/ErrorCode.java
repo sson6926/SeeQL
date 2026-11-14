@@ -4,6 +4,8 @@ import lombok.Getter;
 
 @Getter
 public enum ErrorCode {
+    COMMENT_NOT_FOUND(404, "Comment not found"),
+    INVALID_COMMENT_PAGE(400, "page >= 0 and size between 1 and 100 required"),
     USER_EXISTED(409, "User existed"),
     USER_NOT_FOUND(404, "User not found"),
     INVALID_CREDENTIALS(401, "Email or password is incorrect"),
