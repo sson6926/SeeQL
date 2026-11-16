@@ -1,47 +1,71 @@
-"""Opt-in live-provider smoke test. Start AI Service first; uses its .env settings.
-This sends public demo data to the configured real LLM and may incur charges.
-"""
+"""Opt-in live smoke; requires SEEQL_ACCESS_TOKEN and a public backend problem."""
+
 import argparse
 import asyncio
 import json
+import os
 import sys
+
 import httpx
 
 
-async def main(base):
-    async with httpx.AsyncClient(base_url=base, timeout=240, trust_env=False) as client:
-        ready = await client.get('/health/ready')
-        ready.raise_for_status()
-        conv = await client.post('/api/conversations',json={'problem_id':'joins-01','title':'Live provider smoke'})
+async def main(base, problem_id):
+    token = os.environ.get("SEEQL_ACCESS_TOKEN")
+    if not token:
+        raise SystemExit("Set SEEQL_ACCESS_TOKEN to a valid backend access token.")
+    async with httpx.AsyncClient(
+        base_url=base,
+        headers={"Authorization": "Bearer " + token},
+        timeout=240,
+        trust_env=False,
+    ) as client:
+        (await client.get("/health/ready")).raise_for_status()
+        conv = await client.post(
+            "/api/conversations",
+            json={"problem_id": problem_id, "title": "Live provider smoke"},
+        )
         conv.raise_for_status()
-        cid = conv.json()['id']
-        print('Conversation:', cid)
-        body = {'conversation_id':cid,'problem_id':'joins-01','mode':'CHAT',
-                'message':'Hãy gọi get_database_schema cho bài hiện tại, sau đó giải thích ngắn quan hệ giữa các bảng. Nhắc rõ đây là mock.'}
-        events=[]
-        async with client.stream('POST','/api/chat/stream',json=body) as response:
+        cid = conv.json()["id"]
+        print("Conversation:", cid)
+        body = {
+            "conversation_id": cid,
+            "problem_id": problem_id,
+            "mode": "CHAT",
+            "message": "Hãy gọi get_problem cho bài hiện tại, sau đó gợi ý một bước nhỏ để bắt đầu. Không đưa đáp án.",
+        }
+        events = []
+        async with client.stream("POST", "/api/chat/stream", json=body) as response:
             response.raise_for_status()
             async for line in response.aiter_lines():
-                if line.startswith('event: '):
+                if line.startswith("event: "):
                     events.append(line[7:])
                     print(line)
-                elif line.startswith('data: '):
-                    value=json.loads(line[6:])
-                    if 'content' in value: print(value['content'],end='',flush=True)
-                    if 'code' in value: print(value)
-        print()
-        if 'done' not in events or 'error' in events:
-            raise SystemExit('FAIL: stream did not complete')
-        if 'tool_result' not in events:
-            raise SystemExit('FAIL: model did not call a tool; check model support / retry with a clearer prompt')
-        detail=(await client.get(f'/api/conversations/{cid}')).json()
-        turn=detail['turns'][-1]
-        print('PASS:',turn['status'],len(turn['llm_calls']),'LLM calls,',len(turn['tools']),'tools')
+                elif line.startswith("data: "):
+                    value = json.loads(line[6:])
+                    if "content" in value:
+                        print(value["content"], end="", flush=True)
+                    if "code" in value:
+                        print(value)
+        if "done" not in events or "error" in events or "tool_result" not in events:
+            raise SystemExit("FAIL: expected tool_result and done without error")
+        response = await client.get("/api/conversations/" + cid)
+        response.raise_for_status()
+        turn = response.json()["turns"][-1]
+        print(
+            "\nPASS:",
+            turn["status"],
+            len(turn["llm_calls"]),
+            "LLM calls,",
+            len(turn["tools"]),
+            "tools",
+        )
 
 
-if __name__=='__main__':
-    if hasattr(sys.stdout, 'reconfigure'):
-        sys.stdout.reconfigure(encoding='utf-8')
-    parser=argparse.ArgumentParser()
-    parser.add_argument('--base-url',default='http://127.0.0.1:8000')
-    asyncio.run(main(parser.parse_args().base_url))
+if __name__ == "__main__":
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--base-url", default="http://127.0.0.1:8000")
+    parser.add_argument("--problem-id", required=True)
+    args = parser.parse_args()
+    asyncio.run(main(args.base_url, args.problem_id))

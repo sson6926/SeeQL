@@ -4,7 +4,6 @@ COPY pyproject.toml ./
 COPY constraints.txt ./
 COPY app ./app
 COPY fixtures ./fixtures
-COPY migrations ./migrations
 RUN pip install --no-cache-dir -c constraints.txt . && useradd --create-home appuser && mkdir -p /app/data && chown appuser:appuser /app/data
 USER appuser
 EXPOSE 8000

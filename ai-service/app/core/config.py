@@ -21,7 +21,8 @@ class Settings(BaseSettings):
     max_history_messages: int = Field(20, ge=2, le=200)
     max_context_chars: int = Field(30000, ge=4000, le=200000)
     max_output_chars: int = Field(64000, ge=100, le=500000)
-    database_path: str = "data/seeql.db"
+    database_path: str = "data/seeql-ai-v2.db"
+    enable_mock_tools: bool = False
     fixtures_path: str = "fixtures/problems.json"
     cors_origins: list[str] = ["http://localhost:5173", "http://127.0.0.1:5173"]
 
@@ -29,9 +30,18 @@ class Settings(BaseSettings):
     @classmethod
     def valid_url(cls, value):
         from urllib.parse import urlsplit
+
         parts = urlsplit(value)
-        if parts.scheme not in ("http", "https") or not parts.netloc or parts.query or parts.fragment or parts.username:
-            raise ValueError("LLM_BASE_URL must be an HTTP(S) base URL without credentials/query")
+        if (
+            parts.scheme not in ("http", "https")
+            or not parts.netloc
+            or parts.query
+            or parts.fragment
+            or parts.username
+        ):
+            raise ValueError(
+                "LLM_BASE_URL must be an HTTP(S) base URL without credentials/query"
+            )
         return value.rstrip("/")
 
     @field_validator("llm_token_parameter")
