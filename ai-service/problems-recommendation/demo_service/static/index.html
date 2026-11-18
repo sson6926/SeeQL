@@ -1,0 +1,740 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SeeQL AI Recommendation Demo</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --bg: #f8fafc;
+      --card-bg: #ffffff;
+      --text: #0f172a;
+      --text-muted: #64748b;
+      --border: #e2e8f0;
+      --tag-bg: #f1f5f9;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --purple: #8b5cf6;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 24px 16px;
+    }
+
+    .container {
+      max-width: 1360px;
+      margin: 0 auto;
+    }
+
+    header {
+      background: linear-gradient(135deg, #1e293b, #0f172a);
+      color: white;
+      padding: 28px 32px;
+      border-radius: 16px;
+      margin-bottom: 24px;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+
+    .header-left h1 {
+      font-size: 24px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .badge-live {
+      background-color: #22c55e;
+      color: #052e16;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 9999px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .header-left p {
+      color: #94a3b8;
+      font-size: 14px;
+      margin-top: 4px;
+    }
+
+    .layout-grid {
+      display: grid;
+      grid-template-columns: 460px 1fr;
+      gap: 24px;
+      align-items: start;
+    }
+
+    @media (max-width: 1024px) {
+      .layout-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .card {
+      background: var(--card-bg);
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      padding: 24px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.02);
+    }
+
+    .card-title {
+      font-size: 17px;
+      font-weight: 700;
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .card-desc {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-bottom: 18px;
+    }
+
+    .presets-group {
+      margin-bottom: 20px;
+    }
+
+    .preset-label {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+      display: block;
+    }
+
+    .preset-buttons {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .preset-btn {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 14px;
+      text-align: left;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .preset-btn:hover {
+      border-color: var(--primary);
+      background: #eff6ff;
+    }
+
+    .preset-btn.active {
+      border-color: var(--primary);
+      background: #eff6ff;
+      outline: 2px solid #bfdbfe;
+    }
+
+    .preset-btn-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: #1e293b;
+    }
+
+    .preset-btn-desc {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .form-group {
+      margin-bottom: 16px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+
+    .form-group .field-hint {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      margin-top: 3px;
+    }
+
+    .form-input {
+      width: 100%;
+      padding: 9px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      font-family: inherit;
+      font-size: 13.5px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .form-input:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+    }
+
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    textarea.form-input {
+      font-family: monospace;
+      font-size: 12px;
+      resize: vertical;
+      min-height: 100px;
+    }
+
+    .btn-submit {
+      width: 100%;
+      background: var(--primary);
+      color: white;
+      border: none;
+      border-radius: 10px;
+      padding: 13px 20px;
+      font-size: 14.5px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25);
+      transition: all 0.2s;
+    }
+
+    .btn-submit:hover {
+      background: var(--primary-hover);
+      box-shadow: 0 6px 16px rgba(37, 99, 235, 0.35);
+      transform: translateY(-1px);
+    }
+
+    .results-container {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .placeholder-box {
+      border: 2px dashed var(--border);
+      border-radius: 14px;
+      padding: 48px 24px;
+      text-align: center;
+      color: var(--text-muted);
+    }
+
+    .placeholder-box svg {
+      width: 48px;
+      height: 48px;
+      stroke: #94a3b8;
+      margin-bottom: 12px;
+    }
+
+    .rec-card {
+      background: white;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.02);
+      transition: transform 0.2s, box-shadow 0.2s;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .rec-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 16px rgba(0,0,0,0.06);
+    }
+
+    .rec-card::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      bottom: 0;
+      width: 5px;
+    }
+
+    .rec-card.role-1::before { background: var(--danger); }
+    .rec-card.role-2::before { background: var(--warning); }
+    .rec-card.role-3::before { background: var(--purple); }
+    .rec-card.role-4::before { background: var(--primary); }
+    .rec-card.role-5::before { background: var(--success); }
+
+    .rec-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+    }
+
+    .role-badge {
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 6px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      width: fit-content;
+    }
+
+    .role-badge.role-1 { background: #fee2e2; color: #991b1b; }
+    .role-badge.role-2 { background: #fef3c7; color: #92400e; }
+    .role-badge.role-3 { background: #ede9fe; color: #5b21b6; }
+    .role-badge.role-4 { background: #dbeafe; color: #1e40af; }
+    .role-badge.role-5 { background: #d1fae5; color: #065f46; }
+
+    .score-badge {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+    }
+
+    .score-number {
+      font-size: 20px;
+      font-weight: 800;
+      color: #0f172a;
+    }
+
+    .score-label {
+      font-size: 11px;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .problem-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: #0f172a;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .role-desc {
+      font-size: 13px;
+      color: #475569;
+      background: #f8fafc;
+      padding: 8px 12px;
+      border-radius: 6px;
+      border-left: 3px solid #cbd5e1;
+    }
+
+    .tags-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .tag {
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 4px;
+      background: var(--tag-bg);
+      color: #334155;
+    }
+
+    .diff-tag.EASY { background: #d1fae5; color: #065f46; }
+    .diff-tag.MEDIUM { background: #fef3c7; color: #92400e; }
+    .diff-tag.HARD { background: #fee2e2; color: #991b1b; }
+
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+      gap: 8px;
+      padding-top: 8px;
+      border-top: 1px dashed var(--border);
+      font-size: 11.5px;
+    }
+
+    .metric-item {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .metric-label {
+      color: var(--text-muted);
+    }
+
+    .metric-val {
+      font-weight: 700;
+      color: #1e293b;
+    }
+
+    .progress-bar-bg {
+      width: 100%;
+      height: 6px;
+      background: #e2e8f0;
+      border-radius: 9999px;
+      overflow: hidden;
+      margin-top: 4px;
+    }
+
+    .progress-bar-fill {
+      height: 100%;
+      background: var(--primary);
+      border-radius: 9999px;
+    }
+
+    .loading-spinner {
+      display: inline-block;
+      width: 20px;
+      height: 20px;
+      border: 3px solid rgba(255,255,255,0.3);
+      border-radius: 50%;
+      border-top-color: white;
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="header-left">
+        <h1>SeeQL AI Recommender Engine <span class="badge-live">Live Demo</span></h1>
+        <p>Hệ thống gợi ý bài tập SQL cá nhân hóa dựa trên 18 đặc trưng định lượng và thuật toán Rừng ngẫu nhiên.</p>
+      </div>
+      <div>
+        <span style="font-size: 13px; color: #94a3b8;">Mô hình: <strong>RandomForest (220 trees)</strong> | Kho: <strong>323 bài tập</strong></span>
+      </div>
+    </header>
+
+    <div class="layout-grid">
+      <!-- CỘT TRÁI: NHẬP HỒ SƠ HỌC VIÊN -->
+      <div class="card">
+        <h2 class="card-title">Hồ sơ học viên (Input)</h2>
+        <p class="card-desc">Chọn học viên mẫu hoặc chỉnh sửa trực tiếp các chỉ số năng lực để kiểm tra kết quả gợi ý.</p>
+
+        <!-- Presets & Random Generator -->
+        <div class="presets-group">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+            <span class="preset-label" style="margin-bottom: 0;">Mẫu học viên có sẵn</span>
+            <button type="button" id="btnRandomGen" style="background: #10b981; color: white; border: none; padding: 6px 12px; border-radius: 6px; font-size: 12px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 5px; box-shadow: 0 2px 6px rgba(16, 185, 129, 0.3);">
+              🎲 Tạo ngẫu nhiên hồ sơ mới
+            </button>
+          </div>
+          <div class="preset-buttons" id="presetButtons">
+            <!-- Rendered by JS -->
+          </div>
+        </div>
+
+        <div id="genNotice" style="display: none; background: #ecfdf5; border: 1px solid #a7f3d0; color: #065f46; padding: 10px 14px; border-radius: 8px; font-size: 12.5px; font-weight: 600; margin-bottom: 16px;">
+          ✓ Đã tạo ngẫu nhiên hồ sơ học viên mới! Bạn hãy kiểm tra các chỉ số bên dưới rồi bấm <strong>"Gợi ý 5 bài tập phù hợp"</strong>.
+        </div>
+
+        <form id="profileForm" novalidate>
+          <div class="form-group">
+            <label for="studentName">Họ tên học viên</label>
+            <input type="text" id="studentName" class="form-input" value="Nguyễn Minh Khoa">
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="skillScore">Điểm năng lực (1.0 - 3.0)</label>
+              <input type="number" id="skillScore" class="form-input" step="any" value="1.85">
+              <div class="field-hint">1.0: Mới học, 2.0: Khá, 3.0: Giỏi</div>
+            </div>
+            <div class="form-group">
+              <label for="recentForm">Phong độ 10 lần nộp gần nhất</label>
+              <input type="number" id="recentForm" class="form-input" step="any" value="0.65">
+              <div class="field-hint">Tỷ lệ đúng gần đây (0.0 đến 1.0)</div>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="failPrior">Tỷ lệ sai trung bình chung</label>
+              <input type="number" id="failPrior" class="form-input" step="any" value="0.38">
+              <div class="field-hint">Tỷ lệ nộp bài sai chung</div>
+            </div>
+            <div class="form-group">
+              <label for="solvedIds">Bài đã giải đúng (ID)</label>
+              <input type="text" id="solvedIds" class="form-input" value="1, 2, 3">
+              <div class="field-hint">Sẽ bị loại trừ khỏi gợi ý</div>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="topicStats">Thống kê từng chủ đề (JSON)</label>
+            <textarea id="topicStats" class="form-input" rows="6"></textarea>
+            <div class="field-hint">Lịch sử số lần thử, lần sai, số ngày chưa ôn theo chủ đề</div>
+          </div>
+
+          <div class="form-group">
+            <label for="problemAttempts">Bài tập đang làm dở (JSON)</label>
+            <textarea id="problemAttempts" class="form-input" rows="4"></textarea>
+            <div class="field-hint">ID bài tập, số lần sai và tỷ lệ testcase cao nhất</div>
+          </div>
+
+          <button type="submit" class="btn-submit" id="btnSubmit">
+            <span id="btnText">Gợi ý 5 bài tập phù hợp</span>
+          </button>
+        </form>
+      </div>
+
+      <!-- CỘT PHẢI: KẾT QUẢ GỢI Ý 5 BÀI TẬP -->
+      <div>
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
+          <h2 style="font-size: 19px; font-weight: 800;">Lộ trình 5 bài tập khuyến nghị (Top 5 Recommendations)</h2>
+          <span id="evalCount" style="font-size: 13px; color: var(--text-muted); font-weight: 600;"></span>
+        </div>
+
+        <div id="resultsContainer" class="results-container">
+          <div class="placeholder-box">
+            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
+            </svg>
+            <div style="font-weight: 700; font-size: 15px; color: #334155; margin-bottom: 4px;">Chưa có kết quả gợi ý</div>
+            <p style="font-size: 13px;">Hãy chọn một mẫu học viên bên trái hoặc nhấn nút <strong>"Gợi ý 5 bài tập phù hợp"</strong> để bắt đầu tính toán.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let samplePresets = [];
+
+    // Fetch sample students presets
+    async function loadPresets() {
+      try {
+        const res = await fetch("/api/sample-students");
+        samplePresets = await res.json();
+        const container = document.getElementById("presetButtons");
+        container.innerHTML = "";
+
+        samplePresets.forEach((p, idx) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = `preset-btn ${idx === 0 ? "active" : ""}`;
+          btn.innerHTML = `
+            <div class="preset-btn-title">${p.title}</div>
+            <div class="preset-btn-desc">${p.description}</div>
+          `;
+          btn.onclick = () => selectPreset(idx);
+          container.appendChild(btn);
+        });
+
+        if (samplePresets.length > 0) {
+          applyPresetToForm(samplePresets[0].data);
+        }
+      } catch (err) {
+        console.error("Failed to load presets", err);
+      }
+    }
+
+    function selectPreset(idx) {
+      document.querySelectorAll(".preset-btn").forEach((b, i) => {
+        b.classList.toggle("active", i === idx);
+      });
+      document.getElementById("genNotice").style.display = "none";
+      applyPresetToForm(samplePresets[idx].data);
+    }
+
+    // Random Student Generator Button
+    document.getElementById("btnRandomGen").addEventListener("click", async () => {
+      const btn = document.getElementById("btnRandomGen");
+      btn.innerText = "⏳ Đang tạo...";
+      btn.disabled = true;
+
+      try {
+        const res = await fetch("/api/generate-random-student");
+        const json = await res.json();
+        if (json.status === "success" && json.data) {
+          // Deselect preset buttons
+          document.querySelectorAll(".preset-btn").forEach(b => b.classList.remove("active"));
+          // Apply generated data
+          applyPresetToForm(json.data);
+          // Show notice
+          const notice = document.getElementById("genNotice");
+          notice.style.display = "block";
+          notice.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        }
+      } catch (err) {
+        alert("Lỗi khi tạo ngẫu nhiên học viên: " + err.message);
+      } finally {
+        btn.innerText = "🎲 Tạo ngẫu nhiên hồ sơ mới";
+        btn.disabled = false;
+      }
+    });
+
+    function applyPresetToForm(data) {
+      document.getElementById("studentName").value = data.name || "Học viên SeeQL";
+      document.getElementById("skillScore").value = data.student_skill_score;
+      document.getElementById("recentForm").value = data.student_recent_form_rate;
+      document.getElementById("failPrior").value = data.base_fail_prior;
+      document.getElementById("solvedIds").value = (data.solved_problem_ids || []).join(", ");
+      document.getElementById("topicStats").value = JSON.stringify(data.topic_stats, null, 2);
+      document.getElementById("problemAttempts").value = JSON.stringify(data.problem_attempts, null, 2);
+    }
+
+    // Submit handler
+    document.getElementById("profileForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById("btnSubmit");
+      const btnText = document.getElementById("btnText");
+      btnText.innerHTML = '<span class="loading-spinner"></span> Đang chạy mô hình AI...';
+      btn.disabled = true;
+
+      try {
+        let solved = document.getElementById("solvedIds").value
+          .split(",")
+          .map(s => parseInt(s.trim()))
+          .filter(n => !isNaN(n));
+
+        let topicStats = {};
+        try { topicStats = JSON.parse(document.getElementById("topicStats").value); } catch(e){}
+
+        let problemAttempts = {};
+        try { problemAttempts = JSON.parse(document.getElementById("problemAttempts").value); } catch(e){}
+
+        const payload = {
+          name: document.getElementById("studentName").value,
+          student_skill_score: parseFloat(document.getElementById("skillScore").value),
+          base_fail_prior: parseFloat(document.getElementById("failPrior").value),
+          student_recent_form_rate: parseFloat(document.getElementById("recentForm").value),
+          solved_problem_ids: solved,
+          topic_stats: topicStats,
+          problem_attempts: problemAttempts
+        };
+
+        const res = await fetch("/api/recommend", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+
+        const data = await res.json();
+        renderResults(data);
+      } catch (err) {
+        alert("Lỗi khi gọi API: " + err.message);
+      } finally {
+        btnText.innerText = "Gợi ý 5 bài tập phù hợp";
+        btn.disabled = false;
+      }
+    });
+
+    function renderResults(data) {
+      const container = document.getElementById("resultsContainer");
+      document.getElementById("evalCount").innerText = `Đã khảo sát ${data.total_candidates_evaluated} bài tập ứng viên trong kho`;
+
+      if (!data.recommendations || data.recommendations.length === 0) {
+        container.innerHTML = `<div class="placeholder-box">Không tìm thấy bài tập phù hợp.</div>`;
+        return;
+      }
+
+      container.innerHTML = "";
+      data.recommendations.forEach((rec, idx) => {
+        const p = rec.problem;
+        const snap = rec.features_snapshot;
+        const roleClass = `role-${idx + 1}`;
+
+        const card = document.createElement("div");
+        card.className = `rec-card ${roleClass}`;
+        card.innerHTML = `
+          <div class="rec-top">
+            <span class="role-badge ${roleClass}">
+              Vị trí ${idx + 1}: ${rec.role_name}
+            </span>
+            <div class="score-badge">
+              <span class="score-number">${rec.match_score}</span>
+              <span class="score-label">Điểm phù hợp / 100</span>
+            </div>
+          </div>
+
+          <div class="problem-title">
+            <span>#${p.id}. ${p.title}</span>
+          </div>
+
+          <div class="role-desc">
+            <strong>Mục tiêu sư phạm:</strong> ${rec.role_description}
+          </div>
+
+          <div class="tags-row">
+            <span class="tag diff-tag ${p.difficulty}">${p.difficulty}</span>
+            <span class="tag">Độ phức tạp SQL: <strong>${p.query_complexity_score} / 10</strong></span>
+            <span class="tag">Trượt kỳ vọng: <strong>${(p.expected_fail_rate * 100).toFixed(0)}%</strong></span>
+            ${p.topics.map(t => `<span class="tag">🏷️ ${t}</span>`).join("")}
+          </div>
+
+          <div class="metrics-grid">
+            <div class="metric-item">
+              <span class="metric-label">Lệch độ khó (Gap)</span>
+              <span class="metric-val" style="color: ${snap.difficulty_gap > 0 ? '#b45309' : '#047857'}">
+                ${snap.difficulty_gap > 0 ? '+' : ''}${snap.difficulty_gap}
+              </span>
+            </div>
+            <div class="metric-item">
+              <span class="metric-label">Kiến thức nền</span>
+              <span class="metric-val" style="color: ${snap.prerequisites_met === 1 ? '#047857' : '#b91c1c'}">
+                ${snap.prerequisites_met === 1 ? '✓ Đạt chuẩn' : '✗ Chưa đạt'}
+              </span>
+            </div>
+            <div class="metric-item">
+              <span class="metric-label">Trạng thái</span>
+              <span class="metric-val">${snap.is_in_progress === 1 ? '⚡ Đang làm dở' : 'Bài mới'}</span>
+            </div>
+            <div class="metric-item">
+              <span class="metric-label">Ngày chưa ôn</span>
+              <span class="metric-val">${snap.days_since_last_practice} ngày</span>
+            </div>
+            <div class="metric-item">
+              <span class="metric-label">Trùng chủ đề yếu</span>
+              <span class="metric-val">${(snap.weak_topic_overlap_ratio * 100).toFixed(0)}%</span>
+            </div>
+          </div>
+
+          <div class="progress-bar-bg">
+            <div class="progress-bar-fill" style="width: ${Math.min(100, rec.match_score)}%;"></div>
+          </div>
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    // Init
+    loadPresets();
+  </script>
+</body>
+</html>
