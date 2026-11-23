@@ -1,5 +1,6 @@
 import os
 import json
+import math
 import joblib
 import numpy as np
 import pandas as pd
@@ -10,15 +11,19 @@ from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel, Field
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-MODEL_PATH = os.path.join(BASE_DIR, "rf_recommender_v2.joblib")
+MODEL_PATH_V3 = os.path.join(BASE_DIR, "gbdt_recommender_v3.joblib")
+MODEL_PATH_V2 = os.path.join(BASE_DIR, "rf_recommender_v2.joblib")
+MODEL_PATH = MODEL_PATH_V3 if os.path.exists(MODEL_PATH_V3) else MODEL_PATH_V2
 PROBLEMS_PATH = os.path.join(BASE_DIR, "extracted_problems_vn.json")
 
 app = FastAPI(title="SeeQL Recommendation Demo Service", version="1.0.0")
 
 # Load model and problem catalog once on startup
-print(f"Loading model from: {MODEL_PATH}")
+print(f"Loading recommendation model from: {MODEL_PATH}")
 model_data = joblib.load(MODEL_PATH)
-rf_model = model_data["model"]
+rec_model = model_data["model"]
+model_type = type(rec_model).__name__
+print(f"Loaded model architecture: {model_type}")
 features_list = model_data["features"]
 bayesian_m = model_data.get("bayesian_m", 5.0)
 topic_problem_counts = model_data.get("topic_problem_counts", {})
@@ -115,96 +120,141 @@ def build_inference_features(student_profile: Dict[str, Any], candidate_problems
     return pd.DataFrame(rows)
 
 
-def recommend_top5_balanced(student_profile: Dict[str, Any], candidate_problems: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+def determine_pedagogical_role(row: pd.Series) -> tuple:
+    """Tự động xác định lý do / vai trò sư phạm phù hợp nhất dựa trên đặc trưng thực tế của bài tập."""
+    if row["is_in_progress"] == 1:
+        return (
+            "Hoàn thành bài tập đang làm dở",
+            "Giải quyết dứt điểm bài tập đã từng thử sức và đạt tỷ lệ vượt testcase khả quan gần đây."
+        )
+    if row["weak_topic_overlap_ratio"] >= 0.5 and row["prerequisites_met"] == 1:
+        return (
+            "Khắc phục điểm yếu trọng tâm",
+            "Tập trung cải thiện chủ đề học viên đang gặp khó khăn nhiều nhất nhưng vẫn vừa sức."
+        )
+    if row["student_topic_fail_rate"] >= 0.45 and row["difficulty_gap"] <= 0.4:
+        return (
+            "Bổ trợ kỹ năng chủ đề yếu",
+            "Củng cố kỹ năng nền tảng của chủ đề yếu với bài toán có độ khó cân bằng hơn."
+        )
+    if row["days_since_last_practice_topic"] >= 10:
+        return (
+            "Ôn tập ngắt quãng chống quên",
+            "Kích hoạt lại trí nhớ dài hạn cho chủ đề đã trên 10 ngày học viên chưa làm bài."
+        )
+    if 0.1 <= row["difficulty_gap"] <= 0.65 and row["prerequisites_met"] == 1:
+        return (
+            "Thử thách nâng tầm năng lực",
+            "Bài tập có độ khó cao hơn một nấc để học viên bứt phá khi đang có phong độ tốt."
+        )
+    return (
+        "Gợi ý phù hợp tối ưu",
+        "Bài tập có điểm số phù hợp tổng thể cao nhất với năng lực và phong độ hiện tại."
+    )
+
+
+def calculate_realistic_fit_score(row: pd.Series, raw_prob: float) -> float:
+    """Tính điểm phù hợp sư phạm thực tế (Realistic Fit Score), chuẩn hóa trong khoảng 50.0 - 95.8 điểm.
+    
+    Kết hợp:
+    1. Xác suất GBDT được làm mềm nhiệt độ (Temperature Scaling T=2.0) để loại bỏ bão hòa 100%.
+    2. Hàm suy giảm liên tục ZPD Gaussian Decay quanh độ lệch độ khó tối ưu.
+    3. Động lực học tập (Bài dở, Chủ đề yếu, Chống quên, Thử thách học sinh giỏi).
+    """
+    eps = 1e-4
+    p = np.clip(raw_prob, eps, 1.0 - eps)
+    z = np.log(p / (1.0 - p))
+    p_soft = 1.0 / (1.0 + np.exp(-z / 2.0))
+
+    gap = float(row.get("difficulty_gap", 0.0))
+    skill = float(row.get("student_skill_score", 1.5))
+    diff_lvl = int(row.get("problem_difficulty_level", 1))
+    prereq = int(row.get("prerequisites_met", 1))
+    in_prog = int(row.get("is_in_progress", 0))
+    best_pass = float(row.get("problem_best_pass_ratio", 0.0))
+    weak_overlap = float(row.get("weak_topic_overlap_ratio", 0.0))
+    days_idle = int(row.get("days_since_last_practice_topic", 14))
+
+    # a. ZPD Continuous Decay (Hàm Gauss mượt mà: đỉnh tại gap = -0.05)
+    zpd_factor = math.exp(-((gap + 0.05) ** 2) / (2.0 * (0.38 ** 2)))
+
+    # b. Kiến thức nền tảng
+    prereq_factor = 1.0 if prereq == 1 else 0.25
+
+    # c. Trọng số mục tiêu sư phạm
+    driver_scores = []
+    if in_prog == 1:
+        driver_scores.append(0.65 + 0.35 * min(1.0, best_pass))
+    if weak_overlap > 0.0:
+        driver_scores.append(0.60 + 0.40 * min(1.0, weak_overlap))
+    if days_idle >= 7:
+        driver_scores.append(0.55 + 0.45 * min(1.0, days_idle / 28.0))
+    if skill >= 2.1 and diff_lvl == 3 and -0.2 <= gap <= 0.4:
+        driver_scores.append(0.85 + 0.15 * zpd_factor)
+
+    driver_score = max(driver_scores) if driver_scores else 0.60
+    pedagogy_component = 0.50 * zpd_factor + 0.25 * prereq_factor + 0.25 * driver_score
+
+    # Kết hợp: 55% ML làm mềm nhiệt độ + 45% Sư phạm liên tục
+    raw_fit = 0.55 * p_soft + 0.45 * pedagogy_component
+    calibrated_score = 50.0 + 45.5 * (raw_fit ** 1.2)
+    return round(float(np.clip(calibrated_score, 40.0, 95.8)), 1)
+
+
+def recommend_top5_highest(student_profile: Dict[str, Any], candidate_problems: List[Dict[str, Any]], top_k: int = 5) -> List[Dict[str, Any]]:
+    """Gợi ý Top 5 bài tập có điểm match_score cao nhất trong các bài học viên CHƯA AC.
+    
+    Không ép buộc slot cố định để tránh tình trạng bài điểm thấp (<= 50) bị kéo vào Top 5.
+    Mỗi bài trong Top 5 vẫn được tự động gắn nhãn vai trò sư phạm dựa trên đặc trưng thực tế.
+    """
     inf_df = build_inference_features(student_profile, candidate_problems)
     if inf_df.empty:
         return []
 
-    probs = rf_model.predict_proba(inf_df[features_list])[:, 1]
-    inf_df["match_score"] = (probs * 100).round(1)
-    inf_df = inf_df.sort_values("match_score", ascending=False).reset_index(drop=True)
+    probs = rec_model.predict_proba(inf_df[features_list])[:, 1]
+    
+    scores = []
+    for idx, (_, row) in enumerate(inf_df.iterrows()):
+        sc = calculate_realistic_fit_score(row, probs[idx])
+        scores.append(sc)
+    
+    inf_df["match_score"] = scores
+    
+    # Lấy thẳng top_k bài có điểm cao nhất
+    top_df = inf_df.sort_values("match_score", ascending=False).head(top_k).reset_index(drop=True)
 
     selected = []
-    used_ids = set()
-
-    role_rules = [
-        ("Khắc phục điểm yếu trọng tâm",
-         "Tập trung cải thiện chủ đề học viên đang gặp khó khăn nhiều nhất nhưng vẫn vừa sức.",
-         lambda r: r["is_in_progress"] == 0 and r["weak_topic_overlap_ratio"] >= 0.5 and r["prerequisites_met"] == 1),
-        ("Bổ trợ kỹ năng chủ đề yếu",
-         "Củng cố kỹ năng nền tảng của chủ đề yếu với bài toán có độ khó cân bằng hơn.",
-         lambda r: r["is_in_progress"] == 0 and r["student_topic_fail_rate"] >= 0.45 and r["difficulty_gap"] <= 0.4),
-        ("Hoàn thành bài tập đang làm dở",
-         "Giải quyết dứt điểm bài tập đã từng thử sức và đạt tỷ lệ vượt testcase cao gần đây.",
-         lambda r: r["is_in_progress"] == 1),
-        ("Ôn tập ngắt quãng chống quên",
-         "Kích hoạt lại trí nhớ dài hạn cho chủ đề đã trên 10 ngày học viên chưa làm bài.",
-         lambda r: r["is_in_progress"] == 0 and r["days_since_last_practice_topic"] >= 10 and r["weak_topic_overlap_ratio"] < 0.5),
-        ("Thử thách nâng tầm năng lực",
-         "Bài tập có độ khó cao hơn một nấc để học viên bứt phá khi đang có phong độ tốt.",
-         lambda r: r["is_in_progress"] == 0 and 0.1 <= r["difficulty_gap"] <= 0.65 and r["prerequisites_met"] == 1)
-    ]
-
-    for role_name, role_desc, cond_fn in role_rules:
-        for _, row in inf_df.iterrows():
-            pid = row["problem_meta"]["problem_id"]
-            if pid not in used_ids and cond_fn(row):
-                used_ids.add(pid)
-                selected.append({
-                    "role_name": role_name,
-                    "role_description": role_desc,
-                    "match_score": float(row["match_score"]),
-                    "problem": {
-                        "id": pid,
-                        "title": row["problem_meta"]["title"],
-                        "slug": row["problem_meta"]["slug"],
-                        "difficulty": row["problem_meta"]["difficulty"],
-                        "difficulty_level": row["problem_meta"]["difficulty_level"],
-                        "topics": row["problem_meta"]["topics"],
-                        "query_complexity_score": row["problem_meta"]["problem_query_complexity_score"],
-                        "expected_fail_rate": row["problem_meta"]["problem_expected_fail_rate"],
-                    },
-                    "features_snapshot": {
-                        "difficulty_gap": float(row["difficulty_gap"]),
-                        "prerequisites_met": int(row["prerequisites_met"]),
-                        "is_in_progress": int(row["is_in_progress"]),
-                        "days_since_last_practice": int(row["days_since_last_practice_topic"]),
-                        "weak_topic_overlap_ratio": float(row["weak_topic_overlap_ratio"]),
-                    }
-                })
-                break
-
-    # If any slot is empty, fill with top remaining highest scores
-    for _, row in inf_df.iterrows():
-        if len(selected) >= 5:
-            break
+    for _, row in top_df.iterrows():
         pid = row["problem_meta"]["problem_id"]
-        if pid not in used_ids:
-            used_ids.add(pid)
-            selected.append({
-                "role_name": "Gợi ý tối ưu bổ sung",
-                "role_description": "Bài tập có điểm số phù hợp tổng thể cao nhất trong kho dữ liệu.",
-                "match_score": float(row["match_score"]),
-                "problem": {
-                    "id": pid,
-                    "title": row["problem_meta"]["title"],
-                    "slug": row["problem_meta"]["slug"],
-                    "difficulty": row["problem_meta"]["difficulty"],
-                    "difficulty_level": row["problem_meta"]["difficulty_level"],
-                    "topics": row["problem_meta"]["topics"],
-                    "query_complexity_score": row["problem_meta"]["problem_query_complexity_score"],
-                    "expected_fail_rate": row["problem_meta"]["problem_expected_fail_rate"],
-                },
-                "features_snapshot": {
-                    "difficulty_gap": float(row["difficulty_gap"]),
-                    "prerequisites_met": int(row["prerequisites_met"]),
-                    "is_in_progress": int(row["is_in_progress"]),
-                    "days_since_last_practice": int(row["days_since_last_practice_topic"]),
-                    "weak_topic_overlap_ratio": float(row["weak_topic_overlap_ratio"]),
-                }
-            })
+        role_name, role_desc = determine_pedagogical_role(row)
+        selected.append({
+            "role_name": role_name,
+            "role_description": role_desc,
+            "match_score": float(row["match_score"]),
+            "problem": {
+                "id": pid,
+                "title": row["problem_meta"]["title"],
+                "slug": row["problem_meta"]["slug"],
+                "difficulty": row["problem_meta"]["difficulty"],
+                "difficulty_level": row["problem_meta"]["difficulty_level"],
+                "topics": row["problem_meta"]["topics"],
+                "query_complexity_score": row["problem_meta"]["problem_query_complexity_score"],
+                "expected_fail_rate": row["problem_meta"]["problem_expected_fail_rate"],
+            },
+            "features_snapshot": {
+                "difficulty_gap": float(row["difficulty_gap"]),
+                "prerequisites_met": int(row["prerequisites_met"]),
+                "is_in_progress": int(row["is_in_progress"]),
+                "days_since_last_practice": int(row["days_since_last_practice_topic"]),
+                "weak_topic_overlap_ratio": float(row["weak_topic_overlap_ratio"]),
+            }
+        })
 
     return selected
+
+
+# Alias tương thích ngược để không làm hỏng các lời gọi cũ
+recommend_top5_balanced = recommend_top5_highest
 
 
 class StudentProfileRequest(BaseModel):
