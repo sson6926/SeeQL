@@ -1,11 +1,8 @@
 from contextlib import asynccontextmanager
 
 import httpx
-from fastapi import Depends, FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from starlette.concurrency import run_in_threadpool
-
-from app.core.auth import current_user
 from app.core.config import Settings
 from app.features.chat.repository import ChatRepository
 from app.features.chat.router import router as chat_router
@@ -14,11 +11,6 @@ from app.features.conversations.repository import ConversationRepository
 from app.features.conversations.router import router as conversation_router
 from app.features.conversations.service import ConversationService
 from app.features.tools.get_problem import GetProblemTool
-from app.features.tools.mock_tools import (
-    MockCheckSqlTool,
-    MockSchemaTool,
-    load_fixtures,
-)
 from app.features.tools.registry import ToolRegistry
 from app.features.tools.run_sql_preview import RunSqlPreviewTool
 from app.infrastructure.backend.client import SeeQLBackendClient
@@ -45,17 +37,6 @@ def create_app(settings=None, llm=None, backend=None):
                     GetProblemTool(backend_client),
                     RunSqlPreviewTool(backend_client),
                 ]
-                app.state.demo_problems = {}
-                if settings.enable_mock_tools:
-                    app.state.demo_problems = await run_in_threadpool(
-                        load_fixtures, settings.fixtures_path
-                    )
-                    tools.extend(
-                        [
-                            MockSchemaTool(app.state.demo_problems),
-                            MockCheckSqlTool(app.state.demo_problems),
-                        ]
-                    )
                 app.state.backend = backend_client
                 app.state.conversations = ConversationService(
                     ConversationRepository(database.sessions), backend_client
@@ -94,14 +75,6 @@ def create_app(settings=None, llm=None, backend=None):
         if not settings.configured():
             raise HTTPException(503, "Cần LLM_API_KEY và LLM_MODEL")
         return {"status": "configured", "provider_checked": False}
-
-    @app.get("/api/problems")
-    async def problems(user=Depends(current_user)):
-        # Explicit demo catalog only. Production uses the backend problem list.
-        return [
-            {k: p[k] for k in ("id", "title", "statement")}
-            for p in app.state.demo_problems.values()
-        ]
 
     app.include_router(conversation_router)
     app.include_router(chat_router)

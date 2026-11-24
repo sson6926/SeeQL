@@ -26,13 +26,13 @@ class FakeLLM:
     async def stream(self, messages, tools):
         self.requests.append(json.loads(json.dumps(messages)))
         if len(self.requests) == 1:
-            yield ToolCall("t1", "get_database_schema", '{"problem_id":"joins-01"}')
+            yield ToolCall("t1", "get_problem", '{"problem_id":"joins-01"}')
             yield Finished("tool_calls")
         else:
             assert (
                 messages[-1]["role"] == "tool" and messages[-1]["tool_call_id"] == "t1"
             )
-            yield TextDelta("Đây là kết quả mô phỏng.")
+            yield TextDelta("Đây là dữ liệu từ backend.")
             yield Finished("stop")
         yield Usage(10, 5, 15)
 
@@ -68,7 +68,7 @@ def test_api_tool_loop_history_usage_and_validation(settings, backend):
         ]
         assert json.loads(turn["messages"][0]["content"])["sql"] == "SELECT 1"
         assert sum((c["total_tokens"] for c in turn["llm_calls"])) == 30
-        assert turn["tools"][0]["result"]["mock"] is True
+        assert turn["tools"][0]["result"]["source"] == "seeql_backend"
         assert len(client.portal.call(app.state.chat.repo.history, cid, "alice")) == 1
         assert (
             client.post(
@@ -292,7 +292,7 @@ async def test_non_completed_turn_not_in_history(
 
 
 async def test_tool_cancel_and_timeout(settings, conversations, repo, registry):
-    tool = registry.get("get_database_schema")
+    tool = registry.get("get_problem")
     entered, closed = (asyncio.Event(), asyncio.Event())
 
     async def slow(*args):

@@ -55,13 +55,11 @@ def test_owner_isolation_and_public_problem(settings, backend):
         )
 
 
-def test_no_fixtures_required_when_mock_tools_disabled(settings, backend):
-    settings.enable_mock_tools = False
-    settings.fixtures_path = "does-not-exist.json"
+def test_conversation_creation_uses_backend_without_demo_catalog(settings, backend):
     with TestClient(
         create_app(settings, backend=backend), headers={"Authorization": "Bearer alice"}
     ) as client:
-        assert client.get("/api/problems").json() == []
+        assert client.get("/api/problems").status_code == 404
         assert (
             client.post(
                 "/api/conversations", json={"problem_id": "public-slug"}

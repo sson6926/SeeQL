@@ -44,14 +44,12 @@ class ToolRegistry:
 
     async def execute(self, name, raw, problem_id, supplied_sql=""):
         tool = self.get(name)
-        result = {"ok": False, "mock": bool(tool and tool.is_mock)}
+        result = {"ok": False}
         if tool is None:
             return {
                 **result,
                 "error": {"code": "unknown_tool", "message": "Tool không được phép."},
             }
-        if tool.is_mock:
-            result["warnings"] = ["Tool mô phỏng; không thực thi SQL thật."]
         try:
             args = tool.args_schema.model_validate_json(raw)
         except (ValidationError, ValueError):

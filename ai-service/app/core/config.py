@@ -22,7 +22,6 @@ class Settings(BaseSettings):
     max_context_chars: int = Field(30000, ge=4000, le=200000)
     max_output_chars: int = Field(64000, ge=100, le=500000)
     database_path: str = "data/seeql-ai-v2.db"
-    enable_mock_tools: bool = False
     fixtures_path: str = "fixtures/problems.json"
     cors_origins: list[str] = ["http://localhost:5173", "http://127.0.0.1:5173"]
 

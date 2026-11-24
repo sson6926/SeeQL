@@ -118,10 +118,11 @@ services:
       APP_JUDGE_ENABLED: "true"
       APP_JUDGE_ACTIVE_CACHE_TTL_SECONDS: 1800
       APP_JUDGE_FINAL_CACHE_TTL_SECONDS: 3600
-      AUTH_COOKIE_SECURE: "true"
-      AUTH_ALLOWED_ORIGINS: https://seeql.sonlab
+      AUTH_COOKIE_SECURE: "false"
+      AUTH_ALLOWED_ORIGINS: http://localhost:18080,http://127.0.0.1:18080,http://192.168.54.71:18080,http://100.90.90.90:18080
+      AI_SERVICE_API_KEY: ${AI_SERVICE_API_KEY:-}
     ports:
-      - "100.99.204.46:8080:8080"
+      - "127.0.0.1:18081:8080"
     depends_on:
       mysql:
         condition: service_healthy
@@ -144,7 +145,7 @@ services:
       context: ./frontend
       dockerfile: Dockerfile
       args:
-        VITE_BASE_API_URL: http://localhost:8080/api
+        VITE_BASE_API_URL: /api
         VITE_SOCKET_URL: http://localhost:9092
     ports:
       - "127.0.0.1:5174:80"
@@ -281,12 +282,15 @@ services:
       LLM_BASE_URL: ${LLM_BASE_URL:-https://api.openai.com/v1}
       LLM_API_KEY: ${LLM_API_KEY:-}
       LLM_MODEL: ${LLM_MODEL:-}
+      # The local OpenAI-compatible router ends valid streams without a [DONE] sentinel.
+      LLM_REQUIRE_DONE: "false"
       AI_SERVICE_API_KEY: ${AI_SERVICE_API_KEY:-}
-      ENABLE_MOCK_TOOLS: ${ENABLE_MOCK_TOOLS:-false}
     volumes:
       - ai_service_data:/app/data
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     ports:
-      - "127.0.0.1:8000:8000"
+      - "127.0.0.1:18082:8000"
     depends_on:
       backend:
         condition: service_healthy

@@ -101,7 +101,7 @@ def test_interleaved_tool_argument_chunks():
                 "index": 0,
                 "id": "a",
                 "function": {
-                    "name": "get_database_schema",
+                    "name": "run_sql_preview",
                     "arguments": '{"problem_id":',
                 },
             },

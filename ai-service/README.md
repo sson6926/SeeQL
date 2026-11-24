@@ -26,7 +26,6 @@ Gửi `Authorization: Bearer <access-token>` lấy từ luồng đăng nhập ba
 - GET /api/conversations/{id}: hội thoại và turns/messages/llm_calls/tools.
 - DELETE /api/conversations/{id}: xóa cascade; trả 409 khi đang chạy.
 - POST /api/chat/stream: conversation_id, problem_id, mode, message và sql tùy chọn.
-- GET /api/problems: danh mục fixtures phục vụ demo, rỗng khi ENABLE_MOCK_TOOLS=false. Production lấy danh sách bài từ backend.
 - GET /health/live và /health/ready: không yêu cầu đăng nhập. Ready kiểm tra schema và cấu hình LLM, không xác thực credentials với provider.
 
 Truy cập hội thoại của user khác trả 404. Chỉ hỗ trợ bài published/public mà endpoint /api/v1/problems/slug/{slug} của backend cho phép. Không mở AI cho bài private/contest qua đường khác.
@@ -73,9 +72,9 @@ Các thao tác ghi được bảo vệ để commit/rollback kết thúc trướ
 
 Thêm tool: định nghĩa class kế thừa BaseTool với name, description, args_schema, execute; đăng ký trong lifespan tại main.py. Registry tự sinh definitions và validate arguments. Mọi tool nhận problem_id từ server và bị chặn arguments truy cập bài khác.
 
-Hai tool thật là get_problem và run_sql_preview. Hai tool mock get_database_schema/check_sql chỉ được đăng ký khi ENABLE_MOCK_TOOLS=true. Không fallback sang mock khi backend lỗi. Fixtures không còn quyết định bài hợp lệ khi tạo hội thoại.
+Hai tool được đăng ký là get_problem và run_sql_preview; cả hai đều gọi backend SeeQL. Không fallback sang dữ liệu mô phỏng khi backend lỗi.
 
-SQL cho run_sql_preview/check_sql phải khớp trường `sql` của lượt chat hiện tại (bỏ khoảng trắng ở hai đầu). Không trích SQL từ `message` hoặc lịch sử. Thiếu SQL hoặc model tự sửa/tạo SQL sẽ kết thúc lượt với `sql_mismatch` trước khi lưu tool arguments, phát tool_start hoặc thực thi bất kỳ tool nào trong batch. Client nên gửi SQL từ editor trong trường `sql`.
+SQL cho run_sql_preview phải khớp trường `sql` của lượt chat hiện tại (bỏ khoảng trắng ở hai đầu). Không trích SQL từ `message` hoặc lịch sử. Thiếu SQL hoặc model tự sửa/tạo SQL sẽ kết thúc lượt với `sql_mismatch` trước khi lưu tool arguments, phát tool_start hoặc thực thi bất kỳ tool nào trong batch. Client nên gửi SQL từ editor trong trường `sql`.
 
 Backend client chỉ chuyển tiếp các trường đề bài công khai theo allowlist. SQL preview hỗ trợ MYSQL/MSSQL theo backend; kết quả chỉ giữ verdict, thống kê và actualOutput. Không chuyển tiếp expectedOutput, lời giải, testCases hoặc raw errorMessage của judge. Lỗi kết nối, timeout và response sai định dạng được chuẩn hóa, không đưa raw response/token/service key vào thông báo lỗi.
 

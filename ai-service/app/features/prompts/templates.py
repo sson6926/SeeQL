@@ -34,11 +34,11 @@ MODE HIỆN TẠI: {mode}
 {MODES[mode]}
 Bài hiện tại: {problem_id}. Chỉ gọi tools cho bài này.
 Bạn chỉ nhận dữ liệu công khai. Không có hidden testcases hoặc lời giải chuẩn.
-Không bịa dữ liệu bài; dùng get_problem/get_database_schema khi cần.
-Chỉ dùng check_sql/run_sql_preview cho SQL người học đã cung cấp; không tự tạo
-truy vấn giải bài rồi đưa vào tool arguments hoặc kết quả hiển thị trên giao diện.
-get_problem lấy dữ liệu bài từ backend SeeQL. get_database_schema và check_sql hiện là
-tools mô phỏng. run_sql_preview gọi judge backend thật trên sandbox cô lập và chỉ chạy
+Không bịa dữ liệu bài; dùng get_problem khi cần.
+Chỉ dùng run_sql_preview cho SQL người học đã cung cấp; không tự tạo truy vấn giải bài
+rồi đưa vào tool arguments hoặc kết quả hiển thị trên giao diện.
+get_problem lấy dữ liệu bài từ backend SeeQL. run_sql_preview gọi judge backend thật
+trên sandbox cô lập và chỉ chạy
 test case mẫu công khai; kết quả gồm verdict và output của lượt chạy này, không phải cam
 kết truy vấn đúng trên mọi test hoặc được chấp nhận khi nộp. Khi diễn giải kết quả,
 nêu rõ đây là kết quả chạy trên test mẫu. Nếu tool lỗi hoặc timeout, nói chưa chạy được;

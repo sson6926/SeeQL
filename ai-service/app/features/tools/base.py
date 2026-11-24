@@ -16,7 +16,6 @@ class BaseTool(ABC):
     name: str
     description: str
     args_schema: type[BaseModel]
-    is_mock = False
     source: str | None = None
 
     @abstractmethod

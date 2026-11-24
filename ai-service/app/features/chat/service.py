@@ -167,8 +167,6 @@ class ChatService:
                 eid = await self.repo.start_tool(tid, tc)
                 started = monotonic()
                 fn = tc["function"]
-                tool = self.registry.get(fn["name"])
-                is_mock = bool(tool and tool.is_mock)
                 try:
                     await emit(
                         "tool_start",
@@ -176,7 +174,6 @@ class ChatService:
                             "tool_call_id": tc["id"],
                             "name": fn["name"],
                             "arguments": fn["arguments"],
-                            "mock": is_mock,
                         },
                     )
                     async with asyncio.timeout(self.s.tool_timeout_seconds):
@@ -186,13 +183,11 @@ class ChatService:
                     if len(json.dumps(result)) > 20000:
                         result = {
                             "ok": False,
-                            "mock": is_mock,
                             "error": {"code": "tool_result_limit"},
                         }
                 except TimeoutError:
                     result = {
                         "ok": False,
-                        "mock": is_mock,
                         "error": {
                             "code": "tool_timeout",
                             "message": "Tool quá thời gian.",
@@ -209,7 +204,6 @@ class ChatService:
                 except Exception:
                     result = {
                         "ok": False,
-                        "mock": is_mock,
                         "error": {
                             "code": "tool_error",
                             "message": "Tool không hoàn tất.",

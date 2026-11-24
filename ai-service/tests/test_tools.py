@@ -10,7 +10,7 @@ from app.features.tools.run_sql_preview import RunSqlPreviewTool
 from app.infrastructure.backend.client import BackendError, SeeQLBackendClient
 
 
-@pytest.mark.parametrize('name', ['run_sql_preview', 'check_sql'])
+@pytest.mark.parametrize('name', ['run_sql_preview'])
 @pytest.mark.parametrize('supplied', ['', 'SELECT 2', 'SELECT 1;'])
 async def test_sql_tool_rejects_generated_sql(registry, name, supplied):
     tool = registry.get(name)
@@ -77,12 +77,12 @@ async def test_backend_failures_are_sanitized(settings, failure):
 )
 async def test_tool_validation(registry, name, args, code):
     result = await registry.execute(name, args, "joins-01")
-    assert result["error"]["code"] == code and result["mock"] is False
+    assert result["error"]["code"] == code
 
 
 def test_registry_single_source_and_duplicates(registry):
     definitions = registry.definitions()
-    assert len(definitions) == 4
+    assert len(definitions) == 2
     with pytest.raises(ValueError, match="Duplicate"):
         registry.register(registry.get("get_problem"))
 
