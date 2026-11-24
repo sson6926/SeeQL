@@ -1,6 +1,6 @@
 from pydantic import Field
 
-from app.features.chat.schemas import StrictModel
+from app.core.schemas import StrictModel
 
 
 class CreateConversation(StrictModel):

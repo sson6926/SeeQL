@@ -8,6 +8,12 @@ from app.infrastructure.llm.types import (
     Usage,
 )
 
+MAX_SSE_EVENT_BYTES = 131_072
+MAX_TOOL_CALL_INDEX = 15
+MAX_TOOL_ID_CHARS = 256
+MAX_TOOL_NAME_CHARS = 100
+MAX_TOOL_ARGS_CHARS = 20_000
+
 
 async def parse_sse(lines):
     data, length = [], 0
@@ -19,7 +25,7 @@ async def parse_sse(lines):
         elif line.startswith("data:"):
             part = line[5:].removeprefix(" ")
             length += len(part)
-            if length > 131072:
+            if length > MAX_SSE_EVENT_BYTES:
                 raise ProviderError("provider_limit", "Một event từ provider quá lớn.")
             data.append(part)
     if data:
@@ -47,7 +53,7 @@ class ToolAccumulator:
             if not isinstance(delta, dict):
                 raise ProviderError()
             index = delta.get("index")
-            if type(index) is not int or not 0 <= index <= 15:
+            if type(index) is not int or not 0 <= index <= MAX_TOOL_CALL_INDEX:
                 raise ProviderError("provider_limit", "Tool call index không hợp lệ.")
             item = self.items.setdefault(
                 index,
@@ -61,9 +67,14 @@ class ToolAccumulator:
             if delta.get("type", "function") != "function" or not isinstance(fn, dict):
                 raise ProviderError()
             for target, key, value, limit in (
-                (item, "id", delta.get("id"), 256),
-                (item["function"], "name", fn.get("name"), 100),
-                (item["function"], "arguments", fn.get("arguments"), 20000),
+                (item, "id", delta.get("id"), MAX_TOOL_ID_CHARS),
+                (item["function"], "name", fn.get("name"), MAX_TOOL_NAME_CHARS),
+                (
+                    item["function"],
+                    "arguments",
+                    fn.get("arguments"),
+                    MAX_TOOL_ARGS_CHARS,
+                ),
             ):
                 if value is not None:
                     if not isinstance(value, str):

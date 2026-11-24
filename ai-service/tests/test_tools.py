@@ -1,8 +1,8 @@
 import json
+from unittest.mock import AsyncMock
 
 import httpx
 import pytest
-from unittest.mock import AsyncMock
 
 from app.features.tools.get_problem import GetProblemTool
 from app.features.tools.registry import ToolRegistry
@@ -10,56 +10,85 @@ from app.features.tools.run_sql_preview import RunSqlPreviewTool
 from app.infrastructure.backend.client import BackendError, SeeQLBackendClient
 
 
-@pytest.mark.parametrize('name', ['run_sql_preview'])
-@pytest.mark.parametrize('supplied', ['', 'SELECT 2', 'SELECT 1;'])
+@pytest.mark.parametrize("name", ["run_sql_preview"])
+@pytest.mark.parametrize("supplied", ["", "SELECT 2", "SELECT 1;"])
 async def test_sql_tool_rejects_generated_sql(registry, name, supplied):
     tool = registry.get(name)
     tool.execute = AsyncMock()
-    result = await registry.execute(name, json.dumps({
-        'problem_id': 'joins-01', 'sql': 'SELECT 1',
-    }), 'joins-01', supplied)
-    assert result['error']['code'] == 'sql_mismatch'
+    result = await registry.execute(
+        name,
+        json.dumps(
+            {
+                "problem_id": "joins-01",
+                "sql": "SELECT 1",
+            }
+        ),
+        "joins-01",
+        supplied,
+    )
+    assert result["error"]["code"] == "sql_mismatch"
     tool.execute.assert_not_awaited()
 
 
-@pytest.mark.parametrize('dialect', ['MYSQL', 'MSSQL'])
+@pytest.mark.parametrize("dialect", ["MYSQL", "MSSQL"])
 async def test_judge_filters_expected_output(settings, dialect):
     from pydantic import SecretStr
-    settings.ai_service_api_key = SecretStr('secret')
+
+    settings.ai_service_api_key = SecretStr("secret")
 
     def handler(request):
-        if request.method == 'GET':
-            return httpx.Response(200, json={'data': {'id': 1, 'currentDialect': dialect}})
-        assert json.loads(request.content)['dialect'] == dialect
-        return httpx.Response(200, json={
-            'verdict': 'WRONG_ANSWER', 'solution': 'secret', 'errorMessage': 'secret',
-            'cases': [{'verdict': 'WRONG_ANSWER', 'expectedOutput': {'rows': [['secret']]},
-                       'actualOutput': {'columns': ['x'], 'rows': [[1]], 'secret': 'secret'},
-                       'errorMessage': 'secret'}],
-        })
+        if request.method == "GET":
+            return httpx.Response(
+                200, json={"data": {"id": 1, "currentDialect": dialect}}
+            )
+        assert json.loads(request.content)["dialect"] == dialect
+        return httpx.Response(
+            200,
+            json={
+                "verdict": "WRONG_ANSWER",
+                "solution": "secret",
+                "errorMessage": "secret",
+                "cases": [
+                    {
+                        "verdict": "WRONG_ANSWER",
+                        "expectedOutput": {"rows": [["secret"]]},
+                        "actualOutput": {
+                            "columns": ["x"],
+                            "rows": [[1]],
+                            "secret": "secret",
+                        },
+                        "errorMessage": "secret",
+                    }
+                ],
+            },
+        )
 
     async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as http:
-        result = await SeeQLBackendClient(settings, http).run_sql_preview('x', 'SELECT 1')
-    assert 'secret' not in json.dumps(result)
-    assert result['cases'][0]['actualOutput'] == {'columns': ['x'], 'rows': [[1]]}
+        result = await SeeQLBackendClient(settings, http).run_sql_preview(
+            "x", "SELECT 1"
+        )
+    assert "secret" not in json.dumps(result)
+    assert result["cases"][0]["actualOutput"] == {"columns": ["x"], "rows": [[1]]}
 
 
-@pytest.mark.parametrize('failure', ['timeout', 'connection', 'json', 'redirect'])
+@pytest.mark.parametrize("failure", ["timeout", "connection", "json", "redirect"])
 async def test_backend_failures_are_sanitized(settings, failure):
     def handler(request):
-        if failure == 'timeout':
-            raise httpx.ReadTimeout('secret', request=request)
-        if failure == 'connection':
-            raise httpx.ConnectError('secret', request=request)
-        if failure == 'redirect':
-            return httpx.Response(302, headers={'Location': 'https://example.com/secret'})
-        return httpx.Response(200, text='secret')
+        if failure == "timeout":
+            raise httpx.ReadTimeout("secret", request=request)
+        if failure == "connection":
+            raise httpx.ConnectError("secret", request=request)
+        if failure == "redirect":
+            return httpx.Response(
+                302, headers={"Location": "https://example.com/secret"}
+            )
+        return httpx.Response(200, text="secret")
 
     async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as http:
         with pytest.raises(BackendError) as error:
-            await SeeQLBackendClient(settings, http).current_user('token')
+            await SeeQLBackendClient(settings, http).current_user("token")
     assert error.value.status == 503
-    assert 'secret' not in str(error.value)
+    assert "secret" not in str(error.value)
 
 
 @pytest.mark.parametrize(

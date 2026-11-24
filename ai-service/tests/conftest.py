@@ -9,6 +9,7 @@ from app.features.tools.run_sql_preview import RunSqlPreviewTool
 from app.infrastructure.backend.client import BackendError
 from app.infrastructure.database.session import Database
 
+
 class FakeBackend:
     async def current_user(self, token):
         if token not in ("alice", "bob"):
@@ -67,6 +68,4 @@ def repo(database):
 
 @pytest.fixture
 def registry(settings, backend):
-    return ToolRegistry(
-        [GetProblemTool(backend), RunSqlPreviewTool(backend)]
-    )
+    return ToolRegistry([GetProblemTool(backend), RunSqlPreviewTool(backend)])

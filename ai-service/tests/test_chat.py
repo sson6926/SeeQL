@@ -133,7 +133,7 @@ async def test_round_limit(settings, conversations, repo, registry):
     assert turn["status"] == "error" and (not turn["tools"])
 
 
-@pytest.mark.parametrize('supplied', ['', 'SELECT 1'])
+@pytest.mark.parametrize("supplied", ["", "SELECT 1"])
 async def test_generated_sql_never_reaches_tools_events_or_history(
     settings, conversations, repo, registry, supplied
 ):
@@ -141,58 +141,91 @@ async def test_generated_sql_never_reaches_tools_events_or_history(
 
     class GeneratedSQL:
         async def stream(self, *args):
-            yield ToolCall('t0', 'get_problem', '{"problem_id":"joins-01"}')
-            yield ToolCall('t1', 'run_sql_preview', json.dumps({
-                'problem_id': 'joins-01', 'sql': 'SELECT secret_solution FROM answers',
-            }))
-            yield Finished('tool_calls')
+            yield ToolCall("t0", "get_problem", '{"problem_id":"joins-01"}')
+            yield ToolCall(
+                "t1",
+                "run_sql_preview",
+                json.dumps(
+                    {
+                        "problem_id": "joins-01",
+                        "sql": "SELECT secret_solution FROM answers",
+                    }
+                ),
+            )
+            yield Finished("tool_calls")
 
-    cid = (await conversations.create('alice', 'test', 'joins-01'))['id']
-    body = ChatRequest(conversation_id=cid, problem_id='joins-01', message='help', sql=supplied)
-    tid = await repo.start_turn(cid, 'alice', 'DEBUG', user_content(body))
-    tool = registry.get('run_sql_preview')
+    cid = (await conversations.create("alice", "test", "joins-01"))["id"]
+    body = ChatRequest(
+        conversation_id=cid, problem_id="joins-01", message="help", sql=supplied
+    )
+    tid = await repo.start_turn(cid, "alice", "DEBUG", user_content(body))
+    tool = registry.get("run_sql_preview")
     tool.execute = AsyncMock()
-    events = [e async for e in stream_events(
-        ChatService(settings, repo, registry, GeneratedSQL()), tid, body,
-        build_context(body, [], settings),
-    )]
-    detail = await conversations.detail(cid, 'alice')
-    assert 'sql_mismatch' in ''.join(events)
-    assert 'tool_start' not in ''.join(events)
-    assert 'secret_solution' not in ''.join(events) + json.dumps(detail)
-    assert detail['turns'][0]['status'] == 'error'
-    assert detail['turns'][0]['tools'] == []
+    events = [
+        e
+        async for e in stream_events(
+            ChatService(settings, repo, registry, GeneratedSQL()),
+            tid,
+            body,
+            build_context(body, [], settings),
+        )
+    ]
+    detail = await conversations.detail(cid, "alice")
+    assert "sql_mismatch" in "".join(events)
+    assert "tool_start" not in "".join(events)
+    assert "secret_solution" not in "".join(events) + json.dumps(detail)
+    assert detail["turns"][0]["status"] == "error"
+    assert detail["turns"][0]["tools"] == []
     tool.execute.assert_not_awaited()
-    await repo.start_turn(cid, 'alice', 'CHAT', 'next')
+    await repo.start_turn(cid, "alice", "CHAT", "next")
 
 
 def test_supplied_sql_runs_and_completes(settings, backend):
     from unittest.mock import AsyncMock
 
-    backend.run_sql_preview = AsyncMock(return_value={'verdict': 'ACCEPTED'})
+    backend.run_sql_preview = AsyncMock(return_value={"verdict": "ACCEPTED"})
 
     class Preview:
         async def stream(self, messages, tools):
-            if messages[-1]['role'] == 'user':
-                yield ToolCall('t1', 'run_sql_preview', json.dumps({
-                    'problem_id': 'joins-01', 'sql': 'SELECT 1',
-                }))
-                yield Finished('tool_calls')
+            if messages[-1]["role"] == "user":
+                yield ToolCall(
+                    "t1",
+                    "run_sql_preview",
+                    json.dumps(
+                        {
+                            "problem_id": "joins-01",
+                            "sql": "SELECT 1",
+                        }
+                    ),
+                )
+                yield Finished("tool_calls")
             else:
-                yield TextDelta('Đã chạy SQL trên test mẫu.')
-                yield Finished('stop')
+                yield TextDelta("Đã chạy SQL trên test mẫu.")
+                yield Finished("stop")
 
-    with TestClient(create_app(settings, Preview(), backend),
-                    headers={'Authorization': 'Bearer alice'}) as client:
-        cid = client.post('/api/conversations', json={'problem_id': 'joins-01'}).json()['id']
-        response = client.post('/api/chat/stream', json={
-            'conversation_id': cid, 'problem_id': 'joins-01', 'message': 'Kiểm tra SQL',
-            'sql': 'SELECT 1',
-        })
-        assert 'event: done' in response.text and 'event: tool_result' in response.text
-        assert 'event: error' not in response.text
-        assert client.get(f'/api/conversations/{cid}').json()['turns'][0]['status'] == 'completed'
-    backend.run_sql_preview.assert_awaited_once_with('joins-01', 'SELECT 1')
+    with TestClient(
+        create_app(settings, Preview(), backend),
+        headers={"Authorization": "Bearer alice"},
+    ) as client:
+        cid = client.post("/api/conversations", json={"problem_id": "joins-01"}).json()[
+            "id"
+        ]
+        response = client.post(
+            "/api/chat/stream",
+            json={
+                "conversation_id": cid,
+                "problem_id": "joins-01",
+                "message": "Kiểm tra SQL",
+                "sql": "SELECT 1",
+            },
+        )
+        assert "event: done" in response.text and "event: tool_result" in response.text
+        assert "event: error" not in response.text
+        assert (
+            client.get(f"/api/conversations/{cid}").json()["turns"][0]["status"]
+            == "completed"
+        )
+    backend.run_sql_preview.assert_awaited_once_with("joins-01", "SELECT 1")
 
 
 async def test_partial_output_and_error_persist(

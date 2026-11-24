@@ -12,6 +12,8 @@ from app.infrastructure.database.models import (
 )
 from app.infrastructure.database.session import Busy, settled_write
 
+MAX_CONVERSATIONS_LIST = 100
+
 
 class ConversationRepository:
     def __init__(self, session_factory):
@@ -37,7 +39,7 @@ class ConversationRepository:
                     Conversation.updated_at.desc(),
                     literal_column("conversations.rowid").desc(),
                 )
-                .limit(100)
+                .limit(MAX_CONVERSATIONS_LIST)
             )
             return [r.as_dict() for r in rows]
 

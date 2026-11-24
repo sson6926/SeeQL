@@ -26,15 +26,20 @@ class ChatStreamingResponse(StreamingResponse):
                     await self.on_close()
 
 
-def encode(event: ChatEvent):
+STREAM_QUEUE_MAXSIZE = 32
+QUEUE_POLL_INTERVAL_SECONDS = 0.25
+HEARTBEAT_INTERVAL_SECONDS = 10
+
+
+def encode(event: ChatEvent) -> str:
     return (
         f"event: {event.name}\ndata: {json.dumps(event.data, ensure_ascii=False)}\n\n"
     )
 
 
-async def stream_events(service, tid, body, messages):
-    queue = asyncio.Queue(maxsize=32)
-    task = asyncio.create_task(service.run(tid, body, messages, queue.put))
+async def stream_events(service, turn_id: str, body, messages: list[dict]):
+    queue: asyncio.Queue[ChatEvent] = asyncio.Queue(maxsize=STREAM_QUEUE_MAXSIZE)
+    task = asyncio.create_task(service.run(turn_id, body, messages, queue.put))
     last_heartbeat = monotonic()
     try:
         yield encode(
@@ -42,16 +47,23 @@ async def stream_events(service, tid, body, messages):
                 "meta",
                 {
                     "conversation_id": body.conversation_id,
-                    "turn_id": tid,
-                    "model": service.s.llm_model,
+                    "turn_id": turn_id,
+                    "model": service.settings.llm_model,
                 },
             )
         )
         while not task.done() or not queue.empty():
             try:
-                yield encode(await asyncio.wait_for(queue.get(), timeout=0.25))
+                yield encode(
+                    await asyncio.wait_for(
+                        queue.get(), timeout=QUEUE_POLL_INTERVAL_SECONDS
+                    )
+                )
             except TimeoutError:
-                if not task.done() and monotonic() - last_heartbeat >= 10:
+                if (
+                    not task.done()
+                    and monotonic() - last_heartbeat >= HEARTBEAT_INTERVAL_SECONDS
+                ):
                     last_heartbeat = monotonic()
                     yield ": keep-alive\n\n"
         await task
@@ -65,4 +77,4 @@ async def stream_events(service, tid, body, messages):
                 pass
             finally:
                 # Also covers closing immediately after meta, before run() starts.
-                await service.cancel(tid)
+                await service.cancel(turn_id)

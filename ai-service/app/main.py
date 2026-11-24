@@ -1,9 +1,12 @@
 from contextlib import asynccontextmanager
 
 import httpx
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+
 from app.core.config import Settings
+from app.core.errors import AppError
 from app.features.chat.repository import ChatRepository
 from app.features.chat.router import router as chat_router
 from app.features.chat.service import ChatService
@@ -53,8 +56,14 @@ def create_app(settings=None, llm=None, backend=None):
 
     app = FastAPI(title="SeeQL AI Service", version="0.2.0", lifespan=lifespan)
     app.state.settings = settings
-    app.state.has_test_llm = llm is not None
     app.state.database = database
+
+    @app.exception_handler(AppError)
+    async def handle_app_error(_request: Request, exc: AppError) -> JSONResponse:
+        return JSONResponse(
+            status_code=exc.status_code, content={"detail": exc.message}
+        )
+
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origins,

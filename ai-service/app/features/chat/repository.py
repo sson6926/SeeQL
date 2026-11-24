@@ -13,6 +13,8 @@ from app.infrastructure.database.models import (
 )
 from app.infrastructure.database.session import Busy, settled_write
 
+MAX_HISTORY_TURNS = 100
+
 
 class ChatRepository:
     def __init__(self, session_factory):
@@ -58,7 +60,7 @@ class ChatRepository:
                 Turn.status == "completed",
             )
             .order_by(position.desc())
-            .limit(100)
+            .limit(MAX_HISTORY_TURNS)
             .cte("recent")
         )
         async with self.sessions() as session:
@@ -152,6 +154,7 @@ class ChatRepository:
                     turn_id=tid,
                     tool_call_id=tc["id"],
                     name=tc["function"]["name"],
+                    # JSON-encode the raw arguments string so malformed LLM JSON round-trips intact.
                     arguments=json.dumps(tc["function"]["arguments"]),
                 )
             )

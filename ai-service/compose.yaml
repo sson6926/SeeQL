@@ -4,7 +4,6 @@ services:
     env_file: .env
     environment:
       DATABASE_PATH: /app/data/seeql-ai-v2.db
-      FIXTURES_PATH: /app/fixtures/problems.json
     volumes:
       - seeql-data:/app/data
     ports:

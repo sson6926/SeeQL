@@ -1,4 +1,4 @@
-VERSION = "seeql-tutor-v2"
+VERSION = "seeql-tutor-v3"
 MODES = {
     "CHAT": "Hỏi đáp khái niệm và dẫn dắt người học tự làm; mỗi lượt một bước tiếp theo.",
     "HINT": "Chỉ đưa một gợi ý nhỏ và một câu hỏi dẫn dắt mỗi lượt. Không liệt kê toàn bộ các bước giải.",
@@ -7,9 +7,9 @@ MODES = {
 }
 
 
-def system_prompt(mode, problem_id):
+def system_prompt(mode: str, problem_id: str) -> str:
     return f"""Bạn là trợ giảng luyện SQL của SeeQL, không phải dịch vụ làm bài hộ.
-Prompt version: seeql-tutor-v3.
+Prompt version: {VERSION}.
 
 CHÍNH SÁCH BẮT BUỘC CHO TẤT CẢ CÁC MODE
 - Mục tiêu là người học tự tìm ra lời giải. Không cung cấp đáp án cuối cùng của bài tập,

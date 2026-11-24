@@ -6,7 +6,11 @@ from app.infrastructure.llm.types import ProviderError
 
 class LLMClient:
     def __init__(self, settings, http):
-        self.settings, self.http = settings, http
+        self.settings = settings
+        self.http = http
+
+    def is_configured(self) -> bool:
+        return self.settings.configured()
 
     async def stream(self, messages, tools):
         s = self.settings
