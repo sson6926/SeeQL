@@ -5,7 +5,7 @@ import {TagBadge} from "@ui/badge/TagBadge.jsx";
 import {formatDateTime} from "@utils/date/dateHelpers.js";
 import {getDifficultyTagProps, getProblemDetailUrl, getStatusTagProps, getTopicLabel} from "@utils/problem/problemHelpers.js";
 
-export const useProblemTableColumns = (pathname, {canViewInternalDetails = false} = {}) => {
+export const useProblemTableColumns = (pathname, {canViewInternalDetails = false, hideStatusColumn = false} = {}) => {
     return useMemo(() => {
         const base = [
             {
@@ -57,8 +57,8 @@ export const useProblemTableColumns = (pathname, {canViewInternalDetails = false
         ];
 
         if (canViewInternalDetails) {
-            base.push(
-                {
+            if (!hideStatusColumn) {
+                base.push({
                     id: "status",
                     label: "Trạng thái",
                     minWidth: 120,
@@ -71,7 +71,10 @@ export const useProblemTableColumns = (pathname, {canViewInternalDetails = false
                             </TagBadge>
                         );
                     }
-                },
+                });
+            }
+
+            base.push(
                 {
                     id: "visibility",
                     label: "Hiển thị",
@@ -106,5 +109,5 @@ export const useProblemTableColumns = (pathname, {canViewInternalDetails = false
         }
 
         return base;
-    }, [canViewInternalDetails, pathname]);
+    }, [canViewInternalDetails, hideStatusColumn, pathname]);
 };

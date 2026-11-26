@@ -33,8 +33,7 @@ export const PROBLEM_DIFFICULTY_FILTER_OPTIONS = [
 export const PROBLEM_STATUS_FILTER_OPTIONS = [
     {value: "", label: "Tất cả trạng thái"},
     {value: PROBLEM_STATUS.PUBLISHED, label: "Đã xuất bản"},
-    {value: PROBLEM_STATUS.DRAFT, label: "Bản nháp"},
-    {value: PROBLEM_STATUS.ARCHIVED, label: "Lưu trữ"}
+    {value: PROBLEM_STATUS.DRAFT, label: "Bản nháp"}
 ];
 
 export const PROBLEM_VISIBILITY_FILTER_OPTIONS = [
@@ -50,8 +49,7 @@ export const DIFFICULTY_WEIGHT = {
 };
 
 export const DEFAULT_PROBLEM_LIMITS = {
-    TIME_LIMIT: 1000,
-    MEMORY_LIMIT: 256
+    TIME_LIMIT: 1000
 };
 
 export const AVAILABLE_DIALECTS = [

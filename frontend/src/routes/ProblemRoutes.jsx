@@ -26,6 +26,7 @@ export const ProblemRoutes = () => (
                 }
             >
                 <Route path={ADMIN_PATHS.PROBLEMS} element={<ProblemListPage />} />
+                <Route path={ADMIN_PATHS.PROBLEMS_ARCHIVE} element={<ProblemListPage isArchivePage />} />
                 <Route path={ADMIN_PATHS.PROBLEMS_DETAIL} element={<ProblemDetailPage />} />
                 <Route path={ADMIN_PATHS.PROBLEMS_CREATE} element={<ProblemEditorPage />} />
                 <Route path={ADMIN_PATHS.PROBLEMS_EDIT} element={<ProblemEditorPage />} />

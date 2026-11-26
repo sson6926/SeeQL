@@ -1,6 +1,8 @@
 import {Suspense, useMemo, useState} from "react";
-import {useLocation} from "react-router-dom";
-import {Box, Typography} from "@mui/material";
+import {Link, useLocation} from "react-router-dom";
+import {Box, Button, Typography} from "@mui/material";
+import {ArchiveOutlined, ArrowBackOutlined} from "@mui/icons-material";
+import {ADMIN_PATHS} from "@constants/routePaths.js";
 import {ResponsiveDataTable} from "@ui/table/ResponsiveDataTable.jsx";
 import {getProblemCreateUrl} from "@utils/problem/problemHelpers.js";
 import {lazyNamed} from "@utils/routing/lazyNamed.js";
@@ -16,52 +18,73 @@ import {useDocumentTitle} from "@hooks/useDocumentTitle.js";
 const FileUploadDialog = lazyNamed(() => import("@ui/modal/FileUploadDialog.jsx"), "FileUploadDialog");
 const DeleteConfirmDialog = lazyNamed(() => import("@ui/modal/DeleteConfirmDialog.jsx"), "DeleteConfirmDialog");
 
-export const ProblemListPage = () => {
-    useDocumentTitle("Danh sách bài tập");
+export const ProblemListPage = ({isArchivePage = false}) => {
+    useDocumentTitle(isArchivePage ? "Mục lưu trữ bài tập" : "Danh sách bài tập");
 
     const location = useLocation();
-    const {data, filters, pagination, sorting, menus, dialogs, permissions, actions} = useProblemList();
+    const {data, filters, pagination, sorting, menus, dialogs, permissions, actions} = useProblemList({isArchivePage});
     const {handleDownloadTemplate, handleFileSelected} = useProblemImport({
         onSuccess: () => dialogs.importDialog.closeDialog()
     });
 
     const [viewMode, setViewMode] = useState("table");
-    const isManagementRoute = location.pathname.startsWith("/admin") || location.pathname.startsWith("/teacher");
+    const isAdminRoute = location.pathname.startsWith("/admin");
+    const isManagementRoute = isAdminRoute || location.pathname.startsWith("/teacher");
     const isStudentRoute = location.pathname.startsWith("/student");
     const canViewInternalDetails = !isStudentRoute && (isManagementRoute || Boolean(permissions.canViewInternalDetails));
     const createUrl = useMemo(() => getProblemCreateUrl(location.pathname), [location.pathname]);
-    const columns = useProblemTableColumns(location.pathname, {canViewInternalDetails});
+    const columns = useProblemTableColumns(location.pathname, {
+        canViewInternalDetails,
+        hideStatusColumn: isArchivePage
+    });
 
     return (
         <Box sx={{pb: 6}}>
             <Box
                 sx={{
                     display: "flex",
-                    flexDirection: {xs: "column", md: "row"},
+                    flexDirection: {xs: "column", lg: "row"},
                     justifyContent: "space-between",
-                    alignItems: {xs: "flex-start", md: "center"},
+                    alignItems: {xs: "flex-start", lg: "center"},
                     gap: 2,
                     mb: 3
                 }}
             >
-                <Box sx={{minWidth: 0}}>
+                <Box sx={{minWidth: 0, flex: 1}}>
                     <Typography variant="h5" sx={{fontWeight: 700, fontSize: {xs: "1.25rem", sm: "1.5rem"}}}>
-                        Danh sách bài tập
+                        {isArchivePage ? "Mục lưu trữ bài tập" : "Danh sách bài tập"}
                     </Typography>
                     <Typography variant="body2" sx={{color: "text.secondary", mt: 0.5}}>
-                        {canViewInternalDetails
-                            ? "Quản lý toàn bộ ngân hàng câu hỏi và bài tập SQL của hệ thống."
-                            : "Khám phá và luyện tập các bài tập SQL từ cơ bản đến nâng cao."}
+                        {isArchivePage
+                            ? "Quản lý và khôi phục các bài tập SQL đã được đưa vào mục lưu trữ."
+                            : (canViewInternalDetails
+                                ? "Quản lý toàn bộ ngân hàng câu hỏi và bài tập SQL của hệ thống."
+                                : "Khám phá và luyện tập các bài tập SQL từ cơ bản đến nâng cao.")}
                     </Typography>
                 </Box>
 
-                {permissions.canCreate && (
-                    <ProblemCreateButtonGroup
-                        createUrl={createUrl}
-                        menu={menus.createMenu}
-                        onImportClick={() => dialogs.importDialog.openDialog()}
-                    />
-                )}
+                <Box sx={{display: "flex", alignItems: "center", gap: 1.5, flexWrap: "wrap", flexShrink: 0}}>
+                    {isAdminRoute && (
+                        <Button
+                            component={Link}
+                            to={isArchivePage ? ADMIN_PATHS.PROBLEMS : ADMIN_PATHS.PROBLEMS_ARCHIVE}
+                            variant="outlined"
+                            color="inherit"
+                            startIcon={isArchivePage ? <ArrowBackOutlined sx={{fontSize: 18}} /> : <ArchiveOutlined sx={{fontSize: 18}} />}
+                            sx={{textTransform: "none", borderRadius: 1.5, borderColor: "divider", px: 2, py: 0.75, whiteSpace: "nowrap"}}
+                        >
+                            {isArchivePage ? "Về danh sách bài tập" : "Mục lưu trữ"}
+                        </Button>
+                    )}
+
+                    {permissions.canCreate && !isArchivePage && (
+                        <ProblemCreateButtonGroup
+                            createUrl={createUrl}
+                            menu={menus.createMenu}
+                            onImportClick={() => dialogs.importDialog.openDialog()}
+                        />
+                    )}
+                </Box>
             </Box>
 
             <ProblemListToolbar
@@ -75,7 +98,7 @@ export const ProblemListPage = () => {
                 onVisibilityChange={filters.onVisibilityChange}
                 onResetFilters={filters.onResetFilters}
                 isFiltered={filters.isFiltered}
-                showStatusFilter={canViewInternalDetails}
+                showStatusFilter={canViewInternalDetails && !isArchivePage}
                 viewMode={viewMode}
                 onViewModeChange={setViewMode}
             />
@@ -103,6 +126,7 @@ export const ProblemListPage = () => {
                             pathname={location.pathname}
                             onAction={onAction}
                             canViewInternalDetails={canViewInternalDetails}
+                            hideStatusBadge={isArchivePage}
                         />
                     )
                 }}
