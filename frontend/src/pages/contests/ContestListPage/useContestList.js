@@ -27,7 +27,7 @@ export const useContestList = () => {
     const [registerContestTarget, setRegisterContestTarget] = useState(null);
     const [viewMode, setViewMode] = useState("table");
     const [page, setPage] = useState(0);
-    const [rowsPerPage, setRowsPerPage] = useState(10);
+    const [rowsPerPage, setRowsPerPage] = useState(20);
 
     const {data: apiData, isLoading} = useQuery({
         queryKey: ["contests"],

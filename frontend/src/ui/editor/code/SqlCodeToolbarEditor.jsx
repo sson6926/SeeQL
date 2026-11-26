@@ -90,6 +90,7 @@ export const SqlCodeToolbarEditor = ({
                         borderColor: "divider",
                         backgroundColor: "action.hover",
                         display: "flex",
+                        flexWrap: "wrap",
                         alignItems: "center",
                         gap: 1
                     }}
@@ -160,15 +161,23 @@ export const SqlCodeToolbarEditor = ({
                 </Box>
             )}
 
-            <Box sx={{height: editorHeight}}>
+            <Box
+                sx={{
+                    flex: height === "100%" ? 1 : "none",
+                    minHeight: height === "100%" ? 220 : 0,
+                    height: height === "100%" ? "auto" : editorHeight,
+                    position: "relative"
+                }}
+            >
                 <MonacoCodeEditor
                     ref={editorRef}
-                    height={editorHeight}
+                    height={height === "100%" ? "100%" : editorHeight}
                     fontSize={fontSize}
                     value={value}
                     onChange={onChange}
                     language="sql"
                     readOnly={readOnly}
+                    sx={height === "100%" ? {position: "absolute", inset: 0, height: "100%"} : {height: editorHeight}}
                 />
             </Box>
         </Card>

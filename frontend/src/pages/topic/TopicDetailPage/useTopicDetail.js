@@ -22,7 +22,7 @@ export const useTopicDetail = () => {
     const [selectedStatus, setSelectedStatus] = useState("");
     const [selectedVisibility, setSelectedVisibility] = useState("");
     const [page, setPage] = useState(0);
-    const [rowsPerPage, setRowsPerPage] = useState(10);
+    const [rowsPerPage, setRowsPerPage] = useState(20);
     const [orderBy, setOrderBy] = useState("title");
     const [order, setOrder] = useState("asc");
 
@@ -122,7 +122,7 @@ export const useTopicDetail = () => {
         const val = typeof eventOrValue === "object"
             ? eventOrValue?.target?.value
             : eventOrValue;
-        setRowsPerPage(parseInt(val, 10) || 10);
+        setRowsPerPage(parseInt(val, 10) || 20);
         setPage(0);
     }, []);
 

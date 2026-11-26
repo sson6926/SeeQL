@@ -1,5 +1,7 @@
+import {useMemo} from "react";
 import {Box, Button, Card, Grid, Typography} from "@mui/material";
 import {FormInput} from "@ui/form/FormInput.jsx";
+import {FormMultiSelect} from "@ui/form/FormMultiSelect.jsx";
 import {FormSelect} from "@ui/form/FormSelect.jsx";
 import {MarkdownEditorCard} from "@ui/editor/markdown/MarkdownEditorCard.jsx";
 import {AVAILABLE_DIALECTS, VISIBILITY_OPTIONS} from "@constants/problemConstants.js";
@@ -21,13 +23,22 @@ export const ProblemBasicInfoStep = ({
         difficulty = "EASY",
         questionType = "QUERY",
         timeLimit = 1000,
-        memoryLimit = 256,
         markdownContent = "",
         visibility = "PUBLIC",
         supportedDialects = ["MYSQL"]
     } = formData;
 
-    const availableTopics = topicOptions.length > 0 ? topicOptions : PROBLEM_TOPICS;
+    const availableTopics = useMemo(() => {
+        const raw = topicOptions.length > 0 ? topicOptions : PROBLEM_TOPICS;
+        return raw.filter((item) => item && item.value !== "");
+    }, [topicOptions]);
+
+    const selectedTopicValues = useMemo(() => {
+        if (Array.isArray(topicIds) && topicIds.length > 0) {
+            return topicIds.map((id) => String(id));
+        }
+        return topic ? [String(topic)] : [];
+    }, [topic, topicIds]);
 
     const handleTitleChange = (val) => {
         updateField("title", val);
@@ -36,12 +47,15 @@ export const ProblemBasicInfoStep = ({
         }
     };
 
-    const handleTopicChange = (val) => {
-        updateField("topic", val);
-        const selectedId = Number(val);
-        if (!isNaN(selectedId) && selectedId > 0) {
-            updateField("topicIds", [selectedId]);
-        }
+    const handleTopicsChange = (nextValues) => {
+        const nextIds = (Array.isArray(nextValues) ? nextValues : [])
+            .map((val) => {
+                const num = Number(val);
+                return !isNaN(num) && num > 0 ? num : val;
+            })
+            .filter(Boolean);
+        updateField("topicIds", nextIds);
+        updateField("topic", nextIds[0] ? String(nextIds[0]) : "");
     };
 
     const handleToggleDialect = (val) => {
@@ -57,16 +71,41 @@ export const ProblemBasicInfoStep = ({
     };
 
     return (
-        <Grid container spacing={3} alignItems="stretch">
-            <Grid size={{xs: 12, md: 7}} sx={{display: "flex", flexDirection: "column", minHeight: 0}}>
+        <Grid
+            container
+            spacing={3}
+            alignItems="stretch"
+            sx={{
+                flex: 1,
+                minHeight: 0,
+                height: {xs: "auto", lg: "100%"}
+            }}
+        >
+            <Grid
+                size={{xs: 12, lg: 7}}
+                sx={{
+                    display: "flex",
+                    flexDirection: "column",
+                    minHeight: {xs: 480, lg: 0},
+                    height: {xs: 520, lg: "100%"}
+                }}
+            >
                 <MarkdownEditorCard
                     value={markdownContent}
                     onChange={(val) => updateField("markdownContent", val || "")}
-                    sx={{flex: 1, minHeight: 0, height: "100%", display: "flex", flexDirection: "column"}}
+                    sx={{flex: 1, minHeight: 0, height: "100%", maxHeight: "100%", display: "flex", flexDirection: "column"}}
                 />
             </Grid>
 
-            <Grid size={{xs: 12, md: 5}} sx={{display: "flex", flexDirection: "column"}}>
+            <Grid
+                size={{xs: 12, lg: 5}}
+                sx={{
+                    display: "flex",
+                    flexDirection: "column",
+                    minHeight: {xs: "auto", lg: 0},
+                    height: {xs: "auto", lg: "100%"}
+                }}
+            >
                 <Card
                     elevation={0}
                     sx={{
@@ -75,6 +114,8 @@ export const ProblemBasicInfoStep = ({
                         border: "1px solid",
                         borderColor: "divider",
                         height: "100%",
+                        maxHeight: {xs: "none", lg: "100%"},
+                        overflowY: {xs: "visible", lg: "auto"},
                         display: "flex",
                         flexDirection: "column"
                     }}
@@ -109,11 +150,12 @@ export const ProblemBasicInfoStep = ({
                         </Grid>
 
                         <Grid size={12}>
-                            <FormSelect
+                            <FormMultiSelect
                                 label="Chủ đề"
-                                value={topic || (topicIds?.[0] ? String(topicIds[0]) : "")}
-                                onChange={(e) => handleTopicChange(e.target.value)}
                                 options={availableTopics}
+                                value={selectedTopicValues}
+                                onChange={handleTopicsChange}
+                                placeholder="Chọn một hoặc nhiều chủ đề..."
                                 error={Boolean(errors.topic || errors.topicIds)}
                                 helperText={errors.topic || errors.topicIds}
                             />
@@ -164,7 +206,8 @@ export const ProblemBasicInfoStep = ({
                                                 textTransform: "none",
                                                 minWidth: 96,
                                                 py: 0.75,
-                                                boxShadow: "none"
+                                                boxShadow: "none",
+                                                ...(!isSelected ? {borderColor: "divider", color: "text.primary"} : {})
                                             }}
                                         >
                                             {item.label}
@@ -217,19 +260,6 @@ export const ProblemBasicInfoStep = ({
                                 onChange={(e) => updateField("timeLimit", Number(e.target.value))}
                                 error={Boolean(errors.timeLimit)}
                                 helperText={errors.timeLimit}
-                            />
-                        </Grid>
-
-                        <Grid size={12}>
-                            <FormInput
-                                label="Giới hạn bộ nhớ (MB)"
-                                type="number"
-                                value={memoryLimit}
-                                onChange={(e) => updateField("memoryLimit", Number(e.target.value))}
-                                description="Giới hạn bộ nhớ tùy chọn khi thực thi câu truy vấn."
-                                descriptionPosition="top"
-                                error={Boolean(errors.memoryLimit)}
-                                helperText={errors.memoryLimit}
                             />
                         </Grid>
                     </Grid>

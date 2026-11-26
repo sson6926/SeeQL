@@ -199,12 +199,6 @@ export const getProblemDetail = async (idOrSlug, {includeAuthoringData = false} 
             .replace(/##\s*(?:Cấu trúc bảng|Bộ kiểm thử).*(?:\r?\n)?/gi, "").trim()
         : "";
 
-    const frontmatterMatch = content.match(/^---\r?\n([\s\S]*?)\r?\n---/);
-    const memoryLimitMatch = frontmatterMatch?.[1]?.match(/memoryLimit:\s*(\d+)/i);
-    if (memoryLimitMatch?.[1]) {
-        prob.memoryLimit = Number(memoryLimitMatch[1]);
-    }
-
     const rawDialects = prob.supportedDialects || prob.dialects;
     const baseDialects = Array.isArray(rawDialects) && rawDialects.length > 0
         ? rawDialects.map((d) => (typeof d === "string" ? d : (d.dialect || d.name))).filter(Boolean)

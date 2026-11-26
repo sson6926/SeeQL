@@ -18,7 +18,7 @@ export const ContestAllSubmissions = ({contest = {}}) => {
     const [selectedLabel, setSelectedLabel] = useState("ALL");
     const [selectedSubmissionId, setSelectedSubmissionId] = useState(null);
     const [page, setPage] = useState(0);
-    const [pageSize, setPageSize] = useState(10);
+    const [pageSize, setPageSize] = useState(20);
 
     const {
         data: submissionsData,
@@ -337,7 +337,7 @@ export const ContestAllSubmissions = ({contest = {}}) => {
                     setPageSize(newSize);
                     setPage(0);
                 }}
-                pageSizeOptions={[5, 10, 20, 50]}
+                pageSizeOptions={[20, 50, 100]}
             />
 
             <ContestSubmissionDetailDialog

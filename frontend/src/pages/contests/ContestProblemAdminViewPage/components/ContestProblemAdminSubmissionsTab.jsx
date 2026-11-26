@@ -17,7 +17,7 @@ export const ContestProblemAdminSubmissionsTab = ({
 }) => {
     const [viewMode, setViewMode] = useState("table");
     const [page, setPage] = useState(0);
-    const [pageSize, setPageSize] = useState(10);
+    const [pageSize, setPageSize] = useState(20);
 
     const paginatedSubmissions = useMemo(() => {
         const start = page * pageSize;
@@ -204,7 +204,7 @@ export const ContestProblemAdminSubmissionsTab = ({
                     setPageSize(newSize);
                     setPage(0);
                 }}
-                pageSizeOptions={[5, 10, 20, 50]}
+                pageSizeOptions={[20, 50, 100]}
             />
         </Box>
     );

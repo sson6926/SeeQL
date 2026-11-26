@@ -100,7 +100,7 @@ export const TableSchemaVisualBuilder = ({
     };
 
     return (
-        <Card elevation={0} sx={{p: 2.5, borderRadius: 2, border: "1px solid", borderColor: "divider", backgroundColor: "background.paper", display: "flex", flexDirection: "column", gap: 2.5}}>
+        <Card elevation={0} sx={{p: 2.5, borderRadius: 2, border: "1px solid", borderColor: "divider", backgroundColor: "background.paper", display: "flex", flexDirection: "column", gap: 2.5, flexShrink: 0}}>
             <Box sx={{display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 1}}>
                 <Box>
                     <Typography variant="subtitle1" sx={{fontWeight: 700}}>
@@ -112,11 +112,11 @@ export const TableSchemaVisualBuilder = ({
                 </Box>
                 <Box sx={{display: "flex", gap: 1, flexWrap: "wrap"}}>
                     {initialSql && (
-                        <Button size="small" variant="outlined" onClick={handleSyncFromSql} startIcon={<SyncOutlined />} sx={{borderRadius: 1, textTransform: "none", fontWeight: 600}}>
+                        <Button size="small" variant="outlined" color="inherit" onClick={handleSyncFromSql} startIcon={<SyncOutlined />} sx={{borderRadius: 1, textTransform: "none", fontWeight: 600, borderColor: "divider", color: "text.primary"}}>
                             Đồng bộ từ mã SQL
                         </Button>
                     )}
-                    <Button size="small" variant="outlined" onClick={handleAddTable} startIcon={<Add />} sx={{borderRadius: 1, textTransform: "none", fontWeight: 600}}>
+                    <Button size="small" variant="outlined" color="inherit" onClick={handleAddTable} startIcon={<Add />} sx={{borderRadius: 1, textTransform: "none", fontWeight: 600, borderColor: "divider", color: "text.primary"}}>
                         Thêm bảng
                     </Button>
                     <Button size="small" variant="contained" color="primary" onClick={handleGenerate} sx={{borderRadius: 1, textTransform: "none", fontWeight: 600, boxShadow: "none"}}>

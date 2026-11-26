@@ -4,7 +4,6 @@ import {
     FormatListNumbered, FormatUnderlined, GridOn, Image, Link, Redo, StrikethroughS, Undo
 } from "@mui/icons-material";
 import {TooltipButton} from "@ui/button/TooltipButton.jsx";
-import {MarkdownTemplateMenu} from "@ui/editor/markdown/MarkdownTemplateMenu.jsx";
 import {EditorZoomControls} from "@ui/editor/markdown/EditorZoomControls.jsx";
 
 const MACRO_BUTTONS = [
@@ -37,7 +36,6 @@ const MACRO_BUTTONS = [
 
 export const MarkdownEditorToolbar = ({
     onFormat,
-    onInsertTemplate,
     onUndo,
     onRedo,
     fontSize = 14,
@@ -50,22 +48,23 @@ export const MarkdownEditorToolbar = ({
     return (
         <Box
             sx={{
-                p: 1.5,
+                px: 1.5,
+                py: 1,
                 borderBottom: "1px solid",
                 borderColor: "divider",
                 display: "flex",
                 flexWrap: "wrap",
                 alignItems: "center",
-                gap: 1,
+                gap: 0.75,
                 ...sx
             }}
             {...props}
         >
-            <MarkdownTemplateMenu onSelectTemplate={onInsertTemplate} />
-
             {MACRO_BUTTONS.map((grp, gIdx) => (
                 <Box key={gIdx} sx={{display: "flex", alignItems: "center", gap: 0.5}}>
-                    <Divider orientation="vertical" flexItem sx={{mx: 0.25, height: 20, alignSelf: "center"}} />
+                    {gIdx > 0 && (
+                        <Divider orientation="vertical" flexItem sx={{mx: 0.25, height: 20, alignSelf: "center"}} />
+                    )}
                     <Box
                         sx={{
                             display: "flex",

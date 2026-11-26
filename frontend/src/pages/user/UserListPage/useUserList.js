@@ -25,7 +25,7 @@ export const useUserList = () => {
         orderBy: "name",
         order: "asc",
         page: 0,
-        rowsPerPage: 10
+        rowsPerPage: 20
     });
 
     const {data: usersData, isLoading, isFetching} = useQuery({
@@ -205,7 +205,7 @@ export const useUserList = () => {
             ? newRowsPerPageOrEvent?.target?.value
             : newRowsPerPageOrEvent;
 
-        const rows = parseInt(value, 10) || 10;
+        const rows = parseInt(value, 10) || 20;
         setQueryParams((prev) => ({
             ...prev,
             rowsPerPage: rows,

@@ -1,6 +1,6 @@
 import {useMemo, useState} from "react";
-import {Box, Button, Typography} from "@mui/material";
-import {Add, AutoModeOutlined, ContentCopyOutlined} from "@mui/icons-material";
+import {Box, Button, Card, Tab, Tabs, Typography} from "@mui/material";
+import {Add, AutoModeOutlined, ContentCopyOutlined, VisibilityOffOutlined, VisibilityOutlined} from "@mui/icons-material";
 import {AVAILABLE_DIALECTS} from "@constants/problemConstants.js";
 import {convertTestCaseSql} from "@utils/problem/sqlGeneratorHelpers.js";
 import {TestCaseItemCard} from "./TestCaseItemCard.jsx";
@@ -24,6 +24,12 @@ export const ProblemTestCaseStep = ({
         ? testcasesByDialect[currentDialect]
         : (currentDialect === dialects[0] ? testcases : []);
 
+    const [activeCaseIndex, setActiveCaseIndex] = useState(0);
+    const safeCaseIndex = currentCases.length > 0
+        ? Math.min(activeCaseIndex, currentCases.length - 1)
+        : 0;
+    const activeCase = currentCases[safeCaseIndex] || null;
+
     const getDialectLabel = (d) => {
         const found = AVAILABLE_DIALECTS.find((item) => item.value === d);
         return found ? found.label : d;
@@ -36,11 +42,15 @@ export const ProblemTestCaseStep = ({
             visible: true,
             sql: ""
         };
-        onChange([...currentCases, newCase], currentDialect);
+        const nextList = [...currentCases, newCase];
+        onChange(nextList, currentDialect);
+        setActiveCaseIndex(nextList.length - 1);
     };
 
     const handleRemoveTestcase = (id) => {
-        onChange(currentCases.filter((tc) => tc.id !== id), currentDialect);
+        const nextList = currentCases.filter((tc) => tc.id !== id);
+        onChange(nextList, currentDialect);
+        setActiveCaseIndex((prev) => Math.max(0, Math.min(prev, nextList.length - 1)));
     };
 
     const handleUpdateTestcase = (id, field, value) => {
@@ -92,6 +102,7 @@ export const ProblemTestCaseStep = ({
                 id: `${Date.now()}_${idx}`
             }));
             onChange(cloned, currentDialect);
+            setActiveCaseIndex(0);
         }
     };
 
@@ -100,20 +111,109 @@ export const ProblemTestCaseStep = ({
     );
 
     return (
-        <Box sx={{display: "flex", flexDirection: "column", gap: 3}}>
-            <Box sx={{display: "flex", flexDirection: "column", gap: 1.5}}>
-                <Box>
-                    <Typography variant="h6" sx={{fontWeight: 700}}>
-                        Bộ kiểm thử: {getDialectLabel(currentDialect)}
-                    </Typography>
-                    <Typography variant="body2" sx={{color: "text.secondary"}}>
-                        Thêm các câu lệnh SQL chèn dữ liệu mẫu và cấu hình ẩn hoặc hiện đối với học viên cho phương ngữ này.
-                    </Typography>
-                </Box>
+        <Card
+            elevation={0}
+            sx={{
+                flex: 1,
+                minHeight: 0,
+                height: {xs: "auto", lg: "100%"},
+                borderRadius: 1.5,
+                border: "1px solid",
+                borderColor: "divider",
+                backgroundColor: "background.paper",
+                display: "flex",
+                flexDirection: "column",
+                overflow: "hidden"
+            }}
+        >
+            <Box
+                sx={{
+                    px: 2,
+                    py: 1,
+                    borderBottom: "1px solid",
+                    borderColor: "divider",
+                    display: "flex",
+                    flexDirection: "column",
+                    gap: 1.25,
+                    flexShrink: 0
+                }}
+            >
+                {currentCases.length > 0 && (
+                    <Box sx={{width: "100%", borderBottom: "1px solid", borderColor: "divider", pb: 0.5}}>
+                        <Tabs
+                            value={safeCaseIndex}
+                            onChange={(_, val) => setActiveCaseIndex(val)}
+                            variant="scrollable"
+                            allowScrollButtonsMobile
+                            sx={{
+                                minHeight: 38,
+                                "& .MuiTab-root": {
+                                    textTransform: "none",
+                                    fontWeight: 700,
+                                    minHeight: 38,
+                                    fontSize: "0.8125rem",
+                                    px: 1.5
+                                }
+                            }}
+                        >
+                            {currentCases.map((tc, idx) => (
+                                <Tab
+                                    key={tc.id}
+                                    value={idx}
+                                    icon={tc.visible
+                                        ? <VisibilityOutlined sx={{fontSize: 15, color: "success.main"}} />
+                                        : <VisibilityOffOutlined sx={{fontSize: 15, color: "text.secondary"}} />}
+                                    iconPosition="start"
+                                    label={tc.name || `Testcase ${idx + 1}`}
+                                />
+                            ))}
+                        </Tabs>
+                    </Box>
+                )}
 
-                <Box sx={{display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 1.5}}>
-                    <Box sx={{display: "flex", alignItems: "center", gap: 1, p: 0.5, borderRadius: 1.5, border: "1px solid", borderColor: "divider", backgroundColor: "background.paper"}}>
-                        <Typography variant="caption" sx={{fontWeight: 600, color: "text.secondary", px: 1}}>
+                <Box
+                    sx={{
+                        display: "flex",
+                        justifyContent: {xs: "flex-start", lg: "space-between"},
+                        alignItems: "center",
+                        flexWrap: "wrap",
+                        gap: 1.5
+                    }}
+                >
+                    <Box sx={{display: "flex", alignItems: "center", gap: 1, flexWrap: "wrap"}}>
+                        <Button
+                            size="small"
+                            variant="outlined"
+                            startIcon={<Add />}
+                            onClick={handleAddTestcase}
+                            sx={{
+                                borderRadius: 1,
+                                textTransform: "none",
+                                fontWeight: 600,
+                                borderColor: "divider",
+                                color: "text.primary",
+                                whiteSpace: "nowrap"
+                            }}
+                        >
+                            Thêm testcase
+                        </Button>
+
+                        {dialects.length > 1 && (
+                            <Button
+                                size="small"
+                                variant="outlined"
+                                startIcon={<AutoModeOutlined />}
+                                onClick={handleSyncToAllDialects}
+                                disabled={!hasAnyCases}
+                                sx={{fontWeight: 600, borderRadius: 1, textTransform: "none", borderColor: "divider", color: "text.primary"}}
+                            >
+                                Tự động đồng bộ
+                            </Button>
+                        )}
+                    </Box>
+
+                    <Box sx={{display: "flex", alignItems: "center", flexWrap: "wrap", gap: 0.75, ml: {xs: 0, lg: "auto"}}}>
+                        <Typography variant="caption" sx={{fontWeight: 600, color: "text.secondary"}}>
                             Phương ngữ:
                         </Typography>
                         {dialects.map((d) => {
@@ -129,9 +229,10 @@ export const ProblemTestCaseStep = ({
                                         fontWeight: 600,
                                         borderRadius: 1,
                                         textTransform: "none",
-                                        minWidth: 84,
-                                        py: 0.5,
-                                        boxShadow: "none"
+                                        minWidth: 80,
+                                        py: 0.25,
+                                        boxShadow: "none",
+                                        ...(!isSelected ? {borderColor: "divider", color: "text.primary"} : {})
                                     }}
                                 >
                                     {getDialectLabel(d)}
@@ -139,67 +240,48 @@ export const ProblemTestCaseStep = ({
                             );
                         })}
                     </Box>
-
-                    {dialects.length > 1 && (
-                        <Button
-                            size="small"
-                            variant="outlined"
-                            startIcon={<AutoModeOutlined />}
-                            onClick={handleSyncToAllDialects}
-                            disabled={!hasAnyCases}
-                            sx={{fontWeight: 600, borderRadius: 1, textTransform: "none"}}
-                        >
-                            Tự động đồng bộ
-                        </Button>
-                    )}
                 </Box>
             </Box>
 
-            {currentCases.length === 0 && otherDialectWithCases && (
-                <Box sx={{p: 2, borderRadius: 1.5, backgroundColor: "action.hover", border: "1px dashed", borderColor: "divider", display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 1}}>
-                    <Typography variant="body2" sx={{color: "text.secondary"}}>
-                        Chưa có bộ kiểm thử nào cho {getDialectLabel(currentDialect)}. Bạn có thể sao chép dữ liệu từ {getDialectLabel(otherDialectWithCases)}.
-                    </Typography>
-                    <Button
-                        size="small"
-                        variant="outlined"
-                        startIcon={<ContentCopyOutlined />}
-                        onClick={() => handleCopyFromOther(otherDialectWithCases)}
-                        sx={{textTransform: "none", fontWeight: 600, borderRadius: 1.5}}
-                    >
-                        Sao chép từ {getDialectLabel(otherDialectWithCases)}
-                    </Button>
-                </Box>
-            )}
-
-            {currentCases.map((tc, index) => (
-                <TestCaseItemCard
-                    key={tc.id}
-                    testcase={tc}
-                    index={index}
-                    onUpdate={handleUpdateTestcase}
-                    onRemove={handleRemoveTestcase}
-                />
-            ))}
-
-            <Box sx={{display: "flex", justifyContent: "center", mt: 1}}>
-                <Button
-                    variant="outlined"
-                    startIcon={<Add />}
-                    onClick={handleAddTestcase}
-                    sx={{
-                        borderRadius: 1.5,
-                        textTransform: "none",
-                        borderColor: "divider",
-                        color: "text.primary",
-                        py: 1,
-                        px: 3,
-                        "&:hover": {borderColor: "primary.main", backgroundColor: "action.hover"}
-                    }}
-                >
-                    Thêm Testcase mới
-                </Button>
+            <Box sx={{flex: 1, minHeight: 0, display: "flex", flexDirection: "column", overflowY: "auto", p: 2}}>
+                {currentCases.length === 0 ? (
+                    <Box sx={{flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 1.5, py: 6}}>
+                        <Typography variant="body2" sx={{color: "text.secondary"}}>
+                            Chưa có bộ kiểm thử nào cho {getDialectLabel(currentDialect)}.
+                        </Typography>
+                        <Box sx={{display: "flex", gap: 1.5, flexWrap: "wrap", justifyContent: "center"}}>
+                            <Button
+                                variant="contained"
+                                startIcon={<Add />}
+                                onClick={handleAddTestcase}
+                                sx={{textTransform: "none", fontWeight: 600, borderRadius: 1.5, boxShadow: "none"}}
+                            >
+                                Tạo bộ kiểm thử đầu tiên
+                            </Button>
+                            {otherDialectWithCases && (
+                                <Button
+                                    variant="outlined"
+                                    startIcon={<ContentCopyOutlined />}
+                                    onClick={() => handleCopyFromOther(otherDialectWithCases)}
+                                    sx={{textTransform: "none", fontWeight: 600, borderRadius: 1.5, borderColor: "divider", color: "text.primary"}}
+                                >
+                                    Sao chép từ {getDialectLabel(otherDialectWithCases)}
+                                </Button>
+                            )}
+                        </Box>
+                    </Box>
+                ) : (
+                    activeCase && (
+                        <TestCaseItemCard
+                            key={activeCase.id}
+                            testcase={activeCase}
+                            index={safeCaseIndex}
+                            onUpdate={handleUpdateTestcase}
+                            onRemove={handleRemoveTestcase}
+                        />
+                    )
+                )}
             </Box>
-        </Box>
+        </Card>
     );
 };

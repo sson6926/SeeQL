@@ -404,48 +404,6 @@ export const adminMockData = {
         {role: "Giảng viên", roleKey: "TEACHER", count: 145, percentage: 10},
         {role: "Quản trị viên", roleKey: "ADMIN", count: 25, percentage: 2}
     ],
-    recentAuditLogs: [
-        {
-            id: 1,
-            action: "Phân quyền Giảng viên",
-            target: "Tài khoản tran.an@seeql.edu.vn",
-            actor: "Quản trị viên Trưởng",
-            time: "10 phút trước",
-            badgeColor: "warning"
-        },
-        {
-            id: 2,
-            action: "Xuất bản bài tập mới",
-            target: "Bài tập Phép nối nhiều bảng nâng cao",
-            actor: "GV. Lê Hoàng Minh",
-            time: "35 phút trước",
-            badgeColor: "success"
-        },
-        {
-            id: 3,
-            action: "Khởi tạo kỳ thi học phần",
-            target: "Kỳ thi SQL Cơ bản Tháng 11",
-            actor: "GV. Nguyễn Thu Hà",
-            time: "2 giờ trước",
-            badgeColor: "primary"
-        },
-        {
-            id: 4,
-            action: "Đồng bộ ngân hàng bài tập",
-            target: "Kho đề thi và bài tập thực hành kỳ mới",
-            actor: "Hệ thống tự động",
-            time: "4 giờ trước",
-            badgeColor: "info"
-        },
-        {
-            id: 5,
-            action: "Sao lưu cơ sở dữ liệu định kỳ",
-            target: "Bản sao lưu nén seeql-backup-daily.sql.gz",
-            actor: "Hệ thống tự động",
-            time: "7 giờ trước",
-            badgeColor: "default"
-        }
-    ],
     submissionTrends: {
         last7Days: [
             {day: "T2", date: "02/11", submissions: 1420, accepted: 1050, errorCount: 370},

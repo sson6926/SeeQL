@@ -188,7 +188,6 @@ export const useProblemEditor = () => {
                 slug: true,
                 difficulty: true,
                 timeLimit: true,
-                memoryLimit: true,
                 markdownContent: true
             }).safeParse(formData);
 

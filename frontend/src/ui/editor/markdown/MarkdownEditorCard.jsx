@@ -5,6 +5,7 @@ import {TooltipButton} from "@ui/button/TooltipButton.jsx";
 import {MonacoCodeEditor} from "@ui/editor/code/MonacoCodeEditor.jsx";
 import {MarkdownPreview} from "@ui/editor/markdown/MarkdownPreview.jsx";
 import {MarkdownEditorToolbar} from "@ui/editor/markdown/MarkdownEditorToolbar.jsx";
+import {MarkdownTemplateMenu} from "@ui/editor/markdown/MarkdownTemplateMenu.jsx";
 import {toggleFormatting} from "@ui/editor/markdown/markdownHelper.js";
 import {alpha} from "@mui/material/styles";
 
@@ -94,7 +95,9 @@ export const MarkdownEditorCard = ({
                 backgroundImage: "none",
                 display: "flex",
                 flexDirection: "column",
-                minHeight: isFullscreen ? "100vh" : height,
+                height: isFullscreen ? "100vh" : height,
+                minHeight: isFullscreen ? "100vh" : 0,
+                overflow: "hidden",
                 ...fullscreenStyles,
                 ...sx
             }}
@@ -108,99 +111,107 @@ export const MarkdownEditorCard = ({
                     borderColor: "divider",
                     display: "flex",
                     justifyContent: "space-between",
-                    alignItems: "center"
+                    alignItems: "center",
+                    gap: 1.5,
+                    flexWrap: "wrap"
                 }}
             >
-                <Box
-                    sx={{
-                        display: "inline-flex",
-                        alignItems: "stretch",
-                        backgroundColor: "background.paper",
-                        p: 0.5,
-                        height: 38,
-                        boxSizing: "border-box",
-                        borderRadius: 1.5,
-                        gap: 0.5,
-                        border: "1px solid",
-                        borderColor: "divider"
-                    }}
-                >
-                    <Button
-                        onClick={() => setTab("edit")}
-                        size="small"
-                        startIcon={<EditOutlined sx={{fontSize: 16}} />}
-                        sx={(theme) => {
-                            const isSelected = tab === "edit";
-                            const activeColor = theme.palette.mode === "dark"
-                                ? theme.palette.primary.light
-                                : theme.palette.primary.main;
-                            const activeBgColor = theme.palette.mode === "dark"
-                                ? alpha(theme.palette.primary.main, 0.16)
-                                : alpha(theme.palette.primary.main, 0.1);
-                            const activeHoverBgColor = theme.palette.mode === "dark"
-                                ? alpha(theme.palette.primary.main, 0.22)
-                                : alpha(theme.palette.primary.main, 0.14);
-
-                            return {
-                                height: "100%",
-                                minHeight: 0,
-                                py: 0,
-                                textTransform: "none",
-                                borderRadius: 1,
-                                fontWeight: isSelected ? 600 : 500,
-                                fontSize: "0.8125rem",
-                                px: 1.5,
-                                backgroundColor: isSelected ? activeBgColor : "transparent",
-                                backgroundImage: "none",
-                                color: isSelected ? activeColor : "text.secondary",
-                                boxShadow: "none",
-                                whiteSpace: "nowrap",
-                                "&:hover": {
-                                    backgroundColor: isSelected ? activeHoverBgColor : "action.hover"
-                                }
-                            };
+                <Box sx={{display: "flex", alignItems: "center", gap: 1.25, flexWrap: "wrap"}}>
+                    <Box
+                        sx={{
+                            display: "inline-flex",
+                            alignItems: "stretch",
+                            backgroundColor: "background.paper",
+                            p: 0.5,
+                            height: 38,
+                            boxSizing: "border-box",
+                            borderRadius: 1.5,
+                            gap: 0.5,
+                            border: "1px solid",
+                            borderColor: "divider"
                         }}
                     >
-                        Chỉnh sửa
-                    </Button>
-                    <Button
-                        onClick={() => setTab("preview")}
-                        size="small"
-                        startIcon={<VisibilityOutlined sx={{fontSize: 16}} />}
-                        sx={(theme) => {
-                            const isSelected = tab === "preview";
-                            const activeColor = theme.palette.mode === "dark"
-                                ? theme.palette.primary.light
-                                : theme.palette.primary.main;
-                            const activeBgColor = theme.palette.mode === "dark"
-                                ? alpha(theme.palette.primary.main, 0.16)
-                                : alpha(theme.palette.primary.main, 0.1);
-                            const activeHoverBgColor = theme.palette.mode === "dark"
-                                ? alpha(theme.palette.primary.main, 0.22)
-                                : alpha(theme.palette.primary.main, 0.14);
+                        <Button
+                            onClick={() => setTab("edit")}
+                            size="small"
+                            startIcon={<EditOutlined sx={{fontSize: 16}} />}
+                            sx={(theme) => {
+                                const isSelected = tab === "edit";
+                                const activeColor = theme.palette.mode === "dark"
+                                    ? theme.palette.primary.light
+                                    : theme.palette.primary.main;
+                                const activeBgColor = theme.palette.mode === "dark"
+                                    ? alpha(theme.palette.primary.main, 0.16)
+                                    : alpha(theme.palette.primary.main, 0.1);
+                                const activeHoverBgColor = theme.palette.mode === "dark"
+                                    ? alpha(theme.palette.primary.main, 0.22)
+                                    : alpha(theme.palette.primary.main, 0.14);
 
-                            return {
-                                height: "100%",
-                                minHeight: 0,
-                                py: 0,
-                                textTransform: "none",
-                                borderRadius: 1,
-                                fontWeight: isSelected ? 600 : 500,
-                                fontSize: "0.8125rem",
-                                px: 1.5,
-                                backgroundColor: isSelected ? activeBgColor : "transparent",
-                                backgroundImage: "none",
-                                color: isSelected ? activeColor : "text.secondary",
-                                boxShadow: "none",
-                                whiteSpace: "nowrap",
-                                "&:hover": {
-                                    backgroundColor: isSelected ? activeHoverBgColor : "action.hover"
-                                }
-                            };
-                        }}
-                    >
-                        Xem trước
-                    </Button>
+                                return {
+                                    height: "100%",
+                                    minHeight: 0,
+                                    py: 0,
+                                    textTransform: "none",
+                                    borderRadius: 1,
+                                    fontWeight: isSelected ? 600 : 500,
+                                    fontSize: "0.8125rem",
+                                    px: 1.5,
+                                    backgroundColor: isSelected ? activeBgColor : "transparent",
+                                    backgroundImage: "none",
+                                    color: isSelected ? activeColor : "text.secondary",
+                                    boxShadow: "none",
+                                    whiteSpace: "nowrap",
+                                    "&:hover": {
+                                        backgroundColor: isSelected ? activeHoverBgColor : "action.hover"
+                                    }
+                                };
+                            }}
+                        >
+                            Chỉnh sửa
+                        </Button>
+                        <Button
+                            onClick={() => setTab("preview")}
+                            size="small"
+                            startIcon={<VisibilityOutlined sx={{fontSize: 16}} />}
+                            sx={(theme) => {
+                                const isSelected = tab === "preview";
+                                const activeColor = theme.palette.mode === "dark"
+                                    ? theme.palette.primary.light
+                                    : theme.palette.primary.main;
+                                const activeBgColor = theme.palette.mode === "dark"
+                                    ? alpha(theme.palette.primary.main, 0.16)
+                                    : alpha(theme.palette.primary.main, 0.1);
+                                const activeHoverBgColor = theme.palette.mode === "dark"
+                                    ? alpha(theme.palette.primary.main, 0.22)
+                                    : alpha(theme.palette.primary.main, 0.14);
+
+                                return {
+                                    height: "100%",
+                                    minHeight: 0,
+                                    py: 0,
+                                    textTransform: "none",
+                                    borderRadius: 1,
+                                    fontWeight: isSelected ? 600 : 500,
+                                    fontSize: "0.8125rem",
+                                    px: 1.5,
+                                    backgroundColor: isSelected ? activeBgColor : "transparent",
+                                    backgroundImage: "none",
+                                    color: isSelected ? activeColor : "text.secondary",
+                                    boxShadow: "none",
+                                    whiteSpace: "nowrap",
+                                    "&:hover": {
+                                        backgroundColor: isSelected ? activeHoverBgColor : "action.hover"
+                                    }
+                                };
+                            }}
+                        >
+                            Xem trước
+                        </Button>
+                    </Box>
+
+                    {tab === "edit" && (
+                        <MarkdownTemplateMenu onSelectTemplate={handleInsertTemplate} />
+                    )}
                 </Box>
 
                 <TooltipButton
@@ -227,7 +238,6 @@ export const MarkdownEditorCard = ({
                 <MarkdownEditorToolbar
                     fontSize={fontSize}
                     onFormat={handleFormat}
-                    onInsertTemplate={handleInsertTemplate}
                     onUndo={() => editorRef.current?.trigger("toolbar", "undo")}
                     onRedo={() => editorRef.current?.trigger("toolbar", "redo")}
                     onZoomIn={handleZoomIn}
@@ -257,14 +267,14 @@ export const MarkdownEditorCard = ({
             </Box>
 
             {tab === "preview" && (
-                <Box sx={{flex: 1, minHeight: 0, display: "flex", flexDirection: "column", overflow: "hidden"}}>
+                <Box sx={{flex: 1, minHeight: 0, height: 0, display: "flex", flexDirection: "column", overflow: "hidden"}}>
                     <MarkdownPreview
                         content={value}
                         sx={{
                             flex: 1,
                             minHeight: 0,
                             height: "100%",
-                            maxHeight: "none",
+                            maxHeight: "100%",
                             overflowY: "auto"
                         }}
                     />

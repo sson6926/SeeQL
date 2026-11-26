@@ -99,9 +99,6 @@ export const mapProblemToFormData = (problem = {}) => {
         throw new Error("Dữ liệu thời gian chạy của bài tập không hợp lệ");
     }
 
-    const parsedMemory = Number(problem.memoryLimit);
-    const memoryLimitNum = !isNaN(parsedMemory) && parsedMemory > 0 ? parsedMemory : 256;
-
     const rawTestcases = Array.isArray(problem.testcases) && problem.testcases.length > 0
         ? problem.testcases
         : (Array.isArray(problem.sampleTestCases) ? problem.sampleTestCases : []);
@@ -142,7 +139,6 @@ export const mapProblemToFormData = (problem = {}) => {
         problemStatus: problem.status || "",
         visibility: problem.visibility || "PUBLIC",
         timeLimit: timeLimitNum,
-        memoryLimit: memoryLimitNum,
         tags,
         markdownContent: problem.content || "",
         starterSql: problem.starterSql || "",

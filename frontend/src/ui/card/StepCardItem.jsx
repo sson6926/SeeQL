@@ -60,10 +60,10 @@ export const StepCardItem = ({step, label, desc, active = false, onClick, sx = {
                     title={desc}
                     sx={{
                         color: "text.secondary",
-                        display: "-webkit-box",
-                        WebkitLineClamp: 2,
-                        WebkitBoxOrient: "vertical",
+                        display: "block",
+                        whiteSpace: "nowrap",
                         overflow: "hidden",
+                        textOverflow: "ellipsis",
                         lineHeight: 1.3,
                         mt: 0.25
                     }}
@@ -91,7 +91,7 @@ export const StepCardGroup = ({
                 const isStepActive = activeStep !== undefined ? activeStep === item.step : item.active;
 
                 return (
-                    <Grid size={{xs: 12, sm: 6, md: 3}} key={item.step ?? idx} sx={{display: "flex"}}>
+                    <Grid size={{xs: 12, sm: 6, lg: 3}} key={item.step ?? idx} sx={{display: "flex"}}>
                         <StepCardItem
                             step={item.step ?? idx + 1}
                             label={item.label}

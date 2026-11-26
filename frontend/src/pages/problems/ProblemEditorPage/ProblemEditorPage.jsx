@@ -101,69 +101,76 @@ export const ProblemEditorPage = () => {
     };
 
     return (
-        <Box sx={{pb: 6}}>
+        <Box
+            sx={{
+                height: {xs: "auto", lg: "calc(100vh - 112px)"},
+                display: "flex",
+                flexDirection: "column",
+                overflow: {xs: "visible", lg: "hidden"},
+                pb: {xs: 4, lg: 0}
+            }}
+        >
             <ProblemEditorHeader
                 id={id}
                 isEditMode={isEditMode}
                 title={formData.title}
                 problemStatus={formData.problemStatus}
                 activeStep={activeStep}
-                isLastStep={isLastStep}
                 onBackClick={() => dialogs.cancelDialog.openDialog()}
                 onUploadClick={() => dialogs.uploadDialog.openDialog()}
-                onSaveDraft={actions.handleSaveDraft}
-                onNextStep={onNextStep}
-                onPublish={actions.handlePublish}
             />
 
-            <Box sx={{mb: 3}}>
+            <Box sx={{mb: 2, flexShrink: 0}}>
                 <StepCardGroup
                     steps={PROBLEM_CREATION_STEPS}
                     activeStep={activeStep}
                     onStepClick={(step) => setActiveStep(step)}
+                    sx={{mb: 0}}
                 />
             </Box>
 
-            {activeStep === 1 && (
-                <ProblemBasicInfoStep
-                    formData={formData}
-                    errors={errors}
-                    updateField={updateField}
-                    topicOptions={form.topicOptions}
-                    isEditMode={form.isEditMode}
-                />
-            )}
+            <Box sx={{flex: 1, minHeight: 0, display: "flex", flexDirection: "column", overflow: {xs: "visible", lg: "hidden"}}}>
+                {activeStep === 1 && (
+                    <ProblemBasicInfoStep
+                        formData={formData}
+                        errors={errors}
+                        updateField={updateField}
+                        topicOptions={form.topicOptions}
+                        isEditMode={form.isEditMode}
+                    />
+                )}
 
-            {activeStep === 2 && (
-                <ProblemSchemaStep
-                    schemaSql={formData.schemaSql}
-                    starterSql={formData.starterSql}
-                    solutionSql={formData.solutionSql}
-                    supportedDialects={formData.supportedDialects}
-                    schemasByDialect={formData.schemasByDialect}
-                    startersByDialect={formData.startersByDialect}
-                    solutionsByDialect={formData.solutionsByDialect}
-                    onChange={handleSchemaChange}
-                    onStarterSqlChange={handleStarterChange}
-                    onSolutionSqlChange={handleSolutionChange}
-                />
-            )}
+                {activeStep === 2 && (
+                    <ProblemSchemaStep
+                        schemaSql={formData.schemaSql}
+                        starterSql={formData.starterSql}
+                        solutionSql={formData.solutionSql}
+                        supportedDialects={formData.supportedDialects}
+                        schemasByDialect={formData.schemasByDialect}
+                        startersByDialect={formData.startersByDialect}
+                        solutionsByDialect={formData.solutionsByDialect}
+                        onChange={handleSchemaChange}
+                        onStarterSqlChange={handleStarterChange}
+                        onSolutionSqlChange={handleSolutionChange}
+                    />
+                )}
 
-            {activeStep === 3 && (
-                <ProblemTestCaseStep
-                    testcases={formData.testcases}
-                    supportedDialects={formData.supportedDialects}
-                    testcasesByDialect={formData.testcasesByDialect}
-                    onChange={handleTestcasesChange}
-                />
-            )}
+                {activeStep === 3 && (
+                    <ProblemTestCaseStep
+                        testcases={formData.testcases}
+                        supportedDialects={formData.supportedDialects}
+                        testcasesByDialect={formData.testcasesByDialect}
+                        onChange={handleTestcasesChange}
+                    />
+                )}
 
-            {activeStep === 4 && (
-                <ProblemPreviewStep
-                    formData={formData}
-                    topicOptions={form.topicOptions}
-                />
-            )}
+                {activeStep === 4 && (
+                    <ProblemPreviewStep
+                        formData={formData}
+                        topicOptions={form.topicOptions}
+                    />
+                )}
+            </Box>
 
             <ProblemEditorFooter
                 activeStep={activeStep}
