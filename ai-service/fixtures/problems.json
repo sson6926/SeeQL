@@ -1,0 +1,20 @@
+[
+  {
+    "id": "filter-01", "title": "Lọc khách hàng đang hoạt động",
+    "statement": "Lấy tên khách hàng có active = 1. Chỉ dùng bảng customers.",
+    "schema": {"tables": [{"name":"customers","columns":{"id":"INTEGER PRIMARY KEY","name":"VARCHAR(100)","active":"INTEGER"}}],"relations":[]},
+    "public_samples": {"customers":[{"id":1,"name":"An","active":1},{"id":2,"name":"Bình","active":0}]}
+  },
+  {
+    "id": "joins-01", "title": "Khách hàng và đơn hàng",
+    "statement": "Tìm các khách hàng có đơn hàng. Chú ý một khách hàng có thể có nhiều đơn hàng.",
+    "schema": {"tables":[{"name":"customers","columns":{"id":"INTEGER PRIMARY KEY","name":"VARCHAR(100)"}},{"name":"orders","columns":{"id":"INTEGER PRIMARY KEY","customer_id":"INTEGER","total":"DECIMAL(10,2)"}}],"relations":["orders.customer_id -> customers.id"]},
+    "public_samples": {"customers":[{"id":1,"name":"An"},{"id":2,"name":"Bình"}],"orders":[{"id":101,"customer_id":1,"total":120},{"id":102,"customer_id":1,"total":80}]}
+  },
+  {
+    "id": "group-01", "title": "Thống kê đơn theo khách hàng",
+    "statement": "Đếm số đơn hàng theo customer_id trong bảng orders.",
+    "schema": {"tables":[{"name":"orders","columns":{"id":"INTEGER PRIMARY KEY","customer_id":"INTEGER","total":"DECIMAL(10,2)"}}],"relations":[]},
+    "public_samples": {"orders":[{"id":101,"customer_id":1,"total":120},{"id":102,"customer_id":1,"total":80},{"id":103,"customer_id":2,"total":50}]}
+  }
+]
