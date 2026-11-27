@@ -1,7 +1,15 @@
 import {useMemo, useState} from "react";
 import {Box, Button, Card, Tab, Tabs, Typography} from "@mui/material";
-import {Add, AutoModeOutlined, ContentCopyOutlined, VisibilityOffOutlined, VisibilityOutlined} from "@mui/icons-material";
+import {
+    Add,
+    CodeOutlined,
+    ContentCopyOutlined,
+    TableChartOutlined,
+    VisibilityOffOutlined,
+    VisibilityOutlined
+} from "@mui/icons-material";
 import {AVAILABLE_DIALECTS} from "@constants/problemConstants.js";
+import {useAppSnackbar} from "@hooks/useAppSnackbar.js";
 import {convertTestCaseSql} from "@utils/problem/sqlGeneratorHelpers.js";
 import {TestCaseItemCard} from "./TestCaseItemCard.jsx";
 
@@ -9,8 +17,12 @@ export const ProblemTestCaseStep = ({
     testcases = [],
     supportedDialects = ["MYSQL"],
     testcasesByDialect = {},
+    schemaSql = "",
+    schemasByDialect = {},
+    syncSignal = 0,
     onChange
 }) => {
+    const {showSuccess} = useAppSnackbar();
     const dialects = useMemo(() => {
         return Array.isArray(supportedDialects) && supportedDialects.length > 0
             ? supportedDialects
@@ -18,7 +30,17 @@ export const ProblemTestCaseStep = ({
     }, [supportedDialects]);
 
     const [activeDialect, setActiveDialect] = useState(dialects[0]);
+    const [inputMode, setInputMode] = useState("code");
     const currentDialect = dialects.includes(activeDialect) ? activeDialect : dialects[0];
+
+    const currentSchemaSql = useMemo(() => {
+        const direct = schemasByDialect[currentDialect];
+        if (direct && direct.trim()) return direct;
+        const primary = schemasByDialect[dialects[0]];
+        if (primary && primary.trim()) return primary;
+        const anyNonEmpty = Object.values(schemasByDialect).find((s) => typeof s === "string" && s.trim());
+        return anyNonEmpty || schemaSql || "";
+    }, [currentDialect, dialects, schemaSql, schemasByDialect]);
 
     const currentCases = testcasesByDialect[currentDialect] !== undefined
         ? testcasesByDialect[currentDialect]
@@ -39,7 +61,7 @@ export const ProblemTestCaseStep = ({
         const newCase = {
             id: String(Date.now()),
             name: `Bộ kiểm thử ${currentCases.length + 1}`,
-            visible: true,
+            visible: currentCases.length === 0,
             sql: ""
         };
         const nextList = [...currentCases, newCase];
@@ -60,49 +82,17 @@ export const ProblemTestCaseStep = ({
         );
     };
 
-    const hasAnyCases = dialects.some((d) => {
-        const cases = testcasesByDialect[d] !== undefined ? testcasesByDialect[d] : (d === dialects[0] ? testcases : []);
-        return Array.isArray(cases) && cases.length > 0;
-    });
-
-    const handleSyncToAllDialects = () => {
-        let sourceCases = currentCases;
-        let sourceDialect = currentDialect;
-
-        if (!sourceCases || sourceCases.length === 0) {
-            const foundDialect = dialects.find((d) => {
-                const cases = testcasesByDialect[d] !== undefined ? testcasesByDialect[d] : (d === dialects[0] ? testcases : []);
-                return Array.isArray(cases) && cases.length > 0;
-            });
-            if (foundDialect) {
-                sourceDialect = foundDialect;
-                sourceCases = testcasesByDialect[foundDialect] !== undefined ? testcasesByDialect[foundDialect] : (foundDialect === dialects[0] ? testcases : []);
-            }
-        }
-
-        if (!sourceCases || sourceCases.length === 0) return;
-
-        dialects.forEach((d) => {
-            if (d !== sourceDialect) {
-                const converted = sourceCases.map((tc, idx) => ({
-                    ...tc,
-                    id: `${Date.now()}_${idx}`,
-                    sql: convertTestCaseSql(tc.sql, d)
-                }));
-                onChange(converted, d);
-            }
-        });
-    };
-
     const handleCopyFromOther = (sourceDialect) => {
         const sourceCases = testcasesByDialect[sourceDialect] || (sourceDialect === dialects[0] ? testcases : []);
         if (Array.isArray(sourceCases) && sourceCases.length > 0) {
             const cloned = sourceCases.map((tc, idx) => ({
                 ...tc,
-                id: `${Date.now()}_${idx}`
+                id: `${Date.now()}_${idx}`,
+                sql: convertTestCaseSql(tc.sql, currentDialect)
             }));
             onChange(cloned, currentDialect);
             setActiveCaseIndex(0);
+            showSuccess(`Đã sao chép bộ kiểm thử từ ${getDialectLabel(sourceDialect)} sang ${getDialectLabel(currentDialect)}!`);
         }
     };
 
@@ -133,26 +123,30 @@ export const ProblemTestCaseStep = ({
                     borderBottom: "1px solid",
                     borderColor: "divider",
                     display: "flex",
-                    flexDirection: "column",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    flexWrap: "wrap",
                     gap: 1.25,
                     flexShrink: 0
                 }}
             >
-                {currentCases.length > 0 && (
-                    <Box sx={{width: "100%", borderBottom: "1px solid", borderColor: "divider", pb: 0.5}}>
+                <Box sx={{display: "flex", alignItems: "center", gap: 1, flex: 1, minWidth: 260, overflow: "hidden"}}>
+                    {currentCases.length > 0 && (
                         <Tabs
                             value={safeCaseIndex}
                             onChange={(_, val) => setActiveCaseIndex(val)}
                             variant="scrollable"
                             allowScrollButtonsMobile
                             sx={{
-                                minHeight: 38,
+                                minHeight: 36,
+                                maxWidth: "100%",
                                 "& .MuiTab-root": {
                                     textTransform: "none",
                                     fontWeight: 700,
-                                    minHeight: 38,
+                                    minHeight: 36,
                                     fontSize: "0.8125rem",
-                                    px: 1.5
+                                    px: 1.5,
+                                    py: 0.5
                                 }
                             }}
                         >
@@ -168,51 +162,70 @@ export const ProblemTestCaseStep = ({
                                 />
                             ))}
                         </Tabs>
-                    </Box>
-                )}
+                    )}
 
-                <Box
-                    sx={{
-                        display: "flex",
-                        justifyContent: {xs: "flex-start", lg: "space-between"},
-                        alignItems: "center",
-                        flexWrap: "wrap",
-                        gap: 1.5
-                    }}
-                >
-                    <Box sx={{display: "flex", alignItems: "center", gap: 1, flexWrap: "wrap"}}>
-                        <Button
-                            size="small"
-                            variant="outlined"
-                            startIcon={<Add />}
-                            onClick={handleAddTestcase}
-                            sx={{
-                                borderRadius: 1,
-                                textTransform: "none",
-                                fontWeight: 600,
-                                borderColor: "divider",
-                                color: "text.primary",
-                                whiteSpace: "nowrap"
-                            }}
-                        >
-                            Thêm testcase
-                        </Button>
+                    <Button
+                        size="small"
+                        variant="outlined"
+                        startIcon={<Add />}
+                        onClick={handleAddTestcase}
+                        sx={{
+                            borderRadius: 1,
+                            textTransform: "none",
+                            fontWeight: 600,
+                            borderColor: "divider",
+                            color: "text.primary",
+                            whiteSpace: "nowrap",
+                            flexShrink: 0
+                        }}
+                    >
+                        Thêm testcase
+                    </Button>
+                </Box>
 
-                        {dialects.length > 1 && (
+                <Box sx={{display: "flex", alignItems: "center", flexWrap: "wrap", gap: 1}}>
+                    {currentCases.length > 0 && (
+                        <Box sx={{display: "flex", alignItems: "center", gap: 0.75}}>
                             <Button
                                 size="small"
-                                variant="outlined"
-                                startIcon={<AutoModeOutlined />}
-                                onClick={handleSyncToAllDialects}
-                                disabled={!hasAnyCases}
-                                sx={{fontWeight: 600, borderRadius: 1, textTransform: "none", borderColor: "divider", color: "text.primary"}}
+                                variant={inputMode === "visual" ? "contained" : "outlined"}
+                                color={inputMode === "visual" ? "primary" : "inherit"}
+                                startIcon={<TableChartOutlined />}
+                                onClick={() => setInputMode("visual")}
+                                sx={{
+                                    borderRadius: 1,
+                                    textTransform: "none",
+                                    fontWeight: 600,
+                                    boxShadow: "none",
+                                    whiteSpace: "nowrap",
+                                    py: 0.25,
+                                    ...(inputMode !== "visual" ? {borderColor: "divider", color: "text.primary"} : {})
+                                }}
                             >
-                                Tự động đồng bộ
+                                Nhập theo bảng
                             </Button>
-                        )}
-                    </Box>
+                            <Button
+                                size="small"
+                                variant={inputMode === "code" ? "contained" : "outlined"}
+                                color={inputMode === "code" ? "primary" : "inherit"}
+                                startIcon={<CodeOutlined />}
+                                onClick={() => setInputMode("code")}
+                                sx={{
+                                    borderRadius: 1,
+                                    textTransform: "none",
+                                    fontWeight: 600,
+                                    boxShadow: "none",
+                                    whiteSpace: "nowrap",
+                                    py: 0.25,
+                                    ...(inputMode !== "code" ? {borderColor: "divider", color: "text.primary"} : {})
+                                }}
+                            >
+                                Trình soạn mã
+                            </Button>
+                        </Box>
+                    )}
 
-                    <Box sx={{display: "flex", alignItems: "center", flexWrap: "wrap", gap: 0.75, ml: {xs: 0, lg: "auto"}}}>
+                    <Box sx={{display: "flex", alignItems: "center", flexWrap: "wrap", gap: 0.75}}>
                         <Typography variant="caption" sx={{fontWeight: 600, color: "text.secondary"}}>
                             Phương ngữ:
                         </Typography>
@@ -229,7 +242,7 @@ export const ProblemTestCaseStep = ({
                                         fontWeight: 600,
                                         borderRadius: 1,
                                         textTransform: "none",
-                                        minWidth: 80,
+                                        minWidth: 76,
                                         py: 0.25,
                                         boxShadow: "none",
                                         ...(!isSelected ? {borderColor: "divider", color: "text.primary"} : {})
@@ -243,7 +256,7 @@ export const ProblemTestCaseStep = ({
                 </Box>
             </Box>
 
-            <Box sx={{flex: 1, minHeight: 0, display: "flex", flexDirection: "column", overflowY: "auto", p: 2}}>
+            <Box sx={{flex: 1, minHeight: 0, display: "flex", flexDirection: "column", overflow: "hidden"}}>
                 {currentCases.length === 0 ? (
                     <Box sx={{flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 1.5, py: 6}}>
                         <Typography variant="body2" sx={{color: "text.secondary"}}>
@@ -276,6 +289,11 @@ export const ProblemTestCaseStep = ({
                             key={activeCase.id}
                             testcase={activeCase}
                             index={safeCaseIndex}
+                            dialect={currentDialect}
+                            schemaSql={currentSchemaSql}
+                            inputMode={inputMode}
+                            syncSignal={syncSignal}
+                            onInputModeChange={setInputMode}
                             onUpdate={handleUpdateTestcase}
                             onRemove={handleRemoveTestcase}
                         />

@@ -22,7 +22,7 @@ export const useProblemEditor = () => {
     const queryClient = useQueryClient();
 
     const routePrefix = getProblemRoutePrefix(location.pathname);
-    const {canCreate, canEdit} = useProblemPermission();
+    const {user, canCreate, canEdit} = useProblemPermission();
 
     const {showLoadingBackdrop, hideLoadingBackdrop} = useLoadingBackdrop();
     const {showError, showSuccess} = useAppSnackbar();
@@ -53,9 +53,11 @@ export const useProblemEditor = () => {
     }, [rawTopics]);
 
     const {data: problemDetail} = useQuery({
-        queryKey: ["problem", problemIdentifier],
+        queryKey: ["problem", problemIdentifier, true],
         queryFn: () => getProblemDetail(problemIdentifier, {includeAuthoringData: true}),
-        enabled: isEditMode
+        enabled: isEditMode,
+        staleTime: 0,
+        refetchOnMount: "always"
     });
 
     const resolvedProblemId = problemDetail?.id || (rawId && /^\d+$/.test(rawId) ? rawId : undefined);
@@ -109,6 +111,8 @@ export const useProblemEditor = () => {
         return {topic: String(rawTopics[0].id), topicIds: [rawTopics[0].id]};
     }, [rawTopics]);
 
+    const [loadedProblemKey, setLoadedProblemKey] = useState(null);
+
     useEffect(() => {
         if (!isEditMode && !canCreate) {
             showError("Bạn không có quyền tạo bài tập mới!");
@@ -118,6 +122,10 @@ export const useProblemEditor = () => {
 
     useEffect(() => {
         if (isEditMode && problemDetail) {
+            const currentKey = String(problemDetail.id || problemDetail.slug || problemIdentifier);
+            if (loadedProblemKey === currentKey) {
+                return;
+            }
             if (!canEdit(problemDetail)) {
                 showError("Bạn không có quyền chỉnh sửa bài tập này!");
                 navigate(`${routePrefix}/problems`);
@@ -126,8 +134,9 @@ export const useProblemEditor = () => {
             const mapped = mapProblemToFormData(problemDetail);
             // eslint-disable-next-line react-hooks/set-state-in-effect
             setFormData(mapped);
+            setLoadedProblemKey(currentKey);
         }
-    }, [canEdit, isEditMode, navigate, problemDetail, routePrefix, showError]);
+    }, [canEdit, isEditMode, loadedProblemKey, navigate, problemDetail, problemIdentifier, routePrefix, showError]);
 
     useEffect(() => {
         if (!isEditMode) {

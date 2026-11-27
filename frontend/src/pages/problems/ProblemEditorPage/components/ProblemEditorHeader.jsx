@@ -1,5 +1,5 @@
 import {Box, Button, Typography} from "@mui/material";
-import {ArrowBack, CloudUploadOutlined} from "@mui/icons-material";
+import {ArrowBack, AutoModeOutlined, CloudUploadOutlined} from "@mui/icons-material";
 import {TagBadge} from "@ui/badge/TagBadge.jsx";
 import {TooltipButton} from "@ui/button/TooltipButton.jsx";
 import {PROBLEM_CREATION_STEPS} from "@pages/sample/data/problem/mockProblemEditorConfig.js";
@@ -10,6 +10,7 @@ export const ProblemEditorHeader = ({
     title,
     problemStatus,
     activeStep,
+    onSyncAll,
     onBackClick,
     onUploadClick
 }) => {
@@ -68,15 +69,37 @@ export const ProblemEditorHeader = ({
                 </Box>
             </Box>
 
-            {activeStep === 1 && (
-                <Box
-                    sx={{
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: {xs: "flex-start", lg: "flex-end"},
-                        flexShrink: 0
-                    }}
-                >
+            <Box
+                sx={{
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: {xs: "flex-start", lg: "flex-end"},
+                    flexWrap: "wrap",
+                    gap: 1.5,
+                    flexShrink: 0
+                }}
+            >
+                {onSyncAll && (
+                    <Button
+                        variant="outlined"
+                        startIcon={<AutoModeOutlined />}
+                        onClick={onSyncAll}
+                        sx={{
+                            width: {xs: "100%", sm: "auto"},
+                            borderRadius: 1.5,
+                            textTransform: "none",
+                            fontWeight: 600,
+                            borderColor: "divider",
+                            color: "text.primary",
+                            whiteSpace: "nowrap",
+                            px: 2
+                        }}
+                    >
+                        Đồng bộ bài tập
+                    </Button>
+                )}
+
+                {activeStep === 1 && (
                     <Button
                         variant="outlined"
                         startIcon={<CloudUploadOutlined />}
@@ -93,8 +116,8 @@ export const ProblemEditorHeader = ({
                     >
                         Nhập từ file .md
                     </Button>
-                </Box>
-            )}
+                )}
+            </Box>
         </Box>
     );
 };

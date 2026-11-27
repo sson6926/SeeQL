@@ -1,6 +1,7 @@
 import {PROBLEM_ENDPOINTS} from "@constants/apiEndpoints.js";
 import {v1HttpClient} from "@utils/http/httpClient.js";
 import {mapProblemTestcases} from "@utils/problem/problemHelpers.js";
+import {convertQuerySql, convertSchemaSql, convertTestCaseSql, parseTablesFromSql} from "@utils/problem/sqlGeneratorHelpers.js";
 
 export const getProblems = async (params = {}) => {
     const {data} = await v1HttpClient.get(PROBLEM_ENDPOINTS.LIST, {params});
@@ -326,8 +327,28 @@ export const saveProblem = async (formData) => {
         problemId = created.id;
     }
 
+    const getRawSchema = (d) => (schemasByDialect[d] !== undefined ? schemasByDialect[d] : (d === primaryDialect ? schemaSql : "")) || "";
+    const getRawSolution = (d) => (solutionsByDialect[d] !== undefined ? solutionsByDialect[d] : (d === primaryDialect ? solutionSql : "")) || "";
+    const getRawCases = (d) => {
+        const list = testcasesByDialect[d];
+        if (Array.isArray(list) && list.length > 0) return list;
+        if (d === primaryDialect && Array.isArray(testcases) && testcases.length > 0) return testcases;
+        return [];
+    };
+
+    const schemaSource = dialects.find((d) => getRawSchema(d).trim()) || primaryDialect;
+    const solutionSource = dialects.find((d) => getRawSolution(d).trim()) || primaryDialect;
+    const casesSource = dialects.find((d) => getRawCases(d).some((tc) => tc.sql?.trim()))
+        || dialects.find((d) => getRawCases(d).length > 0)
+        || primaryDialect;
+    const fallbackSchema = getRawSchema(schemaSource);
+    const fallbackSolution = getRawSolution(solutionSource);
+    const fallbackCases = getRawCases(casesSource);
+    const parsedSourceTables = parseTablesFromSql(fallbackSchema);
+
     for (const d of dialects) {
-        const dSchema = (schemasByDialect[d] !== undefined ? schemasByDialect[d] : schemaSql)?.trim();
+        const rawSchema = getRawSchema(d).trim();
+        const dSchema = rawSchema || (fallbackSchema.trim() ? (d === schemaSource ? fallbackSchema.trim() : convertSchemaSql(fallbackSchema, d)) : "");
         if (dSchema) {
             try {
                 await addProblemSchema(problemId, {content: dSchema}, d);
@@ -336,7 +357,8 @@ export const saveProblem = async (formData) => {
             }
         }
 
-        const dSolution = (solutionsByDialect[d] !== undefined ? solutionsByDialect[d] : solutionSql)?.trim();
+        const rawSolution = getRawSolution(d).trim();
+        const dSolution = rawSolution || (fallbackSolution.trim() ? (d === solutionSource ? fallbackSolution.trim() : convertQuerySql(fallbackSolution, d)) : "");
         if (dSolution) {
             try {
                 await saveProblemSolution(problemId, dSolution, d);
@@ -345,9 +367,16 @@ export const saveProblem = async (formData) => {
             }
         }
 
-        const dTestcases = Array.isArray(testcasesByDialect[d])
-            ? testcasesByDialect[d]
-            : (d === primaryDialect ? testcases : []);
+        const rawCases = getRawCases(d);
+        const dTestcases = rawCases.some((tc) => tc.sql?.trim())
+            ? rawCases
+            : (d === casesSource
+                ? fallbackCases
+                : fallbackCases.map((tc, idx) => ({
+                    ...tc,
+                    id: `${Date.now()}_${d}_${idx}`,
+                    sql: convertTestCaseSql(tc.sql, d, parsedSourceTables)
+                })));
 
         if (Array.isArray(dTestcases)) {
             let existingList = [];
@@ -374,11 +403,17 @@ export const saveProblem = async (formData) => {
                 }
             }
 
+            const validCases = dTestcases.filter((tc) => tc.sql && tc.sql.trim());
+            const hasAnyVisible = validCases.some((tc) => Boolean(tc.visible));
+
             for (let i = 0; i < dTestcases.length; i++) {
                 const tc = dTestcases[i];
                 if (!tc.sql || !tc.sql.trim()) continue;
                 const strId = String(tc.id);
-                const isSample = tc.visible !== undefined ? tc.visible : true;
+                const isFirstValid = validCases[0]?.id === tc.id;
+                const isSample = hasAnyVisible
+                    ? (tc.visible !== undefined ? Boolean(tc.visible) : true)
+                    : isFirstValid;
                 if (existingMap.has(strId)) {
                     try {
                         await updateProblemTestCase(problemId, strId, {

@@ -41,8 +41,9 @@ export const ProblemBasicInfoStep = ({
     }, [topic, topicIds]);
 
     const handleTitleChange = (val) => {
+        const currentAutoSlug = toSlug(title);
         updateField("title", val);
-        if (!slug || slug.trim() === "") {
+        if (!slug || slug.trim() === "" || slug === currentAutoSlug) {
             updateField("slug", toSlug(val));
         }
     };
@@ -74,11 +75,11 @@ export const ProblemBasicInfoStep = ({
         <Grid
             container
             spacing={3}
-            alignItems="stretch"
             sx={{
                 flex: 1,
                 minHeight: 0,
-                height: {xs: "auto", lg: "100%"}
+                height: {xs: "auto", lg: "100%"},
+                alignItems: "stretch"
             }}
         >
             <Grid

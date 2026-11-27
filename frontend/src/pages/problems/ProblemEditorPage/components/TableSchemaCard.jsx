@@ -24,14 +24,14 @@ export const TableSchemaCard = ({
     onUpdateColumn
 }) => {
     return (
-        <Card elevation={0} sx={{p: 2, borderRadius: 1.5, border: "1px solid", borderColor: "divider", backgroundColor: "action.hover"}}>
+        <Card elevation={0} sx={{p: 2, borderRadius: 1.5, border: "1px solid", borderColor: "divider", backgroundColor: "background.paper"}}>
             <Box sx={{display: "flex", justifyContent: "space-between", alignItems: "center", mb: 2, gap: 1.5}}>
                 <TextField
                     size="small"
                     label="Tên bảng"
                     value={table.name}
                     onChange={(e) => onUpdateTableName(tIdx, e.target.value)}
-                    sx={{maxWidth: 260, backgroundColor: "background.paper"}}
+                    sx={{maxWidth: 260}}
                 />
                 {tablesCount > 1 && (
                     <IconButton size="small" color="error" onClick={() => onRemoveTable(tIdx)} title="Xóa bảng">
@@ -42,7 +42,7 @@ export const TableSchemaCard = ({
 
             <Box sx={{display: "flex", flexDirection: "column", gap: 1}}>
                 {table.columns.map((col, cIdx) => (
-                    <Box key={cIdx} sx={{display: "flex", alignItems: "center", gap: 1.5, flexWrap: "wrap", p: 1, borderRadius: 1, backgroundColor: "background.paper", border: "1px solid", borderColor: "divider"}}>
+                    <Box key={cIdx} sx={{display: "flex", alignItems: "center", gap: 1.5, flexWrap: "wrap", p: 1, borderRadius: 1, backgroundColor: "action.hover", border: "1px solid", borderColor: "divider"}}>
                         <TextField
                             size="small"
                             placeholder="Tên cột"

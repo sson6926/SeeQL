@@ -13,6 +13,7 @@ export const ProblemSchemaStep = ({
     schemasByDialect = {},
     startersByDialect = {},
     solutionsByDialect = {},
+    syncSignal = 0,
     onChange,
     onStarterSqlChange,
     onSolutionSqlChange
@@ -44,11 +45,13 @@ export const ProblemSchemaStep = ({
         return found ? found.label : d;
     };
 
-    const handleApplyVisualSchemas = (schemasMap) => {
+    const handleApplyVisualSchemas = (schemasMap, shouldSwitchToCode = true) => {
         Object.entries(schemasMap).forEach(([d, val]) => {
             onChange?.(val, d);
         });
-        setSchemaMode("code");
+        if (shouldSwitchToCode) {
+            setSchemaMode("code");
+        }
     };
 
     return (
@@ -87,31 +90,32 @@ export const ProblemSchemaStep = ({
                     variant="scrollable"
                     allowScrollButtonsMobile
                     sx={{
-                        minHeight: 40,
+                        minHeight: 36,
                         "& .MuiTab-root": {
                             textTransform: "none",
                             fontWeight: 700,
-                            minHeight: 40,
-                            fontSize: "0.875rem",
-                            px: 2
+                            minHeight: 36,
+                            fontSize: "0.8125rem",
+                            px: 1.5,
+                            py: 0.5
                         }
                     }}
                 >
                     <Tab
                         value="schema"
-                        icon={<StorageOutlined sx={{fontSize: 18}} />}
+                        icon={<StorageOutlined sx={{fontSize: 16}} />}
                         iconPosition="start"
                         label="Cấu trúc bảng"
                     />
                     <Tab
                         value="starter"
-                        icon={<PlayArrowOutlined sx={{fontSize: 18}} />}
+                        icon={<PlayArrowOutlined sx={{fontSize: 16}} />}
                         iconPosition="start"
                         label="Mã gợi ý khởi đầu"
                     />
                     <Tab
                         value="solution"
-                        icon={<VerifiedOutlined sx={{fontSize: 18}} />}
+                        icon={<VerifiedOutlined sx={{fontSize: 16}} />}
                         iconPosition="start"
                         label="Lời giải chuẩn"
                     />
@@ -210,59 +214,79 @@ export const ProblemSchemaStep = ({
                 </Box>
             </Box>
 
-            <Box sx={{flex: 1, minHeight: 0, overflowY: "auto", p: 2, display: "flex", flexDirection: "column"}}>
+            <Box sx={{flex: 1, minHeight: 0, overflow: "hidden", display: "flex", flexDirection: "column"}}>
                 {activeSectionTab === "schema" && (
                     schemaMode === "visual" ? (
-                        <Box sx={{flexShrink: 0}}>
-                            <TableSchemaVisualBuilder
-                                initialSql={currentSchema}
-                                supportedDialects={dialects}
-                                onApplySchemas={handleApplyVisualSchemas}
-                            />
-                        </Box>
+                        <TableSchemaVisualBuilder
+                            initialSql={currentSchema}
+                            supportedDialects={dialects}
+                            syncSignal={syncSignal}
+                            onApplySchemas={handleApplyVisualSchemas}
+                        />
                     ) : (
-                        <Box sx={{flex: 1, minHeight: 320, display: "flex", flexDirection: "column"}}>
-                            <Typography variant="caption" sx={{color: "text.secondary", mb: 1}}>
-                                Định nghĩa câu lệnh CREATE TABLE khởi tạo cấu trúc bảng cho phương ngữ {getDialectLabel(currentDialect)}.
-                            </Typography>
-                            <SqlCodeToolbarEditor
-                                key={`schema-${currentDialect}`}
-                                value={currentSchema}
-                                onChange={(val) => onChange?.(val || "", currentDialect)}
-                                height="100%"
-                                sx={{flex: 1, minHeight: 280}}
-                            />
+                        <Box sx={{flex: 1, minHeight: 0, display: "flex", flexDirection: "column", overflow: "hidden"}}>
+                            <Box sx={{px: 2, py: 1.5, borderBottom: "1px solid", borderColor: "divider", flexShrink: 0}}>
+                                <Typography variant="subtitle1" sx={{fontWeight: 700, lineHeight: 1.3}}>
+                                    Trình soạn mã cấu trúc bảng ({getDialectLabel(currentDialect)})
+                                </Typography>
+                                <Typography variant="caption" sx={{color: "text.secondary"}}>
+                                    Định nghĩa câu lệnh CREATE TABLE khởi tạo cấu trúc bảng cho phương ngữ {getDialectLabel(currentDialect)}.
+                                </Typography>
+                            </Box>
+                            <Box sx={{flex: 1, minHeight: 0, p: 2, display: "flex", flexDirection: "column"}}>
+                                <SqlCodeToolbarEditor
+                                    key={`schema-${currentDialect}`}
+                                    value={currentSchema}
+                                    onChange={(val) => onChange?.(val || "", currentDialect)}
+                                    height="100%"
+                                    sx={{flex: 1, minHeight: 240}}
+                                />
+                            </Box>
                         </Box>
                     )
                 )}
 
                 {activeSectionTab === "starter" && (
-                    <Box sx={{flex: 1, minHeight: 320, display: "flex", flexDirection: "column"}}>
-                        <Typography variant="caption" sx={{color: "text.secondary", mb: 1}}>
-                            Đoạn mã SQL khung mẫu hiển thị sẵn trong khung soạn thảo khi học viên mở bài làm với {getDialectLabel(currentDialect)}.
-                        </Typography>
-                        <SqlCodeToolbarEditor
-                            key={`starter-${currentDialect}`}
-                            value={currentStarter}
-                            onChange={(val) => onStarterSqlChange?.(val || "", currentDialect)}
-                            height="100%"
-                            sx={{flex: 1, minHeight: 280}}
-                        />
+                    <Box sx={{flex: 1, minHeight: 0, display: "flex", flexDirection: "column", overflow: "hidden"}}>
+                        <Box sx={{px: 2, py: 1.5, borderBottom: "1px solid", borderColor: "divider", flexShrink: 0}}>
+                            <Typography variant="subtitle1" sx={{fontWeight: 700, lineHeight: 1.3}}>
+                                Trình soạn mã gợi ý khởi đầu ({getDialectLabel(currentDialect)})
+                            </Typography>
+                            <Typography variant="caption" sx={{color: "text.secondary"}}>
+                                Đoạn mã SQL khung mẫu hiển thị sẵn trong khung soạn thảo khi học viên mở bài làm với {getDialectLabel(currentDialect)}.
+                            </Typography>
+                        </Box>
+                        <Box sx={{flex: 1, minHeight: 0, p: 2, display: "flex", flexDirection: "column"}}>
+                            <SqlCodeToolbarEditor
+                                key={`starter-${currentDialect}`}
+                                value={currentStarter}
+                                onChange={(val) => onStarterSqlChange?.(val || "", currentDialect)}
+                                height="100%"
+                                sx={{flex: 1, minHeight: 240}}
+                            />
+                        </Box>
                     </Box>
                 )}
 
                 {activeSectionTab === "solution" && (
-                    <Box sx={{flex: 1, minHeight: 320, display: "flex", flexDirection: "column"}}>
-                        <Typography variant="caption" sx={{color: "text.secondary", mb: 1}}>
-                            Câu truy vấn SQL lời giải chuẩn dùng để sinh kết quả mong muốn và đối chiếu chấm bài với {getDialectLabel(currentDialect)}.
-                        </Typography>
-                        <SqlCodeToolbarEditor
-                            key={`solution-${currentDialect}`}
-                            value={currentSolution}
-                            onChange={(val) => onSolutionSqlChange?.(val || "", currentDialect)}
-                            height="100%"
-                            sx={{flex: 1, minHeight: 280}}
-                        />
+                    <Box sx={{flex: 1, minHeight: 0, display: "flex", flexDirection: "column", overflow: "hidden"}}>
+                        <Box sx={{px: 2, py: 1.5, borderBottom: "1px solid", borderColor: "divider", flexShrink: 0}}>
+                            <Typography variant="subtitle1" sx={{fontWeight: 700, lineHeight: 1.3}}>
+                                Trình soạn mã lời giải chuẩn ({getDialectLabel(currentDialect)})
+                            </Typography>
+                            <Typography variant="caption" sx={{color: "text.secondary"}}>
+                                Câu truy vấn SQL lời giải chuẩn dùng để sinh kết quả mong muốn và đối chiếu chấm bài với {getDialectLabel(currentDialect)}.
+                            </Typography>
+                        </Box>
+                        <Box sx={{flex: 1, minHeight: 0, p: 2, display: "flex", flexDirection: "column"}}>
+                            <SqlCodeToolbarEditor
+                                key={`solution-${currentDialect}`}
+                                value={currentSolution}
+                                onChange={(val) => onSolutionSqlChange?.(val || "", currentDialect)}
+                                height="100%"
+                                sx={{flex: 1, minHeight: 240}}
+                            />
+                        </Box>
                     </Box>
                 )}
             </Box>

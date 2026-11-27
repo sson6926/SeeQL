@@ -179,8 +179,8 @@ export const ProblemPreviewStep = ({
         >
             <Box
                 sx={{
-                    px: 1.5,
-                    minHeight: 49,
+                    px: 2,
+                    py: 1,
                     borderBottom: "1px solid",
                     borderColor: "divider",
                     display: "flex",
@@ -197,32 +197,33 @@ export const ProblemPreviewStep = ({
                     variant="scrollable"
                     allowScrollButtonsMobile
                     sx={{
-                        minHeight: 48,
+                        minHeight: 36,
                         "& .MuiTab-root": {
                             textTransform: "none",
                             fontWeight: 700,
-                            minHeight: 48,
-                            fontSize: "0.875rem",
-                            px: 2
+                            minHeight: 36,
+                            fontSize: "0.8125rem",
+                            px: 1.5,
+                            py: 0.5
                         }
                     }}
                 >
                     <Tab
                         value="description"
-                        icon={<DescriptionOutlined sx={{fontSize: 18}} />}
+                        icon={<DescriptionOutlined sx={{fontSize: 16}} />}
                         iconPosition="start"
                         label="Đề bài"
                     />
                     <Tab
                         value="config"
-                        icon={<SchoolOutlined sx={{fontSize: 18}} />}
+                        icon={<SchoolOutlined sx={{fontSize: 16}} />}
                         iconPosition="start"
                         label="Cấu hình chi tiết"
                     />
                     {canViewTestCases && (
                         <Tab
                             value="testcases"
-                            icon={<FactCheckOutlined sx={{fontSize: 18}} />}
+                            icon={<FactCheckOutlined sx={{fontSize: 16}} />}
                             iconPosition="start"
                             label={testcasesTabLabel}
                         />
@@ -230,7 +231,7 @@ export const ProblemPreviewStep = ({
                     {canViewSolutionSql && (
                         <Tab
                             value="solution"
-                            icon={<VerifiedOutlined sx={{fontSize: 18}} />}
+                            icon={<VerifiedOutlined sx={{fontSize: 16}} />}
                             iconPosition="start"
                             label="Lời giải chuẩn"
                         />
@@ -243,7 +244,7 @@ export const ProblemPreviewStep = ({
                     markdownContent?.trim() ? (
                         <MarkdownPreview
                             content={markdownContent}
-                            sx={{p: 0, minHeight: "auto", maxHeight: "none", overflowY: "visible", "& > *:first-child": {mt: 0}}}
+                            sx={{p: 0, minHeight: "auto", maxHeight: "none", overflowY: "visible", "& > *:first-of-type": {mt: 0}}}
                         />
                     ) : (
                         <Typography variant="body2" sx={{color: "text.secondary", fontStyle: "italic"}}>
