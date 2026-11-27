@@ -4,9 +4,23 @@ import {alpha} from "@mui/material/styles";
 import hljs from "highlight.js/lib/core";
 import sql from "highlight.js/lib/languages/sql";
 import {useIsDarkMode} from "@stores/useThemeStore.js";
+import {SQL_KEYWORDS} from "@ui/editor/code/sqlEditorHelper.js";
 import {uppercaseSqlInMarkdown} from "@ui/editor/markdown/markdownHelper.js";
 
-hljs.registerLanguage("sql", sql);
+const customSqlLanguage = (hljsInstance) => {
+    const baseSql = sql(hljsInstance);
+    const extraKeywords = SQL_KEYWORDS.flatMap((kw) => kw.toLowerCase().split(" "));
+    if (baseSql?.keywords) {
+        if (Array.isArray(baseSql.keywords.keyword)) {
+            baseSql.keywords.keyword = Array.from(new Set([...baseSql.keywords.keyword, ...extraKeywords]));
+        } else if (typeof baseSql.keywords.keyword === "string") {
+            baseSql.keywords.keyword = `${baseSql.keywords.keyword} ${extraKeywords.join(" ")}`;
+        }
+    }
+    return baseSql;
+};
+
+hljs.registerLanguage("sql", customSqlLanguage);
 
 const extractRawText = (node) => {
     if (node === null || node === undefined) return "";

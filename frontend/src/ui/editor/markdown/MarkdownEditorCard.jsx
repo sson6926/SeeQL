@@ -251,8 +251,9 @@ export const MarkdownEditorCard = ({
                     display: tab === "edit" ? "flex" : "none",
                     flexDirection: "column",
                     flex: 1,
-                    minHeight: 0,
-                    height: isFullscreen ? "calc(100vh - 120px)" : "100%"
+                    minHeight: 280,
+                    position: "relative",
+                    height: isFullscreen ? "calc(100vh - 120px)" : "auto"
                 }}
             >
                 <MonacoCodeEditor
@@ -262,7 +263,7 @@ export const MarkdownEditorCard = ({
                     value={value}
                     onChange={onChange}
                     language="markdown"
-                    sx={{flex: 1, minHeight: 0, height: "100%"}}
+                    sx={{position: "absolute", inset: 0, height: "100%"}}
                 />
             </Box>
 
