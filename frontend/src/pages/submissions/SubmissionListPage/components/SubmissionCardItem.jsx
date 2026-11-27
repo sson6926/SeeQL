@@ -28,7 +28,7 @@ export const SubmissionCardItem = ({
         : (submission.passedCount != null ? `Vượt qua: ${submission.passedCount}` : "");
 
     const timeText = submission.executionTimeMs != null && submission.executionTimeMs > 0
-        ? `${submission.executionTimeMs}ms`
+        ? `${submission.executionTimeMs} ms`
         : (submission.executionTimeMs === 0 ? "0ms" : "Chưa có");
 
     const isMe = Boolean(

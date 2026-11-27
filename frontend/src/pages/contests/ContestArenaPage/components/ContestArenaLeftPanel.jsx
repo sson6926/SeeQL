@@ -83,7 +83,7 @@ export const ContestArenaLeftPanel = ({
                                 minHeight: "auto",
                                 maxHeight: "none",
                                 overflowY: "visible",
-                                "& > *:first-child": {mt: 0}
+                                "& > *:first-of-type": {mt: 0}
                             }}
                         />
                     </Box>

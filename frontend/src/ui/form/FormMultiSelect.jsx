@@ -22,7 +22,9 @@ export const FormMultiSelect = ({
     ...props
 }) => {
     const [searchKeyword, setSearchKeyword] = useState("");
-    const selectedValues = Array.isArray(value) ? value.map((v) => String(v)) : [];
+    const selectedValues = useMemo(() => {
+        return Array.isArray(value) ? value.map((v) => String(v)) : [];
+    }, [value]);
 
     const filteredOptions = useMemo(() => {
         const kw = searchKeyword.trim().toLowerCase();

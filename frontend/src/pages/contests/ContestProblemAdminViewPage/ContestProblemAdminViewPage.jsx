@@ -119,7 +119,7 @@ export const ContestProblemAdminViewPage = () => {
                     <Box sx={{p: {xs: 2.5, md: 3}}}>
                         <MarkdownPreview
                             content={problem?.content || problem?.description || "Chưa có mô tả đề bài."}
-                            sx={{p: 0, minHeight: "auto", maxHeight: "none", overflowY: "visible", "& > *:first-child": {mt: 0}}}
+                            sx={{p: 0, minHeight: "auto", maxHeight: "none", overflowY: "visible", "& > *:first-of-type": {mt: 0}}}
                         />
                     </Box>
                 )}
@@ -127,7 +127,13 @@ export const ContestProblemAdminViewPage = () => {
                 {activeTab === 1 && (
                     <Box sx={{p: {xs: 2, md: 3}}}>
                         {previewFormData ? (
-                            <ProblemPreviewStep formData={previewFormData} showHeader={false} showDescription={false} />
+                            <ProblemPreviewStep
+                                formData={previewFormData}
+                                showHeader={false}
+                                showDescription={false}
+                                canViewTestCases={false}
+                                canViewSolutionSql={false}
+                            />
                         ) : (
                             <Typography variant="body2" sx={{color: "text.secondary", fontStyle: "italic", py: 4, textAlign: "center"}}>
                                 Chưa có dữ liệu cấu hình chi tiết cho bài thi này.

@@ -161,7 +161,7 @@ export const PracticeOutputPanel = ({result, isLoading}) => {
                 </Box>
                 {executionTimeMs !== undefined && (
                     <Typography variant="caption" sx={{color: "text.secondary"}}>
-                        Thời gian: {executionTimeMs}ms
+                        Thời gian: {executionTimeMs} ms
                     </Typography>
                 )}
             </Box>
