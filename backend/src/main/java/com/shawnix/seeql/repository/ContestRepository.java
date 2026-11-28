@@ -31,11 +31,17 @@ public interface ContestRepository extends JpaRepository<Contest, Long> {
         WHERE c.deletedAt IS NULL
           AND (:status IS NULL OR c.status = :status)
           AND (:status IS NOT NULL OR c.status != com.shawnix.seeql.enums.ContestStatus.CANCELLED)
+          AND (c.visibility = com.shawnix.seeql.enums.ContestVisibility.PUBLIC
+               OR (c.visibility = com.shawnix.seeql.enums.ContestVisibility.PRIVATE
+                   AND :currentUserId IS NOT NULL
+                   AND EXISTS (SELECT cp.id FROM ContestParticipant cp
+                               WHERE cp.contest = c AND cp.user.id = :currentUserId)))
           AND (:keyword IS NULL OR LOWER(c.title) LIKE LOWER(CONCAT('%', :keyword, '%')))
     """)
-    Page<Contest> searchPublic(
+    Page<Contest> searchVisibleToUser(
             @Param("status") ContestStatus status,
             @Param("keyword") String keyword,
+            @Param("currentUserId") Long currentUserId,
             Pageable pageable
     );
 

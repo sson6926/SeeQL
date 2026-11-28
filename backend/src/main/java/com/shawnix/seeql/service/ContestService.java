@@ -214,7 +214,7 @@ public class ContestService {
             Pageable pageable
     ) {
         String normalizedKeyword = (keyword == null || keyword.isBlank()) ? null : keyword.trim();
-        Page<Contest> page = contestRepository.searchPublic(status, normalizedKeyword, pageable);
+        Page<Contest> page = contestRepository.searchVisibleToUser(status, normalizedKeyword, currentUserId, pageable);
 
         Set<Long> registeredContestIds;
         if (currentUserId != null && !page.isEmpty()) {
