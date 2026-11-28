@@ -89,7 +89,7 @@ public class AdminProblemService {
         Problem savedProblem = problemRepository.save(problem);
         String slug = requestedSlug.isEmpty()
                 ? ProblemSlug.fromTitle(request.getTitle(), savedProblem.getId()) : requestedSlug;
-        if (problemRepository.existsBySlug(slug)) {
+        if (problemRepository.existsBySlugAndDeletedAtIsNull(slug)) {
             throw new AppException(ErrorCode.SLUG_CONFLICT);
         }
         savedProblem.setSlug(slug);
@@ -294,7 +294,6 @@ public class AdminProblemService {
         ProblemDialect pd = getOrCreateDialect(problem, dialect);
 
         TestCase testCase = TestCase.builder()
-                .problem(problem)
                 .dialect(pd)
                 .isSample(Boolean.TRUE.equals(request.getIsSample()))
                 .orderIndex(request.getOrderIndex() != null ? request.getOrderIndex() : 0)
@@ -316,7 +315,6 @@ public class AdminProblemService {
         ProblemDialect pd = getOrCreateDialect(problem, dialect);
 
         TestCase testCase = TestCase.builder()
-                .problem(problem)
                 .dialect(pd)
                 .isSample(Boolean.TRUE.equals(isSample))
                 .orderIndex(orderIndex != null ? orderIndex : 0)
@@ -335,7 +333,7 @@ public class AdminProblemService {
     public TestCaseResponse updateTestCase(Long problemId, Long testCaseId, UpdateTestCaseRequest request, UserPrincipal authenticatedUser) {
         Problem problem = lockProblem(problemId);
         checkProblemOwnerOrAdmin(problem, authenticatedUser);
-        TestCase testCase = testCaseRepository.findByIdAndProblem_Id(testCaseId, problemId)
+        TestCase testCase = testCaseRepository.findByIdAndDialect_Problem_Id(testCaseId, problemId)
                 .orElseThrow(() -> new AppException(ErrorCode.TEST_CASE_NOT_FOUND));
 
         if (request.getIsSample() != null) {
@@ -345,7 +343,7 @@ public class AdminProblemService {
             testCase.setOrderIndex(request.getOrderIndex());
         }
         if (request.getSeed() != null) {
-            SqlDialect dialect = testCase.getDialect() != null ? testCase.getDialect().getDialect() : SqlDialect.MYSQL;
+            SqlDialect dialect = testCase.getDialect().getDialect();
             String key = testCaseKey(problemId, dialect, testCase.getId());
 
 
@@ -357,7 +355,7 @@ public class AdminProblemService {
 
     public TestCaseResponse getTestCase(Long problemId, Long testCaseId) {
         getActiveProblem(problemId);
-        TestCase testCase = testCaseRepository.findByIdAndProblem_Id(testCaseId, problemId)
+        TestCase testCase = testCaseRepository.findByIdAndDialect_Problem_Id(testCaseId, problemId)
                 .orElseThrow(() -> new AppException(ErrorCode.TEST_CASE_NOT_FOUND));
         return toTestCaseResponse(testCase);
     }
@@ -366,7 +364,7 @@ public class AdminProblemService {
     public void deleteTestCase(Long problemId, Long testCaseId, UserPrincipal authenticatedUser) {
         Problem problem = lockProblem(problemId);
         checkProblemOwnerOrAdmin(problem, authenticatedUser);
-        TestCase testCase = testCaseRepository.findByIdAndProblem_Id(testCaseId, problemId)
+        TestCase testCase = testCaseRepository.findByIdAndDialect_Problem_Id(testCaseId, problemId)
                 .orElseThrow(() -> new AppException(ErrorCode.TEST_CASE_NOT_FOUND));
         testCaseRepository.delete(testCase);
     }
@@ -559,8 +557,8 @@ public class AdminProblemService {
     private TestCaseResponse toTestCaseResponse(TestCase tc) {
         return TestCaseResponse.builder()
                 .id(tc.getId())
-                .problemId(tc.getProblem() != null ? tc.getProblem().getId() : null)
-                .dialect(tc.getDialect() != null ? tc.getDialect().getDialect() : null)
+                .problemId(tc.getDialect().getProblem().getId())
+                .dialect(tc.getDialect().getDialect())
                 .isSample(tc.getIsSample())
                 .orderIndex(tc.getOrderIndex())
                 .seed(tc.getSeedDataKey() != null ? minioService.readText(tc.getSeedDataKey()) : null)

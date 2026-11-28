@@ -203,6 +203,34 @@ class SeeQlApplicationTests {
     }
 
     @Test
+    void testCasesBelongToProblemsOnlyThroughTheirDialect() {
+        Long problemId = createProblem("Dialect ownership");
+        var mysql = adminProblems.addTestCase(problemId, SqlDialect.MYSQL, seed("mysql seed"));
+        var mssql = adminProblems.addTestCase(problemId, SqlDialect.MSSQL, seed("mssql seed"));
+
+        assertThat(adminProblems.getTestCases(problemId, SqlDialect.MYSQL))
+                .extracting("id").containsExactly(mysql.getId());
+        assertThat(adminProblems.getTestCases(problemId, SqlDialect.MSSQL))
+                .extracting("id").containsExactly(mssql.getId());
+        assertThat(adminProblems.getTestCase(problemId, mssql.getId()).getDialect()).isEqualTo(SqlDialect.MSSQL);
+        assertThat(jdbc.queryForObject("""
+                SELECT pd.problem_id FROM test_case tc
+                JOIN problem_dialect pd ON pd.id = tc.dialect_id WHERE tc.id = ?
+                """, Long.class, mssql.getId())).isEqualTo(problemId);
+        assertThat(jdbc.queryForObject("""
+                SELECT COUNT(*) FROM information_schema.columns
+                WHERE table_schema = DATABASE() AND table_name = 'test_case' AND column_name = 'problem_id'
+                """, Integer.class)).isZero();
+        assertThatThrownBy(() -> jdbc.update("UPDATE test_case SET dialect_id = NULL WHERE id = ?", mysql.getId()))
+                .isInstanceOf(DataIntegrityViolationException.class);
+
+        adminProblems.deleteTestCase(problemId, mssql.getId());
+        assertThat(adminProblems.getTestCases(problemId, SqlDialect.MSSQL)).isEmpty();
+        assertThat(adminProblems.getTestCases(problemId, SqlDialect.MYSQL))
+                .extracting("id").containsExactly(mysql.getId());
+    }
+
+    @Test
     void repeatedTopicAssignmentRetainsLinksAndSupportsChanges() {
         Long problemId = createProblem("Topics");
         var first = topicRepository.save(Topic.builder().name("Alpha").build());

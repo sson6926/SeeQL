@@ -188,9 +188,6 @@ export const AdminUserManagementCard = ({
                         borderColor: {xs: "divider"}
                     }}
                 >
-                    <Typography variant="caption" sx={{color: "text.secondary", fontWeight: 700, mb: 1.25, display: "block", letterSpacing: "0.04em"}}>
-                        HOẠT ĐỘNG THỰC TẾ
-                    </Typography>
                     <Box
                         sx={{
                             display: "flex",
