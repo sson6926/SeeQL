@@ -57,6 +57,13 @@ export const AVAILABLE_DIALECTS = [
     {value: "MSSQL", label: "SQL Server"}
 ];
 
+export const PROBLEM_CREATION_STEPS = [
+    {step: 1, label: "Đề bài", desc: "Mô tả yêu cầu bài toán", active: true},
+    {step: 2, label: "Cấu trúc bảng", desc: "Định nghĩa lược đồ cơ sở dữ liệu"},
+    {step: 3, label: "Bộ kiểm thử", desc: "Thêm test case và kết quả mẫu"},
+    {step: 4, label: "Xem lại", desc: "Kiểm tra và xuất bản"}
+];
+
 export const getDialectLabel = (dialect) => {
     if (!dialect) return "Chưa xác định";
     const found = AVAILABLE_DIALECTS.find((item) => item.value.toUpperCase() === String(dialect).toUpperCase());

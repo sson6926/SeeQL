@@ -2,7 +2,7 @@ import {Box, Button, Typography} from "@mui/material";
 import {ArrowBack, AutoModeOutlined, CloudUploadOutlined} from "@mui/icons-material";
 import {TagBadge} from "@ui/badge/TagBadge.jsx";
 import {TooltipButton} from "@ui/button/TooltipButton.jsx";
-import {PROBLEM_CREATION_STEPS} from "@pages/sample/data/problem/mockProblemEditorConfig.js";
+import {PROBLEM_CREATION_STEPS} from "@constants/problemConstants.js";
 import {getStatusTagProps} from "@utils/problem/problemHelpers.js";
 
 export const ProblemEditorHeader = ({
