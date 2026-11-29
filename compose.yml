@@ -119,7 +119,7 @@ services:
       APP_JUDGE_ACTIVE_CACHE_TTL_SECONDS: 1800
       APP_JUDGE_FINAL_CACHE_TTL_SECONDS: 3600
       AUTH_COOKIE_SECURE: "false"
-      AUTH_ALLOWED_ORIGINS: http://localhost:18080,http://127.0.0.1:18080,http://192.168.54.71:18080,http://100.90.90.90:18080
+      AUTH_ALLOWED_ORIGINS: http://localhost:18080,http://127.0.0.1:18080,http://192.168.54.71:18080,http://100.90.90.90:18080,http://seeql.me,https://seeql.me
       AI_SERVICE_API_KEY: ${AI_SERVICE_API_KEY:-}
     ports:
       - "127.0.0.1:18081:8080"
