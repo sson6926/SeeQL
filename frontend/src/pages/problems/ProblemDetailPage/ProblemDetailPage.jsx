@@ -2,7 +2,6 @@ import {Suspense, useState} from "react";
 import {Link} from "react-router-dom";
 import {Box, Button, Grid, Typography} from "@mui/material";
 import {ArrowBack, DeleteOutlined, EditOutlined} from "@mui/icons-material";
-import {ADMIN_PATHS} from "@constants/routePaths.js";
 import {TooltipButton} from "@ui/button/TooltipButton.jsx";
 import {TagBadge} from "@ui/badge/TagBadge.jsx";
 import {SqlCodeEditorCard} from "@ui/editor/code/SqlCodeEditorCard.jsx";
@@ -86,8 +85,7 @@ export const ProblemDetailPage = () => {
                 </Typography>
                 <Button
                     variant="contained"
-                    component={Link}
-                    to={ADMIN_PATHS.PROBLEMS}
+                    onClick={handleBack}
                     startIcon={<ArrowBack />}
                 >
                     Về danh sách bài tập

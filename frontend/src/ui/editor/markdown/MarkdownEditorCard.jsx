@@ -215,7 +215,7 @@ export const MarkdownEditorCard = ({
                 </Box>
 
                 <TooltipButton
-                    title={isFullscreen ? "Thu nhỏ (Thoát toàn màn hình)" : "Phóng to toàn màn hình"}
+                    title={isFullscreen ? "Thu nhỏ (Esc)" : "Phóng to toàn màn hình"}
                     onClick={handleToggleFullscreen}
                     variant="outlined"
                     size="small"
@@ -251,9 +251,10 @@ export const MarkdownEditorCard = ({
                     display: tab === "edit" ? "flex" : "none",
                     flexDirection: "column",
                     flex: 1,
-                    minHeight: 280,
-                    position: "relative",
-                    height: isFullscreen ? "calc(100vh - 120px)" : "auto"
+                    minHeight: 0,
+                    height: 0,
+                    overflow: "hidden",
+                    position: "relative"
                 }}
             >
                 <MonacoCodeEditor

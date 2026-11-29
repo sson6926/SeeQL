@@ -20,7 +20,7 @@ export const useProblemPermission = () => {
         const authorId = problem.author?.id ?? problem.created_by ?? problem.createdBy ?? problem.authorId;
         if (authorId === undefined || authorId === null) return false;
         return String(authorId) === String(user.id);
-    }, [user?.id]);
+    }, [user]);
 
     const canEdit = useCallback((problem) => {
         if (isAdmin) return true;

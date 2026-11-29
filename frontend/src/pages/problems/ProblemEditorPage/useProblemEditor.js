@@ -22,7 +22,7 @@ export const useProblemEditor = () => {
     const queryClient = useQueryClient();
 
     const routePrefix = getProblemRoutePrefix(location.pathname);
-    const {user, canCreate, canEdit} = useProblemPermission();
+    const {canCreate, canEdit} = useProblemPermission();
 
     const {showLoadingBackdrop, hideLoadingBackdrop} = useLoadingBackdrop();
     const {showError, showSuccess} = useAppSnackbar();
@@ -60,7 +60,9 @@ export const useProblemEditor = () => {
         refetchOnMount: "always"
     });
 
-    const resolvedProblemId = problemDetail?.id || (rawId && /^\d+$/.test(rawId) ? rawId : undefined);
+    const [createdProblemId, setCreatedProblemId] = useState(null);
+    const [initialSnapshot, setInitialSnapshot] = useState(null);
+    const resolvedProblemId = problemDetail?.id || createdProblemId || (rawId && /^\d+$/.test(rawId) ? rawId : undefined);
 
     const saveMutation = useMutation({
         mutationFn: saveProblem,
@@ -70,8 +72,11 @@ export const useProblemEditor = () => {
             showSuccess(isEditMode ? "Cập nhật bài tập thành công!" : "Xuất bản bài tập thành công!");
             navigate(`${routePrefix}/problems`);
         },
-        onError: () => {
-            showError("Có lỗi xảy ra trong quá trình lưu bài tập");
+        onError: (err) => {
+            if (err?.problemId && !createdProblemId) {
+                setCreatedProblemId(err.problemId);
+            }
+            showError(err?.response?.data?.message || "Có lỗi xảy ra trong quá trình lưu bài tập");
         },
         onSettled: () => {
             hideLoadingBackdrop();
@@ -134,6 +139,7 @@ export const useProblemEditor = () => {
             const mapped = mapProblemToFormData(problemDetail);
             // eslint-disable-next-line react-hooks/set-state-in-effect
             setFormData(mapped);
+            setInitialSnapshot(mapped);
             setLoadedProblemKey(currentKey);
         }
     }, [canEdit, isEditMode, loadedProblemKey, navigate, problemDetail, problemIdentifier, routePrefix, showError]);
@@ -276,11 +282,12 @@ export const useProblemEditor = () => {
 
         showLoadingBackdrop();
         saveMutation.mutate({
-            ...(isEditMode && resolvedProblemId ? {id: resolvedProblemId} : {}),
+            ...(resolvedProblemId ? {id: resolvedProblemId} : {}),
             ...formData,
-            problemStatus: status
+            problemStatus: status,
+            initialSnapshot
         });
-    }, [formData, isEditMode, resolvedProblemId, saveMutation, showError, showLoadingBackdrop]);
+    }, [formData, initialSnapshot, resolvedProblemId, saveMutation, showError, showLoadingBackdrop]);
 
     const handleSaveDraft = useCallback(async () => {
         await handlePublish(PROBLEM_STATUS.DRAFT);
