@@ -35,10 +35,31 @@ export const useProblemTableColumns = (pathname, {canViewInternalDetails = false
             {
                 id: "topic",
                 label: "Chủ đề",
-                minWidth: 150,
+                minWidth: 140,
                 whiteSpace: "nowrap",
-                cellSx: {color: "text.secondary"},
-                render: (problem) => problem.topics?.map((t) => t.name).join(", ") || getTopicLabel(problem.topic)
+                cellSx: {color: "text.secondary", maxWidth: 180},
+                render: (problem) => {
+                    const rawTopics = Array.isArray(problem.topics) && problem.topics.length > 0
+                        ? problem.topics.map((t) => t.name).filter(Boolean).join(", ")
+                        : (problem.topic ? getTopicLabel(problem.topic) : "");
+                    const topicText = rawTopics ? rawTopics.toUpperCase() : "";
+                    if (!topicText) return "";
+                    return (
+                        <Typography
+                            variant="body2"
+                            title={topicText}
+                            sx={{
+                                color: "inherit",
+                                fontSize: "0.8125rem",
+                                overflow: "hidden",
+                                textOverflow: "ellipsis",
+                                whiteSpace: "nowrap"
+                            }}
+                        >
+                            {topicText}
+                        </Typography>
+                    );
+                }
             },
             {
                 id: "difficulty",

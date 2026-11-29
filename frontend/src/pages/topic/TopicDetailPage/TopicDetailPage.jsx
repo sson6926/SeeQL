@@ -74,11 +74,6 @@ export const TopicDetailPage = () => {
                         >
                             {prob.title || "Chưa đặt tiêu đề"}
                         </Typography>
-                        {prob.slug && (
-                            <Typography variant="caption" sx={{color: "text.secondary", display: "block"}}>
-                                {prob.slug}
-                            </Typography>
-                        )}
                     </Box>
                 )
             },
