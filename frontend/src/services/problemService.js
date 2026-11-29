@@ -47,6 +47,11 @@ export const deleteProblem = async (id) => {
     return data;
 };
 
+export const publishProblem = async (id) => {
+    const {data} = await v1HttpClient.post(PROBLEM_ENDPOINTS.ADMIN_PUBLISH(id));
+    return data;
+};
+
 export const getProblemSolution = async (id, dialect = "MYSQL") => {
     const {data} = await v1HttpClient.get(PROBLEM_ENDPOINTS.ADMIN_SOLUTION(id), {params: {dialect}});
     return data;
@@ -273,165 +278,251 @@ export const getProblemDetail = async (idOrSlug, {includeAuthoringData = false} 
     return prob;
 };
 
-export const saveProblem = async (formData) => {
+const resolveDialects = (supportedDialects) => {
+    return Array.isArray(supportedDialects) && supportedDialects.length > 0
+        ? supportedDialects
+        : ["MYSQL"];
+};
+
+const getDialectSqlValue = (mapByDialect = {}, fallbackSql = "", dialect, primaryDialect) => {
+    const raw = mapByDialect?.[dialect] !== undefined
+        ? mapByDialect[dialect]
+        : (dialect === primaryDialect ? fallbackSql : "");
+    return typeof raw === "string" ? raw.trim() : "";
+};
+
+const buildProblemContent = ({
+    markdownContent = "",
+    description = "",
+    starterSql = "",
+    startersByDialect = {},
+    supportedDialects = ["MYSQL"]
+}) => {
+    const dialects = resolveDialects(supportedDialects);
+    const primaryDialect = dialects[0] || "MYSQL";
+    const starterRegex = /```(?:sql:)?starter[^\r\n]*\r?\n[\s\S]*?```/gi;
+    let content = (markdownContent || description || "").replace(starterRegex, "").trim();
+
+    dialects.forEach((d) => {
+        const dStarter = getDialectSqlValue(startersByDialect, starterSql, d, primaryDialect);
+        if (dStarter) {
+            content = `${content}\n\n\`\`\`sql:starter:${d.toLowerCase()}\n${dStarter}\n\`\`\``;
+        }
+    });
+
+    return content;
+};
+
+export const saveProblemBasicInfo = async (formData, {includeStatus = false} = {}) => {
     const {
         id,
         title,
         slug,
-        markdownContent,
-        description,
-        starterSql = "",
         questionType = "QUERY",
         difficulty = "EASY",
         problemStatus = "DRAFT",
         visibility = "PUBLIC",
         timeLimit = 1000,
-        topicIds = [],
+        topicIds = []
+    } = formData;
+
+    const content = buildProblemContent(formData);
+    const normalizedTopicIds = Array.isArray(topicIds)
+        ? topicIds.map(Number).filter((n) => !isNaN(n) && n > 0)
+        : [];
+
+    if (!id) {
+        const createPayload = {
+            title,
+            slug,
+            content,
+            questionType,
+            difficulty,
+            status: "DRAFT",
+            visibility,
+            timeLimit: Number(timeLimit) || 1000,
+            topicIds: normalizedTopicIds
+        };
+        const createRes = await createProblem(createPayload);
+        const created = createRes?.data || createRes;
+        return {id: created.id, slug: created.slug || slug};
+    }
+
+    const updatePayload = {
+        title,
+        content,
+        questionType,
+        difficulty,
+        visibility,
+        timeLimit: Number(timeLimit) || 1000,
+        topicIds: normalizedTopicIds
+    };
+    if (includeStatus && problemStatus && problemStatus !== "PUBLISHED") {
+        updatePayload.status = problemStatus;
+    }
+
+    const updateRes = await updateProblem(id, updatePayload);
+    const updated = updateRes?.data || updateRes;
+    return {id: updated?.id || id, slug: updated?.slug || slug};
+};
+
+export const saveProblemSchemaAndSolution = async (problemId, formData) => {
+    const {
         schemaSql = "",
         solutionSql = "",
         schemasByDialect = {},
-        startersByDialect = {},
         solutionsByDialect = {},
+        supportedDialects = ["MYSQL"]
+    } = formData;
+
+    const dialects = resolveDialects(supportedDialects);
+    const primaryDialect = dialects[0] || "MYSQL";
+
+    const content = buildProblemContent(formData);
+    if (content) {
+        await updateProblem(problemId, {content});
+    }
+
+    for (const d of dialects) {
+        const dSchema = getDialectSqlValue(schemasByDialect, schemaSql, d, primaryDialect);
+        if (dSchema) {
+            await addProblemSchema(problemId, {content: dSchema}, d);
+        }
+
+        const dSolution = getDialectSqlValue(solutionsByDialect, solutionSql, d, primaryDialect);
+        if (dSolution) {
+            await saveProblemSolution(problemId, dSolution, d);
+        }
+    }
+};
+
+export const saveProblemTestCasesAndDialects = async (problemId, formData) => {
+    const {
         testcases = [],
         testcasesByDialect = {},
         supportedDialects = ["MYSQL"]
     } = formData;
 
-    const dialects = Array.isArray(supportedDialects) && supportedDialects.length > 0
-        ? supportedDialects
-        : ["MYSQL"];
+    const dialects = resolveDialects(supportedDialects);
     const primaryDialect = dialects[0] || "MYSQL";
 
-    const starterRegex = /```(?:sql:)?starter[^\r\n]*\r?\n[\s\S]*?```/gi;
-    let content = (markdownContent || description || "").replace(starterRegex, "").trim();
-    dialects.forEach((d) => {
-        const dStarter = startersByDialect[d] !== undefined ? startersByDialect[d] : (d === primaryDialect ? starterSql : "");
-        if (dStarter && dStarter.trim()) {
-            content = `${content}\n\n\`\`\`sql:starter:${d.toLowerCase()}\n${dStarter.trim()}\n\`\`\``;
+    const currentDialectsRes = await getProblemDialects(problemId);
+    const currentDialects = Array.isArray(currentDialectsRes?.data)
+        ? currentDialectsRes.data
+        : (Array.isArray(currentDialectsRes) ? currentDialectsRes : []);
+
+    const existingDialectMap = new Map();
+    currentDialects.forEach((item) => {
+        const dialectName = typeof item === "string" ? item : (item.dialect || item.name);
+        if (dialectName) {
+            existingDialectMap.set(dialectName, item);
         }
     });
 
-    const payload = {
-        title,
-        slug,
-        content,
-        questionType,
-        difficulty,
-        status: problemStatus,
-        visibility,
-        timeLimit: Number(timeLimit) || 1000,
-        topicIds: Array.isArray(topicIds) ? topicIds.map(Number).filter((n) => !isNaN(n)) : []
-    };
-
-    let problemId = id;
-    if (problemId) {
-        await updateProblem(problemId, payload);
-    } else {
-        const createRes = await createProblem(payload);
-        const created = createRes?.data || createRes;
-        problemId = created.id;
-    }
+    const syncedTestcasesByDialect = {...testcasesByDialect};
 
     for (const d of dialects) {
-        const dSchema = (schemasByDialect[d] !== undefined ? schemasByDialect[d] : schemaSql)?.trim();
-        if (dSchema) {
-            try {
-                await addProblemSchema(problemId, {content: dSchema}, d);
-            } catch {
-                // Non-blocking schema creation error
-            }
-        }
-
-        const dSolution = (solutionsByDialect[d] !== undefined ? solutionsByDialect[d] : solutionSql)?.trim();
-        if (dSolution) {
-            try {
-                await saveProblemSolution(problemId, dSolution, d);
-            } catch {
-                // Non-blocking solution error
-            }
-        }
-
         const dTestcases = Array.isArray(testcasesByDialect[d])
             ? testcasesByDialect[d]
             : (d === primaryDialect ? testcases : []);
 
-        if (Array.isArray(dTestcases)) {
-            let existingList = [];
-            if (id) {
-                try {
-                    const res = await getProblemTestCases(problemId, d);
-                    existingList = res?.data || res || [];
-                    if (!Array.isArray(existingList)) existingList = [];
-                } catch {
-                    existingList = [];
-                }
+        let existingList = [];
+        if (existingDialectMap.has(d)) {
+            const res = await getProblemTestCases(problemId, d);
+            const raw = res?.data ?? res ?? [];
+            existingList = Array.isArray(raw) ? raw : [];
+        }
+
+        const existingMap = new Map(existingList.map((tc) => [String(tc.id), tc]));
+        const keptIds = new Set();
+        const syncedCases = [];
+
+        let orderIdx = 0;
+        for (const tc of dTestcases) {
+            const trimmedSeed = typeof tc.sql === "string" ? tc.sql.trim() : "";
+            if (!trimmedSeed) continue;
+
+            const strId = String(tc.id);
+            const isSample = tc.visible !== undefined ? Boolean(tc.visible) : true;
+
+            if (existingMap.has(strId)) {
+                const res = await updateProblemTestCase(problemId, strId, {
+                    seed: trimmedSeed,
+                    isSample,
+                    orderIndex: orderIdx
+                });
+                const updated = res?.data || res;
+                const persistedId = String(updated?.id ?? strId);
+                keptIds.add(persistedId);
+                syncedCases.push({
+                    ...tc,
+                    id: persistedId,
+                    sql: trimmedSeed,
+                    visible: isSample
+                });
+            } else {
+                const res = await addProblemTestCase(problemId, {
+                    seed: trimmedSeed,
+                    isSample,
+                    orderIndex: orderIdx
+                }, d);
+                const created = res?.data || res;
+                const persistedId = String(created?.id ?? strId);
+                keptIds.add(persistedId);
+                syncedCases.push({
+                    ...tc,
+                    id: persistedId,
+                    sql: trimmedSeed,
+                    visible: isSample
+                });
             }
+            orderIdx += 1;
+        }
 
-            const existingMap = new Map(existingList.map((tc) => [String(tc.id), tc]));
-            const currentIds = new Set(dTestcases.map((tc) => String(tc.id)));
-
-            for (const [oldId] of existingMap) {
-                if (!currentIds.has(oldId)) {
-                    try {
-                        await deleteProblemTestCase(problemId, oldId);
-                    } catch {
-                        // Ignore error
-                    }
-                }
-            }
-
-            for (let i = 0; i < dTestcases.length; i++) {
-                const tc = dTestcases[i];
-                if (!tc.sql || !tc.sql.trim()) continue;
-                const strId = String(tc.id);
-                const isSample = tc.visible !== undefined ? tc.visible : true;
-                if (existingMap.has(strId)) {
-                    try {
-                        await updateProblemTestCase(problemId, strId, {
-                            seed: tc.sql.trim(),
-                            isSample,
-                            orderIndex: i
-                        });
-                    } catch {
-                        // Ignore error
-                    }
-                } else {
-                    try {
-                        await addProblemTestCase(problemId, {
-                            seed: tc.sql.trim(),
-                            isSample,
-                            orderIndex: i
-                        }, d);
-                    } catch {
-                        // Ignore error
-                    }
-                }
+        for (const [oldId] of existingMap) {
+            if (!keptIds.has(oldId)) {
+                await deleteProblemTestCase(problemId, oldId);
             }
         }
 
-        try {
+        syncedTestcasesByDialect[d] = syncedCases;
+
+        if (existingDialectMap.has(d) || syncedCases.length > 0) {
             await updateProblemDialectStatus(problemId, d, {isActive: true});
-        } catch {
-            // Non-blocking dialect status error
         }
     }
 
-    if (id) {
-        try {
-            const currentDialectsRes = await getProblemDialects(problemId);
-            const currentDialects = currentDialectsRes?.data || currentDialectsRes || [];
-            if (Array.isArray(currentDialects)) {
-                for (const item of currentDialects) {
-                    const dialectName = typeof item === "string" ? item : (item.dialect || item.name);
-                    if (dialectName && !dialects.includes(dialectName)) {
-                        await updateProblemDialectStatus(problemId, dialectName, {isActive: false});
-                    }
-                }
-            }
-        } catch {
-            // Ignore dialect cleanup error
+    for (const [dialectName, info] of existingDialectMap) {
+        if (!dialects.includes(dialectName) && info?.isActive !== false) {
+            await updateProblemDialectStatus(problemId, dialectName, {isActive: false});
         }
     }
 
-    return {id: problemId};
+    return {
+        testcasesByDialect: syncedTestcasesByDialect,
+        testcases: syncedTestcasesByDialect[primaryDialect] || []
+    };
+};
+
+export const saveProblem = async (formData) => {
+    const {problemStatus = "DRAFT"} = formData;
+    const saved = await saveProblemBasicInfo(formData, {
+        includeStatus: problemStatus !== "PUBLISHED"
+    });
+    const problemId = saved.id;
+
+    try {
+        await saveProblemSchemaAndSolution(problemId, formData);
+        const synced = await saveProblemTestCasesAndDialects(problemId, formData);
+        if (problemStatus === "PUBLISHED") {
+            await publishProblem(problemId);
+        }
+        return {id: problemId, slug: saved.slug, ...synced};
+    } catch (error) {
+        if (error && typeof error === "object") {
+            error.problemId = problemId;
+            error.problemSlug = saved.slug;
+        }
+        throw error;
+    }
 };
