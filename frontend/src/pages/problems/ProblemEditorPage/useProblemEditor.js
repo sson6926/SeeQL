@@ -1,16 +1,41 @@
-import {useCallback, useEffect, useMemo, useState} from "react";
+import {useCallback, useEffect, useMemo, useRef, useState} from "react";
 import {useLocation, useNavigate, useParams} from "react-router-dom";
-import {useMutation, useQuery, useQueryClient} from "@tanstack/react-query";
+import {useQuery, useQueryClient} from "@tanstack/react-query";
 import {PROBLEM_STATUS} from "@constants/problemConstants.js";
-import {getProblemDetail, saveProblem} from "@services/problemService.js";
+import {
+    getProblemDetail,
+    publishProblem,
+    saveProblemBasicInfo,
+    saveProblemSchemaAndSolution,
+    saveProblemTestCasesAndDialects
+} from "@services/problemService.js";
 import {getTopics} from "@services/topicService.js";
 import {useAppSnackbar} from "@hooks/useAppSnackbar.js";
 import {useLoadingBackdrop} from "@stores/useLoadingBackdropStore.js";
 import {parseProblemMarkdown} from "@utils/problem/problemMarkdownParser.js";
-import {getProblemRoutePrefix, mapProblemToFormData} from "@utils/problem/problemHelpers.js";
+import {getProblemEditUrl, getProblemRoutePrefix, mapProblemToFormData} from "@utils/problem/problemHelpers.js";
 import {useDialog} from "@hooks/useDialog.js";
 import sampleMarkdownTemplate from "@assets/files/problem-template.md?raw";
-import {INITIAL_PROBLEM_FORM_DATA, problemEditorSchema} from "./problemEditorSchema.js";
+import {INITIAL_PROBLEM_FORM_DATA, problemEditorSchema, problemPublishSchema} from "./problemEditorSchema.js";
+
+const STEP_1_FIELDS = new Set([
+    "title", "slug", "topic", "topicIds", "difficulty",
+    "questionType", "timeLimit", "memoryLimit", "tags",
+    "markdownContent", "visibility", "problemStatus", "supportedDialects"
+]);
+
+const STEP_2_FIELDS = new Set([
+    "schemaSql", "starterSql", "solutionSql",
+    "schemasByDialect", "startersByDialect", "solutionsByDialect"
+]);
+
+const STEP_3_FIELDS = new Set([
+    "testcases", "testcasesByDialect"
+]);
+
+const extractApiErrorMessage = (error, fallback = "Có lỗi xảy ra trong quá trình lưu bài tập") => {
+    return error?.response?.data?.message || error?.message || fallback;
+};
 
 export const useProblemEditor = () => {
     const {id: rawId, slug: rawSlug} = useParams();
@@ -30,6 +55,11 @@ export const useProblemEditor = () => {
     const uploadDialog = useDialog();
     const [formData, setFormData] = useState(INITIAL_PROBLEM_FORM_DATA);
     const [errors, setErrors] = useState({});
+    const [draftProblemId, setDraftProblemId] = useState(null);
+    const [isSaving, setIsSaving] = useState(false);
+
+    const dirtyStepsRef = useRef(new Set());
+    const hydratedIdentifierRef = useRef(null);
 
     const {data: topicsData} = useQuery({
         queryKey: ["topics"],
@@ -56,25 +86,25 @@ export const useProblemEditor = () => {
         enabled: isEditMode
     });
 
-    const resolvedProblemId = existingProblem?.id || (rawId && /^\d+$/.test(rawId) ? rawId : undefined);
+    const resolvedProblemId = existingProblem?.id
+        || draftProblemId
+        || (rawId && /^\d+$/.test(rawId) ? rawId : undefined);
 
-    const saveMutation = useMutation({
-        mutationFn: saveProblem,
-        onSuccess: () => {
-            queryClient.invalidateQueries({queryKey: ["problems"]});
-            queryClient.invalidateQueries({queryKey: ["problem", problemIdentifier]});
-            showSuccess(isEditMode ? "Cập nhật bài tập thành công!" : "Xuất bản bài tập thành công!");
-            navigate(`${routePrefix}/problems`);
-        },
-        onError: () => {
-            showError("Có lỗi xảy ra trong quá trình lưu bài tập");
-        },
-        onSettled: () => {
-            hideLoadingBackdrop();
-        }
-    });
+    const markStepsDirty = useCallback((...steps) => {
+        steps.forEach((step) => {
+            if (step) dirtyStepsRef.current.add(step);
+        });
+    }, []);
+
+    const markFieldDirty = useCallback((field) => {
+        if (STEP_1_FIELDS.has(field)) dirtyStepsRef.current.add(1);
+        if (field === "supportedDialects") dirtyStepsRef.current.add(3);
+        if (STEP_2_FIELDS.has(field)) dirtyStepsRef.current.add(2);
+        if (STEP_3_FIELDS.has(field)) dirtyStepsRef.current.add(3);
+    }, []);
 
     const updateField = useCallback((field, value) => {
+        markFieldDirty(field);
         setFormData((prev) => ({
             ...prev,
             [field]: typeof value === "function" ? value(prev[field], prev) : value
@@ -87,12 +117,13 @@ export const useProblemEditor = () => {
             }
             return prev;
         });
-    }, []);
+    }, [markFieldDirty]);
 
     const setFields = useCallback((fieldsObject) => {
+        Object.keys(fieldsObject || {}).forEach(markFieldDirty);
         setFormData((prev) => ({...prev, ...fieldsObject}));
         setErrors({});
-    }, []);
+    }, [markFieldDirty]);
 
     const matchTopics = useCallback((parsedTopics = []) => {
         if (!parsedTopics || parsedTopics.length === 0 || rawTopics.length === 0) return {topic: "", topicIds: []};
@@ -108,12 +139,14 @@ export const useProblemEditor = () => {
     }, [rawTopics]);
 
     useEffect(() => {
-        if (existingProblem && isEditMode) {
+        if (existingProblem && isEditMode && hydratedIdentifierRef.current !== problemIdentifier) {
+            hydratedIdentifierRef.current = problemIdentifier;
+            dirtyStepsRef.current = new Set();
             const mapped = mapProblemToFormData(existingProblem);
             // eslint-disable-next-line react-hooks/set-state-in-effect
             setFormData(mapped);
         }
-    }, [existingProblem, isEditMode]);
+    }, [existingProblem, isEditMode, problemIdentifier]);
 
     useEffect(() => {
         if (!isEditMode) {
@@ -121,6 +154,7 @@ export const useProblemEditor = () => {
             if (imported) {
                 const parsed = parseProblemMarkdown(imported);
                 const topicBinding = matchTopics(parsed.topics);
+                dirtyStepsRef.current = new Set([1, 2, 3]);
                 // eslint-disable-next-line react-hooks/set-state-in-effect
                 setFormData((prev) => ({
                     ...prev,
@@ -154,6 +188,7 @@ export const useProblemEditor = () => {
             if (typeof content === "string") {
                 const parsed = parseProblemMarkdown(content);
                 const topicBinding = matchTopics(parsed.topics);
+                dirtyStepsRef.current = new Set([1, 2, 3]);
                 setFormData((prev) => ({
                     ...prev,
                     ...parsed,
@@ -167,6 +202,57 @@ export const useProblemEditor = () => {
         reader.readAsText(file);
     }, [matchTopics, showSuccess, uploadDialog]);
 
+    const syncDraftCreated = useCallback((saved) => {
+        if (!saved?.id) return;
+        setDraftProblemId(saved.id);
+        setFormData((prev) => ({
+            ...prev,
+            id: String(saved.id),
+            slug: saved.slug || prev.slug
+        }));
+        if (!isEditMode && typeof window !== "undefined") {
+            const editUrl = getProblemEditUrl(saved.slug || saved.id, location.pathname);
+            window.history.replaceState(null, "", editUrl);
+        }
+        queryClient.invalidateQueries({queryKey: ["problems"]});
+    }, [isEditMode, location.pathname, queryClient]);
+
+    const persistSteps = useCallback(async (stepsToRun, snapshotData, {includeStatus = false} = {}) => {
+        let currentId = resolvedProblemId || snapshotData.id;
+        let currentSlug = snapshotData.slug;
+        let workingData = {...snapshotData, ...(currentId ? {id: currentId} : {})};
+
+        const shouldRunStep1 = !currentId || stepsToRun.includes(1);
+        if (shouldRunStep1) {
+            const saved = await saveProblemBasicInfo(workingData, {includeStatus});
+            const wasNew = !currentId;
+            currentId = saved.id;
+            currentSlug = saved.slug || currentSlug;
+            workingData = {...workingData, id: String(currentId), slug: currentSlug};
+            dirtyStepsRef.current.delete(1);
+            if (wasNew) {
+                syncDraftCreated(saved);
+            }
+        }
+
+        if (stepsToRun.includes(2)) {
+            await saveProblemSchemaAndSolution(currentId, workingData);
+            dirtyStepsRef.current.delete(2);
+        }
+
+        if (stepsToRun.includes(3)) {
+            const synced = await saveProblemTestCasesAndDialects(currentId, workingData);
+            dirtyStepsRef.current.delete(3);
+            setFormData((prev) => ({
+                ...prev,
+                testcases: synced.testcases,
+                testcasesByDialect: synced.testcasesByDialect
+            }));
+        }
+
+        return {id: currentId, slug: currentSlug};
+    }, [resolvedProblemId, syncDraftCreated]);
+
     const validateCurrentStep = useCallback(() => {
         if (activeStep === 1) {
             const step1Result = problemEditorSchema.pick({
@@ -175,7 +261,8 @@ export const useProblemEditor = () => {
                 difficulty: true,
                 timeLimit: true,
                 memoryLimit: true,
-                markdownContent: true
+                markdownContent: true,
+                supportedDialects: true
             }).safeParse(formData);
 
             if (!step1Result.success) {
@@ -224,45 +311,148 @@ export const useProblemEditor = () => {
         return true;
     }, [activeStep, formData]);
 
-    const handleNextStep = useCallback(() => {
+    const handleNextStep = useCallback(async () => {
+        if (isSaving) return;
         if (!validateCurrentStep()) {
             showError("Vui lòng hoàn thành đúng các thông tin bắt buộc");
             return;
         }
-        setActiveStep((prev) => Math.min(prev + 1, 4));
-    }, [showError, validateCurrentStep]);
+
+        const stepsToRun = [];
+        if (activeStep === 1 && (!resolvedProblemId || dirtyStepsRef.current.has(1))) {
+            stepsToRun.push(1);
+        } else if (activeStep === 2) {
+            if (!resolvedProblemId || dirtyStepsRef.current.has(1)) stepsToRun.push(1);
+            if (dirtyStepsRef.current.has(2)) stepsToRun.push(2);
+        } else if (activeStep === 3) {
+            if (!resolvedProblemId || dirtyStepsRef.current.has(1)) stepsToRun.push(1);
+            if (dirtyStepsRef.current.has(2)) stepsToRun.push(2);
+            if (dirtyStepsRef.current.has(3)) stepsToRun.push(3);
+        }
+
+        if (stepsToRun.length === 0) {
+            setActiveStep((prev) => Math.min(prev + 1, 4));
+            return;
+        }
+
+        setIsSaving(true);
+        showLoadingBackdrop();
+        try {
+            await persistSteps(stepsToRun, formData, {includeStatus: false});
+            setActiveStep((prev) => Math.min(prev + 1, 4));
+        } catch (error) {
+            showError(extractApiErrorMessage(error, "Không thể lưu bước hiện tại, vui lòng thử lại"));
+        } finally {
+            setIsSaving(false);
+            hideLoadingBackdrop();
+        }
+    }, [
+        activeStep,
+        formData,
+        hideLoadingBackdrop,
+        isSaving,
+        persistSteps,
+        resolvedProblemId,
+        showError,
+        showLoadingBackdrop,
+        validateCurrentStep
+    ]);
 
     const handlePrevStep = useCallback(() => {
+        if (isSaving) return;
         setActiveStep((prev) => Math.max(prev - 1, 1));
-    }, []);
+    }, [isSaving]);
 
-    const handlePublish = useCallback(async (status = PROBLEM_STATUS.PUBLISHED) => {
-        if (saveMutation.isPending) return;
+    const handleStepClick = useCallback((targetStep) => {
+        if (targetStep === activeStep || isSaving) return;
+        if (targetStep > 1 && !resolvedProblemId) {
+            showError("Vui lòng hoàn thành và nhấn Tiếp theo ở Bước 1 để lưu bản nháp trước");
+            return;
+        }
+        setActiveStep(targetStep);
+    }, [activeStep, isSaving, resolvedProblemId, showError]);
 
-        const result = problemEditorSchema.safeParse({...formData, problemStatus: status});
+    const handleSubmit = useCallback(async (targetStatus) => {
+        if (isSaving) return;
+
+        const payloadData = {
+            ...formData,
+            ...(resolvedProblemId ? {id: resolvedProblemId} : {}),
+            problemStatus: targetStatus
+        };
+
+        const schema = targetStatus === PROBLEM_STATUS.PUBLISHED ? problemPublishSchema : problemEditorSchema;
+        const result = schema.safeParse(payloadData);
         if (!result.success) {
             const newErrors = {};
             result.error.issues.forEach((issue) => {
-                if (issue.path[0]) {
+                if (issue.path[0] && !newErrors[issue.path[0]]) {
                     newErrors[issue.path[0]] = issue.message;
                 }
             });
             setErrors(newErrors);
-            showError("Dữ liệu bài tập chưa hợp lệ, vui lòng kiểm tra lại");
+            showError(result.error.issues[0]?.message || "Dữ liệu bài tập chưa hợp lệ, vui lòng kiểm tra lại");
             return;
         }
 
+        setErrors({});
+        setIsSaving(true);
         showLoadingBackdrop();
-        saveMutation.mutate({
-            ...(isEditMode && resolvedProblemId ? {id: resolvedProblemId} : {}),
-            ...formData,
-            problemStatus: status
-        });
-    }, [formData, isEditMode, resolvedProblemId, saveMutation, showError, showLoadingBackdrop]);
+        try {
+            const pendingSteps = [1, 2, 3].filter((step) => dirtyStepsRef.current.has(step));
+
+            if (targetStatus === PROBLEM_STATUS.PUBLISHED) {
+                const saved = await persistSteps(pendingSteps, payloadData, {includeStatus: false});
+                await publishProblem(saved.id);
+            } else {
+                const stepsWithStatus = pendingSteps.includes(1) || !resolvedProblemId
+                    ? pendingSteps
+                    : [1, ...pendingSteps];
+                await persistSteps(stepsWithStatus, payloadData, {includeStatus: true});
+            }
+
+            queryClient.invalidateQueries({queryKey: ["problems"]});
+            queryClient.invalidateQueries({queryKey: ["problem"]});
+
+            if (targetStatus === PROBLEM_STATUS.DRAFT) {
+                showSuccess("Lưu bản nháp thành công!");
+            } else if (isEditMode) {
+                showSuccess("Cập nhật bài tập thành công!");
+            } else {
+                showSuccess("Xuất bản bài tập thành công!");
+            }
+            navigate(`${routePrefix}/problems`);
+        } catch (error) {
+            showError(extractApiErrorMessage(error));
+        } finally {
+            setIsSaving(false);
+            hideLoadingBackdrop();
+        }
+    }, [
+        formData,
+        hideLoadingBackdrop,
+        isEditMode,
+        isSaving,
+        navigate,
+        persistSteps,
+        queryClient,
+        resolvedProblemId,
+        routePrefix,
+        showError,
+        showLoadingBackdrop,
+        showSuccess
+    ]);
+
+    const handlePublish = useCallback(async () => {
+        const targetStatus = isEditMode
+            ? (formData.problemStatus || PROBLEM_STATUS.PUBLISHED)
+            : PROBLEM_STATUS.PUBLISHED;
+        await handleSubmit(targetStatus);
+    }, [formData.problemStatus, handleSubmit, isEditMode]);
 
     const handleSaveDraft = useCallback(async () => {
-        await handlePublish(PROBLEM_STATUS.DRAFT);
-    }, [handlePublish]);
+        await handleSubmit(PROBLEM_STATUS.DRAFT);
+    }, [handleSubmit]);
 
     return {
         form: {
@@ -273,14 +463,16 @@ export const useProblemEditor = () => {
             errors,
             topicOptions,
             updateField,
-            setFields
+            setFields,
+            markStepsDirty
         },
         stepper: {
             activeStep,
             setActiveStep,
             isLastStep: activeStep === 4,
             onNextStep: handleNextStep,
-            onPrevStep: handlePrevStep
+            onPrevStep: handlePrevStep,
+            onStepClick: handleStepClick
         },
         dialogs: {
             cancelDialog,
@@ -289,7 +481,7 @@ export const useProblemEditor = () => {
         actions: {
             handleDownloadTemplate,
             handleFileSelected,
-            handlePublish: () => handlePublish(PROBLEM_STATUS.PUBLISHED),
+            handlePublish,
             handleSaveDraft
         }
     };

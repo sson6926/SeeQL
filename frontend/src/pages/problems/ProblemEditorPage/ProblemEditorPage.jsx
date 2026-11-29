@@ -19,8 +19,8 @@ const FileUploadDialog = lazyNamed(() => import("@ui/modal/FileUploadDialog.jsx"
 export const ProblemEditorPage = () => {
     const location = useLocation();
     const {form, stepper, dialogs, actions} = useProblemEditor();
-    const {id, isEditMode, formData, setFormData, errors, updateField} = form;
-    const {activeStep, setActiveStep, isLastStep, onNextStep, onPrevStep} = stepper;
+    const {id, isEditMode, formData, setFormData, errors, updateField, markStepsDirty} = form;
+    const {activeStep, isLastStep, onNextStep, onPrevStep, onStepClick} = stepper;
 
     const cancelRedirectUrl = useMemo(() => {
         const prefix = getProblemRoutePrefix(location.pathname);
@@ -31,6 +31,7 @@ export const ProblemEditorPage = () => {
 
     const handleSchemaChange = (val, dialect) => {
         const target = dialect || primaryDialect;
+        markStepsDirty(2);
         setFormData((prev) => {
             const currentSchemas = prev.schemasByDialect || {};
             const baseSchemas = {
@@ -48,6 +49,7 @@ export const ProblemEditorPage = () => {
 
     const handleStarterChange = (val, dialect) => {
         const target = dialect || primaryDialect;
+        markStepsDirty(2);
         setFormData((prev) => {
             const currentStarters = prev.startersByDialect || {};
             const baseStarters = {
@@ -65,6 +67,7 @@ export const ProblemEditorPage = () => {
 
     const handleSolutionChange = (val, dialect) => {
         const target = dialect || primaryDialect;
+        markStepsDirty(2);
         setFormData((prev) => {
             const currentSolutions = prev.solutionsByDialect || {};
             const baseSolutions = {
@@ -82,6 +85,7 @@ export const ProblemEditorPage = () => {
 
     const handleTestcasesChange = (newCases, dialect) => {
         const target = dialect || primaryDialect;
+        markStepsDirty(3);
         setFormData((prev) => {
             const currentCases = prev.testcasesByDialect || {};
             const baseCases = {
@@ -117,7 +121,7 @@ export const ProblemEditorPage = () => {
                 <StepCardGroup
                     steps={PROBLEM_CREATION_STEPS}
                     activeStep={activeStep}
-                    onStepClick={(step) => setActiveStep(step)}
+                    onStepClick={onStepClick}
                 />
             </Box>
 

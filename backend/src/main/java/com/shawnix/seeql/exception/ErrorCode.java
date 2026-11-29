@@ -4,6 +4,8 @@ import lombok.Getter;
 
 @Getter
 public enum ErrorCode {
+    COMMENT_NOT_FOUND(404, "Comment not found"),
+    INVALID_COMMENT_PAGE(400, "page >= 0 and size between 1 and 100 required"),
     USER_EXISTED(409, "User existed"),
     USER_NOT_FOUND(404, "User not found"),
     INVALID_CREDENTIALS(401, "Email or password is incorrect"),
@@ -61,7 +63,8 @@ public enum ErrorCode {
     PARTICIPANT_NOT_DISQUALIFIED(409, "Participant is not disqualified"),
     PARTICIPANT_ALREADY_DISQUALIFIED(409, "Participant is already disqualified"),
     NOTIFICATION_NOT_FOUND(404, "Notification not found"),
-    CANNOT_DELETE_PROBLEM_IN_CONTEST(409, "Cannot delete problem that is assigned to a contest");
+    CANNOT_DELETE_PROBLEM_IN_CONTEST(409, "Cannot delete problem that is assigned to a contest"),
+    PROBLEM_NOT_READY_TO_PUBLISH(409, "Problem is not ready to publish");
 
     private final int code;
     private final String message;

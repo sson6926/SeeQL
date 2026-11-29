@@ -56,24 +56,9 @@ class JudgeMaintenanceTests {
     }
 
     @Test
-    void expiredRunBatchUsesOneTransactionAndSweepsObjectsAfterCommit() {
-        Submission expired = mock(Submission.class);
-        Submission active = mock(Submission.class);
-        when(expired.getId()).thenReturn(1L);
-        when(expired.getKind()).thenReturn(SubmissionKind.RUN);
-        when(expired.isTerminal()).thenReturn(true);
-        when(expired.getFinishedAt()).thenReturn(LocalDateTime.of(2000, 1, 1, 0, 0));
-        when(active.getKind()).thenReturn(SubmissionKind.RUN);
-        when(submissions.findExpiredRunSubmissionIds(any())).thenReturn(List.of(1L, 2L));
-        when(submissions.findAllByIdForUpdate(List.of(1L, 2L))).thenReturn(List.of(expired, active));
-        when(transactionManager.getTransaction(any())).thenReturn(new SimpleTransactionStatus());
-
-        maintenance.removeExpiredRunsAndOrphanedObjects();
-
-        verify(transactionManager, times(1)).commit(any());
-        verify(submissions).deleteAllInBatch(List.of(expired));
-        verify(submissions, never()).delete(active);
-        verify(cache).evictAfterCommit(1L);
+    void orphanSweepDoesNotDeleteRunSubmissions() {
+        maintenance.removeOrphanedObjects();
         verify(storage).deleteOrphanedObjects(any(), any());
+        verify(submissions, never()).deleteAllInBatch(anyList());
     }
 }

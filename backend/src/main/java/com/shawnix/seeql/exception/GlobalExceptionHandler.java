@@ -43,10 +43,13 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(exception = AppException.class)
     ResponseEntity<ApiResponse<String>> handlingAppException(AppException exception) {
+        String message = exception.getMessage() != null && !exception.getMessage().isBlank()
+                ? exception.getMessage()
+                : exception.getErrorCode().getMessage();
         return ResponseEntity.status(exception.getErrorCode().getCode()).body(ApiResponse.<String>builder()
                 .code(exception.getErrorCode().getCode())
-                .message(exception.getErrorCode().getMessage())
-                .data(exception.getErrorCode().getMessage())
+                .message(message)
+                .data(message)
                 .build()
         );
     }

@@ -203,6 +203,34 @@ class SeeQlApplicationTests {
     }
 
     @Test
+    void testCasesBelongToProblemsOnlyThroughTheirDialect() {
+        Long problemId = createProblem("Dialect ownership");
+        var mysql = adminProblems.addTestCase(problemId, SqlDialect.MYSQL, seed("mysql seed"));
+        var mssql = adminProblems.addTestCase(problemId, SqlDialect.MSSQL, seed("mssql seed"));
+
+        assertThat(adminProblems.getTestCases(problemId, SqlDialect.MYSQL))
+                .extracting("id").containsExactly(mysql.getId());
+        assertThat(adminProblems.getTestCases(problemId, SqlDialect.MSSQL))
+                .extracting("id").containsExactly(mssql.getId());
+        assertThat(adminProblems.getTestCase(problemId, mssql.getId()).getDialect()).isEqualTo(SqlDialect.MSSQL);
+        assertThat(jdbc.queryForObject("""
+                SELECT pd.problem_id FROM test_case tc
+                JOIN problem_dialect pd ON pd.id = tc.dialect_id WHERE tc.id = ?
+                """, Long.class, mssql.getId())).isEqualTo(problemId);
+        assertThat(jdbc.queryForObject("""
+                SELECT COUNT(*) FROM information_schema.columns
+                WHERE table_schema = DATABASE() AND table_name = 'test_case' AND column_name = 'problem_id'
+                """, Integer.class)).isZero();
+        assertThatThrownBy(() -> jdbc.update("UPDATE test_case SET dialect_id = NULL WHERE id = ?", mysql.getId()))
+                .isInstanceOf(DataIntegrityViolationException.class);
+
+        adminProblems.deleteTestCase(problemId, mssql.getId());
+        assertThat(adminProblems.getTestCases(problemId, SqlDialect.MSSQL)).isEmpty();
+        assertThat(adminProblems.getTestCases(problemId, SqlDialect.MYSQL))
+                .extracting("id").containsExactly(mysql.getId());
+    }
+
+    @Test
     void repeatedTopicAssignmentRetainsLinksAndSupportsChanges() {
         Long problemId = createProblem("Topics");
         var first = topicRepository.save(Topic.builder().name("Alpha").build());
@@ -388,8 +416,10 @@ class SeeQlApplicationTests {
         request.setStatus(QuestionStatus.PUBLISHED);
         request.setTimeLimit(1000L);
         var created = adminProblems.createProblem(request, creatorId);
+        assertThat(created.getStatus()).isEqualTo(QuestionStatus.DRAFT);
         assertThat(created.getContent()).isEqualTo("Initial content");
         assertThat(created.getAuthor().getId()).isEqualTo(creatorId);
+        publishWithDefaultDialect(created.getId());
         var update = new UpdateProblemRequest();
         update.setContent("Updated content");
         adminProblems.updateProblem(created.getId(), update);
@@ -406,8 +436,7 @@ class SeeQlApplicationTests {
 
     @Test
     void generatedSlugsNormalizeVietnameseAndRemainStableAfterRename() {
-        var created = adminProblems.createProblem(
-                published(problemRequest("Đếm Đơn Hàng & Nhân Viên!", null)), creatorId);
+        var created = createAndPublishProblem(problemRequest("Đếm Đơn Hàng & Nhân Viên!", null));
         assertThat(created.getSlug()).isEqualTo("dem-don-hang-nhan-vien-" + created.getId());
         var update = new UpdateProblemRequest();
         update.setTitle("A different title");
@@ -447,7 +476,7 @@ class SeeQlApplicationTests {
 
     @Test
     void slugEndpointReturnsTheProblemAnd404AfterDeletion() throws Exception {
-        var created = adminProblems.createProblem(published(problemRequest("HTTP slug", "lookup-me")), creatorId);
+        var created = createAndPublishProblem(problemRequest("HTTP slug", "lookup-me"));
         var mvc = org.springframework.test.web.servlet.setup.MockMvcBuilders
                 .standaloneSetup(new com.shawnix.seeql.controller.ProblemController(problems))
                 .setControllerAdvice(new com.shawnix.seeql.exception.GlobalExceptionHandler()).build();
@@ -469,23 +498,27 @@ class SeeQlApplicationTests {
         assertError(() -> problems.getProblemBySlug(draft.getSlug()), ErrorCode.PROBLEM_NOT_FOUND);
 
         var archived = problemRequest("Archived only", "archived-only-probe");
-        archived.setStatus(QuestionStatus.ARCHIVED);
         var hidden = adminProblems.createProblem(archived, creatorId);
+        var archiveUpdate = new UpdateProblemRequest();
+        archiveUpdate.setStatus(QuestionStatus.ARCHIVED);
+        adminProblems.updateProblem(hidden.getId(), archiveUpdate);
         assertError(() -> problems.getProblemById(hidden.getId()), ErrorCode.PROBLEM_NOT_FOUND);
         assertError(() -> problems.getProblemBySlug(hidden.getSlug()), ErrorCode.PROBLEM_NOT_FOUND);
 
-        var published = problemRequest("Published only", "published-only-probe");
-        published.setStatus(QuestionStatus.PUBLISHED);
-        var visible = adminProblems.createProblem(published, creatorId);
+        var visible = createAndPublishProblem(problemRequest("Published only", "published-only-probe"));
         assertThat(problems.getProblemById(visible.getId()).getSlug()).isEqualTo(visible.getSlug());
         assertThat(problems.getProblemBySlug(visible.getSlug()).getId()).isEqualTo(visible.getId());
     }
 
     @Test
     void privateProblemsAreHiddenFromPublicEndpointsAndSubmissions() {
-        var request = published(problemRequest("Private problem", "private-probe"));
+        var request = problemRequest("Private problem", "private-probe");
         request.setVisibility(ProblemVisibility.PRIVATE);
         var created = adminProblems.createProblem(request, creatorId);
+        adminProblems.saveSchema(created.getId(), SqlDialect.MYSQL, "CREATE TABLE priv(n INT);");
+        adminProblems.addTestCase(created.getId(), SqlDialect.MYSQL, AddTestCaseRequest.builder().seed("INSERT INTO priv VALUES (1)").isSample(true).build());
+        adminProblems.saveSolution(created.getId(), SqlDialect.MYSQL, "SELECT n FROM priv");
+        adminProblems.publishProblem(created.getId());
 
         assertThat(created.getVisibility()).isEqualTo(ProblemVisibility.PRIVATE);
         assertThat(adminProblems.getProblemById(created.getId()).getVisibility()).isEqualTo(ProblemVisibility.PRIVATE);
@@ -501,9 +534,6 @@ class SeeQlApplicationTests {
         assertThat(adminList.getContent()).extracting("slug").contains(created.getSlug());
 
         // Submission by regular user is rejected
-        adminProblems.saveSchema(created.getId(), SqlDialect.MYSQL, "CREATE TABLE priv(n INT);");
-        adminProblems.addTestCase(created.getId(), SqlDialect.MYSQL, AddTestCaseRequest.builder().seed("INSERT INTO priv VALUES (1)").isSample(true).build());
-        adminProblems.saveSolution(created.getId(), SqlDialect.MYSQL, "SELECT n FROM priv");
         assertError(() -> submissions.create(created.getId(), SubmissionKind.SUBMIT, query(), principal(), null), ErrorCode.PROBLEM_NOT_FOUND);
 
         // Update visibility to PUBLIC
@@ -520,13 +550,14 @@ class SeeQlApplicationTests {
     @Test
     void slugDetailExposesSchemaAndOnlySampleTestCases() {
         var request = problemRequest("Detail contract", "detail-contract");
-        request.setStatus(QuestionStatus.PUBLISHED);
         var created = adminProblems.createProblem(request, creatorId);
         adminProblems.saveSchema(created.getId(), SqlDialect.MYSQL, "CREATE TABLE detail_probe(n INT);");
+        adminProblems.saveSolution(created.getId(), SqlDialect.MYSQL, "SELECT n FROM detail_probe");
         adminProblems.addTestCase(created.getId(), SqlDialect.MYSQL,
                 AddTestCaseRequest.builder().seed("INSERT INTO detail_probe VALUES (1)").isSample(true).build());
         adminProblems.addTestCase(created.getId(), SqlDialect.MYSQL,
                 AddTestCaseRequest.builder().seed("SECRET_HIDDEN_SEED_DATA").isSample(false).build());
+        adminProblems.publishProblem(created.getId());
 
         var detail = problems.getProblemBySlug(created.getSlug());
         assertThat(detail.getSchema()).contains("CREATE TABLE detail_probe");
@@ -541,10 +572,9 @@ class SeeQlApplicationTests {
         assertThat(problems.searchProblems(null, null, null, PageRequest.of(0, 10)).getContent())
                 .extracting("slug").contains(created.getSlug());
 
-        var noSchema = problemRequest("No schema detail", "no-schema-detail");
-        noSchema.setStatus(QuestionStatus.PUBLISHED);
-        var bare = adminProblems.createProblem(noSchema, creatorId);
-        var bareDetail = problems.getProblemBySlug(bare.getSlug());
+        Long bareId = createProblem("No schema detail", QuestionStatus.PUBLISHED);
+        String bareSlug = problemRepository.findById(bareId).orElseThrow().getSlug();
+        var bareDetail = problems.getProblemBySlug(bareSlug);
         assertThat(bareDetail.getSchema()).isNull();
         assertThat(bareDetail.getSampleTestCases()).isEmpty();
     }
@@ -632,13 +662,12 @@ class SeeQlApplicationTests {
     }
 
     private Long judgeProblem() {
-        Long id = createProblem("Judge fixture");
+        var created = adminProblems.createProblem(problemRequest("Judge fixture", null), creatorId);
+        Long id = created.getId();
         adminProblems.saveSchema(id, SqlDialect.MYSQL, "CREATE TABLE numbers(n INT);");
         adminProblems.addTestCase(id, SqlDialect.MYSQL, AddTestCaseRequest.builder().seed("INSERT INTO numbers VALUES (1)").isSample(true).build());
         adminProblems.saveSolution(id, SqlDialect.MYSQL, "SELECT n FROM numbers");
-        var update = new UpdateProblemRequest();
-        update.setStatus(QuestionStatus.PUBLISHED);
-        adminProblems.updateProblem(id, update);
+        adminProblems.publishProblem(id);
         return id;
     }
 
@@ -665,11 +694,16 @@ class SeeQlApplicationTests {
         return request;
     }
 
-    // Fixture helper: problemRequest defaults to DRAFT (drafts are hidden from the
-    // public read endpoints), so tests about the public contract opt in via this.
-    private CreateProblemRequest published(CreateProblemRequest request) {
-        request.setStatus(QuestionStatus.PUBLISHED);
-        return request;
+    private com.shawnix.seeql.dto.response.problem.admin.AdminProblemDetailResponse createAndPublishProblem(CreateProblemRequest request) {
+        var created = adminProblems.createProblem(request, creatorId);
+        return publishWithDefaultDialect(created.getId());
+    }
+
+    private com.shawnix.seeql.dto.response.problem.admin.AdminProblemDetailResponse publishWithDefaultDialect(Long problemId) {
+        adminProblems.saveSchema(problemId, SqlDialect.MYSQL, "CREATE TABLE sample_tbl(id INT);");
+        adminProblems.saveSolution(problemId, SqlDialect.MYSQL, "SELECT id FROM sample_tbl;");
+        adminProblems.addTestCase(problemId, SqlDialect.MYSQL, AddTestCaseRequest.builder().seed("INSERT INTO sample_tbl VALUES (1);").isSample(true).build());
+        return adminProblems.publishProblem(problemId);
     }
 
     private Long createUser(String email) {

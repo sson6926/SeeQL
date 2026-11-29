@@ -55,6 +55,7 @@ export const PROBLEM_ENDPOINTS = {
     ADMIN_BY_SLUG: (slug) => `${ADMIN_PROBLEMS_API_PATH}/slug/${slug}`,
     ADMIN_UPDATE: (id) => `${ADMIN_PROBLEMS_API_PATH}/${id}`,
     ADMIN_DELETE: (id) => `${ADMIN_PROBLEMS_API_PATH}/${id}`,
+    ADMIN_PUBLISH: (id) => `${ADMIN_PROBLEMS_API_PATH}/${id}/publish`,
     ADMIN_DIALECTS: (id) => `${ADMIN_PROBLEMS_API_PATH}/${id}/dialects`,
     ADMIN_SOLUTION: (id) => `${ADMIN_PROBLEMS_API_PATH}/${id}/solution`,
     ADMIN_SCHEMA: (id) => `${ADMIN_PROBLEMS_API_PATH}/${id}/schema`,

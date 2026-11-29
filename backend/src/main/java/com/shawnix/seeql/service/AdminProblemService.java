@@ -56,6 +56,9 @@ import java.util.stream.Collectors;
 @Transactional(readOnly = true)
 public class AdminProblemService {
 
+    private static final long MAX_PUBLISH_TIME_LIMIT_MS = 30_000L;
+    private static final long MAX_PUBLISH_TEST_CASES = 100L;
+
     private final ProblemRepository problemRepository;
     private final ProblemDialectRepository problemDialectRepository;
     private final TestCaseRepository testCaseRepository;
@@ -80,7 +83,7 @@ public class AdminProblemService {
                 .slug("__pending__" + UUID.randomUUID())
                 .questionType(request.getQuestionType())
                 .difficulty(request.getDifficulty())
-                .status(request.getStatus())
+                .status(QuestionStatus.DRAFT)
                 .visibility(request.getVisibility() != null ? request.getVisibility() : ProblemVisibility.PUBLIC)
                 .timeLimit(request.getTimeLimit())
                 .createdBy(createdBy)
@@ -89,7 +92,7 @@ public class AdminProblemService {
         Problem savedProblem = problemRepository.save(problem);
         String slug = requestedSlug.isEmpty()
                 ? ProblemSlug.fromTitle(request.getTitle(), savedProblem.getId()) : requestedSlug;
-        if (problemRepository.existsBySlug(slug)) {
+        if (problemRepository.existsBySlugAndDeletedAtIsNull(slug)) {
             throw new AppException(ErrorCode.SLUG_CONFLICT);
         }
         savedProblem.setSlug(slug);
@@ -160,14 +163,20 @@ public class AdminProblemService {
         if (request.getDifficulty() != null) {
             problem.setDifficulty(request.getDifficulty());
         }
-        if (request.getStatus() != null) {
-            problem.setStatus(request.getStatus());
-        }
         if (request.getVisibility() != null) {
             problem.setVisibility(request.getVisibility());
         }
         if (request.getTimeLimit() != null) {
             problem.setTimeLimit(request.getTimeLimit());
+        }
+        if (request.getStatus() == QuestionStatus.PUBLISHED) {
+            String effectiveContent = request.getContent() != null
+                    ? request.getContent()
+                    : readProblemContent(problem);
+            validatePublishable(problem, effectiveContent);
+        }
+        if (request.getStatus() != null) {
+            problem.setStatus(request.getStatus());
         }
         if (request.getTopicIds() != null) {
             replaceTopics(problem, request.getTopicIds());
@@ -179,6 +188,15 @@ public class AdminProblemService {
             problem.setContentKey(contentKey);
         }
 
+        return toDetailResponse(problem);
+    }
+
+    @Transactional
+    public AdminProblemDetailResponse publishProblem(Long problemId, UserPrincipal authenticatedUser) {
+        Problem problem = lockProblem(problemId);
+        checkProblemOwnerOrAdmin(problem, authenticatedUser);
+        validatePublishable(problem, readProblemContent(problem));
+        problem.setStatus(QuestionStatus.PUBLISHED);
         return toDetailResponse(problem);
     }
 
@@ -294,7 +312,6 @@ public class AdminProblemService {
         ProblemDialect pd = getOrCreateDialect(problem, dialect);
 
         TestCase testCase = TestCase.builder()
-                .problem(problem)
                 .dialect(pd)
                 .isSample(Boolean.TRUE.equals(request.getIsSample()))
                 .orderIndex(request.getOrderIndex() != null ? request.getOrderIndex() : 0)
@@ -316,7 +333,6 @@ public class AdminProblemService {
         ProblemDialect pd = getOrCreateDialect(problem, dialect);
 
         TestCase testCase = TestCase.builder()
-                .problem(problem)
                 .dialect(pd)
                 .isSample(Boolean.TRUE.equals(isSample))
                 .orderIndex(orderIndex != null ? orderIndex : 0)
@@ -335,7 +351,7 @@ public class AdminProblemService {
     public TestCaseResponse updateTestCase(Long problemId, Long testCaseId, UpdateTestCaseRequest request, UserPrincipal authenticatedUser) {
         Problem problem = lockProblem(problemId);
         checkProblemOwnerOrAdmin(problem, authenticatedUser);
-        TestCase testCase = testCaseRepository.findByIdAndProblem_Id(testCaseId, problemId)
+        TestCase testCase = testCaseRepository.findByIdAndDialect_Problem_Id(testCaseId, problemId)
                 .orElseThrow(() -> new AppException(ErrorCode.TEST_CASE_NOT_FOUND));
 
         if (request.getIsSample() != null) {
@@ -345,7 +361,7 @@ public class AdminProblemService {
             testCase.setOrderIndex(request.getOrderIndex());
         }
         if (request.getSeed() != null) {
-            SqlDialect dialect = testCase.getDialect() != null ? testCase.getDialect().getDialect() : SqlDialect.MYSQL;
+            SqlDialect dialect = testCase.getDialect().getDialect();
             String key = testCaseKey(problemId, dialect, testCase.getId());
 
 
@@ -357,7 +373,7 @@ public class AdminProblemService {
 
     public TestCaseResponse getTestCase(Long problemId, Long testCaseId) {
         getActiveProblem(problemId);
-        TestCase testCase = testCaseRepository.findByIdAndProblem_Id(testCaseId, problemId)
+        TestCase testCase = testCaseRepository.findByIdAndDialect_Problem_Id(testCaseId, problemId)
                 .orElseThrow(() -> new AppException(ErrorCode.TEST_CASE_NOT_FOUND));
         return toTestCaseResponse(testCase);
     }
@@ -366,7 +382,7 @@ public class AdminProblemService {
     public void deleteTestCase(Long problemId, Long testCaseId, UserPrincipal authenticatedUser) {
         Problem problem = lockProblem(problemId);
         checkProblemOwnerOrAdmin(problem, authenticatedUser);
-        TestCase testCase = testCaseRepository.findByIdAndProblem_Id(testCaseId, problemId)
+        TestCase testCase = testCaseRepository.findByIdAndDialect_Problem_Id(testCaseId, problemId)
                 .orElseThrow(() -> new AppException(ErrorCode.TEST_CASE_NOT_FOUND));
         testCaseRepository.delete(testCase);
     }
@@ -374,6 +390,11 @@ public class AdminProblemService {
     @Transactional
     public AdminProblemDetailResponse updateProblem(Long problemId, UpdateProblemRequest request) {
         return updateProblem(problemId, request, null);
+    }
+
+    @Transactional
+    public AdminProblemDetailResponse publishProblem(Long problemId) {
+        return publishProblem(problemId, null);
     }
 
     @Transactional
@@ -427,6 +448,46 @@ public class AdminProblemService {
     }
 
     // --- Helper Methods ---
+
+    private String readProblemContent(Problem problem) {
+        if (problem.getContentKey() == null || problem.getContentKey().isBlank()) {
+            return null;
+        }
+        return minioService.readText(problem.getContentKey());
+    }
+
+    private void validatePublishable(Problem problem, String content) {
+        if (content == null || content.isBlank()) {
+            throw new AppException(ErrorCode.PROBLEM_NOT_READY_TO_PUBLISH, "Problem content must not be empty");
+        }
+        if (problem.getTimeLimit() == null || problem.getTimeLimit() <= 0 || problem.getTimeLimit() > MAX_PUBLISH_TIME_LIMIT_MS) {
+            throw new AppException(
+                    ErrorCode.PROBLEM_NOT_READY_TO_PUBLISH,
+                    "Problem time limit must be between 1 and " + MAX_PUBLISH_TIME_LIMIT_MS + " ms"
+            );
+        }
+
+        List<ProblemDialect> activeDialects = problemDialectRepository.findByProblem_IdAndIsActiveTrue(problem.getId());
+        if (activeDialects.isEmpty()) {
+            throw new AppException(ErrorCode.PROBLEM_NOT_READY_TO_PUBLISH, "Problem must have at least one active SQL dialect");
+        }
+
+        for (ProblemDialect pd : activeDialects) {
+            if (pd.getSchemaContentKey() == null || pd.getSchemaContentKey().isBlank()) {
+                throw new AppException(ErrorCode.PROBLEM_NOT_READY_TO_PUBLISH, "Dialect " + pd.getDialect() + " is missing schema");
+            }
+            if (pd.getSolutionQueryKey() == null || pd.getSolutionQueryKey().isBlank()) {
+                throw new AppException(ErrorCode.PROBLEM_NOT_READY_TO_PUBLISH, "Dialect " + pd.getDialect() + " is missing solution");
+            }
+            long testCaseCount = testCaseRepository.countByDialect_Id(pd.getId());
+            if (testCaseCount < 1 || testCaseCount > MAX_PUBLISH_TEST_CASES) {
+                throw new AppException(
+                        ErrorCode.PROBLEM_NOT_READY_TO_PUBLISH,
+                        "Dialect " + pd.getDialect() + " must have between 1 and " + MAX_PUBLISH_TEST_CASES + " test cases"
+                );
+            }
+        }
+    }
 
     private void checkProblemOwnerOrAdmin(Problem problem, UserPrincipal authenticatedUser) {
         if (authenticatedUser == null) {
@@ -559,8 +620,8 @@ public class AdminProblemService {
     private TestCaseResponse toTestCaseResponse(TestCase tc) {
         return TestCaseResponse.builder()
                 .id(tc.getId())
-                .problemId(tc.getProblem() != null ? tc.getProblem().getId() : null)
-                .dialect(tc.getDialect() != null ? tc.getDialect().getDialect() : null)
+                .problemId(tc.getDialect().getProblem().getId())
+                .dialect(tc.getDialect().getDialect())
                 .isSample(tc.getIsSample())
                 .orderIndex(tc.getOrderIndex())
                 .seed(tc.getSeedDataKey() != null ? minioService.readText(tc.getSeedDataKey()) : null)

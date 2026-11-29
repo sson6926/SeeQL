@@ -28,10 +28,11 @@ export const ProblemBasicInfoStep = ({
     } = formData;
 
     const availableTopics = topicOptions.length > 0 ? topicOptions : PROBLEM_TOPICS;
+    const isSlugLocked = isEditMode || Boolean(formData.id);
 
     const handleTitleChange = (val) => {
         updateField("title", val);
-        if (!slug || slug.trim() === "") {
+        if (!isSlugLocked && (!slug || slug.trim() === "")) {
             updateField("slug", toSlug(val));
         }
     };
@@ -41,6 +42,8 @@ export const ProblemBasicInfoStep = ({
         const selectedId = Number(val);
         if (!isNaN(selectedId) && selectedId > 0) {
             updateField("topicIds", [selectedId]);
+        } else {
+            updateField("topicIds", []);
         }
     };
 
@@ -64,6 +67,11 @@ export const ProblemBasicInfoStep = ({
                     onChange={(val) => updateField("markdownContent", val || "")}
                     sx={{flex: 1, minHeight: 0, height: "100%", display: "flex", flexDirection: "column"}}
                 />
+                {errors.markdownContent && (
+                    <Typography variant="caption" sx={{color: "error.main", mt: 0.75, ml: 0.5}}>
+                        {errors.markdownContent}
+                    </Typography>
+                )}
             </Grid>
 
             <Grid size={{xs: 12, md: 5}} sx={{display: "flex", flexDirection: "column"}}>
@@ -102,9 +110,10 @@ export const ProblemBasicInfoStep = ({
                                 required
                                 placeholder="duong-dan-bai-tap"
                                 value={slug}
+                                disabled={isSlugLocked}
                                 onChange={(e) => updateField("slug", e.target.value)}
                                 error={Boolean(errors.slug)}
-                                helperText={errors.slug}
+                                helperText={errors.slug || (isSlugLocked ? "Đường dẫn định danh không thể thay đổi sau khi tạo bài tập." : undefined)}
                             />
                         </Grid>
 
