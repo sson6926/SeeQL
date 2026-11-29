@@ -144,7 +144,7 @@ export const mapProblemToFormData = (problem = {}) => {
         timeLimit: timeLimitNum,
         memoryLimit: memoryLimitNum,
         tags,
-        markdownContent: problem.content || "",
+        markdownContent: problem.description ?? problem.content ?? "",
         starterSql: problem.starterSql || "",
         solutionSql: problem.solutionSql || "",
         schemaSql: problem.schemaSql || "",
