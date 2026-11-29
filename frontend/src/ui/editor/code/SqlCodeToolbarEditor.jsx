@@ -2,6 +2,7 @@ import {useState, useRef, useEffect} from "react";
 import {Box, Card, Divider} from "@mui/material";
 import {Fullscreen, FullscreenExit, Redo, Undo} from "@mui/icons-material";
 import {TooltipButton} from "@ui/button/TooltipButton.jsx";
+import {ShortcutTooltip} from "@ui/tooltip/ShortcutTooltip.jsx";
 import {MonacoCodeEditor} from "@ui/editor/code/MonacoCodeEditor.jsx";
 import {EditorZoomControls} from "@ui/editor/markdown/EditorZoomControls.jsx";
 
@@ -143,8 +144,17 @@ export const SqlCodeToolbarEditor = ({
 
                     <Box sx={{flex: 1}} />
 
+                    <ShortcutTooltip
+                        title="Phím tắt trình soạn mã"
+                        items={[
+                            {keys: ["Ctrl", "+", "Z", "/", "Y"], label: "Hoàn tác / Làm lại"},
+                            {keys: ["Esc"], label: "Thoát toàn màn hình"}
+                        ]}
+                        triggerSx={{mr: 0.5}}
+                    />
+
                     <TooltipButton
-                        title={isFullscreen ? "Thu nhỏ (Thoát toàn màn hình)" : "Phóng to toàn màn hình"}
+                        title={isFullscreen ? "Thu nhỏ (Esc)" : "Phóng to toàn màn hình"}
                         onClick={handleToggleFullscreen}
                         sx={{
                             minWidth: 28,

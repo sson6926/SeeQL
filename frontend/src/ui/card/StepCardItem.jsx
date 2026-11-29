@@ -6,7 +6,7 @@ export const StepCardItem = ({step, label, desc, active = false, onClick, sx = {
             elevation={0}
             onClick={onClick}
             sx={{
-                p: 2,
+                p: 1.5,
                 height: "100%",
                 boxSizing: "border-box",
                 borderRadius: 1.5,

@@ -4,6 +4,7 @@ import {
     FormatListNumbered, FormatUnderlined, GridOn, Image, Link, Redo, StrikethroughS, Undo
 } from "@mui/icons-material";
 import {TooltipButton} from "@ui/button/TooltipButton.jsx";
+import {ShortcutTooltip} from "@ui/tooltip/ShortcutTooltip.jsx";
 import {EditorZoomControls} from "@ui/editor/markdown/EditorZoomControls.jsx";
 
 const MACRO_BUTTONS = [
@@ -160,6 +161,16 @@ export const MarkdownEditorToolbar = ({
                 onZoomIn={onZoomIn}
                 onZoomOut={onZoomOut}
                 onResetZoom={onResetZoom}
+            />
+
+            <Divider orientation="vertical" flexItem sx={{mx: 0.25, height: 20, alignSelf: "center"}} />
+
+            <ShortcutTooltip
+                title="Phím tắt khác"
+                items={[
+                    {keys: ["Shift", "+", "Alt", "+", "F"], label: "Căn lề bảng Markdown"},
+                    {keys: ["Esc"], label: "Thoát toàn màn hình"}
+                ]}
             />
         </Box>
     );

@@ -21,7 +21,7 @@ export const generateTableSql = (tables = [], dialect = "MYSQL") => {
         const tableName = isMssql ? `[${rawName}]` : `\`${rawName}\``;
         const columns = Array.isArray(table.columns) && table.columns.length > 0
             ? table.columns
-            : [{name: "id", type: "INT", isPrimaryKey: true, isNotNull: true, isAutoIncrement: true}];
+            : [{name: "id", type: "INT", isPrimaryKey: true, isNotNull: true, isAutoIncrement: false}];
 
         const pkCols = columns.filter((col) => Boolean(col.isPrimaryKey));
         const isCompositePk = pkCols.length > 1;
