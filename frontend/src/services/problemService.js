@@ -22,13 +22,13 @@ export const getProblemBySlug = async (slug) => {
     return data;
 };
 
-export const getAdminProblemById = async (id) => {
-    const {data} = await v1HttpClient.get(PROBLEM_ENDPOINTS.ADMIN_DETAIL(id));
+export const getAdminProblemById = async (id, params = {}) => {
+    const {data} = await v1HttpClient.get(PROBLEM_ENDPOINTS.ADMIN_DETAIL(id), {params});
     return data;
 };
 
-export const getAdminProblemBySlug = async (slug) => {
-    const {data} = await v1HttpClient.get(PROBLEM_ENDPOINTS.ADMIN_BY_SLUG(slug));
+export const getAdminProblemBySlug = async (slug, params = {}) => {
+    const {data} = await v1HttpClient.get(PROBLEM_ENDPOINTS.ADMIN_BY_SLUG(slug), {params});
     return data;
 };
 
@@ -37,8 +37,18 @@ export const createProblem = async (formData) => {
     return data;
 };
 
+export const createProblemFull = async (payload) => {
+    const {data} = await v1HttpClient.post(PROBLEM_ENDPOINTS.ADMIN_CREATE_FULL, payload);
+    return data;
+};
+
 export const updateProblem = async (id, formData) => {
     const {data} = await v1HttpClient.patch(PROBLEM_ENDPOINTS.ADMIN_UPDATE(id), formData);
+    return data;
+};
+
+export const updateProblemFull = async (id, payload) => {
+    const {data} = await v1HttpClient.put(PROBLEM_ENDPOINTS.ADMIN_UPDATE_FULL(id), payload);
     return data;
 };
 
@@ -163,8 +173,8 @@ export const getProblemDetail = async (idOrSlug, {includeAuthoringData = false} 
     if (includeAuthoringData) {
         try {
             const adminRes = isNumeric
-                ? await getAdminProblemById(idOrSlug)
-                : await getAdminProblemBySlug(idOrSlug);
+                ? await getAdminProblemById(idOrSlug, {includeDetails: true})
+                : await getAdminProblemBySlug(idOrSlug, {includeDetails: true});
             prob = adminRes?.data || adminRes;
         } catch {
             // Fallback to public detail
@@ -235,29 +245,52 @@ export const getProblemDetail = async (idOrSlug, {includeAuthoringData = false} 
     prob.solutionsByDialect = {};
     prob.testcasesByDialect = {};
 
-    await Promise.allSettled(
-        allKnownDialects.map(async (d) => {
-            const [solRes, schemaRes, tcRes] = await Promise.allSettled([
-                getProblemSolution(prob.id, d),
-                getProblemSchemas(prob.id, d),
-                getProblemTestCases(prob.id, d)
-            ]);
+    const embeddedDialects = Array.isArray(prob.dialects)
+        ? prob.dialects.filter((item) => (
+            item && typeof item === "object"
+            && (item.schemaContent !== undefined || item.solutionSql !== undefined || Array.isArray(item.testCases))
+        ))
+        : [];
 
-            const solData = solRes.status === "fulfilled" ? (solRes.value?.data || solRes.value) : null;
-            const schemaData = schemaRes.status === "fulfilled" ? (schemaRes.value?.data || schemaRes.value) : null;
-            const tcList = tcRes.status === "fulfilled" ? (tcRes.value?.data || tcRes.value) : null;
-
-            const extractedSol = extractSqlString(solData, d);
-            if (extractedSol) prob.solutionsByDialect[d] = extractedSol;
-
-            const extractedSchema = extractSqlString(schemaData, d);
-            if (extractedSchema) prob.schemasByDialect[d] = extractedSchema;
-
-            if (Array.isArray(tcList) && tcList.length > 0) {
-                prob.testcasesByDialect[d] = mapProblemTestcases(tcList);
+    if (embeddedDialects.length > 0) {
+        embeddedDialects.forEach((item) => {
+            const d = item.dialect || item.name;
+            if (!d) return;
+            if (typeof item.schemaContent === "string" && item.schemaContent.trim()) {
+                prob.schemasByDialect[d] = item.schemaContent;
             }
-        })
-    );
+            if (typeof item.solutionSql === "string" && item.solutionSql.trim()) {
+                prob.solutionsByDialect[d] = item.solutionSql;
+            }
+            if (Array.isArray(item.testCases) && item.testCases.length > 0) {
+                prob.testcasesByDialect[d] = mapProblemTestcases(item.testCases);
+            }
+        });
+    } else if (!Array.isArray(prob.dialects) || prob.dialects.length > 0) {
+        await Promise.allSettled(
+            allKnownDialects.map(async (d) => {
+                const [solRes, schemaRes, tcRes] = await Promise.allSettled([
+                    getProblemSolution(prob.id, d),
+                    getProblemSchemas(prob.id, d),
+                    getProblemTestCases(prob.id, d)
+                ]);
+
+                const solData = solRes.status === "fulfilled" ? (solRes.value?.data || solRes.value) : null;
+                const schemaData = schemaRes.status === "fulfilled" ? (schemaRes.value?.data || schemaRes.value) : null;
+                const tcList = tcRes.status === "fulfilled" ? (tcRes.value?.data || tcRes.value) : null;
+
+                const extractedSol = extractSqlString(solData, d);
+                if (extractedSol) prob.solutionsByDialect[d] = extractedSol;
+
+                const extractedSchema = extractSqlString(schemaData, d);
+                if (extractedSchema) prob.schemasByDialect[d] = extractedSchema;
+
+                if (Array.isArray(tcList) && tcList.length > 0) {
+                    prob.testcasesByDialect[d] = mapProblemTestcases(tcList);
+                }
+            })
+        );
+    }
 
     const primaryDialect = prob.supportedDialects[0] || "MYSQL";
     if (prob.solutionsByDialect[primaryDialect]) {
@@ -311,6 +344,36 @@ export const saveProblem = async (formData) => {
         }
     });
 
+    const dialectPayloads = dialects.map((d) => {
+        const dSchema = (schemasByDialect[d] !== undefined ? schemasByDialect[d] : (d === primaryDialect ? schemaSql : ""))?.trim() || "";
+        const dSolution = (solutionsByDialect[d] !== undefined ? solutionsByDialect[d] : (d === primaryDialect ? solutionSql : ""))?.trim() || "";
+        const dTestcases = Array.isArray(testcasesByDialect[d])
+            ? testcasesByDialect[d]
+            : (d === primaryDialect ? testcases : []);
+
+        const normalizedTestCases = [];
+        let orderIdx = 0;
+        dTestcases.forEach((tc) => {
+            const trimmedSeed = typeof tc.sql === "string" ? tc.sql.trim() : "";
+            if (!trimmedSeed) return;
+            const rawId = tc.id != null ? String(tc.id) : "";
+            normalizedTestCases.push({
+                id: /^\d+$/.test(rawId) ? Number(rawId) : null,
+                seed: trimmedSeed,
+                isSample: tc.visible !== undefined ? Boolean(tc.visible) : true,
+                orderIndex: orderIdx
+            });
+            orderIdx += 1;
+        });
+
+        return {
+            dialect: d,
+            schema: dSchema,
+            solution: dSolution,
+            testCases: normalizedTestCases
+        };
+    });
+
     const payload = {
         title,
         slug,
@@ -320,118 +383,13 @@ export const saveProblem = async (formData) => {
         status: problemStatus,
         visibility,
         timeLimit: Number(timeLimit) || 1000,
-        topicIds: Array.isArray(topicIds) ? topicIds.map(Number).filter((n) => !isNaN(n)) : []
+        topicIds: Array.isArray(topicIds) ? topicIds.map(Number).filter((n) => !isNaN(n) && n > 0) : [],
+        dialects: dialectPayloads
     };
 
-    let problemId = id;
-    if (problemId) {
-        await updateProblem(problemId, payload);
-    } else {
-        const createRes = await createProblem(payload);
-        const created = createRes?.data || createRes;
-        problemId = created.id;
-    }
-
-    for (const d of dialects) {
-        const dSchema = (schemasByDialect[d] !== undefined ? schemasByDialect[d] : schemaSql)?.trim();
-        if (dSchema) {
-            try {
-                await addProblemSchema(problemId, {content: dSchema}, d);
-            } catch {
-                // Non-blocking schema creation error
-            }
-        }
-
-        const dSolution = (solutionsByDialect[d] !== undefined ? solutionsByDialect[d] : solutionSql)?.trim();
-        if (dSolution) {
-            try {
-                await saveProblemSolution(problemId, dSolution, d);
-            } catch {
-                // Non-blocking solution error
-            }
-        }
-
-        const dTestcases = Array.isArray(testcasesByDialect[d])
-            ? testcasesByDialect[d]
-            : (d === primaryDialect ? testcases : []);
-
-        if (Array.isArray(dTestcases)) {
-            let existingList = [];
-            if (id) {
-                try {
-                    const res = await getProblemTestCases(problemId, d);
-                    existingList = res?.data || res || [];
-                    if (!Array.isArray(existingList)) existingList = [];
-                } catch {
-                    existingList = [];
-                }
-            }
-
-            const existingMap = new Map(existingList.map((tc) => [String(tc.id), tc]));
-            const currentIds = new Set(dTestcases.map((tc) => String(tc.id)));
-
-            for (const [oldId] of existingMap) {
-                if (!currentIds.has(oldId)) {
-                    try {
-                        await deleteProblemTestCase(problemId, oldId);
-                    } catch {
-                        // Ignore error
-                    }
-                }
-            }
-
-            for (let i = 0; i < dTestcases.length; i++) {
-                const tc = dTestcases[i];
-                if (!tc.sql || !tc.sql.trim()) continue;
-                const strId = String(tc.id);
-                const isSample = tc.visible !== undefined ? tc.visible : true;
-                if (existingMap.has(strId)) {
-                    try {
-                        await updateProblemTestCase(problemId, strId, {
-                            seed: tc.sql.trim(),
-                            isSample,
-                            orderIndex: i
-                        });
-                    } catch {
-                        // Ignore error
-                    }
-                } else {
-                    try {
-                        await addProblemTestCase(problemId, {
-                            seed: tc.sql.trim(),
-                            isSample,
-                            orderIndex: i
-                        }, d);
-                    } catch {
-                        // Ignore error
-                    }
-                }
-            }
-        }
-
-        try {
-            await updateProblemDialectStatus(problemId, d, {isActive: true});
-        } catch {
-            // Non-blocking dialect status error
-        }
-    }
-
-    if (id) {
-        try {
-            const currentDialectsRes = await getProblemDialects(problemId);
-            const currentDialects = currentDialectsRes?.data || currentDialectsRes || [];
-            if (Array.isArray(currentDialects)) {
-                for (const item of currentDialects) {
-                    const dialectName = typeof item === "string" ? item : (item.dialect || item.name);
-                    if (dialectName && !dialects.includes(dialectName)) {
-                        await updateProblemDialectStatus(problemId, dialectName, {isActive: false});
-                    }
-                }
-            }
-        } catch {
-            // Ignore dialect cleanup error
-        }
-    }
-
-    return {id: problemId};
+    const res = id
+        ? await updateProblemFull(id, payload)
+        : await createProblemFull(payload);
+    const saved = res?.data || res;
+    return {id: saved?.id || id, slug: saved?.slug || slug};
 };

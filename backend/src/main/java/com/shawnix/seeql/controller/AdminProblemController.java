@@ -6,6 +6,7 @@ import com.shawnix.seeql.dto.request.problem.AddTestCaseRequest;
 import com.shawnix.seeql.dto.request.problem.CreateProblemRequest;
 import com.shawnix.seeql.dto.request.problem.UpdateProblemRequest;
 import com.shawnix.seeql.dto.request.problem.UpdateTestCaseRequest;
+import com.shawnix.seeql.dto.request.problem.admin.SaveProblemFullRequest;
 import com.shawnix.seeql.dto.request.problem.admin.SaveSchemaRequest;
 import com.shawnix.seeql.dto.request.problem.admin.SaveSolutionRequest;
 import com.shawnix.seeql.dto.request.problem.admin.UpdateDialectStatusRequest;
@@ -57,6 +58,34 @@ public class AdminProblemController {
                 .build();
     }
 
+    @PostMapping("/full")
+    @ResponseStatus(HttpStatus.CREATED)
+    public ApiResponse<AdminProblemDetailResponse> createProblemFull(
+            @Valid @RequestBody SaveProblemFullRequest request,
+            @AuthenticationPrincipal UserPrincipal authenticatedUser
+    ) {
+        AdminProblemDetailResponse result = adminProblemService.createProblemFull(request, authenticatedUser.id());
+        return ApiResponse.<AdminProblemDetailResponse>builder()
+                .code(HttpStatus.CREATED.value())
+                .message("Problem created successfully")
+                .data(result)
+                .build();
+    }
+
+    @PutMapping("/{id}/full")
+    public ApiResponse<AdminProblemDetailResponse> updateProblemFull(
+            @PathVariable Long id,
+            @Valid @RequestBody SaveProblemFullRequest request,
+            @AuthenticationPrincipal UserPrincipal authenticatedUser
+    ) {
+        AdminProblemDetailResponse result = adminProblemService.updateProblemFull(id, request, authenticatedUser);
+        return ApiResponse.<AdminProblemDetailResponse>builder()
+                .code(HttpStatus.OK.value())
+                .message("Problem updated successfully")
+                .data(result)
+                .build();
+    }
+
     @GetMapping
     public ApiResponse<PaginationResponse<AdminProblemSummaryResponse>> getProblems(
             @RequestParam(required = false) Long topicId,
@@ -75,20 +104,26 @@ public class AdminProblemController {
     }
 
     @GetMapping("/{id}")
-    public ApiResponse<AdminProblemDetailResponse> getProblemById(@PathVariable Long id) {
+    public ApiResponse<AdminProblemDetailResponse> getProblemById(
+            @PathVariable Long id,
+            @RequestParam(defaultValue = "false") boolean includeDetails
+    ) {
         return ApiResponse.<AdminProblemDetailResponse>builder()
                 .code(HttpStatus.OK.value())
                 .message("Problem fetched successfully")
-                .data(adminProblemService.getProblemById(id))
+                .data(adminProblemService.getProblemById(id, includeDetails))
                 .build();
     }
 
     @GetMapping("/slug/{slug}")
-    public ApiResponse<AdminProblemDetailResponse> getProblemBySlug(@PathVariable String slug) {
+    public ApiResponse<AdminProblemDetailResponse> getProblemBySlug(
+            @PathVariable String slug,
+            @RequestParam(defaultValue = "false") boolean includeDetails
+    ) {
         return ApiResponse.<AdminProblemDetailResponse>builder()
                 .code(HttpStatus.OK.value())
                 .message("Problem fetched successfully")
-                .data(adminProblemService.getProblemBySlug(slug))
+                .data(adminProblemService.getProblemBySlug(slug, includeDetails))
                 .build();
     }
 

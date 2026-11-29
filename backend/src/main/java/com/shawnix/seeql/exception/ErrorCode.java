@@ -30,6 +30,7 @@ public enum ErrorCode {
     MINIO_OPERATION_FAILED(500, "MinIO operation failed"),
     USER_UNAVAILABLE(401, "User unavailable"),
     PROBLEM_NOT_PUBLISHED(409, "Problem is not published"),
+    PROBLEM_NOT_READY_TO_PUBLISH(400, "Problem is not ready to publish"),
     UNSUPPORTED_JUDGING_QUESTION_TYPE(422, "Only QUERY judging is supported"),
     INVALID_JUDGING_TIME_LIMIT(409, "Judging time limit must not exceed 30000ms"),
     PROBLEM_SCHEMA_MISSING(409, "Problem schema is missing"),

@@ -85,6 +85,7 @@ public interface ProblemRepository extends JpaRepository<Problem, Long> {
     Optional<Problem> findByIdAndDeletedAtIsNull(Long id);
     Optional<Problem> findBySlugAndDeletedAtIsNull(String slug);
     boolean existsBySlugAndDeletedAtIsNull(String slug);
+    boolean existsBySlugAndIdNotAndDeletedAtIsNull(String slug, Long id);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select p from Problem p where p.id = :id and p.deletedAt is null")

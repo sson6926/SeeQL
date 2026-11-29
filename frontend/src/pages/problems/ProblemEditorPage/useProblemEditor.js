@@ -66,8 +66,9 @@ export const useProblemEditor = () => {
             showSuccess(isEditMode ? "Cập nhật bài tập thành công!" : "Xuất bản bài tập thành công!");
             navigate(`${routePrefix}/problems`);
         },
-        onError: () => {
-            showError("Có lỗi xảy ra trong quá trình lưu bài tập");
+        onError: (error) => {
+            const message = error?.response?.data?.message || error?.message || "Có lỗi xảy ra trong quá trình lưu bài tập";
+            showError(message);
         },
         onSettled: () => {
             hideLoadingBackdrop();
@@ -289,7 +290,9 @@ export const useProblemEditor = () => {
         actions: {
             handleDownloadTemplate,
             handleFileSelected,
-            handlePublish: () => handlePublish(PROBLEM_STATUS.PUBLISHED),
+            handlePublish: () => handlePublish(
+                isEditMode ? (formData.problemStatus || PROBLEM_STATUS.PUBLISHED) : PROBLEM_STATUS.PUBLISHED
+            ),
             handleSaveDraft
         }
     };

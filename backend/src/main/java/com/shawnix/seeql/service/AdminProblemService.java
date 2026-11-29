@@ -5,6 +5,7 @@ import com.shawnix.seeql.dto.request.problem.AddTestCaseRequest;
 import com.shawnix.seeql.dto.request.problem.CreateProblemRequest;
 import com.shawnix.seeql.dto.request.problem.UpdateProblemRequest;
 import com.shawnix.seeql.dto.request.problem.UpdateTestCaseRequest;
+import com.shawnix.seeql.dto.request.problem.admin.SaveProblemFullRequest;
 import com.shawnix.seeql.dto.request.problem.admin.UpdateDialectStatusRequest;
 import com.shawnix.seeql.dto.response.problem.TestCaseResponse;
 import com.shawnix.seeql.dto.response.problem.admin.AdminProblemDetailResponse;
@@ -44,10 +45,14 @@ import org.springframework.web.multipart.MultipartFile;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Function;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 @Service
@@ -55,6 +60,10 @@ import java.util.stream.Collectors;
 @Slf4j
 @Transactional(readOnly = true)
 public class AdminProblemService {
+
+    private static final long MAX_PUBLISH_TIME_LIMIT_MS = 30_000L;
+    private static final long MAX_PUBLISH_TEST_CASES = 100L;
+    private static final Pattern STRICT_SLUG_PATTERN = Pattern.compile("^[a-z0-9]+(?:-[a-z0-9]+)*$");
 
     private final ProblemRepository problemRepository;
     private final ProblemDialectRepository problemDialectRepository;
@@ -135,15 +144,103 @@ public class AdminProblemService {
         return getProblems(topicId, difficulty, status, visibility, keyword, pageable);
     }
 
+    @Transactional
+    public AdminProblemDetailResponse createProblemFull(SaveProblemFullRequest request, Long adminId) {
+        String slug = validateFullSlug(request.getSlug(), null);
+        User createdBy = userRepository.findByIdAndDeletedAtIsNull(adminId)
+                .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));
+
+        Set<Long> topicIds = request.getTopicIds() == null ? Set.of() : request.getTopicIds();
+        validateTopicsExist(topicIds);
+
+        List<SaveProblemFullRequest.DialectFullItem> dialectItems = deduplicateDialects(request.getDialects());
+        if (request.getStatus() == QuestionStatus.PUBLISHED) {
+            validateFullRequestForPublish(request, dialectItems);
+        }
+
+        Problem problem = Problem.builder()
+                .title(request.getTitle().trim())
+                .slug(slug)
+                .questionType(request.getQuestionType())
+                .difficulty(request.getDifficulty())
+                .status(request.getStatus())
+                .visibility(request.getVisibility() != null ? request.getVisibility() : ProblemVisibility.PUBLIC)
+                .timeLimit(request.getTimeLimit())
+                .createdBy(createdBy)
+                .build();
+
+        Problem savedProblem = problemRepository.save(problem);
+        replaceTopics(savedProblem, topicIds);
+
+        String contentKey = "problems/" + savedProblem.getId() + "/content.txt";
+        minioService.saveText(request.getContent(), contentKey);
+        savedProblem.setContentKey(contentKey);
+
+        syncFullDialects(savedProblem, dialectItems);
+
+        return toDetailResponse(savedProblem, true);
+    }
+
+    @Transactional
+    public AdminProblemDetailResponse updateProblemFull(
+            Long problemId,
+            SaveProblemFullRequest request,
+            UserPrincipal authenticatedUser
+    ) {
+        Problem problem = lockProblem(problemId);
+        checkProblemOwnerOrAdmin(problem, authenticatedUser);
+
+        String slug = validateFullSlug(request.getSlug(), problemId);
+        Set<Long> topicIds = request.getTopicIds() == null ? Set.of() : request.getTopicIds();
+        validateTopicsExist(topicIds);
+
+        List<SaveProblemFullRequest.DialectFullItem> dialectItems = deduplicateDialects(request.getDialects());
+        if (request.getStatus() == QuestionStatus.PUBLISHED) {
+            validateFullRequestForPublish(request, dialectItems);
+        }
+
+        problem.setTitle(request.getTitle().trim());
+        problem.setSlug(slug);
+        problem.setQuestionType(request.getQuestionType());
+        problem.setDifficulty(request.getDifficulty());
+        problem.setStatus(request.getStatus());
+        problem.setVisibility(request.getVisibility() != null ? request.getVisibility() : ProblemVisibility.PUBLIC);
+        problem.setTimeLimit(request.getTimeLimit());
+
+        replaceTopics(problem, topicIds);
+
+        String contentKey = problem.getContentKey() == null
+                ? "problems/" + problemId + "/content.txt" : problem.getContentKey();
+        minioService.saveText(request.getContent(), contentKey);
+        problem.setContentKey(contentKey);
+
+        syncFullDialects(problem, dialectItems);
+
+        return toDetailResponse(problem, true);
+    }
+
+    @Transactional
+    public AdminProblemDetailResponse updateProblemFull(Long problemId, SaveProblemFullRequest request) {
+        return updateProblemFull(problemId, request, null);
+    }
+
     public AdminProblemDetailResponse getProblemById(Long problemId) {
+        return getProblemById(problemId, false);
+    }
+
+    public AdminProblemDetailResponse getProblemById(Long problemId, boolean includeDetails) {
         Problem problem = getActiveProblem(problemId);
-        return toDetailResponse(problem);
+        return toDetailResponse(problem, includeDetails);
     }
 
     public AdminProblemDetailResponse getProblemBySlug(String slug) {
+        return getProblemBySlug(slug, false);
+    }
+
+    public AdminProblemDetailResponse getProblemBySlug(String slug, boolean includeDetails) {
         Problem problem = problemRepository.findBySlugAndDeletedAtIsNull(slug)
                 .orElseThrow(() -> new AppException(ErrorCode.PROBLEM_NOT_FOUND));
-        return toDetailResponse(problem);
+        return toDetailResponse(problem, includeDetails);
     }
 
     @Transactional
@@ -426,6 +523,183 @@ public class AdminProblemService {
 
     // --- Helper Methods ---
 
+    private String validateFullSlug(String rawSlug, Long excludeProblemId) {
+        String slug = rawSlug == null ? "" : rawSlug.trim();
+        if (slug.isEmpty() || slug.length() > 300 || !STRICT_SLUG_PATTERN.matcher(slug).matches()) {
+            throw new AppException(ErrorCode.INVALID_SLUG);
+        }
+        boolean exists = excludeProblemId == null
+                ? problemRepository.existsBySlugAndDeletedAtIsNull(slug)
+                : problemRepository.existsBySlugAndIdNotAndDeletedAtIsNull(slug, excludeProblemId);
+        if (exists) {
+            throw new AppException(ErrorCode.SLUG_CONFLICT);
+        }
+        return slug;
+    }
+
+    private void validateTopicsExist(Set<Long> topicIds) {
+        if (topicIds.isEmpty()) {
+            return;
+        }
+        if (topicRepository.findAllById(topicIds).size() != topicIds.size()) {
+            throw new AppException(ErrorCode.TOPIC_NOT_FOUND);
+        }
+    }
+
+    private List<SaveProblemFullRequest.DialectFullItem> deduplicateDialects(
+            List<SaveProblemFullRequest.DialectFullItem> items
+    ) {
+        if (items == null || items.isEmpty()) {
+            return List.of();
+        }
+        Map<SqlDialect, SaveProblemFullRequest.DialectFullItem> byDialect = new LinkedHashMap<>();
+        for (SaveProblemFullRequest.DialectFullItem item : items) {
+            if (item != null && item.getDialect() != null) {
+                byDialect.put(item.getDialect(), item);
+            }
+        }
+        return new ArrayList<>(byDialect.values());
+    }
+
+    private void validateFullRequestForPublish(
+            SaveProblemFullRequest request,
+            List<SaveProblemFullRequest.DialectFullItem> dialectItems
+    ) {
+        if (request.getContent() == null || request.getContent().isBlank()) {
+            throw new AppException(ErrorCode.PROBLEM_NOT_READY_TO_PUBLISH, "Problem content must not be empty");
+        }
+        if (request.getTimeLimit() == null || request.getTimeLimit() <= 0 || request.getTimeLimit() > MAX_PUBLISH_TIME_LIMIT_MS) {
+            throw new AppException(
+                    ErrorCode.PROBLEM_NOT_READY_TO_PUBLISH,
+                    "Problem time limit must be between 1 and " + MAX_PUBLISH_TIME_LIMIT_MS + " ms"
+            );
+        }
+        if (dialectItems.isEmpty()) {
+            throw new AppException(ErrorCode.PROBLEM_NOT_READY_TO_PUBLISH, "Problem must have at least one active SQL dialect");
+        }
+        for (SaveProblemFullRequest.DialectFullItem item : dialectItems) {
+            if (item.getSchema() == null || item.getSchema().isBlank()) {
+                throw new AppException(ErrorCode.PROBLEM_NOT_READY_TO_PUBLISH, "Dialect " + item.getDialect() + " is missing schema");
+            }
+            if (item.getSolution() == null || item.getSolution().isBlank()) {
+                throw new AppException(ErrorCode.PROBLEM_NOT_READY_TO_PUBLISH, "Dialect " + item.getDialect() + " is missing solution");
+            }
+            long validTestCaseCount = item.getTestCases() == null
+                    ? 0
+                    : item.getTestCases().stream()
+                    .filter(tc -> tc != null && tc.getSeed() != null && !tc.getSeed().isBlank())
+                    .count();
+            if (validTestCaseCount < 1 || validTestCaseCount > MAX_PUBLISH_TEST_CASES) {
+                throw new AppException(
+                        ErrorCode.PROBLEM_NOT_READY_TO_PUBLISH,
+                        "Dialect " + item.getDialect() + " must have between 1 and " + MAX_PUBLISH_TEST_CASES + " test cases"
+                );
+            }
+        }
+    }
+
+    private void syncFullDialects(Problem problem, List<SaveProblemFullRequest.DialectFullItem> dialectItems) {
+        Long problemId = problem.getId();
+        List<ProblemDialect> existingDialects = problemDialectRepository.findByProblem_Id(problemId);
+        Map<SqlDialect, ProblemDialect> existingMap = existingDialects.stream()
+                .collect(Collectors.toMap(ProblemDialect::getDialect, Function.identity(), (a, b) -> a));
+
+        Set<SqlDialect> activeDialects = new HashSet<>();
+
+        for (SaveProblemFullRequest.DialectFullItem item : dialectItems) {
+            SqlDialect dialect = item.getDialect();
+            activeDialects.add(dialect);
+
+            String schema = item.getSchema() != null ? item.getSchema().trim() : "";
+            String solution = item.getSolution() != null ? item.getSolution().trim() : "";
+            List<SaveProblemFullRequest.TestCaseFullItem> validCases = item.getTestCases() == null
+                    ? List.of()
+                    : item.getTestCases().stream()
+                    .filter(tc -> tc != null && tc.getSeed() != null && !tc.getSeed().isBlank())
+                    .toList();
+
+            ProblemDialect pd = existingMap.get(dialect);
+            if (pd == null && schema.isEmpty() && solution.isEmpty() && validCases.isEmpty()) {
+                continue;
+            }
+            if (pd == null) {
+                pd = getOrCreateDialect(problem, dialect);
+                existingMap.put(dialect, pd);
+            }
+
+            if (!schema.isEmpty()) {
+                String key = schemaKey(problemId, dialect);
+                minioService.saveText(schema, key);
+                pd.setSchemaContentKey(key);
+            }
+            if (!solution.isEmpty()) {
+                String key = solutionKey(problemId, dialect);
+                minioService.saveText(solution, key);
+                pd.setSolutionQueryKey(key);
+            }
+            pd.setIsActive(true);
+            problemDialectRepository.save(pd);
+
+            syncDialectTestCases(problemId, pd, validCases);
+        }
+
+        for (Map.Entry<SqlDialect, ProblemDialect> entry : existingMap.entrySet()) {
+            if (!activeDialects.contains(entry.getKey()) && Boolean.TRUE.equals(entry.getValue().getIsActive())) {
+                entry.getValue().setIsActive(false);
+                problemDialectRepository.save(entry.getValue());
+            }
+        }
+    }
+
+    private void syncDialectTestCases(
+            Long problemId,
+            ProblemDialect pd,
+            List<SaveProblemFullRequest.TestCaseFullItem> validCases
+    ) {
+        SqlDialect dialect = pd.getDialect();
+        List<TestCase> existingCases = testCaseRepository.findByDialect_IdOrderByOrderIndexAscIdAsc(pd.getId());
+        Map<Long, TestCase> existingCaseMap = existingCases.stream()
+                .collect(Collectors.toMap(TestCase::getId, Function.identity()));
+        Set<Long> keptIds = new HashSet<>();
+
+        int orderIdx = 0;
+        for (SaveProblemFullRequest.TestCaseFullItem item : validCases) {
+            String trimmedSeed = item.getSeed().trim();
+            boolean isSample = item.getIsSample() != null ? item.getIsSample() : true;
+            int effectiveOrder = item.getOrderIndex() != null ? item.getOrderIndex() : orderIdx;
+
+            TestCase tc;
+            if (item.getId() != null && existingCaseMap.containsKey(item.getId())) {
+                tc = existingCaseMap.get(item.getId());
+                tc.setIsSample(isSample);
+                tc.setOrderIndex(effectiveOrder);
+                String key = testCaseKey(problemId, dialect, tc.getId());
+                minioService.saveText(trimmedSeed, key);
+                tc.setSeedDataKey(key);
+            } else {
+                tc = TestCase.builder()
+                        .dialect(pd)
+                        .isSample(isSample)
+                        .orderIndex(effectiveOrder)
+                        .build();
+                tc = testCaseRepository.save(tc);
+                String key = testCaseKey(problemId, dialect, tc.getId());
+                minioService.saveText(trimmedSeed, key);
+                tc.setSeedDataKey(key);
+            }
+
+            keptIds.add(tc.getId());
+            orderIdx++;
+        }
+
+        List<TestCase> toDelete = existingCases.stream()
+                .filter(tc -> !keptIds.contains(tc.getId()))
+                .toList();
+        if (!toDelete.isEmpty()) {
+            testCaseRepository.deleteAll(toDelete);
+        }
+    }
+
     private void checkProblemOwnerOrAdmin(Problem problem, UserPrincipal authenticatedUser) {
         if (authenticatedUser == null) {
             return;
@@ -489,6 +763,10 @@ public class AdminProblemService {
     }
 
     private AdminProblemDetailResponse toDetailResponse(Problem problem) {
+        return toDetailResponse(problem, false);
+    }
+
+    private AdminProblemDetailResponse toDetailResponse(Problem problem, boolean includeDetails) {
         return AdminProblemDetailResponse.builder()
                 .id(problem.getId())
                 .title(problem.getTitle())
@@ -506,7 +784,7 @@ public class AdminProblemService {
                         .name(problem.getCreatedBy().getName())
                         .build())
                 .topics(getTopicSummaries(List.of(problem.getId())).getOrDefault(problem.getId(), List.of()))
-                .dialects(loadDialectInfos(problem.getId()))
+                .dialects(loadDialectInfos(problem.getId(), includeDetails))
                 .build();
     }
 
@@ -535,23 +813,43 @@ public class AdminProblemService {
     }
 
     private List<DialectInfoResponse> loadDialectInfos(Long problemId) {
+        return loadDialectInfos(problemId, false);
+    }
+
+    private List<DialectInfoResponse> loadDialectInfos(Long problemId, boolean includeDetails) {
         return problemDialectRepository.findByProblem_Id(problemId).stream()
-                .map(this::toDialectInfo)
+                .map(pd -> toDialectInfo(pd, includeDetails))
                 .toList();
     }
 
     private DialectInfoResponse toDialectInfo(ProblemDialect pd) {
+        return toDialectInfo(pd, false);
+    }
+
+    private DialectInfoResponse toDialectInfo(ProblemDialect pd, boolean includeDetails) {
         boolean hasSchema = pd.getSchemaContentKey() != null && !pd.getSchemaContentKey().isBlank();
         boolean hasSolution = pd.getSolutionQueryKey() != null && !pd.getSolutionQueryKey().isBlank();
-        int count = (int) testCaseRepository.countByDialect_Id(pd.getId());
 
-        return DialectInfoResponse.builder()
+        DialectInfoResponse.DialectInfoResponseBuilder builder = DialectInfoResponse.builder()
                 .dialect(pd.getDialect())
                 .isActive(pd.getIsActive())
                 .hasSchema(hasSchema)
-                .hasSolution(hasSolution)
-                .testCasesCount(count)
-                .build();
+                .hasSolution(hasSolution);
+
+        if (includeDetails) {
+            List<TestCaseResponse> testCases = testCaseRepository
+                    .findByDialect_IdOrderByOrderIndexAscIdAsc(pd.getId()).stream()
+                    .map(this::toTestCaseResponse)
+                    .toList();
+            builder.testCasesCount(testCases.size())
+                    .schemaContent(hasSchema ? minioService.readText(pd.getSchemaContentKey()) : "")
+                    .solutionSql(hasSolution ? minioService.readText(pd.getSolutionQueryKey()) : "")
+                    .testCases(testCases);
+        } else {
+            builder.testCasesCount((int) testCaseRepository.countByDialect_Id(pd.getId()));
+        }
+
+        return builder.build();
     }
 
     private TestCaseResponse toTestCaseResponse(TestCase tc) {
