@@ -20,6 +20,10 @@ export const ContestParticipantsManagePage = () => {
         isContestLoading,
         bankSearch,
         setBankSearch,
+        candidatePage,
+        setCandidatePage,
+        totalCandidatePages,
+        totalCandidateCount,
         currentSearch,
         setCurrentSearch,
         selectedUserIds,
@@ -102,6 +106,10 @@ export const ContestParticipantsManagePage = () => {
                         selectedUserIds={selectedUserIds}
                         bankSearch={bankSearch}
                         setBankSearch={setBankSearch}
+                        page={candidatePage}
+                        totalPages={totalCandidatePages}
+                        totalCount={totalCandidateCount}
+                        onPageChange={setCandidatePage}
                         isUsersLoading={isUsersLoading}
                         isPending={addMutation.isPending}
                         onToggleAll={handleToggleAllAvailable}

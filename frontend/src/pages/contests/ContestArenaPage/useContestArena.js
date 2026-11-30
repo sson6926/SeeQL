@@ -162,7 +162,7 @@ export const useContestArena = () => {
 
     const handleRun = useCallback((code) => {
         if (isDisqualified) {
-            showError("Bạn đã bị ban tổ chức hủy quyền thi trong kỳ thi này!");
+            showError("Bạn đã mất quyền thi trong kỳ thi này!");
             return;
         }
         setIsConsoleExpanded(true);
@@ -172,7 +172,7 @@ export const useContestArena = () => {
 
     const handleSubmit = useCallback((code) => {
         if (isDisqualified) {
-            showError("Bạn đã bị ban tổ chức hủy quyền thi trong kỳ thi này!");
+            showError("Bạn đã mất quyền thi trong kỳ thi này!");
             return;
         }
         setIsConsoleExpanded(true);

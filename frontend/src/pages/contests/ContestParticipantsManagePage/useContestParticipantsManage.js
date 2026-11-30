@@ -24,8 +24,10 @@ export const useContestParticipantsManage = () => {
     const prefix = getProblemRoutePrefix(location.pathname);
 
     const [bankSearch, setBankSearch] = useState("");
+    const [candidatePage, setCandidatePage] = useState(1);
     const [currentSearch, setCurrentSearch] = useState("");
     const [selectedUserIds, setSelectedUserIds] = useState(new Set());
+    const CANDIDATE_PAGE_SIZE = 10;
 
     const {data: contestData, isLoading: isContestLoading} = useQuery({
         queryKey: ["contest", id],
@@ -66,23 +68,29 @@ export const useContestParticipantsManage = () => {
     }, [participants]);
 
     const {data: usersData, isLoading: isUsersLoading} = useQuery({
-        queryKey: ["allUsersForContest"],
-        queryFn: () => getUsers({size: 500}),
+        queryKey: ["usersForContest", candidatePage, bankSearch],
+        queryFn: () => getUsers({
+            page: candidatePage - 1,
+            size: CANDIDATE_PAGE_SIZE,
+            ...(bankSearch.trim() ? {keyword: bankSearch.trim()} : {})
+        }),
         enabled: Boolean(contestId)
     });
 
-    const allStudents = useMemo(() => {
+    const filteredAvailableStudents = useMemo(() => {
         const raw = Array.isArray(usersData?.data?.content)
             ? usersData.data.content
             : (Array.isArray(usersData?.data) ? usersData.data : []);
         return raw.filter((u) => !existingUserIds.has(String(u.id)));
     }, [existingUserIds, usersData]);
 
-    const filteredAvailableStudents = useMemo(() => {
-        if (!bankSearch.trim()) return allStudents;
-        const q = bankSearch.trim().toLowerCase();
-        return allStudents.filter((u) => u.name?.toLowerCase().includes(q) || u.email?.toLowerCase().includes(q) || u.username?.toLowerCase().includes(q));
-    }, [allStudents, bankSearch]);
+    const totalCandidatePages = usersData?.data?.totalPages || 1;
+    const totalCandidateCount = usersData?.data?.totalElements ?? filteredAvailableStudents.length;
+
+    const handleBankSearchChange = (val) => {
+        setBankSearch(val);
+        setCandidatePage(1);
+    };
 
     const filteredCurrentParticipants = useMemo(() => {
         if (!currentSearch.trim()) return participants;
@@ -118,12 +126,12 @@ export const useContestParticipantsManage = () => {
     const disqualifyMutation = useMutation({
         mutationFn: (participantId) => disqualifyParticipant(contestId, participantId),
         onSuccess: () => {
-            showSuccess("Đã truất quyền thi của thí sinh!");
+            showSuccess("Đã hủy quyền thi của thí sinh!");
             queryClient.invalidateQueries({queryKey: ["contestParticipants", contestSlug]});
             queryClient.invalidateQueries({queryKey: ["contest", contestSlug]});
         },
         onError: (err) => {
-            showError(err?.response?.data?.message || "Có lỗi xảy ra khi truất quyền thi!");
+            showError(err?.response?.data?.message || "Có lỗi xảy ra khi hủy quyền thi!");
         }
     });
 
@@ -168,7 +176,11 @@ export const useContestParticipantsManage = () => {
         navigate,
         isContestLoading,
         bankSearch,
-        setBankSearch,
+        setBankSearch: handleBankSearchChange,
+        candidatePage,
+        setCandidatePage,
+        totalCandidatePages,
+        totalCandidateCount,
         currentSearch,
         setCurrentSearch,
         selectedUserIds,

@@ -1,5 +1,5 @@
 import {useMemo} from "react";
-import {useNavigate, useParams} from "react-router-dom";
+import {useLocation, useNavigate, useParams} from "react-router-dom";
 import {Box, CircularProgress, Grid} from "@mui/material";
 import {useQuery} from "@tanstack/react-query";
 import {getProblemRoutePrefix} from "@utils/problem/problemHelpers.js";
@@ -109,8 +109,9 @@ const ContestProblemsManageContent = ({
 export const ContestProblemsManagePage = () => {
     const params = useParams();
     const contestParam = params.id || params.slug;
+    const location = useLocation();
     const navigate = useNavigate();
-    const prefix = getProblemRoutePrefix();
+    const prefix = getProblemRoutePrefix(location.pathname);
 
     const {data: contestData, isLoading: isContestLoading} = useQuery({
         queryKey: ["contest", contestParam],
@@ -132,7 +133,7 @@ export const ContestProblemsManagePage = () => {
 
     const {data: bankData, isLoading: isBankLoading} = useQuery({
         queryKey: ["adminProblemsBank"],
-        queryFn: () => getAdminProblems({size: 100})
+        queryFn: () => getAdminProblems({size: 500})
     });
 
     const allBankProblems = useMemo(() => {

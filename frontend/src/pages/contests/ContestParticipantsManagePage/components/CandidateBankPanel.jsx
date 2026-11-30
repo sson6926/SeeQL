@@ -6,6 +6,7 @@ import {
     Checkbox,
     CircularProgress,
     InputAdornment,
+    Pagination,
     TextField,
     Typography
 } from "@mui/material";
@@ -16,6 +17,10 @@ export const CandidateBankPanel = ({
     selectedUserIds = new Set(),
     bankSearch = "",
     setBankSearch,
+    page = 1,
+    totalPages = 1,
+    totalCount,
+    onPageChange,
     isUsersLoading = false,
     isPending = false,
     onToggleAll,
@@ -49,7 +54,7 @@ export const CandidateBankPanel = ({
                 <Box sx={{display: "flex", alignItems: "center", gap: 1, minWidth: 0}}>
                     <PersonAddOutlined sx={{fontSize: 22, color: "primary.main", flexShrink: 0}} />
                     <Typography variant="subtitle1" sx={{fontWeight: 700}}>
-                        Học viên có thể thêm ({filteredAvailableStudents.length})
+                        Học viên có thể thêm ({totalCount ?? filteredAvailableStudents.length})
                     </Typography>
                 </Box>
                 {selectedUserIds.size > 0 && (
@@ -145,6 +150,18 @@ export const CandidateBankPanel = ({
                             </Box>
                         );
                     })}
+                </Box>
+            )}
+
+            {totalPages > 1 && (
+                <Box sx={{pt: 1.5, mt: 1, borderTop: "1px solid", borderColor: "divider", display: "flex", justifyContent: "center"}}>
+                    <Pagination
+                        size="small"
+                        color="primary"
+                        page={page}
+                        count={totalPages}
+                        onChange={(_e, val) => onPageChange?.(val)}
+                    />
                 </Box>
             )}
         </Card>

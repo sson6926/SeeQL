@@ -151,7 +151,7 @@ export const useContestProblemColumns = ({
                                     "&.Mui-disabled": {borderColor: "error.main", color: "error.main"}
                                 }}
                             >
-                                Bị hủy quyền thi
+                                Mất quyền thi
                             </Button>
                         );
                     }

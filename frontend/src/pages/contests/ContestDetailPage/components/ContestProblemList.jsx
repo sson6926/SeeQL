@@ -1,6 +1,6 @@
 import {useState} from "react";
 import {Box, Button, Card, Typography} from "@mui/material";
-import {Add} from "@mui/icons-material";
+import {Add, LockOutlined} from "@mui/icons-material";
 import {ResponsiveTable} from "@ui/table/ResponsiveTable.jsx";
 import {ContestProblemActionMenu} from "./ContestProblemActionMenu.jsx";
 import {useContestProblemColumns} from "./useContestProblemColumns.jsx";
@@ -40,6 +40,30 @@ export const ContestProblemList = ({
         onProblemClick,
         onOpenMenu: handleOpenMenu
     });
+
+    if (isStudent && isUpcoming && !canManage) {
+        return (
+            <Card
+                elevation={0}
+                sx={{
+                    p: 6,
+                    textAlign: "center",
+                    borderRadius: 1.5,
+                    border: "1px solid",
+                    borderColor: "divider",
+                    backgroundColor: "background.paper"
+                }}
+            >
+                <LockOutlined sx={{fontSize: 48, color: "text.secondary", mb: 1.5}} />
+                <Typography variant="h6" sx={{fontWeight: 800, mb: 0.5}}>
+                    Danh sách bài thi chưa được mở
+                </Typography>
+                <Typography variant="body2" sx={{color: "text.secondary", maxWidth: 460, mx: "auto"}}>
+                    Số lượng bài tập, đề bài và thang điểm sẽ được hiển thị ngay khi kỳ thi chính thức bắt đầu.
+                </Typography>
+            </Card>
+        );
+    }
 
     return (
         <Card

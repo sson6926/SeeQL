@@ -9,13 +9,17 @@ import {
     TextField,
     Typography
 } from "@mui/material";
-import {AcUnit, EmojiEventsOutlined, SearchOutlined} from "@mui/icons-material";
+import {AcUnit, EmojiEventsOutlined, SearchOutlined, ShareOutlined} from "@mui/icons-material";
+import dayjs from "dayjs";
+import {useSnackbar} from "notistack";
+import {formatDateTime} from "@utils/date/dateHelpers.js";
 import {ResponsiveTable} from "@ui/table/ResponsiveTable.jsx";
 import {ContestLeaderboardPodium} from "./ContestLeaderboardPodium.jsx";
 import {ContestLeaderboardDisqualified} from "./ContestLeaderboardDisqualified.jsx";
 import {ContestLeaderboardUpcoming} from "./ContestLeaderboardUpcoming.jsx";
 
 export const ContestLeaderboard = ({
+    contest,
     leaderboard = [],
     disqualifiedList = [],
     searchTerm = "",
@@ -23,7 +27,28 @@ export const ContestLeaderboard = ({
     isUpcoming = false,
     canManage = false
 }) => {
-    const [isFrozen, setIsFrozen] = useState(false);
+    const {enqueueSnackbar} = useSnackbar();
+    const [previewFrozen, setPreviewFrozen] = useState(false);
+
+    const isFreezeActive = Boolean(
+        contest?.freezeTime &&
+        dayjs().isAfter(dayjs(contest.freezeTime)) &&
+        contest?.status !== "FINISHED"
+    );
+    const isFrozenBannerVisible = isFreezeActive || (canManage && previewFrozen);
+
+    const handleShareLeaderboard = async () => {
+        const target = contest?.slug || contest?.id;
+        const shareUrl = target
+            ? `${window.location.origin}/contests/${target}?tab=leaderboard`
+            : `${window.location.origin}${window.location.pathname}?tab=leaderboard`;
+        try {
+            await navigator.clipboard.writeText(shareUrl);
+            enqueueSnackbar("Đã sao chép liên kết bảng xếp hạng!", {variant: "success"});
+        } catch {
+            enqueueSnackbar("Không thể sao chép liên kết.", {variant: "error"});
+        }
+    };
 
     const allScoresZero = useMemo(() => {
         if (!Array.isArray(leaderboard) || leaderboard.length === 0) return true;
@@ -97,9 +122,11 @@ export const ContestLeaderboard = ({
 
     return (
         <Box>
-            {isFrozen && (
+            {isFrozenBannerVisible && (
                 <Alert severity="info" icon={<AcUnit />} sx={{mb: 2.5, borderRadius: 1.5, fontWeight: 600}}>
-                    Bảng xếp hạng đang trong chế độ đóng băng điểm số. Dữ liệu hiển thị tạm thời không cập nhật thời gian thực.
+                    {canManage && isFreezeActive && !previewFrozen
+                        ? `Bảng xếp hạng đang trong thời gian đóng băng từ ${formatDateTime(contest?.freezeTime)}. Với quyền quản trị hoặc chủ kỳ thi, bạn vẫn xem được kết quả cập nhật liên tục từ đầu đến cuối.`
+                        : `Bảng xếp hạng đã đóng băng${contest?.freezeTime ? ` từ ${formatDateTime(contest.freezeTime)}` : ""}. Người xem thông thường chỉ thấy kết quả trước thời điểm đóng băng.`}
                 </Alert>
             )}
 
@@ -134,18 +161,32 @@ export const ContestLeaderboard = ({
                         sx={{maxWidth: 360, width: "100%"}}
                     />
 
-                    {canManage && (
-                        <Button
-                            variant={isFrozen ? "contained" : "outlined"}
-                            color={isFrozen ? "info" : "inherit"}
-                            size="small"
-                            startIcon={<AcUnit sx={{fontSize: 18}} />}
-                            onClick={() => setIsFrozen((prev) => !prev)}
-                            sx={{textTransform: "none", fontWeight: 700, borderRadius: 1.5, height: 40}}
-                        >
-                            {isFrozen ? "Đã đóng băng" : "Đóng băng"}
-                        </Button>
-                    )}
+                    <Box sx={{display: "flex", alignItems: "center", gap: 1, flexWrap: "wrap"}}>
+                        {contest?.visibility === "PUBLIC" && (
+                            <Button
+                                variant="outlined"
+                                color="primary"
+                                size="small"
+                                startIcon={<ShareOutlined sx={{fontSize: 16}} />}
+                                onClick={handleShareLeaderboard}
+                                sx={{textTransform: "none", fontWeight: 600, fontSize: "0.75rem", borderRadius: 1, px: 1.5, py: 0.5}}
+                            >
+                                Chia sẻ BXH
+                            </Button>
+                        )}
+                        {canManage && (
+                            <Button
+                                variant={previewFrozen ? "contained" : "outlined"}
+                                color={previewFrozen ? "info" : "inherit"}
+                                size="small"
+                                startIcon={<AcUnit sx={{fontSize: 16}} />}
+                                onClick={() => setPreviewFrozen((prev) => !prev)}
+                                sx={{textTransform: "none", fontWeight: 600, fontSize: "0.75rem", borderRadius: 1, px: 1.5, py: 0.5}}
+                            >
+                                {previewFrozen ? "Đang xem chế độ đóng băng" : "Xem chế độ đóng băng"}
+                            </Button>
+                        )}
+                    </Box>
                 </Box>
 
                 {leaderboard.length === 0 ? (

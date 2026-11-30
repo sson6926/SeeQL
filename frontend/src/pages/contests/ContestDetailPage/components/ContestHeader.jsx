@@ -1,21 +1,19 @@
 import {Box, Card, Chip, LinearProgress, Typography} from "@mui/material";
-import {ArrowBack, BlockOutlined, EmojiEvents, LockOutlined, PeopleOutlined, PublicOutlined, SchoolOutlined, TimerOutlined} from "@mui/icons-material";
+import {ArrowBack, BlockOutlined, EmojiEvents, PeopleOutlined, SchoolOutlined, TimerOutlined} from "@mui/icons-material";
+import {TagBadge} from "@ui/badge/TagBadge.jsx";
 import {TooltipButton} from "@ui/button/TooltipButton.jsx";
+import {CONTEST_STATUS_META, getContestModeLabel} from "@constants/contestConstants.js";
 import {getEffectiveContestStatus} from "@hooks/contest/useContestTimer.js";
-
-const STATUS_CHIPS = {
-    ONGOING: {label: "Đang diễn ra", color: "success", timerLabel: "Thời gian còn lại"},
-    UPCOMING: {label: "Sắp diễn ra", color: "info", timerLabel: "Bắt đầu sau"},
-    FINISHED: {label: "Đã kết thúc", color: "default", timerLabel: "Kết quả chung cuộc"},
-    CANCELLED: {label: "Đã hủy", color: "error", timerLabel: "Trạng thái"}
-};
 
 export const ContestHeader = ({contest, formattedTime, progressPercent, isDisqualified = false, onBackClick}) => {
     const effectiveStatus = getEffectiveContestStatus(contest);
-    const statusCfg = STATUS_CHIPS[effectiveStatus] || STATUS_CHIPS.ONGOING;
+    const statusCfg = CONTEST_STATUS_META[effectiveStatus] || CONTEST_STATUS_META.ONGOING;
     const isCancelled = effectiveStatus === "CANCELLED";
+    const isUpcoming = effectiveStatus === "UPCOMING";
     const isOngoing = effectiveStatus === "ONGOING";
-    const isAssigned = contest.participationType === "ASSIGNED" || contest.visibility === "PRIVATE";
+    const isErrorAlert = isCancelled || isDisqualified;
+    const isAssigned = contest.visibility === "PRIVATE" || contest.participationType === "ASSIGNED";
+    const creatorName = contest.createdBy?.name || contest.assignedBy;
     const participantCount = contest.totalParticipants ?? 0;
 
     return (
@@ -64,44 +62,23 @@ export const ContestHeader = ({contest, formattedTime, progressPercent, isDisqua
 
                     <Box sx={{minWidth: 0, flex: 1}}>
                         <Box sx={{display: "flex", alignItems: "center", gap: 1.25, flexWrap: "wrap", mb: 1}}>
-                            {isDisqualified ? (
-                                <Chip
-                                    icon={<BlockOutlined sx={{fontSize: 14}} />}
-                                    label="Bị hủy quyền thi"
-                                    color="error"
-                                    size="small"
-                                    sx={{fontWeight: 700, fontSize: "0.75rem", borderRadius: 1}}
-                                />
-                            ) : (
-                                <Chip
-                                    label={statusCfg.label}
-                                    color={statusCfg.color}
-                                    size="small"
-                                    sx={{fontWeight: 700, fontSize: "0.75rem", borderRadius: 1}}
-                                />
-                            )}
                             <Chip
                                 icon={<EmojiEvents sx={{fontSize: 16}} />}
-                                label={`Thể thức: ${contest.scoringType === "FINAL_EXAM" ? "Cuối học phần" : "ICPC"}`}
+                                label={getContestModeLabel(contest.mode || contest.scoringType)}
                                 variant="outlined"
                                 size="small"
-                                sx={{borderRadius: 1, fontSize: "0.75rem"}}
+                                sx={{borderRadius: 1, fontSize: "0.75rem", textTransform: "uppercase"}}
                             />
-                            <Chip
-                                icon={isAssigned ? <LockOutlined sx={{fontSize: 16}} /> : <PublicOutlined sx={{fontSize: 16}} />}
-                                label={isAssigned ? "Kỳ thi kín" : "Tham gia tự do"}
-                                variant="outlined"
-                                color={isAssigned ? "warning" : "default"}
-                                size="small"
-                                sx={{borderRadius: 1, fontSize: "0.75rem", fontWeight: 600}}
-                            />
-                            {contest.assignedBy && (
+                            <TagBadge color={isAssigned ? "warning" : "success"} size="small">
+                                {isAssigned ? "Nội bộ" : "Công khai"}
+                            </TagBadge>
+                            {creatorName && (
                                 <Chip
                                     icon={<SchoolOutlined sx={{fontSize: 14}} />}
-                                    label={`GV: ${contest.assignedBy}`}
+                                    label={`GV: ${creatorName}`}
                                     variant="outlined"
                                     size="small"
-                                    sx={{borderRadius: 1, fontSize: "0.75rem"}}
+                                    sx={{borderRadius: 1, fontSize: "0.75rem", textTransform: "uppercase"}}
                                 />
                             )}
                             <Chip
@@ -126,29 +103,72 @@ export const ContestHeader = ({contest, formattedTime, progressPercent, isDisqua
             </Box>
 
             <Box
-                sx={{
-                    width: "100%",
-                    p: 2,
-                    mb: 2.5,
-                    borderRadius: 1.5,
-                    border: "1px solid",
-                    borderColor: isCancelled ? "error.main" : "divider",
-                    backgroundColor: isCancelled ? "rgba(239, 68, 68, 0.04)" : "action.hover",
-                    display: "flex",
-                    alignItems: "center",
-                    gap: 2
+                sx={(theme) => {
+                    const upcomingAlert = isUpcoming ? theme.palette.alert?.info : null;
+                    return {
+                        width: "100%",
+                        p: 2,
+                        mb: 2.5,
+                        borderRadius: 1.5,
+                        border: "1px solid",
+                        borderColor: isErrorAlert
+                            ? "error.main"
+                            : isUpcoming
+                            ? (upcomingAlert?.borderColor || "info.main")
+                            : "divider",
+                        backgroundColor: isErrorAlert
+                            ? "rgba(239, 68, 68, 0.04)"
+                            : isUpcoming
+                            ? (upcomingAlert?.backgroundColor || "action.hover")
+                            : "action.hover",
+                        display: "flex",
+                        alignItems: "center",
+                        gap: 2
+                    };
                 }}
             >
-                {isCancelled ? (
+                {isErrorAlert ? (
                     <BlockOutlined sx={{fontSize: 32, color: "error.main"}} />
                 ) : (
-                    <TimerOutlined sx={{fontSize: 32, color: isOngoing ? "warning.main" : "text.secondary"}} />
+                    <TimerOutlined
+                        sx={(theme) => ({
+                            fontSize: 32,
+                            color: isUpcoming
+                                ? (theme.palette.alert?.info?.color || "info.main")
+                                : isOngoing
+                                ? "warning.main"
+                                : "text.secondary"
+                        })}
+                    />
                 )}
                 <Box sx={{minWidth: 0, flex: 1}}>
-                    <Typography variant="caption" sx={{color: isCancelled ? "error.main" : "text.secondary", fontWeight: 600, display: "block"}}>
+                    <Typography
+                        variant="caption"
+                        sx={(theme) => ({
+                            color: isErrorAlert
+                                ? "error.main"
+                                : isUpcoming
+                                ? (theme.palette.alert?.info?.color || "info.main")
+                                : "text.secondary",
+                            fontWeight: 600,
+                            display: "block"
+                        })}
+                    >
                         {statusCfg.timerLabel}
                     </Typography>
-                    <Typography variant="h6" sx={{fontWeight: 800, fontSize: {xs: "0.95rem", sm: "1.125rem"}, color: isCancelled ? "error.main" : "inherit", whiteSpace: "nowrap"}}>
+                    <Typography
+                        variant="h6"
+                        sx={(theme) => ({
+                            fontWeight: 800,
+                            fontSize: {xs: "0.95rem", sm: "1.125rem"},
+                            color: isErrorAlert
+                                ? "error.main"
+                                : isUpcoming
+                                ? (theme.palette.alert?.info?.color || "info.main")
+                                : "inherit",
+                            whiteSpace: "nowrap"
+                        })}
+                    >
                         {formattedTime}
                     </Typography>
                 </Box>
