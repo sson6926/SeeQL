@@ -113,7 +113,7 @@ def main() -> int:
         print("  [TEACHER - 25 người]  teacher1@seeql.local .. teacher25@seeql.local")
         print("  [USER - 50 người]     user1@seeql.local (Nguyễn Minh Khoa) .. user50@seeql.local")
         print("  [ĐỀ BÀI - 323 bài]    Đầy đủ cả 2 phương ngữ MYSQL & MSSQL trên MinIO")
-        print("  [MẬT KHẨU KỲ THI]     Đang diễn ra: SEEQL2026 | Sắp diễn ra: PTIT2026")
+        print(f"  [MẬT KHẨU KỲ THI]     Các kỳ thi nội bộ (PRIVATE) dùng chung mật khẩu: {args.password}")
         return 0
     except Exception:
         conn.rollback()

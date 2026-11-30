@@ -194,11 +194,11 @@ def seed_problems_and_topics(
                 cur.execute(
                     """
                     INSERT INTO test_case (
-                        problem_id, dialect_id, seed_data_key, is_sample, order_index, created_at, updated_at
+                        dialect_id, seed_data_key, is_sample, order_index, created_at, updated_at
                     )
-                    VALUES (%s, %s, NULL, %s, %s, %s, %s)
+                    VALUES (%s, NULL, %s, %s, %s, %s)
                     """,
-                    (prob_id, dialect_id, 1 if is_sample else 0, order_idx, fmt_dt(prob_created), fmt_dt(prob_created)),
+                    (dialect_id, 1 if is_sample else 0, order_idx, fmt_dt(prob_created), fmt_dt(prob_created)),
                 )
                 tc_id = int(cur.lastrowid)
                 seed_key = f"problems/{prob_id}/dialects/{d_lower}/testcases/{tc_id}/seed.txt"
