@@ -11,16 +11,19 @@ const STATUS_COLORS = {
 };
 
 
-export const StatusBadge = ({children, status = "inactive", sx, ...props}) => {
+export const StatusBadge = ({children, status = "inactive", size = "medium", sx, ...props}) => {
+    const dotSize = size === "small" ? 6 : 8;
+
     return (
         <IndicatorBadge
             {...props}
+            size={size}
             sx={{...sx}}
             indicator={
-                <Box sx={{width: 8, height: 8, backgroundColor: STATUS_COLORS[status], borderRadius: "50%"}}/>
+                <Box sx={{width: dotSize, height: dotSize, backgroundColor: STATUS_COLORS[status], borderRadius: "50%"}}/>
             }
         >
             {children}
         </IndicatorBadge>
-    )
-}
+    );
+};

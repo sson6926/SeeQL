@@ -5,7 +5,16 @@ import {TagBadge} from "@ui/badge/TagBadge.jsx";
 import {formatDateTime} from "@utils/date/dateHelpers.js";
 import {getDifficultyTagProps, getProblemDetailUrl, getStatusTagProps, getTopicLabel} from "@utils/problem/problemHelpers.js";
 
-export const useProblemTableColumns = (pathname, {canViewInternalDetails = false, hideStatusColumn = false} = {}) => {
+export const useProblemTableColumns = (
+    pathname,
+    {
+        canViewInternalDetails = false,
+        hideStatusColumn = false,
+        hideTopicColumn = false,
+        hideAuthorColumn = false,
+        hideUpdatedAtColumn = false
+    } = {}
+) => {
     return useMemo(() => {
         const base = [
             {
@@ -32,7 +41,7 @@ export const useProblemTableColumns = (pathname, {canViewInternalDetails = false
                     </Typography>
                 )
             },
-            {
+            ...(!hideTopicColumn ? [{
                 id: "topic",
                 label: "Chủ đề",
                 minWidth: 140,
@@ -60,7 +69,7 @@ export const useProblemTableColumns = (pathname, {canViewInternalDetails = false
                         </Typography>
                     );
                 }
-            },
+            }] : []),
             {
                 id: "difficulty",
                 label: "Độ khó",
@@ -104,31 +113,31 @@ export const useProblemTableColumns = (pathname, {canViewInternalDetails = false
                     render: (problem) => {
                         const isPublic = (problem.visibility || "PUBLIC") === "PUBLIC";
                         return (
-                            <TagBadge color={isPublic ? "success" : "warning"} size="small">
-                                {isPublic ? "Công khai" : "Chỉ cho kỳ thi"}
-                            </TagBadge>
+                            <Typography variant="body2" sx={{fontWeight: 600}}>
+                                {isPublic ? "Công khai" : "Nội bộ"}
+                            </Typography>
                         );
                     }
                 },
-                {
+                ...(!hideAuthorColumn ? [{
                     id: "author",
                     label: "Người tạo",
                     minWidth: 140,
                     whiteSpace: "nowrap",
                     cellSx: {color: "text.secondary"},
                     render: (problem) => problem.author?.name || "Hệ thống"
-                },
-                {
+                }] : []),
+                ...(!hideUpdatedAtColumn ? [{
                     id: "updatedAt",
                     label: "Cập nhật",
                     minWidth: 150,
                     whiteSpace: "nowrap",
                     cellSx: {color: "text.secondary"},
                     render: (problem) => formatDateTime(problem.updatedAt || problem.createdAt)
-                }
+                }] : [])
             );
         }
 
         return base;
-    }, [canViewInternalDetails, hideStatusColumn, pathname]);
+    }, [canViewInternalDetails, hideAuthorColumn, hideStatusColumn, hideTopicColumn, hideUpdatedAtColumn, pathname]);
 };

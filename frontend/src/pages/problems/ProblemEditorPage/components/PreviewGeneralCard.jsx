@@ -99,12 +99,12 @@ export const PreviewGeneralCard = ({
 
                 {visibility && (
                     <Grid size={{xs: 12, sm: 6}}>
-                        <Typography variant="caption" sx={{color: "text.secondary", display: "block", mb: 0.5}}>
+                        <Typography variant="caption" sx={{color: "text.secondary", display: "block"}}>
                             Chế độ hiển thị
                         </Typography>
-                        <TagBadge color={visProps.color} size="small">
+                        <Typography variant="body2" sx={{fontWeight: 600, color: "primary.main", mt: 0.25}}>
                             {visProps.textLabel}
-                        </TagBadge>
+                        </Typography>
                     </Grid>
                 )}
 

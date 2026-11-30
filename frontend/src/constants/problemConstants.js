@@ -11,12 +11,12 @@ export const PROBLEM_VISIBILITY = {
 
 export const VISIBILITY_OPTIONS = [
     {value: PROBLEM_VISIBILITY.PUBLIC, label: "CÔNG KHAI"},
-    {value: PROBLEM_VISIBILITY.PRIVATE, label: "CHỈ CHO KỲ THI"}
+    {value: PROBLEM_VISIBILITY.PRIVATE, label: "NỘI BỘ"}
 ];
 
 const VISIBILITY_MAP = {
     [PROBLEM_VISIBILITY.PUBLIC]: {label: "CÔNG KHAI", textLabel: "Công khai", color: "success"},
-    [PROBLEM_VISIBILITY.PRIVATE]: {label: "CHỈ CHO KỲ THI", textLabel: "Chỉ cho kỳ thi", color: "warning"}
+    [PROBLEM_VISIBILITY.PRIVATE]: {label: "NỘI BỘ", textLabel: "Nội bộ", color: "warning"}
 };
 
 export const getVisibilityTagProps = (vis) => {
@@ -39,7 +39,7 @@ export const PROBLEM_STATUS_FILTER_OPTIONS = [
 export const PROBLEM_VISIBILITY_FILTER_OPTIONS = [
     {value: "", label: "Tất cả chế độ hiển thị"},
     {value: PROBLEM_VISIBILITY.PUBLIC, label: "Công khai"},
-    {value: PROBLEM_VISIBILITY.PRIVATE, label: "Chỉ cho kỳ thi"}
+    {value: PROBLEM_VISIBILITY.PRIVATE, label: "Nội bộ"}
 ];
 
 export const DIFFICULTY_WEIGHT = {

@@ -5,7 +5,14 @@ import {TagBadge} from "@ui/badge/TagBadge.jsx";
 import {formatDateTime} from "@utils/date/dateHelpers.js";
 import {getDifficultyTagProps, getProblemDetailUrl, getStatusTagProps, getTopicLabel} from "@utils/problem/problemHelpers.js";
 
-export const ProblemCardItem = ({problem, pathname, onAction, canViewInternalDetails = false, hideStatusBadge = false}) => {
+export const ProblemCardItem = ({
+    problem,
+    pathname,
+    onAction,
+    canViewInternalDetails = false,
+    hideStatusBadge = false,
+    hideTopic = false
+}) => {
     const diffProps = getDifficultyTagProps(problem.difficulty);
     const statusProps = getStatusTagProps(problem.status);
     const topicText = problem.topics?.map((t) => t.name).join(", ") || getTopicLabel(problem.topic);
@@ -70,7 +77,7 @@ export const ProblemCardItem = ({problem, pathname, onAction, canViewInternalDet
                                 </TagBadge>
                             )}
                             <TagBadge color={(problem.visibility || "PUBLIC") === "PUBLIC" ? "success" : "warning"} size="small">
-                                {(problem.visibility || "PUBLIC") === "PUBLIC" ? "Công khai" : "Chỉ cho kỳ thi"}
+                                {(problem.visibility || "PUBLIC") === "PUBLIC" ? "Công khai" : "Nội bộ"}
                             </TagBadge>
                         </>
                     )}
@@ -78,11 +85,13 @@ export const ProblemCardItem = ({problem, pathname, onAction, canViewInternalDet
             </Box>
 
             <Box sx={{display: "flex", justifyContent: "space-between", alignItems: "center", gap: 1.5, mt: 1}}>
-                <Tooltip title={topicText} placement="top" arrow disableInteractive>
-                    <Typography variant="caption" noWrap sx={{color: "text.secondary", maxWidth: "55%"}}>
-                        Chủ đề: <Box component="span" sx={{color: "text.primary", fontWeight: 500}}>{topicText}</Box>
-                    </Typography>
-                </Tooltip>
+                {!hideTopic && (
+                    <Tooltip title={topicText} placement="top" arrow disableInteractive>
+                        <Typography variant="caption" noWrap sx={{color: "text.secondary", maxWidth: "55%"}}>
+                            Chủ đề: <Box component="span" sx={{color: "text.primary", fontWeight: 500}}>{topicText}</Box>
+                        </Typography>
+                    </Tooltip>
+                )}
                 {canViewInternalDetails && (
                     <Typography variant="caption" noWrap sx={{color: "text.secondary", flexShrink: 0}}>
                         {problem.author?.name ? `Tác giả: ${problem.author.name}` : `Cập nhật: ${formatDateTime(problem.updatedAt || problem.createdAt)}`}

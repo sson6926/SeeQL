@@ -3,14 +3,12 @@ import {Link, useLocation} from "react-router-dom";
 import {Box, Button, Typography} from "@mui/material";
 import {ArchiveOutlined, ArrowBackOutlined} from "@mui/icons-material";
 import {ADMIN_PATHS} from "@constants/routePaths.js";
-import {ResponsiveDataTable} from "@ui/table/ResponsiveDataTable.jsx";
 import {getProblemCreateUrl} from "@utils/problem/problemHelpers.js";
 import {lazyNamed} from "@utils/routing/lazyNamed.js";
+import {ProblemDataTable} from "@pages/problems/components/ProblemDataTable.jsx";
 import {useProblemList} from "./useProblemList.js";
 import {useProblemImport} from "./hooks/useProblemImport.js";
-import {useProblemTableColumns} from "./hooks/useProblemTableColumns.jsx";
 import {ProblemListToolbar} from "./components/ProblemListToolbar.jsx";
-import {ProblemCardItem} from "./components/ProblemCardItem.jsx";
 import {ProblemActionMenu} from "./components/ProblemActionMenu.jsx";
 import {ProblemCreateButtonGroup} from "./components/ProblemCreateButtonGroup.jsx";
 import {useDocumentTitle} from "@hooks/useDocumentTitle.js";
@@ -33,10 +31,6 @@ export const ProblemListPage = ({isArchivePage = false}) => {
     const isStudentRoute = location.pathname.startsWith("/student");
     const canViewInternalDetails = !isStudentRoute && (isManagementRoute || Boolean(permissions.canViewInternalDetails));
     const createUrl = useMemo(() => getProblemCreateUrl(location.pathname), [location.pathname]);
-    const columns = useProblemTableColumns(location.pathname, {
-        canViewInternalDetails,
-        hideStatusColumn: isArchivePage
-    });
 
     return (
         <Box sx={{pb: 6}}>
@@ -103,33 +97,19 @@ export const ProblemListPage = ({isArchivePage = false}) => {
                 onViewModeChange={setViewMode}
             />
 
-            <ResponsiveDataTable
-                columns={columns}
-                data={data.problems}
-                keyExtractor={(item) => item.id}
+            <ProblemDataTable
+                pathname={location.pathname}
+                problems={data.problems}
                 pagination={pagination}
                 sorting={sorting}
                 emptyMessage={data.isLoading ? "Đang tải dữ liệu..." : "Không tìm thấy bài tập nào phù hợp."}
-                actions={{
-                    hasActions: true,
-                    onActionClick: menus.actionMenu.onOpen
-                }}
-                cardConfig={{
-                    mobileBreakpoint: "md",
-                    cardBorderRadius: 1,
-                    showViewToggle: false,
-                    viewMode,
-                    onViewModeChange: setViewMode,
-                    renderMobileCard: (problem, _idx, onAction) => (
-                        <ProblemCardItem
-                            problem={problem}
-                            pathname={location.pathname}
-                            onAction={onAction}
-                            canViewInternalDetails={canViewInternalDetails}
-                            hideStatusBadge={isArchivePage}
-                        />
-                    )
-                }}
+                viewMode={viewMode}
+                onViewModeChange={setViewMode}
+                canViewInternalDetails={canViewInternalDetails}
+                hideStatusColumn={isArchivePage}
+                hideStatusBadge={isArchivePage}
+                hasActions
+                onActionClick={menus.actionMenu.onOpen}
             />
 
             <ProblemActionMenu
