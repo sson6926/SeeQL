@@ -9,6 +9,7 @@ import {useLoadingBackdrop} from "@stores/useLoadingBackdropStore.js";
 import {parseProblemMarkdown} from "@utils/problem/problemMarkdownParser.js";
 import {getProblemRoutePrefix, mapProblemToFormData} from "@utils/problem/problemHelpers.js";
 import {useDialog} from "@hooks/useDialog.js";
+import {useProblemPermission} from "@pages/problems/hooks/useProblemPermission.js";
 import sampleMarkdownTemplate from "@assets/files/problem-template.md?raw";
 import {INITIAL_PROBLEM_FORM_DATA, problemEditorSchema} from "./problemEditorSchema.js";
 
@@ -21,6 +22,7 @@ export const useProblemEditor = () => {
     const queryClient = useQueryClient();
 
     const routePrefix = getProblemRoutePrefix(location.pathname);
+    const {canCreate, canEdit} = useProblemPermission();
 
     const {showLoadingBackdrop, hideLoadingBackdrop} = useLoadingBackdrop();
     const {showError, showSuccess} = useAppSnackbar();
@@ -50,13 +52,17 @@ export const useProblemEditor = () => {
         return base;
     }, [rawTopics]);
 
-    const {data: existingProblem} = useQuery({
-        queryKey: ["problem", problemIdentifier],
+    const {data: problemDetail} = useQuery({
+        queryKey: ["problem", problemIdentifier, true],
         queryFn: () => getProblemDetail(problemIdentifier, {includeAuthoringData: true}),
-        enabled: isEditMode
+        enabled: isEditMode,
+        staleTime: 0,
+        refetchOnMount: "always"
     });
 
-    const resolvedProblemId = existingProblem?.id || (rawId && /^\d+$/.test(rawId) ? rawId : undefined);
+    const [createdProblemId, setCreatedProblemId] = useState(null);
+    const [initialSnapshot, setInitialSnapshot] = useState(null);
+    const resolvedProblemId = problemDetail?.id || createdProblemId || (rawId && /^\d+$/.test(rawId) ? rawId : undefined);
 
     const saveMutation = useMutation({
         mutationFn: saveProblem,
@@ -66,8 +72,11 @@ export const useProblemEditor = () => {
             showSuccess(isEditMode ? "Cập nhật bài tập thành công!" : "Xuất bản bài tập thành công!");
             navigate(`${routePrefix}/problems`);
         },
-        onError: () => {
-            showError("Có lỗi xảy ra trong quá trình lưu bài tập");
+        onError: (err) => {
+            if (err?.problemId && !createdProblemId) {
+                setCreatedProblemId(err.problemId);
+            }
+            showError(err?.response?.data?.message || "Có lỗi xảy ra trong quá trình lưu bài tập");
         },
         onSettled: () => {
             hideLoadingBackdrop();
@@ -107,13 +116,33 @@ export const useProblemEditor = () => {
         return {topic: String(rawTopics[0].id), topicIds: [rawTopics[0].id]};
     }, [rawTopics]);
 
+    const [loadedProblemKey, setLoadedProblemKey] = useState(null);
+
     useEffect(() => {
-        if (existingProblem && isEditMode) {
-            const mapped = mapProblemToFormData(existingProblem);
+        if (!isEditMode && !canCreate) {
+            showError("Bạn không có quyền tạo bài tập mới!");
+            navigate(`${routePrefix}/problems`);
+        }
+    }, [canCreate, isEditMode, navigate, routePrefix, showError]);
+
+    useEffect(() => {
+        if (isEditMode && problemDetail) {
+            const currentKey = String(problemDetail.id || problemDetail.slug || problemIdentifier);
+            if (loadedProblemKey === currentKey) {
+                return;
+            }
+            if (!canEdit(problemDetail)) {
+                showError("Bạn không có quyền chỉnh sửa bài tập này!");
+                navigate(`${routePrefix}/problems`);
+                return;
+            }
+            const mapped = mapProblemToFormData(problemDetail);
             // eslint-disable-next-line react-hooks/set-state-in-effect
             setFormData(mapped);
+            setInitialSnapshot(mapped);
+            setLoadedProblemKey(currentKey);
         }
-    }, [existingProblem, isEditMode]);
+    }, [canEdit, isEditMode, loadedProblemKey, navigate, problemDetail, problemIdentifier, routePrefix, showError]);
 
     useEffect(() => {
         if (!isEditMode) {
@@ -174,7 +203,6 @@ export const useProblemEditor = () => {
                 slug: true,
                 difficulty: true,
                 timeLimit: true,
-                memoryLimit: true,
                 markdownContent: true
             }).safeParse(formData);
 
@@ -254,11 +282,12 @@ export const useProblemEditor = () => {
 
         showLoadingBackdrop();
         saveMutation.mutate({
-            ...(isEditMode && resolvedProblemId ? {id: resolvedProblemId} : {}),
+            ...(resolvedProblemId ? {id: resolvedProblemId} : {}),
             ...formData,
-            problemStatus: status
+            problemStatus: status,
+            initialSnapshot
         });
-    }, [formData, isEditMode, resolvedProblemId, saveMutation, showError, showLoadingBackdrop]);
+    }, [formData, initialSnapshot, resolvedProblemId, saveMutation, showError, showLoadingBackdrop]);
 
     const handleSaveDraft = useCallback(async () => {
         await handlePublish(PROBLEM_STATUS.DRAFT);

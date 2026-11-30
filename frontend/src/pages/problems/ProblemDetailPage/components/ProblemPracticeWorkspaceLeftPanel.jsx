@@ -1,6 +1,6 @@
 import {useMemo, useState} from "react";
 import {Box, Card, Tab, Tabs} from "@mui/material";
-import {DescriptionOutlined, FactCheckOutlined, HistoryOutlined, MenuBookOutlined, SchoolOutlined} from "@mui/icons-material";
+import {DescriptionOutlined, FactCheckOutlined, HistoryOutlined, SchoolOutlined, VerifiedOutlined} from "@mui/icons-material";
 import {ProblemDescriptionTab} from "./ProblemDescriptionTab.jsx";
 import {ProblemConfigDetailTab} from "./ProblemConfigDetailTab.jsx";
 import {ProblemTestCasesTab} from "./ProblemTestCasesTab.jsx";
@@ -117,7 +117,7 @@ export const ProblemPracticeWorkspaceLeftPanel = ({
                     {canViewSolutionSql && (
                         <Tab
                             value="solution"
-                            icon={<MenuBookOutlined sx={{fontSize: 16}} />}
+                            icon={<VerifiedOutlined sx={{fontSize: 16}} />}
                             iconPosition="start"
                             label="Lời giải chuẩn"
                         />

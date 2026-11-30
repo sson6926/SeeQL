@@ -2,7 +2,6 @@ import {Suspense, useState} from "react";
 import {Link} from "react-router-dom";
 import {Box, Button, Grid, Typography} from "@mui/material";
 import {ArrowBack, DeleteOutlined, EditOutlined} from "@mui/icons-material";
-import {ADMIN_PATHS} from "@constants/routePaths.js";
 import {TooltipButton} from "@ui/button/TooltipButton.jsx";
 import {TagBadge} from "@ui/badge/TagBadge.jsx";
 import {SqlCodeEditorCard} from "@ui/editor/code/SqlCodeEditorCard.jsx";
@@ -17,36 +16,50 @@ export const ProblemDetailPage = () => {
     const [isConsoleExpanded, setIsConsoleExpanded] = useState(false);
     const [consoleTab, setConsoleTab] = useState(0);
     const {
+        data,
+        editor,
+        execution,
+        permissions,
+        dialogs,
+        actions
+    } = useProblemDetail();
+
+    const {
         problem,
         sampleTestCases,
+        submissions,
         isLoading,
+        isSubmissionsLoading,
         statusProps,
         diffProps,
-        editUrl,
         previewFormData,
-        deleteDialog,
-        userSql,
-        setUserSql,
-        selectedDialect,
-        setSelectedDialect,
-        supportedDialects,
-        executionResult,
+        editUrl
+    } = data;
+    const {
+        sql: userSql,
+        setSql: setUserSql,
+        dialect: selectedDialect,
+        setDialect: setSelectedDialect,
+        supportedDialects
+    } = editor;
+    const {
+        result: executionResult,
         isRunning,
         isSubmitting,
-        submissions,
-        isSubmissionsLoading,
-        handleRunCode,
-        handleSubmitCode,
-        handleResetCode,
+        onRun: handleRunCode,
+        onSubmit: handleSubmitCode,
+        onReset: handleResetCode
+    } = execution;
+    const {
         canEdit,
         canDelete,
         canViewInternalDetails,
         canViewTestCases,
         canViewSchemaSql,
-        canViewSolutionSql,
-        handleBack,
-        handleDelete
-    } = useProblemDetail();
+        canViewSolutionSql
+    } = permissions;
+    const {deleteDialog} = dialogs;
+    const {handleBack, handleDelete} = actions;
 
     const handleRun = (code) => {
         setIsConsoleExpanded(true);
@@ -72,8 +85,7 @@ export const ProblemDetailPage = () => {
                 </Typography>
                 <Button
                     variant="contained"
-                    component={Link}
-                    to={ADMIN_PATHS.PROBLEMS}
+                    onClick={handleBack}
                     startIcon={<ArrowBack />}
                 >
                     Về danh sách bài tập

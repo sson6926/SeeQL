@@ -24,34 +24,39 @@ export const ProblemEditorFooter = ({
     return (
         <Box
             sx={{
-                mt: 4,
-                pt: 3,
+                mt: 2,
+                pt: 2,
                 borderTop: "1px solid",
                 borderColor: "divider",
                 display: "flex",
                 flexDirection: {xs: "column", sm: "row"},
                 justifyContent: "flex-end",
                 alignItems: {xs: "stretch", sm: "center"},
-                gap: 2
+                gap: 1.5,
+                flexShrink: 0
             }}
         >
             <Box
                 sx={{
                     display: "flex",
-                    flexDirection: {xs: "column", sm: "row"},
-                    alignItems: "stretch",
-                    gap: 1.5
+                    flexWrap: "wrap",
+                    justifyContent: {xs: "stretch", sm: "flex-end"},
+                    alignItems: "center",
+                    gap: 1.5,
+                    width: {xs: "100%", sm: "auto"}
                 }}
             >
                 <Button
                     variant="outlined"
                     onClick={onCancel}
                     sx={{
+                        flex: {xs: "1 1 calc(50% - 6px)", sm: "0 0 auto"},
                         borderRadius: 1.5,
                         textTransform: "none",
                         borderColor: "divider",
                         color: "text.primary",
-                        px: 2.5
+                        whiteSpace: "nowrap",
+                        px: 2
                     }}
                 >
                     Hủy bỏ
@@ -61,11 +66,13 @@ export const ProblemEditorFooter = ({
                     onClick={onPrevStep}
                     disabled={activeStep === 1}
                     sx={{
+                        flex: {xs: "1 1 calc(50% - 6px)", sm: "0 0 auto"},
                         borderRadius: 1.5,
                         textTransform: "none",
                         borderColor: "divider",
                         color: "text.primary",
-                        px: 2.5
+                        whiteSpace: "nowrap",
+                        px: 2
                     }}
                 >
                     Quay lại
@@ -75,11 +82,13 @@ export const ProblemEditorFooter = ({
                         variant="outlined"
                         onClick={onSaveDraft}
                         sx={{
+                            flex: {xs: "1 1 calc(50% - 6px)", sm: "0 0 auto"},
                             borderRadius: 1.5,
                             textTransform: "none",
                             borderColor: "divider",
                             color: "text.primary",
-                            px: 2.5
+                            whiteSpace: "nowrap",
+                            px: 2
                         }}
                     >
                         Lưu bản nháp
@@ -89,9 +98,11 @@ export const ProblemEditorFooter = ({
                     variant="contained"
                     onClick={isLastStep ? onPublish : onNextStep}
                     sx={{
+                        flex: {xs: "1 1 calc(50% - 6px)", sm: "0 0 auto"},
                         borderRadius: 1.5,
                         textTransform: "none",
                         boxShadow: "none",
+                        whiteSpace: "nowrap",
                         px: 2.5
                     }}
                 >

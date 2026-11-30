@@ -121,4 +121,33 @@ export const NOTIFICATION_ENDPOINTS = {
     MARK_READ: (id) => `${NOTIFICATIONS_API_PATH}/${id}/read`,
 };
 
+const DASHBOARD_API_PATH = "/v1/dashboard";
+
+export const DASHBOARD_ENDPOINTS = {
+    ADMIN: {
+        USER_STATS: `${DASHBOARD_API_PATH}/admin/user-stats`,
+        ROLE_DISTRIBUTION: `${DASHBOARD_API_PATH}/admin/role-distribution`,
+        DIFFICULTY_STATS: `${DASHBOARD_API_PATH}/admin/difficulty-stats`,
+        CONTESTS: `${DASHBOARD_API_PATH}/admin/contests`,
+        SUBMISSION_TRENDS: `${DASHBOARD_API_PATH}/admin/submission-trends`,
+        PEAK_HOURS: `${DASHBOARD_API_PATH}/admin/peak-hours`
+    },
+    TEACHER: {
+        RECENT_PROBLEMS: `${DASHBOARD_API_PATH}/teacher/recent-problems`,
+        CONTESTS: `${DASHBOARD_API_PATH}/teacher/contests`,
+        DIFFICULTY_STATS: `${DASHBOARD_API_PATH}/teacher/difficulty-stats`,
+        SUBMISSION_ERRORS: `${DASHBOARD_API_PATH}/teacher/submission-errors`,
+        STRUGGLING_PROBLEMS: `${DASHBOARD_API_PATH}/teacher/struggling-problems`,
+        SUBMISSION_TRENDS: `${DASHBOARD_API_PATH}/teacher/submission-trends`
+    },
+    STUDENT: {
+        STREAK: `${DASHBOARD_API_PATH}/student/streak`,
+        RECOMMENDATIONS: `${DASHBOARD_API_PATH}/student/recommendations`,
+        DIFFICULTY_PROGRESS: `${DASHBOARD_API_PATH}/student/difficulty-progress`,
+        TOPIC_PROGRESS: `${DASHBOARD_API_PATH}/student/topic-progress`,
+        UPCOMING_CONTESTS: `${DASHBOARD_API_PATH}/student/upcoming-contests`,
+        ACTIVITY: `${DASHBOARD_API_PATH}/student/activity`
+    }
+};
+
 

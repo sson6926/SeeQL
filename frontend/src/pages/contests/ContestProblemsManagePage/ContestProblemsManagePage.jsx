@@ -1,5 +1,5 @@
 import {useMemo} from "react";
-import {useNavigate, useParams} from "react-router-dom";
+import {useLocation, useNavigate, useParams} from "react-router-dom";
 import {Box, CircularProgress, Grid} from "@mui/material";
 import {useQuery} from "@tanstack/react-query";
 import {getProblemRoutePrefix} from "@utils/problem/problemHelpers.js";
@@ -9,6 +9,7 @@ import {useContestProblemsManage} from "./useContestProblemsManage.js";
 import {ContestBuilderHeader} from "./components/ContestBuilderHeader.jsx";
 import {ProblemBankPanel} from "./components/ProblemBankPanel.jsx";
 import {ContestProblemsCanvas} from "./components/ContestProblemsCanvas.jsx";
+import {useDocumentTitle} from "@hooks/useDocumentTitle.js";
 
 const ContestProblemsManageContent = ({
     contest,
@@ -108,8 +109,9 @@ const ContestProblemsManageContent = ({
 export const ContestProblemsManagePage = () => {
     const params = useParams();
     const contestParam = params.id || params.slug;
+    const location = useLocation();
     const navigate = useNavigate();
-    const prefix = getProblemRoutePrefix();
+    const prefix = getProblemRoutePrefix(location.pathname);
 
     const {data: contestData, isLoading: isContestLoading} = useQuery({
         queryKey: ["contest", contestParam],
@@ -121,6 +123,8 @@ export const ContestProblemsManagePage = () => {
     const actualSlug = contest?.slug || contestParam;
     const contestId = contest?.id || (Number(contestParam) && !isNaN(Number(contestParam)) ? Number(contestParam) : null);
 
+    useDocumentTitle(contest?.title ? `Đề thi ${contest.title}` : "Quản lý đề thi");
+
     const {data: problemsData, isLoading: isProblemsLoading} = useQuery({
         queryKey: ["adminContestProblems", contestId],
         queryFn: () => getAdminContestProblems(contestId),
@@ -129,7 +133,7 @@ export const ContestProblemsManagePage = () => {
 
     const {data: bankData, isLoading: isBankLoading} = useQuery({
         queryKey: ["adminProblemsBank"],
-        queryFn: () => getAdminProblems({size: 100})
+        queryFn: () => getAdminProblems({size: 500})
     });
 
     const allBankProblems = useMemo(() => {

@@ -15,6 +15,7 @@ export const useContestProblemColumns = ({
     canSeeOriginalTitle,
     isStudent,
     isDisqualified,
+    isUpcoming = false,
     canManage,
     onProblemClick,
     onOpenMenu
@@ -150,7 +151,27 @@ export const useContestProblemColumns = ({
                                     "&.Mui-disabled": {borderColor: "error.main", color: "error.main"}
                                 }}
                             >
-                                Bị hủy quyền thi
+                                Mất quyền thi
+                            </Button>
+                        );
+                    }
+                    if (isUpcoming) {
+                        return (
+                            <Button
+                                variant="outlined"
+                                size="small"
+                                disabled
+                                sx={{
+                                    borderRadius: 1,
+                                    textTransform: "none",
+                                    fontSize: "0.8125rem",
+                                    fontWeight: 600,
+                                    py: 0.5,
+                                    px: 1.25,
+                                    whiteSpace: "nowrap"
+                                }}
+                            >
+                                Chưa mở đề
                             </Button>
                         );
                     }
@@ -190,5 +211,5 @@ export const useContestProblemColumns = ({
         });
 
         return cols;
-    }, [canManage, canSeeOriginalTitle, isDisqualified, isStudent, onOpenMenu, onProblemClick]);
+    }, [canManage, canSeeOriginalTitle, isDisqualified, isStudent, isUpcoming, onOpenMenu, onProblemClick]);
 };

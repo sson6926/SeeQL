@@ -5,7 +5,6 @@ difficulty: "EASY"
 questionType: "QUERY"
 status: "DRAFT"
 timeLimit: 1000
-memoryLimit: 256
 topics: ["Database", "SQL", "Left Join"]
 ---
 ## Mô tả đề bài

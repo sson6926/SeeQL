@@ -12,6 +12,7 @@ import {formatDateTime} from "@utils/date/dateHelpers.js";
 import {useTopicList} from "./useTopicList.js";
 import {TopicCardItem} from "./components/TopicCardItem.jsx";
 import {TopicActionMenu} from "./components/TopicActionMenu.jsx";
+import {useDocumentTitle} from "@hooks/useDocumentTitle.js";
 import {lazyNamed} from "@utils/routing/lazyNamed.js";
 
 const CreateTopicDialog = lazyNamed(() => import("@ui/modal/CreateTopicDialog.jsx"), "CreateTopicDialog");
@@ -19,6 +20,8 @@ const EditTopicDialog = lazyNamed(() => import("@ui/modal/EditTopicDialog.jsx"),
 const DeleteConfirmDialog = lazyNamed(() => import("@ui/modal/DeleteConfirmDialog.jsx"), "DeleteConfirmDialog");
 
 export const TopicListPage = () => {
+    useDocumentTitle("Chủ đề");
+
     const navigate = useNavigate();
     const location = useLocation();
     const {hasRole} = useAuth();

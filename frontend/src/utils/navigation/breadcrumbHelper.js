@@ -17,7 +17,7 @@ const SEGMENT_TRANSLATIONS = {
     roles: "Quản lý vai trò",
     settings: "Cài đặt hệ thống",
     profile: "Thông tin cá nhân",
-    "audit-logs": "Nhật ký hoạt động",
+    archive: "Mục lưu trữ",
     create: "Thêm mới",
     edit: "Chỉnh sửa",
     manage: "Cấu hình đề thi",

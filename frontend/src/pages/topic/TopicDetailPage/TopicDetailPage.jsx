@@ -1,22 +1,19 @@
-import {Suspense, useMemo, useState} from "react";
-import {Link, useLocation} from "react-router-dom";
+import {Suspense, useState} from "react";
+import {useLocation} from "react-router-dom";
 import {Box, Button, Card, Chip, Typography} from "@mui/material";
 import {ArrowBack, AssignmentOutlined, RotateLeftOutlined} from "@mui/icons-material";
 import {USER_ROLES} from "@constants/userRoles.js";
 import {useAuth} from "@hooks/auth/useAuth.js";
 import {SearchBarInput} from "@ui/inputs/SearchBarInput.jsx";
-import {ResponsiveDataTable} from "@ui/table/ResponsiveDataTable.jsx";
 import {ViewModeToggle} from "@ui/table/ViewModeToggle.jsx";
 import {TooltipButton} from "@ui/button/TooltipButton.jsx";
-import {TagBadge} from "@ui/badge/TagBadge.jsx";
-import {getDifficultyTagProps, getProblemDetailUrl, getStatusTagProps} from "@utils/problem/problemHelpers.js";
 import {FormSelect} from "@ui/form/FormSelect.jsx";
 import {
     PROBLEM_DIFFICULTY_FILTER_OPTIONS,
     PROBLEM_STATUS_FILTER_OPTIONS,
     PROBLEM_VISIBILITY_FILTER_OPTIONS
 } from "@constants/problemConstants.js";
-import {TopicProblemCardItem} from "./components/TopicProblemCardItem.jsx";
+import {ProblemDataTable} from "@pages/problems/components/ProblemDataTable.jsx";
 import {TopicProblemActionMenu} from "./components/TopicProblemActionMenu.jsx";
 import {useTopicDetail} from "./useTopicDetail.js";
 import {lazyNamed} from "@utils/routing/lazyNamed.js";
@@ -29,9 +26,6 @@ export const TopicDetailPage = () => {
     const isAdmin = hasRole(USER_ROLES.ADMIN);
     const isTeacher = hasRole(USER_ROLES.TEACHER);
     const isStudent = location.pathname.startsWith("/student") || (!isAdmin && !isTeacher);
-    const rolePrefix = location.pathname.startsWith("/teacher")
-        ? "/teacher"
-        : (location.pathname.startsWith("/student") ? "/student" : "/admin");
 
     const {
         topic,
@@ -57,77 +51,6 @@ export const TopicDetailPage = () => {
         handleConfirmRemove,
         handleExecuteRemove
     } = useTopicDetail();
-
-    const columns = useMemo(() => {
-        const base = [
-            {
-                id: "title",
-                label: "Tên bài tập",
-                minWidth: 260,
-                render: (prob) => (
-                    <Box sx={{minWidth: 0}}>
-                        <Typography
-                            component={Link}
-                            to={getProblemDetailUrl(prob.slug || prob.id, rolePrefix)}
-                            variant="body2"
-                            sx={{fontWeight: 600, color: "text.primary", textDecoration: "none", "&:hover": {color: "primary.main", textDecoration: "underline"}}}
-                        >
-                            {prob.title || "Chưa đặt tiêu đề"}
-                        </Typography>
-                        {prob.slug && (
-                            <Typography variant="caption" sx={{color: "text.secondary", display: "block"}}>
-                                {prob.slug}
-                            </Typography>
-                        )}
-                    </Box>
-                )
-            },
-            {
-                id: "difficulty",
-                label: "Độ khó",
-                minWidth: 120,
-                render: (prob) => {
-                    const diff = getDifficultyTagProps(prob.difficulty);
-                    return <TagBadge color={diff.color} size="small">{diff.label}</TagBadge>;
-                }
-            }
-        ];
-
-        if (!isStudent) {
-            base.push(
-                {
-                    id: "status",
-                    label: "Trạng thái",
-                    minWidth: 120,
-                    whiteSpace: "nowrap",
-                    render: (prob) => {
-                        const statusProps = getStatusTagProps(prob.status);
-                        return (
-                            <TagBadge color={statusProps.color} size="small">
-                                {statusProps.textLabel}
-                            </TagBadge>
-                        );
-                    }
-                },
-                {
-                    id: "visibility",
-                    label: "Hiển thị",
-                    minWidth: 130,
-                    whiteSpace: "nowrap",
-                    render: (prob) => {
-                        const isPublic = (prob.visibility || "PUBLIC") === "PUBLIC";
-                        return (
-                            <TagBadge color={isPublic ? "success" : "warning"} size="small">
-                                {isPublic ? "Công khai" : "Chỉ cho kỳ thi"}
-                            </TagBadge>
-                        );
-                    }
-                }
-            );
-        }
-
-        return base;
-    }, [rolePrefix, isStudent]);
 
     const [viewMode, setViewMode] = useState("table");
     const [prevSearchTerm, setPrevSearchTerm] = useState(searchTerm);
@@ -282,31 +205,20 @@ export const TopicDetailPage = () => {
                 </Box>
             </Card>
 
-            <ResponsiveDataTable
-                columns={columns}
-                data={problems}
-                keyExtractor={(item) => item.id}
+            <ProblemDataTable
+                pathname={location.pathname}
+                problems={problems}
                 pagination={pagination}
                 sorting={sorting}
                 emptyMessage={isLoading ? "Đang tải dữ liệu..." : "Chưa có bài tập nào thuộc chủ đề này."}
-                actions={{
-                    hasActions: isAdmin,
-                    onActionClick: actionMenu.onOpen
-                }}
-                cardConfig={{
-                    viewMode,
-                    onViewModeChange: setViewMode,
-                    showViewToggle: false,
-                    renderMobileCard: (problem, _idx, onAction) => (
-                        <TopicProblemCardItem
-                            problem={problem}
-                            rolePrefix={rolePrefix}
-                            isAdmin={isAdmin}
-                            isStudent={isStudent}
-                            onAction={onAction}
-                        />
-                    )
-                }}
+                viewMode={viewMode}
+                onViewModeChange={setViewMode}
+                canViewInternalDetails={!isStudent}
+                hideTopicColumn
+                hideAuthorColumn
+                hideUpdatedAtColumn
+                hasActions={isAdmin}
+                onActionClick={actionMenu.onOpen}
             />
 
             {isAdmin && (

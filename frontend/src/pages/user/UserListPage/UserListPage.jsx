@@ -8,6 +8,7 @@ import {UserCardItem} from "./components/UserCardItem.jsx";
 import {UserActionMenu} from "./components/UserActionMenu.jsx";
 
 import {lazyNamed} from "@utils/routing/lazyNamed.js";
+import {useDocumentTitle} from "@hooks/useDocumentTitle.js";
 
 const CreateUserDialog = lazyNamed(() => import("@ui/modal/CreateUserDialog.jsx"), "CreateUserDialog");
 const DeleteConfirmDialog = lazyNamed(() => import("@ui/modal/DeleteConfirmDialog.jsx"), "DeleteConfirmDialog");
@@ -15,6 +16,8 @@ const EditUserRoleDialog = lazyNamed(() => import("@ui/modal/EditUserRoleDialog.
 const EditUserDialog = lazyNamed(() => import("@ui/modal/EditUserDialog.jsx"), "EditUserDialog");
 
 export const UserListPage = () => {
+    useDocumentTitle("Người dùng");
+
     const {data, filters, pagination, sorting, menus, dialogs, actions} = useUserList();
     const columns = useUserTableColumns();
     const [viewMode, setViewMode] = useState("table");

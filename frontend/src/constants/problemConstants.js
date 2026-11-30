@@ -11,12 +11,12 @@ export const PROBLEM_VISIBILITY = {
 
 export const VISIBILITY_OPTIONS = [
     {value: PROBLEM_VISIBILITY.PUBLIC, label: "CÔNG KHAI"},
-    {value: PROBLEM_VISIBILITY.PRIVATE, label: "CHỈ CHO KỲ THI"}
+    {value: PROBLEM_VISIBILITY.PRIVATE, label: "NỘI BỘ"}
 ];
 
 const VISIBILITY_MAP = {
     [PROBLEM_VISIBILITY.PUBLIC]: {label: "CÔNG KHAI", textLabel: "Công khai", color: "success"},
-    [PROBLEM_VISIBILITY.PRIVATE]: {label: "CHỈ CHO KỲ THI", textLabel: "Chỉ cho kỳ thi", color: "warning"}
+    [PROBLEM_VISIBILITY.PRIVATE]: {label: "NỘI BỘ", textLabel: "Nội bộ", color: "warning"}
 };
 
 export const getVisibilityTagProps = (vis) => {
@@ -33,14 +33,13 @@ export const PROBLEM_DIFFICULTY_FILTER_OPTIONS = [
 export const PROBLEM_STATUS_FILTER_OPTIONS = [
     {value: "", label: "Tất cả trạng thái"},
     {value: PROBLEM_STATUS.PUBLISHED, label: "Đã xuất bản"},
-    {value: PROBLEM_STATUS.DRAFT, label: "Bản nháp"},
-    {value: PROBLEM_STATUS.ARCHIVED, label: "Lưu trữ"}
+    {value: PROBLEM_STATUS.DRAFT, label: "Bản nháp"}
 ];
 
 export const PROBLEM_VISIBILITY_FILTER_OPTIONS = [
     {value: "", label: "Tất cả chế độ hiển thị"},
     {value: PROBLEM_VISIBILITY.PUBLIC, label: "Công khai"},
-    {value: PROBLEM_VISIBILITY.PRIVATE, label: "Chỉ cho kỳ thi"}
+    {value: PROBLEM_VISIBILITY.PRIVATE, label: "Nội bộ"}
 ];
 
 export const DIFFICULTY_WEIGHT = {
@@ -50,13 +49,19 @@ export const DIFFICULTY_WEIGHT = {
 };
 
 export const DEFAULT_PROBLEM_LIMITS = {
-    TIME_LIMIT: 1000,
-    MEMORY_LIMIT: 256
+    TIME_LIMIT: 1000
 };
 
 export const AVAILABLE_DIALECTS = [
     {value: "MYSQL", label: "MySQL"},
     {value: "MSSQL", label: "SQL Server"}
+];
+
+export const PROBLEM_CREATION_STEPS = [
+    {step: 1, label: "Đề bài", desc: "Mô tả yêu cầu bài toán", active: true},
+    {step: 2, label: "Cấu trúc bảng", desc: "Định nghĩa lược đồ cơ sở dữ liệu"},
+    {step: 3, label: "Bộ kiểm thử", desc: "Thêm test case và kết quả mẫu"},
+    {step: 4, label: "Xem lại", desc: "Kiểm tra và xuất bản"}
 ];
 
 export const getDialectLabel = (dialect) => {

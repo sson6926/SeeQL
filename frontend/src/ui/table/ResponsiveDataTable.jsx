@@ -24,8 +24,8 @@ export const ResponsiveDataTable = ({
 }) => {
     const {
         page = legacyProps.page ?? 0,
-        rowsPerPage = legacyProps.rowsPerPage ?? 10,
-        rowsPerPageOptions = legacyProps.rowsPerPageOptions ?? [5, 10, 25],
+        rowsPerPage = legacyProps.rowsPerPage ?? 20,
+        rowsPerPageOptions = legacyProps.rowsPerPageOptions ?? [20, 50, 100],
         totalCount = legacyProps.totalCount ?? 0,
         onPageChange = legacyProps.onPageChange ?? (() => {}),
         onRowsPerPageChange = pagination.onRowsPerPageChange ?? pagination.onPageSizeChange ?? legacyProps.onRowsPerPageChange ?? legacyProps.onPageSizeChange ?? (() => {})

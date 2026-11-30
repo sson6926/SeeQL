@@ -11,6 +11,8 @@ import {ProtectedRoute} from "@routes/guards/ProtectedRoute.jsx";
 import {useAuth} from "@hooks/auth/useAuth.js";
 
 const ProfilePage = lazyNamed(() => import("@pages/user/ProfilePage/ProfilePage.jsx"), "ProfilePage");
+const NotificationListPage = lazyNamed(() => import("@pages/notifications/NotificationListPage/NotificationListPage.jsx"), "NotificationListPage");
+const NotificationDetailPage = lazyNamed(() => import("@pages/notifications/NotificationDetailPage/NotificationDetailPage.jsx"), "NotificationDetailPage");
 
 const AuthenticatedSidebarLayout = () => {
     const {activeRole} = useAuth();
@@ -33,6 +35,8 @@ export const UserRoutes = () => (
     <Route element={<ProtectedRoute />}>
         <Route element={<AuthenticatedSidebarLayout />}>
             <Route path={PROFILE_PATH} element={<ProfilePage />} />
+            <Route path="/notifications" element={<NotificationListPage />} />
+            <Route path="/notifications/:id" element={<NotificationDetailPage />} />
         </Route>
     </Route>
 );

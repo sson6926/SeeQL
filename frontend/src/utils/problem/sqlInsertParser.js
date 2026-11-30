@@ -2,13 +2,13 @@ export const parseSqlInsertToTables = (sqlText) => {
     if (!sqlText || typeof sqlText !== "string") return [];
 
     const tablesMap = new Map();
-    const insertRegex = /INSERT\s+INTO\s+[`"]?([a-zA-Z0-9_]+)[`"]?\s*(?:\(([^)]+)\))?\s*VALUES\s*([\s\S]+?)(?:;|$)/gi;
+    const insertRegex = /INSERT\s+INTO\s+[`"\[]?([a-zA-Z0-9_]+)[`"\]]?\s*(?:\(([^)]+)\))?\s*VALUES\s*([\s\S]+?)(?:;|\r?\n\s*(?=INSERT\s+INTO|SET\s+IDENTITY_INSERT)|$)/gi;
     let match;
 
     while ((match = insertRegex.exec(sqlText)) !== null) {
         const tableName = match[1];
         const cols = match[2]
-            ? match[2].split(",").map((c) => c.trim().replace(/^[`'"]+|[`'"]+$/g, ""))
+            ? match[2].split(",").map((c) => c.trim().replace(/^[`'"\[]+|[`'"\]]+$/g, ""))
             : [];
         const valuesSection = match[3];
 

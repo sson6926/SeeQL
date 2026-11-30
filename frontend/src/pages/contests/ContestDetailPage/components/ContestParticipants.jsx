@@ -135,7 +135,7 @@ export const ContestParticipants = ({
                                         <TableCell sx={{textAlign: "center"}}>
                                             <Chip
                                                 icon={isDisqualified ? <RemoveCircleOutlineOutlined sx={{fontSize: 14}} /> : <CheckCircleOutlined sx={{fontSize: 14}} />}
-                                                label={isDisqualified ? "Đã bị loại" : "Đã đăng ký"}
+                                                label={isDisqualified ? "Mất quyền thi" : "Đã đăng ký"}
                                                 color={isDisqualified ? "error" : "success"}
                                                 size="small"
                                                 variant="outlined"
@@ -147,27 +147,29 @@ export const ContestParticipants = ({
                                                 {formattedDate}
                                             </Typography>
                                         </TableCell>
-                                        {canManage && (
+                                        {canManage && canEditContest && (
                                             <TableCell sx={{textAlign: "right"}}>
                                                 {isDisqualified ? (
                                                     <Button
                                                         size="small"
                                                         variant="outlined"
                                                         color="success"
+                                                        startIcon={<CheckCircleOutlined sx={{fontSize: 16}} />}
                                                         onClick={() => onRestore?.(participantId)}
-                                                        sx={{borderRadius: 1, textTransform: "none", fontSize: "0.75rem", py: 0.5}}
+                                                        sx={{borderRadius: 1, textTransform: "none", fontWeight: 600, fontSize: "0.75rem", px: 1.5, py: 0.5, whiteSpace: "nowrap"}}
                                                     >
-                                                        Khôi phục
+                                                        Khôi phục quyền
                                                     </Button>
                                                 ) : (
                                                     <Button
                                                         size="small"
                                                         variant="outlined"
                                                         color="error"
+                                                        startIcon={<RemoveCircleOutlineOutlined sx={{fontSize: 16}} />}
                                                         onClick={() => onDisqualify?.(participantId)}
-                                                        sx={{borderRadius: 1, textTransform: "none", fontSize: "0.75rem", py: 0.5}}
+                                                        sx={{borderRadius: 1, textTransform: "none", fontWeight: 600, fontSize: "0.75rem", px: 1.5, py: 0.5, whiteSpace: "nowrap"}}
                                                     >
-                                                        Loại thí sinh
+                                                        Hủy quyền thi
                                                     </Button>
                                                 )}
                                             </TableCell>

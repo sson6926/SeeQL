@@ -42,7 +42,8 @@ export const TagBadge = ({
                     lineHeight: 1.2,
                     color: "inherit",
                     letterSpacing: 0.3,
-                    textTransform: "uppercase"
+                    textTransform: "uppercase",
+                    whiteSpace: "nowrap"
                 }}
             >
                 {children}

@@ -1,73 +1,115 @@
-import {useMemo, useState} from "react";
-import {Box, Button, Card, Chip, Typography} from "@mui/material";
-import {Add, CheckCircleOutlined, HowToRegOutlined, LockOutlined, PlayArrow, PublicOutlined, RotateLeftOutlined} from "@mui/icons-material";
+import {useCallback, useMemo, useState} from "react";
+import {Box, Button, Card, IconButton, Typography} from "@mui/material";
+import {Add, CheckCircleOutlined, HowToRegOutlined, MoreVert, PlayArrow, RotateLeftOutlined} from "@mui/icons-material";
+import {TagBadge} from "@ui/badge/TagBadge.jsx";
+import {CONTEST_STATUS_META, getContestModeLabel} from "@constants/contestConstants.js";
 import {FormSelect} from "@ui/form/FormSelect.jsx";
 import {SearchBarInput} from "@ui/inputs/SearchBarInput.jsx";
 import {ResponsiveDataTable, ViewModeToggle} from "@ui/table/ResponsiveDataTable.jsx";
-import {formatDuration} from "@utils/date/dateHelpers.js";
+import {DeleteConfirmDialog} from "@ui/modal/DeleteConfirmDialog.jsx";
+import {formatDateTime} from "@utils/date/dateHelpers.js";
 import {CreateContestDialog} from "../components/CreateContestDialog.jsx";
 import {RegisterContestDialog} from "../components/RegisterContestDialog.jsx";
+import {ContestActionMenu} from "./components/ContestActionMenu.jsx";
 import {ContestCardItem} from "./components/ContestCardItem.jsx";
 import {useContestList} from "./useContestList.js";
-
-const STATUS_CHIPS = {
-    ONGOING: {label: "ĐANG DIỄN RA", color: "success"},
-    UPCOMING: {label: "SẮP DIỄN RA", color: "info"},
-    FINISHED: {label: "ĐÃ KẾT THÚC", color: "default"},
-    CANCELLED: {label: "ĐÃ HỦY", color: "error"}
-};
+import {useDocumentTitle} from "@hooks/useDocumentTitle.js";
 
 export const ContestListPage = () => {
+    useDocumentTitle("Kỳ thi");
+
     const {
         isAdmin,
         isTeacher,
         isStudent,
+        isManagementRoute,
         statusFilter,
         setStatusFilter,
+        modeFilter,
+        setModeFilter,
+        visibilityFilter,
+        setVisibilityFilter,
         searchTerm,
         setSearchTerm,
         createOpen,
         setCreateOpen,
+        editTarget,
+        setEditTarget,
+        cancelTarget,
+        setCancelTarget,
+        deleteTarget,
+        setDeleteTarget,
         registerContestTarget,
         setRegisterContestTarget,
         isLoading,
-        statusCounts,
         paginatedContests,
         viewMode,
         setViewMode,
         pagination,
         isPendingRegister,
         handleNavigateDetail,
-        handleRegisterClick
+        handleRegisterClick,
+        handleEditClick,
+        handleConfirmCancel,
+        handleConfirmDelete
     } = useContestList();
 
     const [inputValue, setInputValue] = useState(searchTerm || "");
+    const [menuState, setMenuState] = useState({anchorEl: null, contest: null});
+
+    const handleOpenMenu = useCallback((event, contest) => {
+        setMenuState({anchorEl: event.currentTarget, contest});
+    }, []);
+
+    const handleCloseMenu = useCallback(() => {
+        setMenuState({anchorEl: null, contest: null});
+    }, []);
 
     const handleSearch = () => {
         setSearchTerm(inputValue.trim());
     };
 
-    const isFiltered = Boolean(searchTerm?.trim() || statusFilter !== "ALL");
+    const isFiltered = Boolean(
+        searchTerm?.trim() ||
+        statusFilter !== "ALL" ||
+        modeFilter !== "ALL" ||
+        visibilityFilter !== "ALL"
+    );
 
     const handleReset = () => {
         setInputValue("");
         setSearchTerm("");
         setStatusFilter("ALL");
+        setModeFilter("ALL");
+        setVisibilityFilter("ALL");
     };
 
+    const modeOptions = useMemo(() => [
+        {value: "ALL", label: "Tất cả thể thức"},
+        {value: "ICPC", label: "ICPC"},
+        {value: "IOI", label: "Thông thường"}
+    ], []);
+
+    const visibilityOptions = useMemo(() => [
+        {value: "ALL", label: "Tất cả chế độ"},
+        {value: "PUBLIC", label: "Công khai"},
+        {value: "PRIVATE", label: "Nội bộ"}
+    ], []);
+
     const statusOptions = useMemo(() => [
-        {value: "ALL", label: `Tất cả trạng thái (${statusCounts.ALL})`},
-        {value: "ONGOING", label: `Đang diễn ra (${statusCounts.ONGOING})`},
-        {value: "UPCOMING", label: `Sắp diễn ra (${statusCounts.UPCOMING})`},
-        {value: "FINISHED", label: `Đã kết thúc (${statusCounts.FINISHED})`},
-        {value: "CANCELLED", label: `Đã hủy (${statusCounts.CANCELLED})`}
-    ], [statusCounts]);
+        {value: "ALL", label: "Tất cả trạng thái"},
+        {value: "ONGOING", label: "Đang diễn ra"},
+        {value: "UPCOMING", label: "Sắp diễn ra"},
+        {value: "FINISHED", label: "Đã kết thúc"},
+        {value: "CANCELLED", label: "Đã hủy"},
+        ...(isStudent ? [{value: "DISQUALIFIED", label: "Mất quyền thi"}] : [])
+    ], [isStudent]);
 
     const columns = useMemo(() => [
         {
             id: "title",
             label: "Tên kỳ thi",
-            minWidth: 220,
+            minWidth: 210,
             render: (row) => (
                 <Box sx={{cursor: "pointer"}} onClick={() => handleNavigateDetail(row)}>
                     <Typography variant="body2" sx={{fontWeight: 700, color: "text.primary", "&:hover": {color: "primary.main"}}}>
@@ -82,57 +124,57 @@ export const ContestListPage = () => {
         {
             id: "creator",
             label: "Người tạo",
-            minWidth: 130,
+            minWidth: 115,
+            whiteSpace: "nowrap",
             render: (row) => (
-                <Typography variant="body2" sx={{color: "text.secondary"}}>
-                    {row.createdBy?.name || row.author?.name || "Ban tổ chức"}
+                <Typography variant="body2" sx={{color: "text.secondary", whiteSpace: "nowrap"}}>
+                    {row.creatorDisplayName || row.createdBy?.name || row.author?.name || "Ban tổ chức"}
                 </Typography>
             )
         },
-        {
-            id: "duration",
-            label: "Thời lượng",
-            minWidth: 100,
+        ...(isAdmin ? [{
+            id: "createdAt",
+            label: "Thời gian tạo",
+            minWidth: 135,
+            whiteSpace: "nowrap",
             render: (row) => (
-                <Typography variant="body2">
-                    {formatDuration(row.durationMinutes)}
+                <Typography variant="body2" sx={{color: "text.secondary", whiteSpace: "nowrap"}}>
+                    {formatDateTime(row.createdAt)}
                 </Typography>
             )
-        },
+        }] : []),
         {
             id: "mode",
             label: "Thể thức",
-            minWidth: 120,
+            minWidth: 105,
+            whiteSpace: "nowrap",
             render: (row) => (
-                <Typography variant="body2" sx={{fontWeight: 600, color: "primary.main"}}>
-                    {row.mode === "IOI" ? "Cuối học phần" : "ICPC"}
+                <Typography variant="body2" sx={{fontWeight: 600, color: "primary.main", whiteSpace: "nowrap"}}>
+                    {getContestModeLabel(row.mode)}
                 </Typography>
             )
         },
         {
             id: "visibility",
             label: "Chế độ",
-            minWidth: 110,
+            minWidth: 95,
+            whiteSpace: "nowrap",
             render: (row) => {
                 const isPrivate = row.visibility === "PRIVATE";
                 return (
-                    <Chip
-                        size="small"
-                        variant="outlined"
-                        color={isPrivate ? "warning" : "default"}
-                        icon={isPrivate ? <LockOutlined sx={{fontSize: 14}} /> : <PublicOutlined sx={{fontSize: 14}} />}
-                        label={isPrivate ? "Kín" : "Công khai"}
-                        sx={{fontSize: "0.75rem", borderRadius: 1, fontWeight: 600}}
-                    />
+                    <TagBadge color={isPrivate ? "warning" : "success"} size="small">
+                        {isPrivate ? "Nội bộ" : "Công khai"}
+                    </TagBadge>
                 );
             }
         },
         {
             id: "participants",
             label: "Thí sinh",
-            minWidth: 100,
+            minWidth: 90,
+            whiteSpace: "nowrap",
             render: (row) => (
-                <Typography variant="body2" sx={{color: "text.secondary"}}>
+                <Typography variant="body2" sx={{color: "text.secondary", whiteSpace: "nowrap"}}>
                     {row.totalParticipants} thí sinh
                 </Typography>
             )
@@ -140,36 +182,44 @@ export const ContestListPage = () => {
         {
             id: "status",
             label: "Trạng thái",
-            minWidth: 130,
+            minWidth: 115,
+            whiteSpace: "nowrap",
             render: (row) => {
                 if (isStudent && row.isDisqualified) {
                     return (
-                        <Chip
-                            label="BỊ HỦY QUYỀN THI"
-                            color="error"
-                            size="small"
-                            sx={{fontWeight: 700, fontSize: "0.75rem", borderRadius: 1}}
-                        />
+                        <TagBadge color="error" size="small">
+                            MẤT QUYỀN THI
+                        </TagBadge>
                     );
                 }
-                const cfg = STATUS_CHIPS[row.status] || STATUS_CHIPS.ONGOING;
+                const cfg = CONTEST_STATUS_META[row.status] || CONTEST_STATUS_META.ONGOING;
                 return (
-                    <Chip
-                        label={cfg.label}
-                        color={cfg.color}
-                        size="small"
-                        sx={{fontWeight: 700, fontSize: "0.75rem", borderRadius: 1}}
-                    />
+                    <TagBadge color={cfg.color} size="small">
+                        {cfg.label}
+                    </TagBadge>
                 );
             }
         },
         {
             id: "actions",
             label: "Thao tác",
-            minWidth: 160,
-            align: "right",
+            width: isManagementRoute ? 68 : 130,
+            minWidth: isManagementRoute ? 68 : 130,
+            align: isManagementRoute ? "center" : "right",
+            whiteSpace: "nowrap",
             render: (row) => {
-                if (!isStudent || row.status === "FINISHED" || row.isDisqualified) {
+                if (isManagementRoute) {
+                    return (
+                        <IconButton
+                            size="small"
+                            aria-label="Thao tác kỳ thi"
+                            onClick={(e) => handleOpenMenu(e, row)}
+                        >
+                            <MoreVert fontSize="small" />
+                        </IconButton>
+                    );
+                }
+                if (row.status === "FINISHED" || row.isDisqualified) {
                     return (
                         <Button
                             size="small"
@@ -248,7 +298,7 @@ export const ContestListPage = () => {
                 return null;
             }
         }
-    ], [handleNavigateDetail, handleRegisterClick, isPendingRegister, isStudent]);
+    ], [handleNavigateDetail, handleOpenMenu, handleRegisterClick, isAdmin, isManagementRoute, isPendingRegister, isStudent]);
 
     return (
         <Box sx={{pb: 6}}>
@@ -287,31 +337,54 @@ export const ContestListPage = () => {
                     gap: 1.5
                 }}
             >
-                <SearchBarInput
-                    label="Tìm kiếm kỳ thi"
-                    placeholder="Nhập tiêu đề hoặc từ khóa..."
-                    value={inputValue}
-                    onChange={(e) => setInputValue(e.target.value)}
-                    onSearch={handleSearch}
-                    sx={{width: "100%"}}
-                />
+                <Box sx={{display: "flex", alignItems: "center", gap: 1.5, width: "100%", flexWrap: {xs: "wrap", sm: "nowrap"}}}>
+                    <ViewModeToggle
+                        viewMode={viewMode}
+                        onChange={setViewMode}
+                        sx={{flexShrink: 0}}
+                    />
+                    <SearchBarInput
+                        label="Tìm kiếm kỳ thi"
+                        placeholder="Nhập tiêu đề hoặc từ khóa..."
+                        value={inputValue}
+                        onChange={(e) => setInputValue(e.target.value)}
+                        onSearch={handleSearch}
+                        sx={{flex: 1, minWidth: 0}}
+                    />
+                </Box>
 
                 <Box
                     sx={{
                         display: "flex",
                         flexDirection: {xs: "column", sm: "row"},
-                        justifyContent: "space-between",
+                        justifyContent: "flex-start",
                         alignItems: "center",
                         gap: 1.5,
                         width: "100%"
                     }}
                 >
-                    <Box sx={{display: "flex", alignItems: "center", gap: 1.5, width: {xs: "100%", sm: "auto"}, flex: 1}}>
-                        <Box sx={{width: {xs: "100%", sm: 260}, minWidth: 0}}>
+                    <Box sx={{display: "flex", alignItems: "center", gap: 1.5, width: {xs: "100%", sm: "auto"}, flex: 1, flexWrap: "wrap"}}>
+                        <Box sx={{width: {xs: "100%", sm: 210}, minWidth: 0}}>
                             <FormSelect
                                 value={statusFilter}
                                 onChange={(e) => setStatusFilter(e.target.value)}
                                 options={statusOptions}
+                            />
+                        </Box>
+
+                        <Box sx={{width: {xs: "100%", sm: 170}, minWidth: 0}}>
+                            <FormSelect
+                                value={modeFilter}
+                                onChange={(e) => setModeFilter(e.target.value)}
+                                options={modeOptions}
+                            />
+                        </Box>
+
+                        <Box sx={{width: {xs: "100%", sm: 170}, minWidth: 0}}>
+                            <FormSelect
+                                value={visibilityFilter}
+                                onChange={(e) => setVisibilityFilter(e.target.value)}
+                                options={visibilityOptions}
                             />
                         </Box>
 
@@ -335,12 +408,6 @@ export const ContestListPage = () => {
                             Đặt lại
                         </Button>
                     </Box>
-
-                    <ViewModeToggle
-                        viewMode={viewMode}
-                        onChange={setViewMode}
-                        sx={{alignSelf: {xs: "flex-start", sm: "center"}}}
-                    />
                 </Box>
             </Card>
 
@@ -370,14 +437,47 @@ export const ContestListPage = () => {
             />
 
             <CreateContestDialog
-                open={createOpen}
-                onClose={() => setCreateOpen(false)}
+                open={createOpen || Boolean(editTarget)}
+                contest={editTarget}
+                onClose={() => {
+                    setCreateOpen(false);
+                    setEditTarget(null);
+                }}
             />
 
             <RegisterContestDialog
                 open={Boolean(registerContestTarget)}
                 contest={registerContestTarget}
                 onClose={() => setRegisterContestTarget(null)}
+            />
+
+            <ContestActionMenu
+                anchorEl={menuState.anchorEl}
+                contest={menuState.contest}
+                onClose={handleCloseMenu}
+                onViewDetail={handleNavigateDetail}
+                onEdit={handleEditClick}
+                onCancelContest={setCancelTarget}
+                onDelete={setDeleteTarget}
+            />
+
+            <DeleteConfirmDialog
+                open={Boolean(cancelTarget)}
+                onClose={() => setCancelTarget(null)}
+                onConfirm={handleConfirmCancel}
+                title="Xác nhận hủy kỳ thi?"
+                itemName={cancelTarget?.title}
+                description="Kỳ thi sẽ chuyển sang trạng thái Đã hủy và thí sinh không thể tiếp tục tham gia."
+                confirmText="Hủy kỳ thi"
+                cancelText="Đóng"
+            />
+
+            <DeleteConfirmDialog
+                open={Boolean(deleteTarget)}
+                onClose={() => setDeleteTarget(null)}
+                onConfirm={handleConfirmDelete}
+                entityLabel="kỳ thi"
+                itemName={deleteTarget?.title}
             />
         </Box>
     );

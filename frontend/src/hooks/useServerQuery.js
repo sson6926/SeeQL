@@ -3,7 +3,7 @@ import {useCallback, useMemo, useRef, useState} from "react";
 export const useServerQuery = ({
     defaultFilters = {},
     defaultSort = [],
-    defaultPageSize = 10
+    defaultPageSize = 20
 } = {}) => {
     const [filters, setFilters] = useState(defaultFilters);
     const [appliedFilters, setAppliedFilters] = useState(defaultFilters);

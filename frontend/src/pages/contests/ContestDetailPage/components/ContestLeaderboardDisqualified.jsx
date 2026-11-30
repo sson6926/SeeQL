@@ -73,7 +73,7 @@ export const ContestLeaderboardDisqualified = ({
                     size="small"
                     color="error"
                     variant="outlined"
-                    label="Đã truất quyền thi"
+                    label="Mất quyền thi"
                     sx={{fontWeight: 700, fontSize: "0.75rem", borderRadius: 1}}
                 />
             )
@@ -96,7 +96,7 @@ export const ContestLeaderboardDisqualified = ({
             <Box sx={{p: 2, borderBottom: "1px solid", borderColor: "divider", display: "flex", alignItems: "center", gap: 1}}>
                 <BlockOutlined sx={{fontSize: 20, color: "error.main"}} />
                 <Typography variant="subtitle1" sx={{fontWeight: 700, color: "error.main"}}>
-                    Danh sách thí sinh bị hủy quyền thi ({disqualifiedList.length})
+                    Danh sách thí sinh mất quyền thi ({disqualifiedList.length})
                 </Typography>
             </Box>
             <ResponsiveTable

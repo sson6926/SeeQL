@@ -9,6 +9,7 @@ import {ArrowBack} from "@mui/icons-material";
 import {useContestParticipantsManage} from "./useContestParticipantsManage.js";
 import {CandidateBankPanel} from "./components/CandidateBankPanel.jsx";
 import {CurrentParticipantsPanel} from "./components/CurrentParticipantsPanel.jsx";
+import {useDocumentTitle} from "@hooks/useDocumentTitle.js";
 
 export const ContestParticipantsManagePage = () => {
     const {
@@ -19,6 +20,10 @@ export const ContestParticipantsManagePage = () => {
         isContestLoading,
         bankSearch,
         setBankSearch,
+        candidatePage,
+        setCandidatePage,
+        totalCandidatePages,
+        totalCandidateCount,
         currentSearch,
         setCurrentSearch,
         selectedUserIds,
@@ -34,6 +39,8 @@ export const ContestParticipantsManagePage = () => {
         handleToggleAllAvailable,
         handleAddSelected
     } = useContestParticipantsManage();
+
+    useDocumentTitle(contest?.title ? `Thí sinh kỳ thi ${contest.title}` : "Quản lý thí sinh");
 
     if (isContestLoading) {
         return (
@@ -99,6 +106,10 @@ export const ContestParticipantsManagePage = () => {
                         selectedUserIds={selectedUserIds}
                         bankSearch={bankSearch}
                         setBankSearch={setBankSearch}
+                        page={candidatePage}
+                        totalPages={totalCandidatePages}
+                        totalCount={totalCandidateCount}
+                        onPageChange={setCandidatePage}
                         isUsersLoading={isUsersLoading}
                         isPending={addMutation.isPending}
                         onToggleAll={handleToggleAllAvailable}

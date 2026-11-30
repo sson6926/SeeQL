@@ -3,6 +3,7 @@ import {ArrowBack, FiberManualRecord, HomeOutlined, Refresh} from "@mui/icons-ma
 import {IndicatorBadge} from "@ui/badge/IndicatorBadge.jsx";
 import {Box, Button, Typography} from "@mui/material";
 import {ROOT_PATH} from "@constants/routePaths.js";
+import {useDocumentTitle} from "@hooks/useDocumentTitle.js";
 
 const ERROR_CONFIGS = {
     403: {
@@ -18,27 +19,13 @@ const ERROR_CONFIGS = {
         title: "Trang không tồn tại",
         description: "Đường dẫn yêu cầu không tồn tại, đã bị gỡ bỏ hoặc tạm thời không khả dụng. Vui lòng kiểm tra lại địa chỉ URL.",
         color: "primary"
-    },
-    500: {
-        code: "500",
-        badge: "Sự cố hệ thống",
-        title: "Lỗi máy chủ nội bộ",
-        description: "Hệ thống gặp sự cố trong quá trình xử lý dữ liệu. Vui lòng thử lại sau giây lát hoặc liên hệ bộ phận kỹ thuật.",
-        color: "error"
-    },
-    maintenance: {
-        code: "503",
-        badge: "Hệ thống bảo trì",
-        title: "Đang nâng cấp hệ thống",
-        description: "Hệ thống đang được bảo trì định kỳ nhằm nâng cao chất lượng dịch vụ và tối ưu hiệu năng. Vui lòng quay lại sau ít phút.",
-        color: "info",
-        isMaintenance: true
     }
 };
 
 export const ErrorPage = ({errorCode = 404}) => {
     const navigate = useNavigate();
     const config = ERROR_CONFIGS[errorCode] || ERROR_CONFIGS[404];
+    useDocumentTitle(config.title);
 
     return (
         <Box

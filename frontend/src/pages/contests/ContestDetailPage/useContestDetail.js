@@ -1,4 +1,4 @@
-import {useMemo, useState} from "react";
+import {useEffect, useMemo, useState} from "react";
 import {useLocation, useNavigate, useParams} from "react-router-dom";
 import {useQuery} from "@tanstack/react-query";
 import dayjs from "dayjs";
@@ -8,7 +8,8 @@ import {USER_ROLES} from "@constants/userRoles.js";
 import {CONTEST_MODE, CONTEST_STATUS, CONTEST_TABS, CONTEST_VISIBILITY, DEFAULT_CONTEST_DURATION_MINUTES} from "@constants/contestConstants.js";
 import {getProblemRoutePrefix} from "@utils/problem/problemHelpers.js";
 import {formatDuration} from "@utils/date/dateHelpers.js";
-import {getContestBySlug, getContestLeaderboard, getContestParticipants, getContestProblems, getContestSubmissions} from "@services/contestService.js";
+import {getAdminContestById, getContestBySlug, getContestLeaderboard, getContestParticipants, getContestProblems, getContestSubmissions} from "@services/contestService.js";
+import {setDocumentTitle} from "@hooks/useDocumentTitle.js";
 
 export const useContestDetail = () => {
     const {id} = useParams();
@@ -29,15 +30,32 @@ export const useContestDetail = () => {
         refetchOnMount: "always"
     });
 
+    const contestRawId = apiContest?.data?.id || apiContest?.id;
+    const {data: apiAdminContest} = useQuery({
+        queryKey: ["adminContest", contestRawId],
+        queryFn: () => getAdminContestById(contestRawId),
+        enabled: Boolean(canManage && contestRawId),
+        retry: false
+    });
+
+    const contestTitle = apiContest?.data?.title || apiContest?.title;
+    useEffect(() => {
+        if (contestTitle) {
+            setDocumentTitle(contestTitle);
+        }
+    }, [contestTitle]);
+
     const contestSlug = apiContest?.data?.slug || apiContest?.slug || id;
-    const contestId = apiContest?.data?.id || apiContest?.id;
     const contestRawStatus = apiContest?.data?.status || apiContest?.status;
     const isContestActive = contestRawStatus === "ONGOING" || contestRawStatus === "LIVE" || contestRawStatus === "UPCOMING";
+
+    const isContestUpcoming = contestRawStatus === CONTEST_STATUS.UPCOMING &&
+        (!apiContest?.data?.startTime || dayjs().isBefore(dayjs(apiContest.data.startTime)));
 
     const {data: apiProblems} = useQuery({
         queryKey: ["contestProblems", contestSlug],
         queryFn: () => getContestProblems(contestSlug),
-        enabled: Boolean(contestSlug),
+        enabled: Boolean(contestSlug && !(isStudent && !canManage && isContestUpcoming)),
         retry: false,
         refetchOnMount: "always",
         refetchInterval: isContestActive ? 10000 : false
@@ -130,6 +148,9 @@ export const useContestDetail = () => {
             computedStatus = (end.isValid() && now.isAfter(end)) ? CONTEST_STATUS.FINISHED : CONTEST_STATUS.ONGOING;
         }
 
+        const adminRaw = apiAdminContest?.data || apiAdminContest;
+        const createdBy = raw.createdBy || adminRaw?.createdBy;
+
         return {
             id: raw.id,
             slug: raw.slug,
@@ -142,17 +163,22 @@ export const useContestDetail = () => {
             endTime: raw.endTime,
             freezeTime: raw.freezeTime,
             isRegistered: raw.isRegistered,
+            createdBy,
+            author: raw.author || createdBy,
             durationMinutes,
             formattedDuration: formatDuration(durationMinutes),
             totalParticipants,
             scoringType: raw.mode === CONTEST_MODE.IOI ? "FINAL_EXAM" : "ICPC",
             participationType: raw.visibility === CONTEST_VISIBILITY.PRIVATE ? "ASSIGNED" : "OPEN"
         };
-    }, [apiContest, totalParticipants]);
+    }, [apiAdminContest, apiContest, totalParticipants]);
 
     const {formattedTime, progressPercent} = useContestTimer(contest);
 
-    const [activeTab, setActiveTab] = useState(CONTEST_TABS.PROBLEMS);
+    const [activeTab, setActiveTab] = useState(() => {
+        const tabParam = new URLSearchParams(location.search).get("tab");
+        return Object.values(CONTEST_TABS).includes(tabParam) ? tabParam : CONTEST_TABS.PROBLEMS;
+    });
     const [searchTerm, setSearchTerm] = useState("");
     const canViewProblems = Boolean(contest);
 
@@ -198,9 +224,11 @@ export const useContestDetail = () => {
         return rawLeaderboard.filter((u) => u.name && u.name.toLowerCase().includes(term));
     }, [rawLeaderboard, searchTerm]);
 
+    const isUpcoming = contest?.status === CONTEST_STATUS.UPCOMING;
+
     const handleProblemClick = (problem) => {
         if (!contest || contest.status === CONTEST_STATUS.CANCELLED) return;
-        if (isStudent && isDisqualified) return;
+        if (isStudent && (isDisqualified || isUpcoming)) return;
         const prefix = getProblemRoutePrefix(location.pathname);
         const contestKey = contest.slug || contest.id;
         const labelKey = problem.label || problem.code || problem.slug || problem.id;
@@ -238,6 +266,7 @@ export const useContestDetail = () => {
             isOwner,
             canEditContest,
             isDisqualified,
+            isUpcoming,
             formattedTime,
             progressPercent,
             searchTerm

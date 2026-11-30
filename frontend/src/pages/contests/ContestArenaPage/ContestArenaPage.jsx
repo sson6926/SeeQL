@@ -67,7 +67,7 @@ export const ContestArenaPage = () => {
 
             {isDisqualified && (
                 <Alert severity="error" sx={{borderRadius: 1.5}}>
-                    Bạn đã bị ban tổ chức hủy quyền thi trong kỳ thi này. Bạn không thể thực hiện chạy thử hoặc nộp bài.
+                    Bạn đã mất quyền thi trong kỳ thi này. Bạn không thể thực hiện chạy thử hoặc nộp bài.
                 </Alert>
             )}
 

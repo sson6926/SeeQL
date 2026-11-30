@@ -8,6 +8,8 @@ export const FormSelect = ({
     size = "small",
     borderRadius = 1.5,
     placeholder,
+    description,
+    descriptionPosition = "bottom",
     value,
     variant = "outlined",
     sx = {},
@@ -84,9 +86,15 @@ export const FormSelect = ({
     return (
         <Box sx={{width: fullWidth ? "100%" : "auto", ...sx}}>
             {label && (
-                <Typography variant="body2" sx={{fontWeight: 600, mb: 0.5, color: "text.primary"}}>
+                <Typography variant="body2" sx={{fontWeight: 600, mb: description && descriptionPosition === "top" ? 0.25 : 0.5, color: "text.primary"}}>
                     {label}
                     {required && <Box component="span" sx={{color: "error.main", ml: 0.5}}>*</Box>}
+                </Typography>
+            )}
+
+            {description && descriptionPosition === "top" && (
+                <Typography variant="caption" sx={{color: "text.secondary", display: "block", fontSize: "0.75rem", lineHeight: 1.4, mb: 0.75}}>
+                    {description}
                 </Typography>
             )}
 
@@ -155,6 +163,12 @@ export const FormSelect = ({
                     );
                 })}
             </TextField>
+
+            {description && descriptionPosition === "bottom" && (
+                <Typography variant="caption" sx={{color: "text.secondary", display: "block", fontSize: "0.75rem", lineHeight: 1.4, mt: 0.5}}>
+                    {description}
+                </Typography>
+            )}
         </Box>
     );
 };

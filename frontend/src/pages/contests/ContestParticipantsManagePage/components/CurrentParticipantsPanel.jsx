@@ -67,7 +67,7 @@ export const CurrentParticipantsPanel = ({
                         size="small"
                         color={isDisqualified ? "error" : "success"}
                         variant="outlined"
-                        label={isDisqualified ? "Đã truất quyền" : "Hợp lệ"}
+                        label={isDisqualified ? "Mất quyền thi" : "Hợp lệ"}
                         sx={{fontWeight: 700, fontSize: "0.75rem", borderRadius: 1}}
                     />
                 );
@@ -94,9 +94,9 @@ export const CurrentParticipantsPanel = ({
                                 startIcon={<CheckCircleOutlined sx={{fontSize: 16}} />}
                                 disabled={restoreMutation.isPending}
                                 onClick={() => restoreMutation.mutate(participantId)}
-                                sx={{borderRadius: 1, textTransform: "none", fontSize: "0.75rem", py: 0.25}}
+                                sx={{borderRadius: 1, textTransform: "none", fontWeight: 600, fontSize: "0.75rem", px: 1.25, py: 0.35, whiteSpace: "nowrap"}}
                             >
-                                Khôi phục
+                                Khôi phục quyền
                             </Button>
                         ) : (
                             <Button
@@ -106,9 +106,9 @@ export const CurrentParticipantsPanel = ({
                                 startIcon={<RemoveCircleOutlineOutlined sx={{fontSize: 16}} />}
                                 disabled={disqualifyMutation.isPending}
                                 onClick={() => disqualifyMutation.mutate(participantId)}
-                                sx={{borderRadius: 1, textTransform: "none", fontSize: "0.75rem", py: 0.25}}
+                                sx={{borderRadius: 1, textTransform: "none", fontWeight: 600, fontSize: "0.75rem", px: 1.25, py: 0.35, whiteSpace: "nowrap"}}
                             >
-                                Truất quyền
+                                Hủy quyền thi
                             </Button>
                         )}
                         <IconButton

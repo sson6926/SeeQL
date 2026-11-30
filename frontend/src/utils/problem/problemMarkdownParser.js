@@ -9,7 +9,6 @@ const parsedProblemSchema = z.object({
     questionType: z.enum(["QUERY", "STORED_PROCEDURE"]).catch("QUERY"),
     status: z.enum(["DRAFT", "PUBLISHED", "ARCHIVED"]).catch("DRAFT"),
     timeLimit: z.coerce.number().min(100).max(10000).catch(1000),
-    memoryLimit: z.coerce.number().min(16).max(1024).catch(256),
     tags: z.string().default(""),
     topics: z.array(z.string()).default([]),
     supportedDialects: z.array(z.string()).default(["MYSQL"]),
@@ -61,7 +60,6 @@ const FRONTMATTER_FIELD_HANDLERS = {
     type: (val) => ({questionType: val.toUpperCase()}),
     status: (val) => ({status: val.toUpperCase()}),
     timeLimit: (val) => ({timeLimit: Number(val) || 1000}),
-    memoryLimit: (val) => ({memoryLimit: Number(val) || 256}),
     topic: (val) => {
         const list = parseTopicsList(val);
         return {topic: list[0] || val, topics: list, tags: list.join(", ")};
@@ -109,7 +107,6 @@ export const parseProblemMarkdown = (markdownText) => {
         questionType: "QUERY",
         status: "DRAFT",
         timeLimit: 1000,
-        memoryLimit: 256,
         tags: "",
         supportedDialects: ["MYSQL"],
         schemasByDialect: {},
@@ -214,6 +211,15 @@ export const parseProblemMarkdown = (markdownText) => {
     const primary = rawResult.supportedDialects[0] || "MYSQL";
     if (rawResult.testcases.length === 0 && rawResult.testcasesByDialect[primary]?.length > 0) {
         rawResult.testcases = rawResult.testcasesByDialect[primary];
+    } else if (rawResult.testcases.length > 0) {
+        rawResult.supportedDialects.forEach((d) => {
+            if (!rawResult.testcasesByDialect[d] || rawResult.testcasesByDialect[d].length === 0) {
+                rawResult.testcasesByDialect[d] = rawResult.testcases.map((tc, idx) => ({
+                    ...tc,
+                    id: `${tc.id}_${d}_${idx}`
+                }));
+            }
+        });
     }
 
     body = body

@@ -73,11 +73,13 @@ export const ProblemConsoleAccordion = ({
             }}
         >
             <AccordionSummary
+                component="div"
                 expandIcon={<ExpandMore sx={{fontSize: 20}} />}
                 sx={{
                     minHeight: 48,
                     maxHeight: 48,
                     px: 1.5,
+                    cursor: "pointer",
                     borderBottom: expanded ? "1px solid" : "none",
                     borderColor: "divider",
                     backgroundColor: "background.paper",

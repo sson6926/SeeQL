@@ -26,7 +26,7 @@ export const useScrollObserver = (sectionIds, offset = SCROLL_OFFSET) => {
         };
 
         const animationFrameId = requestAnimationFrame(handleScroll);
-        window.addEventListener("scroll", handleScroll, { passive: true });
+        window.addEventListener("scroll", handleScroll, {passive: true});
 
         return () => {
             cancelAnimationFrame(animationFrameId);

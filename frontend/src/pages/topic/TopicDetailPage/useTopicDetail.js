@@ -1,10 +1,11 @@
-import {useCallback, useMemo, useState} from "react";
+import {useCallback, useEffect, useMemo, useState} from "react";
 import {useLocation, useNavigate, useParams} from "react-router-dom";
 import {useMutation, useQuery, useQueryClient} from "@tanstack/react-query";
 import {useAppSnackbar} from "@hooks/useAppSnackbar.js";
 import {useDialog} from "@hooks/useDialog.js";
 import {ADMIN_PATHS, STUDENT_PATHS, TEACHER_PATHS} from "@constants/routePaths.js";
 import {getTopicById, getTopicProblems, removeProblemFromTopic} from "@services/topicService.js";
+import {setDocumentTitle} from "@hooks/useDocumentTitle.js";
 
 export const useTopicDetail = () => {
     const {id} = useParams();
@@ -21,7 +22,7 @@ export const useTopicDetail = () => {
     const [selectedStatus, setSelectedStatus] = useState("");
     const [selectedVisibility, setSelectedVisibility] = useState("");
     const [page, setPage] = useState(0);
-    const [rowsPerPage, setRowsPerPage] = useState(10);
+    const [rowsPerPage, setRowsPerPage] = useState(20);
     const [orderBy, setOrderBy] = useState("title");
     const [order, setOrder] = useState("asc");
 
@@ -43,6 +44,13 @@ export const useTopicDetail = () => {
         queryFn: () => getTopicById(id),
         enabled: Boolean(id)
     });
+
+    const topicTitle = topicData?.data?.name || topicData?.name;
+    useEffect(() => {
+        if (topicTitle) {
+            setDocumentTitle(topicTitle);
+        }
+    }, [topicTitle]);
 
     const apiParams = useMemo(() => {
         const params = {};
@@ -114,7 +122,7 @@ export const useTopicDetail = () => {
         const val = typeof eventOrValue === "object"
             ? eventOrValue?.target?.value
             : eventOrValue;
-        setRowsPerPage(parseInt(val, 10) || 10);
+        setRowsPerPage(parseInt(val, 10) || 20);
         setPage(0);
     }, []);
 

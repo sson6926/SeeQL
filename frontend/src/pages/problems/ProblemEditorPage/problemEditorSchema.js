@@ -16,9 +16,6 @@ export const problemEditorSchema = z.object({
     timeLimit: z.number({invalid_type_error: "Giới hạn thời gian phải là số"})
         .min(100, "Thời gian tối thiểu là 100 ms")
         .max(10000, "Thời gian tối đa là 10,000 ms"),
-    memoryLimit: z.number({invalid_type_error: "Giới hạn bộ nhớ phải là số"})
-        .min(16, "Bộ nhớ tối thiểu là 16 MB")
-        .max(1024, "Bộ nhớ tối đa là 1024 MB"),
     tags: z.string().optional().default(""),
     markdownContent: z.string().optional().default(""),
     starterSql: z.string().optional().default(""),
@@ -49,7 +46,6 @@ export const INITIAL_PROBLEM_FORM_DATA = {
     difficulty: "",
     questionType: "QUERY",
     timeLimit: 1000,
-    memoryLimit: 256,
     tags: "",
     markdownContent: "",
     starterSql: "",

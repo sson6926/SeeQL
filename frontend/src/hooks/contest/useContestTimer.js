@@ -58,7 +58,7 @@ export const useContestTimer = (contest) => {
     const formattedTime = useMemo(() => {
         if (!contest) return "00:00:00";
         if (effectiveStatus === CONTEST_STATUS.CANCELLED) return "ĐÃ HỦY";
-        if (effectiveStatus === CONTEST_STATUS.FINISHED) return "00:00:00 (ĐÃ ĐÓNG)";
+        if (effectiveStatus === CONTEST_STATUS.FINISHED) return "00:00:00 (ĐÃ KẾT THÚC)";
         return formatCountdown(secondsLeft);
     }, [contest, effectiveStatus, secondsLeft]);
 

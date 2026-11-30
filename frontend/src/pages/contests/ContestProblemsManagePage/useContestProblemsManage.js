@@ -25,15 +25,17 @@ export const useContestProblemsManage = ({
         const safeInitial = Array.isArray(initialProblems) ? initialProblems : [];
         const safeBank = Array.isArray(allBankProblems) ? allBankProblems : [];
         return safeInitial.map((item) => {
-            const matched = safeBank.find((p) => String(p.id) === String(item.problemId || item.id));
+            const problemId = item.problemId || item.id;
+            const contestProblemId = item.contestProblemId || item.id;
+            const matched = safeBank.find((p) => String(p.id) === String(problemId));
             return {
-                tempId: `saved-${item.id}`,
-                contestProblemId: item.id,
-                problemId: item.problemId || item.id,
+                tempId: `saved-${contestProblemId}`,
+                contestProblemId,
+                problemId,
                 label: item.label,
                 point: item.point ?? 100,
                 problem: matched || {
-                    id: item.problemId || item.id,
+                    id: problemId,
                     title: item.title,
                     difficulty: item.difficulty || "MEDIUM"
                 },
@@ -206,12 +208,8 @@ export const useContestProblemsManage = ({
             const updatedRows = [...rows];
             for (let i = 0; i < updatedRows.length; i++) {
                 const r = updatedRows[i];
-                if (r.problemId) {
-                    try {
-                        await updateProblem(r.problemId, {status: "PUBLISHED"});
-                    } catch {
-                        // Ignore publish error
-                    }
+                if (r.problemId && r.problem?.status && r.problem.status !== "PUBLISHED") {
+                    await updateProblem(r.problemId, {status: "PUBLISHED"});
                 }
                 if (r.isNew) {
                     const res = await addContestProblem(contestId, {

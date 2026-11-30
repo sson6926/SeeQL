@@ -1,5 +1,6 @@
-import {Box, Button, Chip, CircularProgress, Typography} from "@mui/material";
+import {Box, Button, CircularProgress, Typography} from "@mui/material";
 import {ArrowBack, SaveOutlined} from "@mui/icons-material";
+import {TagBadge} from "@ui/badge/TagBadge.jsx";
 
 export const ContestBuilderHeader = ({
     contest,
@@ -46,13 +47,9 @@ export const ContestBuilderHeader = ({
                             {contest?.title || "Cấu hình đề thi"}
                         </Typography>
                         {contest?.type && (
-                            <Chip
-                                label={contest.type === "PUBLIC" ? "Kỳ thi công khai" : "Kỳ thi kín"}
-                                size="small"
-                                color={contest.type === "PUBLIC" ? "info" : "warning"}
-                                variant="outlined"
-                                sx={{fontWeight: 600, fontSize: "0.75rem", height: 22, borderRadius: 1}}
-                            />
+                            <TagBadge color={contest.type === "PUBLIC" ? "info" : "warning"} size="small">
+                                {contest.type === "PUBLIC" ? "Công khai" : "Nội bộ"}
+                            </TagBadge>
                         )}
                     </Box>
                     <Typography variant="caption" sx={{color: "text.secondary", display: "block"}}>

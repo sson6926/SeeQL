@@ -3,7 +3,7 @@ import {useAuthStore} from "@stores/useAuthStore.js";
 import {AUTH_ENDPOINTS} from "@constants/apiEndpoints.js";
 import {isTokenExpired} from "@utils/auth/jwtHelper.js";
 
-const ROOT_URL = import.meta.env.VITE_BASE_API_URL;
+const ROOT_URL = import.meta.env.VITE_BASE_API_URL || "/api";
 
 export const createHttpClient = (baseURL) => {
     const client = axios.create({baseURL, withCredentials: true});

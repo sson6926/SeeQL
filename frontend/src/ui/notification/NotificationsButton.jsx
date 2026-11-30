@@ -1,7 +1,7 @@
 import {useState} from "react";
 import {useNavigate} from "react-router-dom";
 import {useMutation, useQuery, useQueryClient} from "@tanstack/react-query";
-import {Badge, Box, Divider, IconButton, Menu, MenuItem, Typography} from "@mui/material";
+import {Badge, Box, Button, Divider, IconButton, Menu, MenuItem, Typography} from "@mui/material";
 import {NotificationsOutlined} from "@mui/icons-material";
 import dayjs from "dayjs";
 import {useAuth} from "@hooks/auth/useAuth.js";
@@ -41,9 +41,7 @@ export const NotificationsButton = () => {
             markReadMutation.mutate(item.id);
         }
         handleClose();
-        if (item.contestSlug) {
-            navigate(`/contests/${item.contestSlug}`);
-        }
+        navigate(`/notifications/${item.id}`, {state: {notification: item}});
     };
 
     return (
@@ -84,16 +82,21 @@ export const NotificationsButton = () => {
                             width: {xs: 300, sm: 360},
                             maxHeight: 420,
                             borderRadius: 1.5,
-                            mt: 1,
                             border: "1px solid",
                             borderColor: "divider",
-                            boxShadow: "0 8px 24px rgba(0,0,0,0.12)"
+                            backgroundColor: "background.paper",
+                            backgroundImage: "none",
+                            boxShadow: (theme) =>
+                                theme.palette.mode === "dark"
+                                    ? "0 10px 30px rgba(0, 0, 0, 0.5)"
+                                    : "0 10px 30px rgba(0, 0, 0, 0.08)",
+                            mt: 1
                         }
                     }
                 }}
             >
                 <Box sx={{px: 2, py: 1.5, display: "flex", justifyContent: "space-between", alignItems: "center"}}>
-                    <Typography variant="subtitle2" sx={{fontWeight: 700}}>
+                    <Typography variant="subtitle2" sx={{fontWeight: 600, lineHeight: 1.2}}>
                         Thông báo
                     </Typography>
                     {unreadCount > 0 && (
@@ -116,16 +119,19 @@ export const NotificationsButton = () => {
                             key={n.id}
                             onClick={() => handleClickItem(n)}
                             sx={{
-                                py: 1.5,
+                                py: 1.25,
                                 px: 2,
                                 display: "flex",
                                 flexDirection: "column",
                                 alignItems: "flex-start",
                                 backgroundColor: n.read ? "transparent" : "action.hover",
-                                whiteSpace: "normal"
+                                borderBottom: "1px solid",
+                                borderColor: "divider",
+                                whiteSpace: "normal",
+                                "&:last-child": {borderBottom: "none"}
                             }}
                         >
-                            <Typography variant="body2" sx={{fontWeight: n.read ? 400 : 700, mb: 0.5}}>
+                            <Typography variant="body2" sx={{fontWeight: n.read ? 400 : 600, mb: 0.35}}>
                                 {n.message}
                             </Typography>
                             <Typography variant="caption" sx={{color: "text.secondary", fontSize: "0.75rem"}}>
@@ -134,6 +140,21 @@ export const NotificationsButton = () => {
                         </MenuItem>
                     ))
                 )}
+
+                <Divider />
+                <Box sx={{p: 1, textAlign: "center"}}>
+                    <Button
+                        fullWidth
+                        size="small"
+                        onClick={() => {
+                            handleClose();
+                            navigate("/notifications");
+                        }}
+                        sx={{textTransform: "none", fontWeight: 700, fontSize: "0.8125rem"}}
+                    >
+                        Xem tất cả thông báo
+                    </Button>
+                </Box>
             </Menu>
         </Box>
     );

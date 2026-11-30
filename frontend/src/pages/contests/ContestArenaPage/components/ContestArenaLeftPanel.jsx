@@ -1,5 +1,5 @@
 import {useState} from "react";
-import {Box, Card, Chip, Stack, Tab, Tabs, Typography} from "@mui/material";
+import {Box, Card, Chip, Tab, Tabs, Typography} from "@mui/material";
 import {DescriptionOutlined, HistoryOutlined} from "@mui/icons-material";
 import {TagBadge} from "@ui/badge/TagBadge.jsx";
 import {MarkdownPreview} from "@ui/editor/markdown/MarkdownPreview.jsx";
@@ -37,8 +37,8 @@ export const ContestArenaLeftPanel = ({
             }}
         >
             <Box sx={{px: 2, pt: 1.5, pb: 1, borderBottom: "1px solid", borderColor: "divider"}}>
-                <Stack direction="row" spacing={1} alignItems="center" sx={{mb: 1}}>
-                    <Typography variant="h6" sx={{fontWeight: 800}}>
+                <Box sx={{display: "flex", alignItems: "center", gap: 1, flexWrap: "wrap", mb: 1}}>
+                    <Typography variant="h6" sx={{fontWeight: 800, lineHeight: 1.2}}>
                         Bài {String(problemLabel).toUpperCase()}
                     </Typography>
                     {diffProps && (
@@ -52,7 +52,7 @@ export const ContestArenaLeftPanel = ({
                         variant="outlined"
                         sx={{fontWeight: 700, borderRadius: 1, borderColor: "primary.main", color: "primary.main"}}
                     />
-                </Stack>
+                </Box>
 
                 <Tabs
                     value={tab}
@@ -83,7 +83,7 @@ export const ContestArenaLeftPanel = ({
                                 minHeight: "auto",
                                 maxHeight: "none",
                                 overflowY: "visible",
-                                "& > *:first-child": {mt: 0}
+                                "& > *:first-of-type": {mt: 0}
                             }}
                         />
                     </Box>

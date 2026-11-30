@@ -1,4 +1,4 @@
-import {useCallback, useMemo, useState} from "react";
+import {useCallback, useEffect, useMemo, useState} from "react";
 import {useLocation, useNavigate, useParams} from "react-router-dom";
 import {useMutation, useQuery, useQueryClient} from "@tanstack/react-query";
 import {useAuth} from "@hooks/auth/useAuth.js";
@@ -6,6 +6,7 @@ import {useAppSnackbar} from "@hooks/useAppSnackbar.js";
 import {useContestTimer} from "@hooks/contest/useContestTimer.js";
 import {getContestBySlug, getContestParticipants, getContestProblem, getContestProblems, getContestSubmissions, runContestProblem, submitContestProblem} from "@services/contestService.js";
 import {getDifficultyTagProps, getProblemRoutePrefix} from "@utils/problem/problemHelpers.js";
+import {setDocumentTitle} from "@hooks/useDocumentTitle.js";
 
 export const useContestArena = () => {
     const {contestSlug, problemLabel} = useParams();
@@ -76,6 +77,19 @@ export const useContestArena = () => {
 
     const problem = problemDetailData?.data || problemDetailData;
     const userSql = customSql ?? (problem?.starterSql || "SELECT * FROM ");
+
+    useEffect(() => {
+        const titleParts = [];
+        if (problem?.title) {
+            titleParts.push(problem.title);
+        }
+        if (contest?.title) {
+            titleParts.push(contest.title);
+        }
+        if (titleParts.length > 0) {
+            setDocumentTitle(titleParts.join(" | "));
+        }
+    }, [problem?.title, contest?.title]);
 
     const supportedDialects = useMemo(() => {
         return Array.isArray(problem?.supportedDialects) && problem.supportedDialects.length > 0
@@ -148,7 +162,7 @@ export const useContestArena = () => {
 
     const handleRun = useCallback((code) => {
         if (isDisqualified) {
-            showError("Bạn đã bị ban tổ chức hủy quyền thi trong kỳ thi này!");
+            showError("Bạn đã mất quyền thi trong kỳ thi này!");
             return;
         }
         setIsConsoleExpanded(true);
@@ -158,7 +172,7 @@ export const useContestArena = () => {
 
     const handleSubmit = useCallback((code) => {
         if (isDisqualified) {
-            showError("Bạn đã bị ban tổ chức hủy quyền thi trong kỳ thi này!");
+            showError("Bạn đã mất quyền thi trong kỳ thi này!");
             return;
         }
         setIsConsoleExpanded(true);

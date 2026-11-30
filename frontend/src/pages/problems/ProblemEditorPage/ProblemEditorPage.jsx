@@ -1,9 +1,11 @@
-import {Suspense, useMemo} from "react";
+import {Suspense, useMemo, useState} from "react";
 import {useLocation} from "react-router-dom";
 import {Box} from "@mui/material";
+import {PROBLEM_CREATION_STEPS, PROBLEM_STATUS} from "@constants/problemConstants.js";
+import {useAppSnackbar} from "@hooks/useAppSnackbar.js";
 import {StepCardGroup} from "@ui/card/StepCardItem.jsx";
 import {getProblemDetailUrl, getProblemRoutePrefix} from "@utils/problem/problemHelpers.js";
-import {PROBLEM_CREATION_STEPS} from "@pages/sample/data/problem/mockProblemEditorConfig.js";
+import {buildSyncedDialectState, updateDialectMapState} from "./problemSyncHelper.js";
 import {useProblemEditor} from "./useProblemEditor.js";
 import {ProblemEditorHeader} from "./components/ProblemEditorHeader.jsx";
 import {ProblemEditorFooter} from "./components/ProblemEditorFooter.jsx";
@@ -11,6 +13,7 @@ import {ProblemBasicInfoStep} from "./components/ProblemBasicInfoStep.jsx";
 import {ProblemSchemaStep} from "./components/ProblemSchemaStep.jsx";
 import {ProblemTestCaseStep} from "./components/ProblemTestCaseStep.jsx";
 import {ProblemPreviewStep} from "./components/ProblemPreviewStep.jsx";
+import {useDocumentTitle} from "@hooks/useDocumentTitle.js";
 import {lazyNamed} from "@utils/routing/lazyNamed.js";
 
 const CancelConfirmDialog = lazyNamed(() => import("@ui/modal/CancelConfirmDialog.jsx"), "CancelConfirmDialog");
@@ -18,149 +21,117 @@ const FileUploadDialog = lazyNamed(() => import("@ui/modal/FileUploadDialog.jsx"
 
 export const ProblemEditorPage = () => {
     const location = useLocation();
+    const {showSuccess} = useAppSnackbar();
     const {form, stepper, dialogs, actions} = useProblemEditor();
     const {id, isEditMode, formData, setFormData, errors, updateField} = form;
     const {activeStep, setActiveStep, isLastStep, onNextStep, onPrevStep} = stepper;
+
+    useDocumentTitle(isEditMode ? "Chỉnh sửa bài tập" : "Tạo bài tập");
 
     const cancelRedirectUrl = useMemo(() => {
         const prefix = getProblemRoutePrefix(location.pathname);
         return isEditMode ? getProblemDetailUrl(formData.slug || id, location.pathname) : `${prefix}/problems`;
     }, [formData.slug, id, isEditMode, location.pathname]);
 
-    const primaryDialect = formData.supportedDialects?.[0] || "MYSQL";
+    const supportedDialects = Array.isArray(formData.supportedDialects) && formData.supportedDialects.length > 0
+        ? formData.supportedDialects
+        : ["MYSQL"];
+    const primaryDialect = supportedDialects[0] || "MYSQL";
 
-    const handleSchemaChange = (val, dialect) => {
-        const target = dialect || primaryDialect;
-        setFormData((prev) => {
-            const currentSchemas = prev.schemasByDialect || {};
-            const baseSchemas = {
-                ...currentSchemas,
-                ...(currentSchemas[primaryDialect] === undefined && prev.schemaSql ? {[primaryDialect]: prev.schemaSql} : {})
-            };
-            const nextSchemas = {...baseSchemas, [target]: val};
-            return {
-                ...prev,
-                schemasByDialect: nextSchemas,
-                ...(target === primaryDialect ? {schemaSql: val} : {})
-            };
-        });
+    const [syncSignal, setSyncSignal] = useState(0);
+
+    const handleSyncAllFromSourceDialect = () => {
+        setFormData((prev) => buildSyncedDialectState(prev, supportedDialects, primaryDialect));
+        setSyncSignal((prev) => prev + 1);
+
+        if (supportedDialects.length > 1) {
+            showSuccess("Đã đồng bộ cấu hình bài tập và các phương ngữ");
+        } else {
+            showSuccess("Đã đồng bộ dữ liệu giữa bảng trực quan và trình soạn mã SQL!");
+        }
     };
 
-    const handleStarterChange = (val, dialect) => {
+    const handleDialectFieldChange = (mapKey, singleKey) => (val, dialect) => {
         const target = dialect || primaryDialect;
-        setFormData((prev) => {
-            const currentStarters = prev.startersByDialect || {};
-            const baseStarters = {
-                ...currentStarters,
-                ...(currentStarters[primaryDialect] === undefined && prev.starterSql ? {[primaryDialect]: prev.starterSql} : {})
-            };
-            const nextStarters = {...baseStarters, [target]: val};
-            return {
-                ...prev,
-                startersByDialect: nextStarters,
-                ...(target === primaryDialect ? {starterSql: val} : {})
-            };
-        });
-    };
-
-    const handleSolutionChange = (val, dialect) => {
-        const target = dialect || primaryDialect;
-        setFormData((prev) => {
-            const currentSolutions = prev.solutionsByDialect || {};
-            const baseSolutions = {
-                ...currentSolutions,
-                ...(currentSolutions[primaryDialect] === undefined && prev.solutionSql ? {[primaryDialect]: prev.solutionSql} : {})
-            };
-            const nextSolutions = {...baseSolutions, [target]: val};
-            return {
-                ...prev,
-                solutionsByDialect: nextSolutions,
-                ...(target === primaryDialect ? {solutionSql: val} : {})
-            };
-        });
-    };
-
-    const handleTestcasesChange = (newCases, dialect) => {
-        const target = dialect || primaryDialect;
-        setFormData((prev) => {
-            const currentCases = prev.testcasesByDialect || {};
-            const baseCases = {
-                ...currentCases,
-                ...(currentCases[primaryDialect] === undefined && prev.testcases ? {[primaryDialect]: prev.testcases} : {})
-            };
-            const nextCases = {...baseCases, [target]: newCases};
-            return {
-                ...prev,
-                testcasesByDialect: nextCases,
-                ...(target === primaryDialect ? {testcases: newCases} : {})
-            };
-        });
+        setFormData((prev) => updateDialectMapState(prev, mapKey, singleKey, primaryDialect, target, val));
     };
 
     return (
-        <Box sx={{pb: 6}}>
+        <Box
+            sx={{
+                height: {xs: "auto", lg: "calc(100vh - 112px)"},
+                display: "flex",
+                flexDirection: "column",
+                overflow: {xs: "visible", lg: "hidden"},
+                pb: {xs: 4, lg: 0}
+            }}
+        >
             <ProblemEditorHeader
                 id={id}
                 isEditMode={isEditMode}
                 title={formData.title}
                 problemStatus={formData.problemStatus}
                 activeStep={activeStep}
-                isLastStep={isLastStep}
+                onSyncAll={() => handleSyncAllFromSourceDialect()}
                 onBackClick={() => dialogs.cancelDialog.openDialog()}
                 onUploadClick={() => dialogs.uploadDialog.openDialog()}
-                onSaveDraft={actions.handleSaveDraft}
-                onNextStep={onNextStep}
-                onPublish={actions.handlePublish}
             />
 
-            <Box sx={{mb: 3}}>
+            <Box sx={{mb: 2, flexShrink: 0}}>
                 <StepCardGroup
                     steps={PROBLEM_CREATION_STEPS}
                     activeStep={activeStep}
                     onStepClick={(step) => setActiveStep(step)}
+                    sx={{mb: 0}}
                 />
             </Box>
 
-            {activeStep === 1 && (
-                <ProblemBasicInfoStep
-                    formData={formData}
-                    errors={errors}
-                    updateField={updateField}
-                    topicOptions={form.topicOptions}
-                    isEditMode={form.isEditMode}
-                />
-            )}
+            <Box sx={{flex: 1, minHeight: 0, display: "flex", flexDirection: "column", overflow: {xs: "visible", lg: "hidden"}}}>
+                {activeStep === 1 && (
+                    <ProblemBasicInfoStep
+                        formData={formData}
+                        errors={errors}
+                        updateField={updateField}
+                        topicOptions={form.topicOptions}
+                        isEditMode={form.isEditMode}
+                    />
+                )}
 
-            {activeStep === 2 && (
-                <ProblemSchemaStep
-                    schemaSql={formData.schemaSql}
-                    starterSql={formData.starterSql}
-                    solutionSql={formData.solutionSql}
-                    supportedDialects={formData.supportedDialects}
-                    schemasByDialect={formData.schemasByDialect}
-                    startersByDialect={formData.startersByDialect}
-                    solutionsByDialect={formData.solutionsByDialect}
-                    onChange={handleSchemaChange}
-                    onStarterSqlChange={handleStarterChange}
-                    onSolutionSqlChange={handleSolutionChange}
-                />
-            )}
+                {activeStep === 2 && (
+                    <ProblemSchemaStep
+                        schemaSql={formData.schemaSql}
+                        starterSql={formData.starterSql}
+                        solutionSql={formData.solutionSql}
+                        supportedDialects={formData.supportedDialects}
+                        schemasByDialect={formData.schemasByDialect}
+                        startersByDialect={formData.startersByDialect}
+                        solutionsByDialect={formData.solutionsByDialect}
+                        syncSignal={syncSignal}
+                        onChange={handleDialectFieldChange("schemasByDialect", "schemaSql")}
+                        onStarterSqlChange={handleDialectFieldChange("startersByDialect", "starterSql")}
+                        onSolutionSqlChange={handleDialectFieldChange("solutionsByDialect", "solutionSql")}
+                    />
+                )}
 
-            {activeStep === 3 && (
-                <ProblemTestCaseStep
-                    testcases={formData.testcases}
-                    supportedDialects={formData.supportedDialects}
-                    testcasesByDialect={formData.testcasesByDialect}
-                    onChange={handleTestcasesChange}
-                />
-            )}
+                {activeStep === 3 && (
+                    <ProblemTestCaseStep
+                        testcases={formData.testcases}
+                        supportedDialects={formData.supportedDialects}
+                        testcasesByDialect={formData.testcasesByDialect}
+                        schemaSql={formData.schemaSql}
+                        schemasByDialect={formData.schemasByDialect}
+                        syncSignal={syncSignal}
+                        onChange={handleDialectFieldChange("testcasesByDialect", "testcases")}
+                    />
+                )}
 
-            {activeStep === 4 && (
-                <ProblemPreviewStep
-                    formData={formData}
-                    topicOptions={form.topicOptions}
-                />
-            )}
+                {activeStep === 4 && (
+                    <ProblemPreviewStep
+                        formData={formData}
+                        topicOptions={form.topicOptions}
+                    />
+                )}
+            </Box>
 
             <ProblemEditorFooter
                 activeStep={activeStep}
@@ -170,7 +141,7 @@ export const ProblemEditorPage = () => {
                 onPrevStep={onPrevStep}
                 onNextStep={onNextStep}
                 onPublish={actions.handlePublish}
-                onSaveDraft={actions.handleSaveDraft}
+                onSaveDraft={isEditMode && formData.problemStatus === PROBLEM_STATUS.PUBLISHED ? undefined : actions.handleSaveDraft}
             />
 
             <Suspense fallback={null}>

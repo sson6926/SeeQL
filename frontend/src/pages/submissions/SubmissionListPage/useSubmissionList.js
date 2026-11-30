@@ -5,7 +5,7 @@ import {getProblems} from "@services/problemService.js";
 
 export const useSubmissionList = () => {
     const [page, setPage] = useState(0);
-    const [rowsPerPage, setRowsPerPage] = useState(10);
+    const [rowsPerPage, setRowsPerPage] = useState(20);
     const [selectedProblemId, setSelectedProblemId] = useState("");
     const [selectedSubmission, setSelectedSubmission] = useState(null);
     const [isDetailOpen, setIsDetailOpen] = useState(false);
@@ -65,7 +65,7 @@ export const useSubmissionList = () => {
         const val = typeof eventOrValue === "object"
             ? eventOrValue?.target?.value
             : eventOrValue;
-        setRowsPerPage(parseInt(val, 10) || 10);
+        setRowsPerPage(parseInt(val, 10) || 20);
         setPage(0);
     }, []);
 

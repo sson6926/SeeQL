@@ -119,7 +119,7 @@ export const ContestDetailPage = () => {
                     <BlockOutlined sx={{color: "error.main", fontSize: 24, flexShrink: 0}} />
                     <Box sx={{flex: 1}}>
                         <Typography variant="subtitle2" sx={{fontWeight: 700, color: "error.main"}}>
-                            Tài khoản đã bị truất quyền thi đấu
+                            Tài khoản đã mất quyền thi
                         </Typography>
                         <Typography variant="body2" sx={{color: "text.secondary", fontSize: "0.8125rem"}}>
                             Ban tổ chức hoặc giảng viên đã hủy quyền tham gia kỳ thi này của bạn. Bạn không thể tiếp tục làm bài thi hoặc nộp bài.
@@ -163,7 +163,7 @@ export const ContestDetailPage = () => {
                             value="problems"
                             icon={<AssignmentOutlined sx={{fontSize: 18}} />}
                             iconPosition="start"
-                            label={`Danh sách bài thi (${problems.length})`}
+                            label={isStudent && isUpcoming && !canManage ? "Danh sách bài thi" : `Danh sách bài thi (${problems.length})`}
                         />
                     )}
                     <Tab
@@ -212,6 +212,7 @@ export const ContestDetailPage = () => {
 
             {activeTab === "leaderboard" && (
                 <ContestLeaderboard
+                    contest={contest}
                     leaderboard={leaderboard}
                     disqualifiedList={participants.filter((p) => p.status === "DISQUALIFIED")}
                     searchTerm={searchTerm}

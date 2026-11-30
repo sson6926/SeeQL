@@ -199,7 +199,15 @@ export const MonacoCodeEditor = forwardRef(({
             });
 
             editor.onKeyUp((e) => {
-                if (e.keyCode === monaco.KeyCode.Space || e.keyCode === monaco.KeyCode.Enter) {
+                const triggerKeys = [
+                    monaco.KeyCode.Space,
+                    monaco.KeyCode.Enter,
+                    monaco.KeyCode.Comma,
+                    monaco.KeyCode.Semicolon,
+                    monaco.KeyCode.Digit9,
+                    monaco.KeyCode.Digit0
+                ];
+                if (triggerKeys.includes(e.keyCode)) {
                     autoUppercaseSqlKeywords(editor, monaco, isSql);
                 }
             });
@@ -237,8 +245,10 @@ export const MonacoCodeEditor = forwardRef(({
                     showFoldingControls: "never",
                     scrollBeyondLastLine: false,
                     automaticLayout: true,
-                    quickSuggestions: false,
-                    suggestOnTriggerCharacters: false,
+                    quickSuggestions: isSql
+                        ? {other: true, comments: false, strings: false}
+                        : false,
+                    suggestOnTriggerCharacters: isSql,
                     acceptSuggestionOnEnter: "on",
                     snippetSuggestions: "top",
                     tabCompletion: "off",

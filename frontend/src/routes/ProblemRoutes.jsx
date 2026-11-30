@@ -15,53 +15,54 @@ const ProblemDetailPage = lazyNamed(() => import("@pages/problems/ProblemDetailP
 
 export const ProblemRoutes = () => (
     <>
-        <Route
-            key="admin-problem-routes"
-            element={
-                <SidebarLayout
-                    sidebarSections={ADMIN_SIDEBAR_SECTIONS}
-                    navbarConfig={WORKSPACE_NAVBAR_CONFIG}
-                />
-            }
-        >
-            <Route path={ADMIN_PATHS.PROBLEMS} element={<ProblemListPage />} />
-            <Route path={ADMIN_PATHS.PROBLEMS_DETAIL} element={<ProblemDetailPage />} />
-
-            <Route element={<ProtectedRoute allowedRoles={[USER_ROLES.ADMIN, USER_ROLES.TEACHER]} />}>
+        <Route element={<ProtectedRoute allowedRoles={[USER_ROLES.ADMIN]} />}>
+            <Route
+                key="admin-problem-routes"
+                element={
+                    <SidebarLayout
+                        sidebarSections={ADMIN_SIDEBAR_SECTIONS}
+                        navbarConfig={WORKSPACE_NAVBAR_CONFIG}
+                    />
+                }
+            >
+                <Route path={ADMIN_PATHS.PROBLEMS} element={<ProblemListPage />} />
+                <Route path={ADMIN_PATHS.PROBLEMS_ARCHIVE} element={<ProblemListPage isArchivePage />} />
+                <Route path={ADMIN_PATHS.PROBLEMS_DETAIL} element={<ProblemDetailPage />} />
                 <Route path={ADMIN_PATHS.PROBLEMS_CREATE} element={<ProblemEditorPage />} />
                 <Route path={ADMIN_PATHS.PROBLEMS_EDIT} element={<ProblemEditorPage />} />
             </Route>
         </Route>
 
-        <Route
-            key="teacher-problem-routes"
-            element={
-                <SidebarLayout
-                    sidebarSections={TEACHER_SIDEBAR_SECTIONS}
-                    navbarConfig={WORKSPACE_NAVBAR_CONFIG}
-                />
-            }
-        >
-            <Route path={TEACHER_PATHS.PROBLEMS} element={<ProblemListPage />} />
-            <Route path={TEACHER_PATHS.PROBLEMS_DETAIL} element={<ProblemDetailPage />} />
-
-            <Route element={<ProtectedRoute allowedRoles={[USER_ROLES.ADMIN, USER_ROLES.TEACHER]} />}>
+        <Route element={<ProtectedRoute allowedRoles={[USER_ROLES.TEACHER]} />}>
+            <Route
+                key="teacher-problem-routes"
+                element={
+                    <SidebarLayout
+                        sidebarSections={TEACHER_SIDEBAR_SECTIONS}
+                        navbarConfig={WORKSPACE_NAVBAR_CONFIG}
+                    />
+                }
+            >
+                <Route path={TEACHER_PATHS.PROBLEMS} element={<ProblemListPage />} />
+                <Route path={TEACHER_PATHS.PROBLEMS_DETAIL} element={<ProblemDetailPage />} />
                 <Route path={TEACHER_PATHS.PROBLEMS_CREATE} element={<ProblemEditorPage />} />
                 <Route path={TEACHER_PATHS.PROBLEMS_EDIT} element={<ProblemEditorPage />} />
             </Route>
         </Route>
 
-        <Route
-            key="student-problem-routes"
-            element={
-                <SidebarLayout
-                    sidebarSections={STUDENT_SIDEBAR_SECTIONS}
-                    navbarConfig={WORKSPACE_NAVBAR_CONFIG}
-                />
-            }
-        >
-            <Route path={STUDENT_PATHS.PROBLEMS} element={<ProblemListPage />} />
-            <Route path={STUDENT_PATHS.PROBLEMS_DETAIL} element={<ProblemDetailPage />} />
+        <Route element={<ProtectedRoute allowedRoles={[USER_ROLES.USER]} />}>
+            <Route
+                key="student-problem-routes"
+                element={
+                    <SidebarLayout
+                        sidebarSections={STUDENT_SIDEBAR_SECTIONS}
+                        navbarConfig={WORKSPACE_NAVBAR_CONFIG}
+                    />
+                }
+            >
+                <Route path={STUDENT_PATHS.PROBLEMS} element={<ProblemListPage />} />
+                <Route path={STUDENT_PATHS.PROBLEMS_DETAIL} element={<ProblemDetailPage />} />
+            </Route>
         </Route>
     </>
 );

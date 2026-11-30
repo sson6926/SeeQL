@@ -1,5 +1,5 @@
 import {Box, Button, Card, Chip, CircularProgress, Tab, Tabs, Typography} from "@mui/material";
-import {ArrowBack, DescriptionOutlined, HistoryOutlined, MenuBookOutlined, SchoolOutlined, VisibilityOutlined} from "@mui/icons-material";
+import {ArrowBack, DescriptionOutlined, HistoryOutlined, SchoolOutlined, VerifiedOutlined, VisibilityOutlined} from "@mui/icons-material";
 import {getDifficultyTagProps} from "@utils/problem/problemHelpers.js";
 import {TagBadge} from "@ui/badge/TagBadge.jsx";
 import {MarkdownPreview} from "@ui/editor/markdown/MarkdownPreview.jsx";
@@ -8,6 +8,7 @@ import {ProblemSolutionTab} from "@pages/problems/ProblemDetailPage/components/P
 import {useContestProblemAdminView} from "./useContestProblemAdminView.js";
 import {ContestSubmissionViewerDialog} from "./components/ContestSubmissionViewerDialog.jsx";
 import {ContestProblemAdminSubmissionsTab} from "./components/ContestProblemAdminSubmissionsTab.jsx";
+import {useDocumentTitle} from "@hooks/useDocumentTitle.js";
 
 export const ContestProblemAdminViewPage = () => {
     const {
@@ -32,6 +33,12 @@ export const ContestProblemAdminViewPage = () => {
         navigateBack
     } = useContestProblemAdminView();
 
+    const displayedTitle = canSeeOriginalTitle && problem?.title
+        ? problem.title
+        : (problemLabel ? `Bài thi ${String(problemLabel).toUpperCase()}` : "Chi tiết bài thi");
+
+    useDocumentTitle(displayedTitle);
+
     const diffProps = getDifficultyTagProps(problem?.difficulty || "MEDIUM");
 
     if (isLoading) {
@@ -41,11 +48,7 @@ export const ContestProblemAdminViewPage = () => {
             </Box>
         );
     }
-
-    const displayedTitle = canSeeOriginalTitle && problem?.title
-        ? problem.title
-        : `Bài thi ${String(problemLabel).toUpperCase()}`;
-
+    
     return (
         <Box sx={{pb: 5}}>
             <Button
@@ -108,7 +111,7 @@ export const ContestProblemAdminViewPage = () => {
                 <Tabs value={activeTab} onChange={(_e, val) => setActiveTab(val)} sx={{borderBottom: "1px solid", borderColor: "divider", px: 2, "& .MuiTab-root": {textTransform: "none", fontWeight: 700, minHeight: 48, fontSize: "0.875rem"}}}>
                     <Tab icon={<DescriptionOutlined sx={{fontSize: 18}} />} iconPosition="start" label="Đề bài" />
                     <Tab icon={<SchoolOutlined sx={{fontSize: 18}} />} iconPosition="start" label="Cấu hình chi tiết" />
-                    <Tab icon={<MenuBookOutlined sx={{fontSize: 18}} />} iconPosition="start" label="Lời giải chuẩn" />
+                    <Tab icon={<VerifiedOutlined sx={{fontSize: 18}} />} iconPosition="start" label="Lời giải chuẩn" />
                     <Tab icon={<HistoryOutlined sx={{fontSize: 18}} />} iconPosition="start" label={`Lượt nộp của thí sinh (${problemSubmissions.length})`} />
                 </Tabs>
 
@@ -116,7 +119,7 @@ export const ContestProblemAdminViewPage = () => {
                     <Box sx={{p: {xs: 2.5, md: 3}}}>
                         <MarkdownPreview
                             content={problem?.content || problem?.description || "Chưa có mô tả đề bài."}
-                            sx={{p: 0, minHeight: "auto", maxHeight: "none", overflowY: "visible", "& > *:first-child": {mt: 0}}}
+                            sx={{p: 0, minHeight: "auto", maxHeight: "none", overflowY: "visible", "& > *:first-of-type": {mt: 0}}}
                         />
                     </Box>
                 )}
@@ -124,7 +127,13 @@ export const ContestProblemAdminViewPage = () => {
                 {activeTab === 1 && (
                     <Box sx={{p: {xs: 2, md: 3}}}>
                         {previewFormData ? (
-                            <ProblemPreviewStep formData={previewFormData} showHeader={false} showDescription={false} />
+                            <ProblemPreviewStep
+                                formData={previewFormData}
+                                showHeader={false}
+                                showDescription={false}
+                                canViewTestCases={false}
+                                canViewSolutionSql={false}
+                            />
                         ) : (
                             <Typography variant="body2" sx={{color: "text.secondary", fontStyle: "italic", py: 4, textAlign: "center"}}>
                                 Chưa có dữ liệu cấu hình chi tiết cho bài thi này.

@@ -26,6 +26,7 @@ export const RESOURCE_BREADCRUMB_LABELS = {
 export const ACTION_BREADCRUMB_LABELS = {
     edit: "Chỉnh sửa",
     create: "Thêm mới",
+    archive: "Mục lưu trữ",
     settings: "Cài đặt",
-    manage: "Cấu hình đề thi",
+    manage: "Cấu hình đề thi"
 };

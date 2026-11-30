@@ -1,5 +1,5 @@
 import {
-    AssessmentOutlined, AssignmentOutlined, CategoryOutlined, DashboardOutlined,
+    AssignmentOutlined, CategoryOutlined, DashboardOutlined,
     EmojiEventsOutlined, HistoryOutlined, PeopleOutlined, SecurityOutlined, SettingsOutlined
 } from "@mui/icons-material";
 
@@ -51,11 +51,5 @@ export const NAVIGATION_FEATURES = {
         label: "Cài đặt hệ thống",
         icon: <SettingsOutlined />,
         subPath: "/settings"
-    },
-    AUDIT_LOGS: {
-        id: "audit-logs",
-        label: "Nhật ký hoạt động",
-        icon: <AssessmentOutlined />,
-        subPath: "/audit-logs"
     }
 };
