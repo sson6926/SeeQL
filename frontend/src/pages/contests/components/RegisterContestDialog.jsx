@@ -29,7 +29,7 @@ export const RegisterContestDialog = ({open = false, contest = null, onClose, on
             const rawMsg = err?.response?.data?.message || "";
             const isDisq = err?.response?.data?.errorCode === "PARTICIPANT_ALREADY_DISQUALIFIED" || rawMsg.toLowerCase().includes("disqualified");
             const msg = isDisq
-                ? "Bạn đã bị hủy quyền thi trong kỳ thi này."
+                ? "Bạn đã mất quyền thi trong kỳ thi này."
                 : (rawMsg || "Mật khẩu không chính xác. Vui lòng thử lại.");
             setError(msg);
             enqueueSnackbar(msg, {variant: "error"});

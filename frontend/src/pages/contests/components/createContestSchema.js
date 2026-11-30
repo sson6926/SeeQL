@@ -2,7 +2,7 @@ import {z} from "zod";
 import dayjs from "dayjs";
 import {CONTEST_MODE, CONTEST_VISIBILITY} from "@constants/contestConstants.js";
 
-export const createContestSchema = z.object({
+export const buildContestSchema = (isEdit = false) => z.object({
     title: z.string()
         .trim()
         .min(1, "Tiêu đề không được để trống")
@@ -29,7 +29,7 @@ export const createContestSchema = z.object({
         .optional()
         .or(z.literal(""))
 }).refine((data) => {
-    if (data.visibility === CONTEST_VISIBILITY.PRIVATE) {
+    if (!isEdit && data.visibility === CONTEST_VISIBILITY.PRIVATE) {
         return Boolean(data.password && data.password.trim().length > 0);
     }
     return true;
@@ -45,3 +45,5 @@ export const createContestSchema = z.object({
     message: "Thời gian kết thúc phải sau thời gian bắt đầu",
     path: ["endTime"]
 });
+
+export const createContestSchema = buildContestSchema(false);

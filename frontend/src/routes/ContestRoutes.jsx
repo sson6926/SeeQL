@@ -54,6 +54,18 @@ export const ContestRoutes = () => (
             </Route>
         </Route>
 
+        <Route
+            key="public-contest-routes"
+            element={
+                <SidebarLayout
+                    sidebarSections={STUDENT_SIDEBAR_SECTIONS}
+                    navbarConfig={WORKSPACE_NAVBAR_CONFIG}
+                />
+            }
+        >
+            <Route path="/contests/:slug" element={<ContestDetailPage />} />
+        </Route>
+
         <Route element={<ProtectedRoute allowedRoles={[USER_ROLES.USER]} />}>
             <Route
                 key="student-contest-routes"
