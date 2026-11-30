@@ -1,7 +1,7 @@
 import {useState} from "react";
 import {useNavigate} from "react-router-dom";
 import {useMutation, useQuery, useQueryClient} from "@tanstack/react-query";
-import {Badge, Box, Divider, IconButton, Menu, MenuItem, Typography} from "@mui/material";
+import {Badge, Box, Button, Divider, IconButton, Menu, MenuItem, Typography} from "@mui/material";
 import {NotificationsOutlined} from "@mui/icons-material";
 import dayjs from "dayjs";
 import {useAuth} from "@hooks/auth/useAuth.js";
@@ -41,9 +41,7 @@ export const NotificationsButton = () => {
             markReadMutation.mutate(item.id);
         }
         handleClose();
-        if (item.contestSlug) {
-            navigate(`/contests/${item.contestSlug}`);
-        }
+        navigate(`/notifications/${item.id}`, {state: {notification: item}});
     };
 
     return (
@@ -142,6 +140,21 @@ export const NotificationsButton = () => {
                         </MenuItem>
                     ))
                 )}
+
+                <Divider />
+                <Box sx={{p: 1, textAlign: "center"}}>
+                    <Button
+                        fullWidth
+                        size="small"
+                        onClick={() => {
+                            handleClose();
+                            navigate("/notifications");
+                        }}
+                        sx={{textTransform: "none", fontWeight: 700, fontSize: "0.8125rem"}}
+                    >
+                        Xem tất cả thông báo
+                    </Button>
+                </Box>
             </Menu>
         </Box>
     );

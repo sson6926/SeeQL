@@ -1,16 +1,22 @@
-import {useMemo} from "react";
-import {Box, Typography} from "@mui/material";
+import {useMemo, useState} from "react";
+import {Alert, Box, CircularProgress, Typography} from "@mui/material";
+import {useQuery} from "@tanstack/react-query";
 import {useDocumentTitle} from "@hooks/useDocumentTitle.js";
 import {useAuth} from "@hooks/auth/useAuth.js";
+import {
+    getAdminDashboardData,
+    getStudentDashboardData,
+    getTeacherDashboardData
+} from "@services/dashboardService.js";
 import {StudentDashboard} from "./components/StudentDashboard.jsx";
 import {TeacherDashboard} from "./components/TeacherDashboard.jsx";
 import {AdminDashboard} from "./components/AdminDashboard.jsx";
-import {adminMockData, studentMockData, teacherMockData} from "./mockDashboardData.js";
 
 export const DashboardPage = () => {
     useDocumentTitle("Bảng điều khiển");
 
-    const {activeRole} = useAuth();
+    const {activeRole, user} = useAuth();
+    const [activityYear, setActivityYear] = useState(() => new Date().getFullYear());
 
     const currentRole = useMemo(() => {
         const cleanRole = activeRole ? String(activeRole).toLowerCase().replace(/^role_/, "") : "";
@@ -18,6 +24,16 @@ export const DashboardPage = () => {
         if (cleanRole === "admin") return "admin";
         return "student";
     }, [activeRole]);
+
+    const {data, isLoading, isError} = useQuery({
+        queryKey: ["dashboard", currentRole, user?.id, currentRole === "student" ? activityYear : null],
+        queryFn: () => {
+            if (currentRole === "admin") return getAdminDashboardData();
+            if (currentRole === "teacher") return getTeacherDashboardData();
+            return getStudentDashboardData(activityYear);
+        },
+        enabled: Boolean(user?.id)
+    });
 
     return (
         <Box sx={{pb: 6}}>
@@ -30,9 +46,27 @@ export const DashboardPage = () => {
                 </Typography>
             </Box>
 
-            {currentRole === "student" && <StudentDashboard data={studentMockData} />}
-            {currentRole === "teacher" && <TeacherDashboard data={teacherMockData} />}
-            {currentRole === "admin" && <AdminDashboard data={adminMockData} />}
+            {isLoading ? (
+                <Box sx={{py: 8, display: "flex", justifyContent: "center"}}>
+                    <CircularProgress size={32} />
+                </Box>
+            ) : isError || !data ? (
+                <Alert severity="error" sx={{borderRadius: 1.5}}>
+                    Không thể tải dữ liệu thống kê từ máy chủ. Vui lòng thử lại sau.
+                </Alert>
+            ) : (
+                <>
+                    {currentRole === "student" && (
+                        <StudentDashboard
+                            data={data}
+                            activityYear={activityYear}
+                            onActivityYearChange={setActivityYear}
+                        />
+                    )}
+                    {currentRole === "teacher" && <TeacherDashboard data={data} />}
+                    {currentRole === "admin" && <AdminDashboard data={data} />}
+                </>
+            )}
         </Box>
     );
 };

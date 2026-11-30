@@ -6,7 +6,7 @@ import {DashboardDifficultyCard} from "./DashboardDifficultyCard.jsx";
 import {StudentTopicProgressCard} from "./StudentTopicProgressCard.jsx";
 import {ActivityHeatmap} from "./ActivityHeatmap.jsx";
 
-export const StudentDashboard = ({data}) => {
+export const StudentDashboard = ({data, activityYear, onActivityYearChange}) => {
     const {
         streak,
         difficultyStats,
@@ -42,7 +42,12 @@ export const StudentDashboard = ({data}) => {
             </Grid>
 
             <Box>
-                <ActivityHeatmap weeks={heatmapWeeks} dataByYear={heatmapDataByYear} />
+                <ActivityHeatmap
+                    weeks={heatmapWeeks}
+                    dataByYear={heatmapDataByYear}
+                    selectedYear={activityYear}
+                    onYearChange={onActivityYearChange}
+                />
             </Box>
         </Box>
     );

@@ -14,6 +14,8 @@ export const ActivityHeatmap = ({
     weeks = [],
     dataByYear,
     years,
+    selectedYear: controlledYear,
+    onYearChange,
     title = "Nhật ký rèn luyện",
     statLabel = "Tổng bài giải trong năm",
     unit = "bài tập",
@@ -22,7 +24,13 @@ export const ActivityHeatmap = ({
     const theme = useTheme();
     const isDark = theme.palette.mode === "dark";
     const colors = isDark ? HEATMAP_COLORS.dark : HEATMAP_COLORS.light;
-    const [selectedYear, setSelectedYear] = useState(2026);
+    const [internalYear, setInternalYear] = useState(() => new Date().getFullYear());
+    const selectedYear = controlledYear ?? internalYear;
+
+    const handleYearChange = (nextYear) => {
+        if (controlledYear === undefined) setInternalYear(nextYear);
+        onYearChange?.(nextYear);
+    };
 
     const yearsList = years || (dataByYear ? Object.keys(dataByYear).map(Number).sort((a, b) => b - a) : DEFAULT_YEARS);
     const activeWeeks = dataByYear?.[selectedYear] || weeks;
@@ -72,7 +80,7 @@ export const ActivityHeatmap = ({
 
                 <Select
                     value={selectedYear}
-                    onChange={(e) => setSelectedYear(Number(e.target.value))}
+                    onChange={(e) => handleYearChange(Number(e.target.value))}
                     size="small"
                     aria-label="Chọn năm rèn luyện"
                     slotProps={{
