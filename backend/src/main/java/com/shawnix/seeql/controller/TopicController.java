@@ -1,0 +1,68 @@
+package com.shawnix.seeql.controller;
+
+import com.shawnix.seeql.dto.common.ApiResponse;
+import com.shawnix.seeql.dto.request.topic.CreateTopicRequest;
+import com.shawnix.seeql.dto.request.topic.UpdateTopicRequest;
+import com.shawnix.seeql.dto.response.topic.TopicResponse;
+import com.shawnix.seeql.service.TopicService;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
+
+@RestController
+@RequestMapping("/api/topics")
+@RequiredArgsConstructor
+public class TopicController {
+
+    private final TopicService topicService;
+
+    @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
+    public ApiResponse<TopicResponse> createTopic(@Valid @RequestBody CreateTopicRequest request) {
+        return ApiResponse.<TopicResponse>builder()
+                .code(HttpStatus.CREATED.value())
+                .message("Topic created successfully")
+                .data(topicService.createTopic(request))
+                .build();
+    }
+
+    @GetMapping
+    public ApiResponse<List<TopicResponse>> getAllTopics() {
+        return ApiResponse.<List<TopicResponse>>builder()
+                .code(HttpStatus.OK.value())
+                .message("Topics fetched successfully")
+                .data(topicService.getAllTopics())
+                .build();
+    }
+
+    @PutMapping("/{id}")
+    public ApiResponse<TopicResponse> updateTopic(@PathVariable Long id,
+                                                   @Valid @RequestBody UpdateTopicRequest request) {
+        return ApiResponse.<TopicResponse>builder()
+                .code(HttpStatus.OK.value())
+                .message("Topic updated successfully")
+                .data(topicService.updateTopic(id, request))
+                .build();
+    }
+
+    @DeleteMapping("/{id}")
+    public ApiResponse<Void> deleteTopic(@PathVariable Long id) {
+        topicService.deleteTopic(id);
+        return ApiResponse.<Void>builder()
+                .code(HttpStatus.OK.value())
+                .message("Topic deleted successfully")
+                .build();
+    }
+}
+

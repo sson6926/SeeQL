@@ -31,3 +31,16 @@ build/
 
 ### VS Code ###
 .vscode/
+
+node_modules/
+.venv/
+__pycache__/
+*.pyc
+
+### Local Maven repository used by the Docker build ###
+.m2repo/
+
+### Local Compose Override ###
+compose.override.yml
+.idea/
+.agents/

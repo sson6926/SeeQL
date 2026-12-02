@@ -1,0 +1,221 @@
+package com.shawnix.seeql.service;
+
+import com.shawnix.seeql.dto.common.PaginationResponse;
+import com.shawnix.seeql.dto.response.problem.ProblemDetailResponse;
+import com.shawnix.seeql.dto.response.problem.ProblemResponse;
+import com.shawnix.seeql.dto.response.problem.ProblemSampleCase;
+import com.shawnix.seeql.dto.response.problem.ProblemSummaryResponse;
+import com.shawnix.seeql.dto.response.topic.TopicRefResponse;
+import com.shawnix.seeql.dto.response.user.UserRefResponse;
+import com.shawnix.seeql.entity.Problem;
+import com.shawnix.seeql.entity.ProblemDialect;
+import com.shawnix.seeql.enums.Difficulty;
+import com.shawnix.seeql.enums.QuestionStatus;
+import com.shawnix.seeql.enums.ProblemVisibility;
+import com.shawnix.seeql.enums.SqlDialect;
+import com.shawnix.seeql.exception.AppException;
+import com.shawnix.seeql.exception.ErrorCode;
+import com.shawnix.seeql.repository.ProblemDialectRepository;
+import com.shawnix.seeql.repository.ProblemRepository;
+import com.shawnix.seeql.repository.ProblemTopicRepository;
+import com.shawnix.seeql.repository.TestCaseRepository;
+import com.shawnix.seeql.repository.TopicRepository;
+import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.Comparator;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
+
+@Service
+@RequiredArgsConstructor
+@Transactional(readOnly = true)
+public class ProblemService {
+
+    private final ProblemRepository problemRepository;
+    private final TopicRepository topicRepository;
+    private final ProblemTopicRepository problemTopicRepository;
+    private final TestCaseRepository testCaseRepository;
+    private final ProblemDialectRepository problemDialectRepository;
+    private final MinioService minioService;
+
+    public PaginationResponse<ProblemSummaryResponse> searchProblems(
+            Long topicId,
+            Difficulty difficulty,
+            SqlDialect dialect,
+            String keyword,
+            Pageable pageable
+    ) {
+        if (topicId != null && !topicRepository.existsById(topicId)) {
+            throw new AppException(ErrorCode.TOPIC_NOT_FOUND);
+        }
+        String normalizedKeyword = (keyword == null || keyword.isBlank()) ? null : keyword.trim();
+        Page<Problem> page = problemRepository.search(topicId, difficulty, dialect, normalizedKeyword, pageable);
+
+        List<Long> problemIds = page.getContent().stream().map(Problem::getId).toList();
+        Map<Long, List<TopicRefResponse>> topicsMap = getTopicSummaries(problemIds);
+
+        return PaginationResponse.from(page, problem -> toSummary(problem, topicsMap.getOrDefault(problem.getId(), List.of())));
+    }
+
+    public PaginationResponse<ProblemSummaryResponse> searchProblems(
+            Long topicId,
+            Difficulty difficulty,
+            String keyword,
+            Pageable pageable
+    ) {
+        return searchProblems(topicId, difficulty, null, keyword, pageable);
+    }
+
+    public ProblemResponse getProblemById(Long id) {
+        Problem problem = problemRepository.findByIdAndDeletedAtIsNull(id)
+                .orElseThrow(() -> new AppException(ErrorCode.PROBLEM_NOT_FOUND));
+        requirePublished(problem);
+        return toResponse(problem);
+    }
+
+    public ProblemDetailResponse getProblemBySlug(String slug) {
+        return getProblemBySlug(slug, null);
+    }
+
+    public ProblemDetailResponse getProblemBySlug(String slug, SqlDialect requestedDialect) {
+        Problem problem = problemRepository.findBySlugAndDeletedAtIsNull(slug)
+                .orElseThrow(() -> new AppException(ErrorCode.PROBLEM_NOT_FOUND));
+        requirePublished(problem);
+        return toDetail(problem, requestedDialect);
+    }
+
+    // --- Helpers ---
+
+    private boolean isAdminOrTeacher() {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth == null || !auth.isAuthenticated()) {
+            return false;
+        }
+        return auth.getAuthorities().stream()
+                .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN") || a.getAuthority().equals("ROLE_TEACHER"));
+    }
+
+    private void requirePublished(Problem problem) {
+        if (isAdminOrTeacher()) {
+            return;
+        }
+        if (problem.getStatus() != QuestionStatus.PUBLISHED || problem.getVisibility() != ProblemVisibility.PUBLIC) {
+            throw new AppException(ErrorCode.PROBLEM_NOT_FOUND);
+        }
+    }
+
+    private ProblemResponse toResponse(Problem problem) {
+        return ProblemResponse.builder()
+                .id(problem.getId())
+                .title(problem.getTitle())
+                .slug(problem.getSlug())
+                .content(minioService.readText(problem.getContentKey()))
+                .questionType(problem.getQuestionType())
+                .difficulty(problem.getDifficulty())
+                .status(problem.getStatus())
+                .visibility(problem.getVisibility())
+                .timeLimit(problem.getTimeLimit())
+                .createdAt(problem.getCreatedAt())
+                .author(UserRefResponse.builder()
+                        .id(problem.getCreatedBy().getId())
+                        .name(problem.getCreatedBy().getName())
+                        .build())
+                .topics(getTopicSummaries(List.of(problem.getId())).getOrDefault(problem.getId(), List.of()))
+                .build();
+    }
+
+    public ProblemDetailResponse toDetail(Problem problem, SqlDialect requestedDialect) {
+        List<ProblemDialect> activeDialects = problemDialectRepository.findByProblem_IdAndIsActiveTrue(problem.getId());
+
+        List<SqlDialect> supportedDialects = activeDialects.stream()
+                .map(ProblemDialect::getDialect)
+                .toList();
+
+        ProblemDialect selectedDialect = null;
+        if (requestedDialect != null) {
+            selectedDialect = activeDialects.stream()
+                    .filter(pd -> pd.getDialect() == requestedDialect)
+                    .findFirst()
+                    .orElse(null);
+        }
+
+        if (selectedDialect == null && !activeDialects.isEmpty()) {
+            selectedDialect = activeDialects.stream()
+                    .filter(pd -> pd.getDialect() == SqlDialect.MYSQL)
+                    .findFirst()
+                    .orElse(activeDialects.get(0));
+        }
+
+        String schema = null;
+        List<ProblemSampleCase> sampleTestCases = List.of();
+        SqlDialect currentDialect = null;
+
+        if (selectedDialect != null) {
+            currentDialect = selectedDialect.getDialect();
+            if (selectedDialect.getSchemaContentKey() != null && !selectedDialect.getSchemaContentKey().isBlank()) {
+                schema = minioService.readText(selectedDialect.getSchemaContentKey());
+            }
+            sampleTestCases = testCaseRepository
+                    .findByDialect_IdAndIsSampleTrueOrderByOrderIndexAscIdAsc(selectedDialect.getId()).stream()
+                    .map(tc -> ProblemSampleCase.builder()
+                            .id(tc.getId())
+                            .seed(tc.getSeedDataKey() != null ? minioService.readText(tc.getSeedDataKey()) : null)
+                            .build())
+                    .toList();
+        }
+
+        return ProblemDetailResponse.builder()
+                .id(problem.getId())
+                .title(problem.getTitle())
+                .slug(problem.getSlug())
+                .content(minioService.readText(problem.getContentKey()))
+                .questionType(problem.getQuestionType())
+                .difficulty(problem.getDifficulty())
+                .status(problem.getStatus())
+                .visibility(problem.getVisibility())
+                .timeLimit(problem.getTimeLimit())
+                .createdAt(problem.getCreatedAt())
+                .author(UserRefResponse.builder()
+                        .id(problem.getCreatedBy().getId())
+                        .name(problem.getCreatedBy().getName())
+                        .build())
+                .topics(getTopicSummaries(List.of(problem.getId())).getOrDefault(problem.getId(), List.of()))
+                .currentDialect(currentDialect)
+                .schema(schema)
+                .sampleTestCases(sampleTestCases)
+                .supportedDialects(supportedDialects)
+                .build();
+    }
+
+    private ProblemSummaryResponse toSummary(Problem problem, List<TopicRefResponse> topics) {
+        return ProblemSummaryResponse.builder()
+                .id(problem.getId())
+                .title(problem.getTitle())
+                .slug(problem.getSlug())
+                .questionType(problem.getQuestionType())
+                .difficulty(problem.getDifficulty())
+                .visibility(problem.getVisibility())
+                .author(problem.getCreatedBy() != null ? UserRefResponse.builder()
+                        .id(problem.getCreatedBy().getId())
+                        .name(problem.getCreatedBy().getName())
+                        .build() : null)
+                .topics(topics)
+                .build();
+    }
+
+    private Map<Long, List<TopicRefResponse>> getTopicSummaries(List<Long> problemIds) {
+        if (problemIds.isEmpty()) return Map.of();
+        return problemTopicRepository.findWithTopicsByProblemIds(problemIds).stream()
+                .sorted(Comparator.comparing(pt -> pt.getTopic().getName(), String.CASE_INSENSITIVE_ORDER))
+                .collect(Collectors.groupingBy(pt -> pt.getProblem().getId(), Collectors.mapping(
+                        pt -> TopicRefResponse.builder().id(pt.getTopic().getId())
+                                .name(pt.getTopic().getName()).build(), Collectors.toList())));
+    }
+}

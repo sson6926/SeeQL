@@ -1,0 +1,270 @@
+services:
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: seeql
+      MYSQL_ROOT_PASSWORD: root
+    ports:
+      - "127.0.0.1:3307:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-proot"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 20s
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    command: redis-server --appendonly yes --requirepass redis
+    ports:
+      - "127.0.0.1:6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "-a", "redis", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 5s
+    restart: unless-stopped
+
+  minio:
+    image: alpine/minio@sha256:cf23643a6cf9ce159c57643ceb88279e431262282428c9e0bf3a7ef1a97e84b4
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: admin
+      MINIO_ROOT_PASSWORD: admin123
+    expose:
+      - "9000"
+      - "9001"
+    volumes:
+      - minio_data:/data
+    user: "0:0"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:9000/minio/health/live"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    restart: unless-stopped
+
+  minio-init:
+    image: seeql-judge-worker:latest
+    depends_on:
+      minio:
+        condition: service_healthy
+    entrypoint:
+      - python
+      - -c
+      - |
+        import time
+        from minio import Minio
+
+        client = Minio(
+            "minio:9000",
+            access_key="admin",
+            secret_key="admin123",
+            secure=False,
+        )
+        for attempt in range(60):
+            try:
+                if not client.bucket_exists("seeql"):
+                    client.make_bucket("seeql")
+                break
+            except Exception:
+                if attempt == 59:
+                    raise
+                time.sleep(2)
+    restart: "no"
+
+  rabbitmq:
+    image: rabbitmq:4.1-management-alpine
+    environment:
+      RABBITMQ_DEFAULT_USER: judge
+      RABBITMQ_DEFAULT_PASS: judge
+    ports:
+      - "127.0.0.1:5672:5672"
+      - "127.0.0.1:15672:15672"
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/seeql?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: root
+      MINIO_URL: http://minio:9000
+      MINIO_ACCESS_KEY: admin
+      MINIO_SECRET_KEY: admin123
+      MINIO_BUCKET_NAME: seeql
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      REDIS_PASSWORD: redis
+      SPRING_RABBITMQ_HOST: rabbitmq
+      SPRING_RABBITMQ_USERNAME: judge
+      SPRING_RABBITMQ_PASSWORD: judge
+      APP_JUDGE_ENABLED: "true"
+      APP_JUDGE_ACTIVE_CACHE_TTL_SECONDS: 1800
+      APP_JUDGE_FINAL_CACHE_TTL_SECONDS: 3600
+      AUTH_COOKIE_SECURE: "true"
+      AUTH_ALLOWED_ORIGINS: https://seeql.sonlab
+    ports:
+      - "100.99.204.46:8080:8080"
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      minio-init:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8080"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        VITE_BASE_API_URL: http://localhost:8080/api
+        VITE_SOCKET_URL: http://localhost:9092
+    ports:
+      - "127.0.0.1:5174:80"
+    restart: unless-stopped
+
+  # ==========================================
+  # MySQL Judge Pod (Worker + Sandbox on tmpfs)
+  # ==========================================
+  mysql-sandbox:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpassword
+    tmpfs:
+      - /var/lib/mysql:rw,noexec,nosuid,size=512m
+    command:
+      - --performance-schema=OFF
+      - --innodb-buffer-pool-size=32M
+      - --skip-log-bin
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-prootpassword"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
+    restart: unless-stopped
+
+  judge-worker-mysql:
+    image: seeql-judge-worker:latest
+    build:
+      context: ./judge-worker
+      dockerfile: Dockerfile
+    network_mode: "service:mysql-sandbox"
+    environment:
+      DB_ENGINE: "mysql"
+      RABBITMQ_URL: amqp://judge:judge@rabbitmq:5672/
+      RABBITMQ_RUN_QUEUE: judge.run.mysql
+      RABBITMQ_SUBMIT_QUEUE: judge.submit.mysql
+      RABBITMQ_RESULT_EXCHANGE: judge.results
+      RABBITMQ_RESULT_ROUTING_KEY: result
+      RABBITMQ_RETRY_EXCHANGE: judge.retry
+      MINIO_ENDPOINT: minio:9000
+      MINIO_ACCESS_KEY: admin
+      MINIO_SECRET_KEY: admin123
+      MINIO_BUCKET: seeql
+      MINIO_SECURE: "false"
+      SANDBOX_DB_HOST: "127.0.0.1"
+      SANDBOX_DB_PORT: 3306
+      SANDBOX_DB_ADMIN_USER: root
+      SANDBOX_DB_ADMIN_PASSWORD: rootpassword
+      MAX_RESULT_ROWS: 100
+      MAX_RESULT_COLUMNS: 50
+      MAX_CELL_LENGTH: 1000
+      MAX_RUN_RESULT_BYTES: 512000
+    depends_on:
+      mysql-sandbox:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      backend:
+        condition: service_healthy
+      minio-init:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  # ==========================================
+  # MSSQL Judge Pod (Worker + Sandbox on tmpfs)
+  # ==========================================
+  mssql-sandbox:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: "Your_Strong_Password123!"
+      MSSQL_PID: "Express"
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P 'Your_Strong_Password123!' -C -Q 'SELECT 1' || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 20s
+    restart: unless-stopped
+
+  judge-worker-mssql:
+    build:
+      context: ./judge-worker
+      dockerfile: Dockerfile
+    network_mode: "service:mssql-sandbox"
+    environment:
+      DB_ENGINE: "mssql"
+      RABBITMQ_URL: amqp://judge:judge@rabbitmq:5672/
+      RABBITMQ_RUN_QUEUE: judge.run.mssql
+      RABBITMQ_SUBMIT_QUEUE: judge.submit.mssql
+      RABBITMQ_RESULT_EXCHANGE: judge.results
+      RABBITMQ_RESULT_ROUTING_KEY: result
+      RABBITMQ_RETRY_EXCHANGE: judge.retry
+      MINIO_ENDPOINT: minio:9000
+      MINIO_ACCESS_KEY: admin
+      MINIO_SECRET_KEY: admin123
+      MINIO_BUCKET: seeql
+      MINIO_SECURE: "false"
+      SANDBOX_DB_HOST: "127.0.0.1"
+      SANDBOX_DB_PORT: 1433
+      SANDBOX_DB_ADMIN_USER: sa
+      SANDBOX_DB_ADMIN_PASSWORD: "Your_Strong_Password123!"
+      MAX_RESULT_ROWS: 100
+      MAX_RESULT_COLUMNS: 50
+      MAX_CELL_LENGTH: 1000
+      MAX_RUN_RESULT_BYTES: 512000
+    depends_on:
+      mssql-sandbox:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      backend:
+        condition: service_healthy
+      minio-init:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+volumes:
+  rabbitmq_data:
+  mysql_data:
+  redis_data:
+  minio_data:

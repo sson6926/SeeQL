@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 555.5 555.5">
+    <defs>
+        <style>
+            .seeql-bg-circle {
+                fill: #ffffff;
+                stroke: rgba(0, 0, 0, 0.08);
+                stroke-width: 8;
+            }
+            .seeql-logo-path {
+                fill: url(#seeql-linear-gradient);
+            }
+            @media (prefers-color-scheme: dark) {
+                .seeql-bg-circle {
+                    fill: #18181b;
+                    stroke: rgba(255, 255, 255, 0.16);
+                }
+                .seeql-logo-path {
+                    fill: #f0f0f0;
+                }
+            }
+        </style>
+        <linearGradient id="seeql-linear-gradient" x1="432.62" y1="87.68" x2="52.48" y2="467.82" gradientUnits="userSpaceOnUse">
+            <stop offset="0.26" stop-color="#0558f5"/>
+            <stop offset="0.65" stop-color="#004ac6"/>
+        </linearGradient>
+        <filter id="badge-shadow" x="-10%" y="-10%" width="120%" height="120%">
+            <feDropShadow dx="0" dy="8" stdDeviation="12" flood-color="#000000" flood-opacity="0.15"/>
+        </filter>
+    </defs>
+    <!-- Background circle badge ensuring 100% visibility on all browser themes -->
+    <circle class="seeql-bg-circle" cx="277.75" cy="277.75" r="260" filter="url(#badge-shadow)"/>
+    <!-- Centered SeeQL Logo -->
+    <g transform="translate(35.2, 0)">
+        <path class="seeql-logo-path" d="M235.05,2,7.5,133.38a15,15,0,0,0-7.5,13V409.13a15,15,0,0,0,7.5,13L235.05,553.49a15,15,0,0,0,15,0L477.6,422.12a15,15,0,0,0,7.5-13V146.37a15,15,0,0,0-7.5-13L250.05,2A15,15,0,0,0,235.05,2ZM336.27,357.83,250.05,407.6a15,15,0,0,1-15,0L133.84,349.17a15,15,0,0,1-7.5-13V219.32a15,15,0,0,1,7.5-13L235.05,147.9a15,15,0,0,1,15,0l86.22,49.78a15,15,0,0,1,0,26L265,264.77a15,15,0,0,0,0,26l71.23,41.12A15,15,0,0,1,336.27,357.83Z"/>
+    </g>
+</svg>

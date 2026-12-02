@@ -1,0 +1,1 @@
+"""Judge input storage adapters."""
