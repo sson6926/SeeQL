@@ -1,9 +1,10 @@
 import json
 from uuid import uuid4
 
-from sqlalchemy import delete, literal_column, select
+from sqlalchemy import delete, literal_column, select, update
 
 from app.infrastructure.database.models import (
+    NOW,
     Conversation,
     LLMCall,
     Message,
@@ -30,18 +31,35 @@ class ConversationRepository:
             result = row.as_dict()
         return result
 
-    async def list(self, user_id):
+    async def list(self, user_id, problem_id=None):
         async with self.sessions() as session:
+            stmt = select(Conversation).where(Conversation.user_id == user_id)
+            if problem_id is not None:
+                stmt = stmt.where(Conversation.problem_id == problem_id)
             rows = await session.scalars(
-                select(Conversation)
-                .where(Conversation.user_id == user_id)
-                .order_by(
+                stmt.order_by(
                     Conversation.updated_at.desc(),
                     literal_column("conversations.rowid").desc(),
-                )
-                .limit(MAX_CONVERSATIONS_LIST)
+                ).limit(MAX_CONVERSATIONS_LIST)
             )
             return [r.as_dict() for r in rows]
+
+    @settled_write
+    async def rename(self, cid, user_id, title):
+        async with self.sessions.begin() as session:
+            result = await session.execute(
+                update(Conversation)
+                .where(Conversation.id == cid, Conversation.user_id == user_id)
+                .values(title=title, updated_at=NOW)
+            )
+            if result.rowcount == 0:
+                return None
+            row = await session.scalar(
+                select(Conversation).where(
+                    Conversation.id == cid, Conversation.user_id == user_id
+                )
+            )
+            return row.as_dict() if row else None
 
     async def get(self, cid, user_id):
         async with self.sessions() as session:
