@@ -49,7 +49,7 @@ Disconnect hủy tác vụ, đóng upstream và lưu partial output nếu đã n
 Mặc định: data/seeql-ai-v2.db. ORM models ở app/infrastructure/database/models.py, có 5 bảng:
 
 - conversations: owner, slug bài, tiêu đề và timestamps.
-- turns: mode, status, error và timestamps.
+- turns: status, error và timestamps.
 - messages: user/assistant/tool; user content chứa JSON message + sql.
 - llm_calls: model, usage, status, latency và finish reason.
 - tool_executions: arguments, result, status và latency.

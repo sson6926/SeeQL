@@ -21,7 +21,7 @@ class ChatRepository:
         self.sessions = session_factory
 
     @settled_write
-    async def start_turn(self, cid, user_id, mode, content, tid=None):
+    async def start_turn(self, cid, user_id, content, tid=None):
         tid = tid or str(uuid4())
         async with self.sessions.begin() as session:
             await session.connection(
@@ -39,7 +39,7 @@ class ChatRepository:
                 )
             ):
                 raise Busy()
-            session.add(Turn(id=tid, conversation_id=cid, mode=mode))
+            session.add(Turn(id=tid, conversation_id=cid))
             await session.flush()
             session.add(Message(turn_id=tid, role="user", content=content))
             await session.execute(

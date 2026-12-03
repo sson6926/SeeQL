@@ -30,7 +30,6 @@ async def main(base, problem_id):
         body = {
             "conversation_id": cid,
             "problem_id": problem_id,
-            "mode": "CHAT",
             "message": "Hãy gọi get_problem cho bài hiện tại, sau đó gợi ý một bước nhỏ để bắt đầu. Không đưa đáp án.",
         }
         events = []
