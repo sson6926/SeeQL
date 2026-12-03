@@ -3,8 +3,7 @@ services:
     build: .
     env_file: .env
     environment:
-      DATABASE_PATH: /app/data/seeql.db
-      FIXTURES_PATH: /app/fixtures/problems.json
+      DATABASE_PATH: /app/data/seeql-ai-v2.db
     volumes:
       - seeql-data:/app/data
     ports:

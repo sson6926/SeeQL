@@ -1,0 +1,17 @@
+from fastapi import Request
+
+
+def get_backend(request: Request):
+    return request.app.state.backend
+
+
+def get_conversations(request: Request):
+    return request.app.state.conversations
+
+
+def get_chat(request: Request):
+    return request.app.state.chat
+
+
+def get_settings(request: Request):
+    return request.app.state.settings

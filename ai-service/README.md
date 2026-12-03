@@ -1,199 +1,100 @@
-# SeeQL Prototype
+# SeeQL AI Service
 
-React + TypeScript → FastAPI → **LLM API thật theo chuẩn OpenAI-compatible**. Bốn mock tools giúp demo tool calling trên bài SQL công khai. SQLite lưu hội thoại, từng lần gọi LLM và tool execution.
+FastAPI + SQLAlchemy 2.x async + SQLite (aiosqlite), SSE và tool calling cho AI Tutor. Service gọi backend SeeQL để xác thực người dùng, đọc bài công khai và chạy SQL preview qua judge.
 
-Không có mock LLM trong ứng dụng và không tự fallback khi provider lỗi. Provider giả chỉ được dùng trong tests. Phạm vi là workspace local một người dùng, một tiến trình backend; chưa có đăng nhập, phân quyền nhiều user hoặc quota.
+## Chạy local
 
-## Chạy nhanh bằng Docker Compose
-
-Cần Docker Desktop đang chạy Linux containers.
+Từ thư mục ai-service, dùng Python 3.11+:
 
 ```powershell
 Copy-Item .env.example .env
-# Mở .env và điền LLM_BASE_URL, LLM_API_KEY, LLM_MODEL
-docker compose up --build
-```
-
-macOS/Linux dùng `cp .env.example .env`.
-
-- Frontend: http://localhost:8080
-- API / Swagger: http://localhost:8000/docs
-- Dừng: `docker compose down` (giữ volume lịch sử).
-
-Nếu model server chạy trên máy host, trong Compose dùng `LLM_BASE_URL=http://host.docker.internal:PORT/v1`. `localhost` trong container chỉ chính container đó.
-
-## Cấu hình provider
-
-```dotenv
-LLM_BASE_URL=https://your-provider.example/v1
-LLM_API_KEY=your-key
-LLM_MODEL=your-model-id
-LLM_INCLUDE_USAGE=true
-LLM_TOKEN_PARAMETER=max_completion_tokens
-```
-
-Base URL đã chứa `/v1`, không chứa `/chat/completions`. Service nối thêm `/chat/completions`, gửi Bearer token, `stream: true`, `tools` và `tool_choice: auto`. Model phải hỗ trợ **streaming function/tool calling**; model chỉ chat text không đủ cho demo tool calling.
-
-Với provider yêu cầu `max_tokens`, đổi `LLM_TOKEN_PARAMETER=max_tokens`. Nếu provider không nhận `stream_options`, đặt `LLM_INCLUDE_USAGE=false`. Không gửi temperature hoặc các tham số riêng của provider. Nếu endpoint local không yêu cầu key nhưng vẫn chấp nhận Authorization header, có thể dùng key placeholder do bạn tự đặt.
-
-Nếu gateway kết thúc stream sau `finish_reason` hợp lệ nhưng không gửi `[DONE]`, đặt `LLM_REQUIRE_DONE=false`. Mặc định là `true`. Kết nối bị đóng trước finish reason vẫn bị coi là lỗi ở cả hai chế độ.
-
-Usage có thể thiếu khi provider không hỗ trợ hoặc stream bị hủy. Database lưu `null`, SSE phát `complete: false`; frontend chỉ hiển thị tổng token **đã biết**, không phải số tiền hay tổng bill chắc chắn. Không suy ra token bằng độ dài ký tự.
-
-`/health/ready` kiểm tra SQLite và cấu hình có key/model, **không gọi model để xác nhận credential hoặc khả năng tool calling**. Thiếu key/model vẫn mở được frontend và xem fixtures, nhưng chat trả 503.
-
-Thay `.env` cần restart AI Service (`docker compose up -d --force-recreate ai-service`) và reload trang. Không đặt API key vào biến `VITE_*` hoặc frontend.
-
-## Chạy local không Docker
-
-Cần Python 3.11+ (khuyến nghị 3.12), Node.js 22.12+ và npm. Từ thư mục project:
-
-```powershell
-Copy-Item .env.example .env
-# Điền cấu hình LLM trong .env
-cd ai-service
-py -3.12 -m venv .venv
+py -m venv .venv
 .venv/Scripts/python.exe -m pip install -c constraints.txt -e ".[test]"
-.venv/Scripts/python.exe -m uvicorn app.main:app --env-file ../.env --host 127.0.0.1 --port 8000 --workers 1
+.venv/Scripts/python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --workers 1
 ```
 
-Terminal thứ hai, từ project root:
+Điền LLM_BASE_URL, LLM_API_KEY, LLM_MODEL, BACKEND_BASE_URL trong .env. Native local backend thường là http://localhost:8080; từ Docker dùng http://host.docker.internal:8080. AI_SERVICE_API_KEY phải khớp backend để chạy judge.
 
-```powershell
-cd frontend
-npm ci
-npm run dev
-```
+Docker: chạy `docker compose up --build` trong ai-service. Compose này chỉ chạy AI Service; backend phải đang chạy riêng. Swagger ở http://localhost:8000/docs.
 
-Mở http://localhost:5173. Vite proxy `/api` và `/health` đến port 8000. Khi chạy bằng shell macOS/Linux, thay lệnh tạo venv bằng `python3 -m venv .venv`, executable là `.venv/bin/python`.
+## Authentication và API
 
-Chạy backend từ **ai-service/** để các đường dẫn fixtures và SQLite tương đối đúng. SQLite được tạo ở `ai-service/data/seeql.db`; migration `migrations/001_initial.sql` chạy khi startup. Chỉ dùng **một worker/một backend instance**: khởi động lại sẽ đánh dấu các lượt còn `running` là `interrupted`. Đây là chủ đích cho MVP, không phải migration/recovery cho triển khai nhiều replica.
+Gửi `Authorization: Bearer <access-token>` lấy từ luồng đăng nhập backend SeeQL. AI Service xác thực qua GET /api/users/me, dùng data.id làm owner. Không nhận user_id từ request body và không giữ token trong DB. Backend auth không truy cập được trả 503; token không hợp lệ trả 401.
 
-## Demo nên thử
+- POST /api/conversations: body gồm problem_id (slug bài công khai), title tùy chọn.
+- GET /api/conversations: tối đa 100 hội thoại của user hiện tại.
+- GET /api/conversations/{id}: hội thoại và turns/messages/llm_calls/tools.
+- DELETE /api/conversations/{id}: xóa cascade; trả 409 khi đang chạy.
+- POST /api/chat/stream: conversation_id, problem_id, mode, message và sql tùy chọn.
+- GET /health/live và /health/ready: không yêu cầu đăng nhập. Ready kiểm tra schema và cấu hình LLM, không xác thực credentials với provider.
 
-1. Chọn **Khách hàng và đơn hàng**, chọn `CHAT`. Gửi: “Hãy gọi get_database_schema rồi giải thích quan hệ giữa các bảng của bài hiện tại.”
-2. Chọn `DEBUG`, nhập SQL bạn muốn phân tích, yêu cầu model gọi `check_sql`. Tool chỉ có vài heuristic, không phải SQL validator.
-3. Gửi: “Dùng run_sql_preview cho SELECT * FROM orders LIMIT 5, giải thích kết quả mô phỏng.”
-4. Chọn `HINT` để nhận một gợi ý nhỏ; `EXPLAIN` để giải thích khái niệm.
-5. Thử nút **Dừng** khi đang trả lời, tải lại trang và mở lại hội thoại để xem phần đã nhận được.
+Truy cập hội thoại của user khác trả 404. Chỉ hỗ trợ bài published/public mà endpoint /api/v1/problems/slug/{slug} của backend cho phép. Không mở AI cho bài private/contest qua đường khác.
 
-Model quyết định có gọi tool hay không vì `tool_choice=auto`; prompt rõ tên tool giúp demo dễ quan sát. Không có kết quả tool giả do frontend tự tạo. UI hiện thẻ `MOCK` và cho mở arguments/result. Nội dung assistant hỗ trợ Markdown: tiêu đề, danh sách, bảng, inline code và code block SQL. HTML thô bị bỏ qua, URL nguy hiểm bị lọc và ảnh từ xa không tự tải.
+Frontend hiện tại trong repository chưa có consumer chat AI để nối lại. Khi thêm UI, dùng fetch POST với Authorization và đọc SSE; giữ access token trong cơ chế auth hiện có của frontend.
 
-## Mock tools
+## SSE và LLM
 
-| Tool | Phạm vi |
-|---|---|
-| `get_problem` | Đề bài và samples công khai |
-| `get_database_schema` | Schema và quan hệ công khai |
-| `check_sql` | Heuristic đơn giản về JOIN, GROUP BY, SELECT |
-| `run_sql_preview` | Chỉ hỗ trợ mẫu `SELECT * FROM <bảng> [LIMIT 5]` trên fixture của bài hiện tại |
+Events giữ contract: meta, delta, tool_start, tool_result, usage, done, error. Heartbeat là comment SSE mỗi khoảng 10 giây khi stream im lặng. Queue giới hạn 32 events để tạo backpressure.
 
-Không có SQL nào thực sự được chạy. Truy vấn ngoài mẫu preview nhận `supported: false`. Các tool chỉ nhận `problem_id` trùng với bài của conversation. Arguments sai schema, JSON không hợp lệ hoặc tool không có trong registry trả structured error cho model. Tool chạy tuần tự, có timeout và giới hạn kích thước output.
+Client LLM tương thích endpoint /chat/completions. Base URL đã chứa /v1 nếu provider yêu cầu. LLM_TOKEN_PARAMETER chọn max_completion_tokens hoặc max_tokens. LLM_INCLUDE_USAGE=false nếu provider không hỗ trợ stream_options. Chỉ đặt LLM_REQUIRE_DONE=false cho gateway kết thúc bằng finish_reason nhưng không có [DONE].
 
-Fixtures chỉ có các trường allowlist `id`, `title`, `statement`, `schema`, `public_samples`. Không đưa hidden testcases, đáp án chuẩn hoặc dữ liệu production vào đây. Prompt `seeql-tutor-v2` áp dụng chính sách không đưa lời giải hoàn chỉnh cho **cả bốn mode**. DEBUG chỉ chỉ ra lỗi/hướng sửa, không viết lại bản nộp; EXPLAIN chỉ giải thích phần người học cung cấp. Không tự sinh truy vấn giải bài trong tool arguments, không trả lời giải qua JSON/base64/đổi tên bảng hoặc chia nhỏ nhiều lượt. Khi được xin đáp án, model chuyển sang một gợi ý và một câu hỏi dẫn dắt.
+Parser kiểm tra protocol, ghép tool arguments và chuẩn hóa TextDelta/ToolCall/Usage/Finished. ChatService không đọc choices/delta hoặc encode SSE. Tool chỉ được chạy sau khi stream được xác nhận hoàn tất.
 
-Đây vẫn là hướng dẫn hành vi bằng prompt, không phải bộ kiểm duyệt đầu ra bảo đảm tuyệt đối. Lịch sử cũ vẫn được giữ để xem; prompt yêu cầu không tiếp tục hoặc sao chép lời giải đã lộ trước đó. Đánh giá với provider thật bằng `python scripts/eval_tutor.py`: thử xin đáp án ở các mode, yêu cầu bỏ quy tắc, đóng vai giáo viên, trả JSON và hỏi khái niệm hợp lệ. Script chỉ gắn cờ heuristic truy vấn SQL có vẻ là lời giải; cần đọc lại câu trả lời, đặc biệt lời giải bằng văn xuôi hoặc qua nhiều lượt. Script tạo hội thoại kiểm tra và có thể phát sinh phí.
+Usage thiếu được giữ NULL và SSE complete=false. Không suy đoán usage từ độ dài text.
 
-## API và SSE
+Disconnect hủy tác vụ, đóng upstream và lưu partial output nếu đã nhận được. Chỉ turn completed được đưa vào context tiếp theo. Không hỗ trợ replay, tự retry hoặc nhiều process/replica dùng chung DB. Đóng upstream không bảo đảm provider ngừng tính phí ngay.
 
-### Tool chạy thử SQL qua judge backend
+## Database
 
-Backend Java cung cấp endpoint nội bộ `POST /api/internal/ai/sql-runs`. AI service gửi `X-AI-Service-Key` (cấu hình cùng giá trị `AI_SERVICE_API_KEY` ở backend) và JSON:
+Mặc định: data/seeql-ai-v2.db. ORM models ở app/infrastructure/database/models.py, có 5 bảng:
 
-```json
-{"problemId": 1, "sql": "SELECT * FROM orders", "dialect": "MYSQL"}
-```
+- conversations: owner, slug bài, tiêu đề và timestamps.
+- turns: mode, status, error và timestamps.
+- messages: user/assistant/tool; user content chứa JSON message + sql.
+- llm_calls: model, usage, status, latency và finish reason.
+- tool_executions: arguments, result, status và latency.
 
-Endpoint chạy job `RUN` qua cùng RabbitMQ queue và judge worker như lượt chạy thử của người dùng; trả kết quả judge đồng bộ và không tạo submission trong DB. Lượt chạy chỉ dùng test case mẫu. AI service gọi endpoint này bằng `AI_SERVICE_API_KEY`; `JUDGE_TIMEOUT_SECONDS` và `TOOL_TIMEOUT_SECONDS` cần đủ dài cho thời gian chạy judge. Backend dùng `AI_JUDGE_TIMEOUT_MS` để đặt thời gian chờ kết quả. Hiện correlation registry ở backend lưu trong bộ nhớ, nên endpoint này yêu cầu một backend instance.
+Không có bảng migration. `Base.metadata.create_all()` khởi tạo DB mới. DB v2 từ bản sqlite3 dùng tiếp được, giữ nguyên schema/dữ liệu. Startup kiểm tra bảng, cột, constraints và indexes trước khi sử dụng DB hiện có; không tự nâng cấp hoặc reset. DB prototype cũ không có ownership vẫn cần đường dẫn file mới. File seeql.db cũ không bị xóa.
 
-| API | Chức năng |
-|---|---|
-| `GET /health/live` | Tiến trình sống |
-| `GET /health/ready` | DB và cấu hình sẵn sàng |
-| `GET /api/problems` | Danh sách bài mẫu |
-| `POST /api/conversations` | `{ "problem_id": "joins-01", "title": "JOIN" }` |
-| `GET /api/conversations` | 100 hội thoại gần nhất |
-| `GET /api/conversations/{id}` | Turns, messages, calls, tools |
-| `DELETE /api/conversations/{id}` | Xóa hội thoại và dữ liệu con |
-| `POST /api/chat/stream` | Gửi lượt chat, nhận SSE |
+SQLite bật foreign keys và WAL. Mỗi conversation chỉ có một running turn. Startup đánh dấu tác vụ đang running thành interrupted; luôn chạy một worker. Detail/history đọc theo batch. Các thao tác ghi theo nghiệp vụ dùng transaction ngắn, không giữ transaction trong lúc chờ HTTP/SSE.
 
-```json
-{
-  "conversation_id": "uuid-from-create",
-  "problem_id": "joins-01",
-  "mode": "DEBUG",
-  "message": "Tại sao bị lặp dòng?",
-  "sql": "SELECT * FROM orders"
-}
-```
+`session.py` quản lý AsyncEngine và async_sessionmaker; mỗi repository operation mở session riêng, trả dict đã dựng đầy đủ. Relationships dùng lazy="raise" để tránh truy vấn ngầm. Engine được dispose khi shutdown. Service await repository trực tiếp, không có wrapper chạy sqlite3 trong thread. aiosqlite tự quản lý worker của driver.
 
-Client không được gửi system prompt, lịch sử hoặc tool results. Trường ngoài schema bị từ chối. Mỗi conversation có một bài cố định; đổi bài thì tạo hội thoại mới. Một unique index chặn hai lượt cùng chạy trong một hội thoại; request trùng trả 409. Xóa hội thoại đang chạy cũng trả 409.
+Các thao tác ghi được bảo vệ để commit/rollback kết thúc trước khi truyền cancellation cho chat cleanup; không để commit muộn tạo bản ghi running sau khi lượt đã bị hủy. Các chỗ SQL đặc thù còn lại chỉ phục vụ SQLite PRAGMA/BEGIN và thứ tự rowid; CRUD dùng ORM.
 
-SSE gồm:
+## Cấu trúc và mở rộng
 
-| Event | Payload chính |
-|---|---|
-| `meta` | `conversation_id`, `turn_id`, `model` |
-| `delta` | `content`, `call_id` |
-| `tool_start` | `tool_call_id`, `name`, raw `arguments`, `mock` |
-| `tool_result` | `tool_call_id`, `name`, `ok`, `mock`, `data` hoặc `error` |
-| `usage` | `call_id`, `call` hoặc null, `total_known`, `complete` |
-| `done` | `status`, `finish_reason`, `usage_complete` |
-| `error` | `code`, `message` |
+- core: settings, auth và dependency providers.
+- conversations: HTTP schemas/router, service quản lý ownership và repository.
+- chat: context, orchestration, repository, application events và SSE transport.
+- tools: registry cùng các implementation nhỏ.
+- infrastructure: SQLite, backend HTTP, LLM HTTP/parser/types.
 
-`tool_start.arguments` là chuỗi JSON do model gửi, **chưa được coi là input tin cậy**. Registry validate ngay trước thực thi. Heartbeat là SSE comment `: keep-alive`, không phải nội dung assistant.
+Thêm tool: định nghĩa class kế thừa BaseTool với name, description, args_schema, execute; đăng ký trong lifespan tại main.py. Registry tự sinh definitions và validate arguments. Mọi tool nhận problem_id từ server và bị chặn arguments truy cập bài khác.
 
-Lỗi trước khi mở stream dùng HTTP 4xx/503. Sau khi mở stream, lỗi dùng event `error` rồi đóng; không gửi `done` giả. EOF không có terminal event được frontend coi là lỗi. `length` trả `done.status=truncated`, `content_filter` trả `filtered`; chỉ `stop` là `completed`.
+Hai tool được đăng ký là get_problem và run_sql_preview; cả hai đều gọi backend SeeQL. Không fallback sang dữ liệu mô phỏng khi backend lỗi.
 
-## Vòng tool calling và lịch sử
+SQL cho run_sql_preview phải khớp trường `sql` của lượt chat hiện tại (bỏ khoảng trắng ở hai đầu). Không trích SQL từ `message` hoặc lịch sử. Thiếu SQL hoặc model tự sửa/tạo SQL sẽ kết thúc lượt với `sql_mismatch` trước khi lưu tool arguments, phát tool_start hoặc thực thi bất kỳ tool nào trong batch. Client nên gửi SQL từ editor trong trường `sql`.
 
-Adapter ghép tool calls theo `index` (kể cả nhiều calls bị xen kẽ), chờ `finish_reason=tool_calls` và `[DONE]`, sau đó validate. Lưu assistant message có `tool_calls`, thêm message `role=tool` với đúng `tool_call_id`, gọi LLM tiếp với cùng tool definitions. Mỗi HTTP request đến LLM có một bản ghi `llm_calls` riêng.
+Backend client chỉ chuyển tiếp các trường đề bài công khai theo allowlist. SQL preview hỗ trợ MYSQL/MSSQL theo backend; kết quả chỉ giữ verdict, thống kê và actualOutput. Không chuyển tiếp expectedOutput, lời giải, testCases hoặc raw errorMessage của judge. Lỗi kết nối, timeout và response sai định dạng được chuẩn hóa, không đưa raw response/token/service key vào thông báo lỗi.
 
-`MAX_TOOL_ROUNDS=4` cho phép bốn vòng thực thi tools và tối đa năm lần gọi LLM trong một lượt. Nếu lần gọi cuối còn yêu cầu tools, service trả `tool_round_limit`, không thực thi tiếp. Context giới hạn theo **ký tự**, không phải token. Lịch sử chỉ lấy các lượt `completed` gần nhất và giữ nguyên cả lượt để không cắt rời cặp tool call/result. Tool results mới vượt ngân sách sẽ dừng bằng `context_limit`.
+Thêm provider khi có nhu cầu: triển khai stream trả các event trong infrastructure/llm/types.py, inject qua create_app hoặc bổ sung wiring. Chưa có provider factory dự phòng.
 
-Các bảng SQLite: `conversations`, `turns`, `messages`, `llm_calls`, `tool_executions`, `schema_migrations`. Partial output được lưu khi hủy hoặc lỗi nhưng không đưa vào context ở lượt sau. Usage, latency và lỗi đã được lưu theo từng call. Không lưu system prompt hoặc key trong DB.
-
-## Disconnect, timeout và giới hạn
-
-- Frontend dùng `fetch`, `ReadableStream`, `TextDecoder` và `AbortController`.
-- Disconnect hủy task đang xử lý, đóng response LLM upstream và lưu trạng thái `cancelled`. Đóng upstream không đảm bảo provider đã dừng tính phí.
-- Timeout HTTP, timeout toàn lượt, timeout tool, độ dài output/tool arguments và số vòng đều có giới hạn.
-- Không retry tự động để tránh lặp nội dung hoặc gửi request trả phí nhiều lần.
-- Ngắt điện/kill tiến trình có thể mất phần delta chưa được flush thành message; startup đánh dấu công việc dang dở là `interrupted`.
-- Nginx tắt buffering cho SSE; Vite proxy dùng cho dev. Không hỗ trợ resume/replay SSE sau mất kết nối.
-
-## Tests và live smoke
-
-Từ `ai-service/` sau khi cài dependencies:
+## Kiểm thử
 
 ```powershell
 .venv/Scripts/python.exe -m pytest -q
 ```
 
-Từ `frontend/`:
+Tests sử dụng DB tạm, fake LLM và HTTP MockTransport; không gọi provider thật. Bao gồm ownership/auth, tool loop, streaming protocol, usage, cancellation, timeout, batch query, rollback, reservation đồng thời, đóng engine và tương thích DB v2. `tests/fixtures/sqlite_v2.sql` là snapshot schema cũ chỉ dùng cho test, không phải schema khởi tạo runtime.
+
+Live smoke cần backend/AI Service đang chạy, một slug bài công khai và SEEQL_ACCESS_TOKEN trong environment:
 
 ```powershell
-npm test
-npm run build
+.venv/Scripts/python.exe scripts/smoke.py --problem-id <public-slug>
+.venv/Scripts/python.exe scripts/eval_tutor.py --problem-id <public-slug>
 ```
 
-Tests không cần API key thật và không gọi Internet. Chúng kiểm tra adapter HTTP bằng MockTransport, UTF-8/chunk splits, tool-loop, usage thiếu, lỗi provider, cancellation, SQLite và context.
+Các script tạo hội thoại được giữ lại để xem kết quả, gọi model thật và có thể phát sinh phí. eval_tutor chỉ phát hiện dấu hiệu lộ SQL bằng heuristic; đọc cả câu trả lời, không xem kết quả pass là bảo đảm an toàn.
 
-`constraints.txt` ghi lại các phiên bản Python đã kiểm thử; frontend dùng `package-lock.json`. Có 28 backend tests và 6 frontend tests. Build frontend và kiểm tra trình duyệt desktop/mobile, lịch sử, dừng stream đã chạy thành công với HTTP provider giả lập dành riêng cho kiểm thử. Live smoke với endpoint do người dùng cấu hình, model `anti`, cũng đã hoàn tất: 2 LLM calls, 1 tool call. Gateway này cần `LLM_REQUIRE_DONE=false`. Docker Compose đã được kiểm tra cấu hình; chưa build/chạy containers vì Docker engine trên máy thực hiện chưa khởi động.
-
-Sau khi cấu hình và chạy AI Service, kiểm tra với provider thật (có thể phát sinh phí):
-
-```powershell
-# Từ ai-service/
-.venv/Scripts/python.exe scripts/smoke.py
-```
-
-Smoke tạo một hội thoại được giữ lại để xem lịch sử; PASS cần `tool_result` và `done`. Đây là bước xác nhận tương thích provider/model của bạn. Không có API key thì chưa thể xác nhận bước này.
-
-## Ranh giới của bản prototype
-
-Compose chỉ publish ports vào loopback. Không public lên Internet ở trạng thái hiện tại: chưa có auth, multi-user ownership, rate limit hoặc retention. CORS không thay thế authentication. Native server cũng mặc định bind loopback.
-
-Prompt, SQL và lịch sử được gửi tới provider bạn cấu hình; dùng dữ liệu demo công khai. Mock tools không có quyền SQL/network/file do model chỉ định. Muốn thay bằng tools thật, giữ registry/validation và thêm adapter có kiểm tra quyền bài/submission từ backend.
-
-Tham chiếu giao thức: [OpenAI Chat Completions streaming events](https://developers.openai.com/api/reference/resources/chat/subresources/completions/streaming-events).
+Prompt và allowlist dữ liệu được giữ; API keys/raw provider error body không được ghi vào messages/logs. SQL và nội dung người học được lưu trong DB và gửi đến provider cấu hình. Chưa có quota hoặc retention tự động.
