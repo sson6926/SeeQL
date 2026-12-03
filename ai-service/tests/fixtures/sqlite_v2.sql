@@ -5,7 +5,6 @@ CREATE TABLE conversations (
 );
 CREATE TABLE turns (
  id TEXT PRIMARY KEY, conversation_id TEXT NOT NULL REFERENCES conversations(id) ON DELETE CASCADE,
- mode TEXT NOT NULL CHECK(mode IN ('CHAT','HINT','DEBUG','EXPLAIN')),
  status TEXT NOT NULL DEFAULT 'running' CHECK(status IN ('running','completed','truncated','filtered','error','cancelled','interrupted')),
  error_code TEXT, created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')), finished_at TEXT
 );

@@ -84,3 +84,60 @@ def test_context_limit_releases_turn(settings, backend):
         turn = client.get("/api/conversations/" + cid).json()["turns"][0]
         assert turn["status"] == "error" and turn["error_code"] == "context_limit"
         assert client.delete("/api/conversations/" + cid).status_code == 204
+
+
+def test_filter_conversations_by_problem_and_rename(settings, backend):
+    alice, bob = {"Authorization": "Bearer alice"}, {"Authorization": "Bearer bob"}
+    with TestClient(create_app(settings, backend=backend)) as client:
+        c1 = client.post(
+            "/api/conversations",
+            headers=alice,
+            json={"problem_id": "joins-01", "title": "First"},
+        ).json()["id"]
+        c2 = client.post(
+            "/api/conversations",
+            headers=alice,
+            json={"problem_id": "filter-01", "title": "Second"},
+        ).json()["id"]
+
+        all_items = client.get("/api/conversations", headers=alice).json()
+        assert {item["id"] for item in all_items} == {c1, c2}
+
+        filtered = client.get(
+            "/api/conversations", params={"problem_id": "joins-01"}, headers=alice
+        ).json()
+        assert [item["id"] for item in filtered] == [c1]
+
+        renamed = client.patch(
+            f"/api/conversations/{c1}",
+            headers=alice,
+            json={"title": "Renamed Title"},
+        )
+        assert renamed.status_code == 200
+        assert renamed.json()["title"] == "Renamed Title"
+        assert client.get(f"/api/conversations/{c1}", headers=alice).json()["title"] == "Renamed Title"
+
+        assert (
+            client.patch(
+                f"/api/conversations/{c1}",
+                headers=bob,
+                json={"title": "Hacked"},
+            ).status_code
+            == 404
+        )
+        assert (
+            client.patch(
+                f"/api/conversations/{c1}",
+                headers=alice,
+                json={"title": ""},
+            ).status_code
+            == 422
+        )
+        assert (
+            client.patch(
+                f"/api/conversations/{c1}",
+                headers=alice,
+                json={"title": "Ok", "extra": 1},
+            ).status_code
+            == 422
+        )

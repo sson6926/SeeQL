@@ -4,14 +4,10 @@ import pytest
 
 from app.features.chat.context import ContextTooLarge, build_context, user_content
 from app.features.chat.schemas import ChatRequest
-from app.features.prompts.templates import MODES
 
 
-@pytest.mark.parametrize("mode", list(MODES))
-def test_context_modes_and_whole_tool_turns(settings, mode):
-    body = ChatRequest(
-        conversation_id="c", problem_id="joins-01", mode=mode, message="hi"
-    )
+def test_context_and_whole_tool_turns(settings):
+    body = ChatRequest(conversation_id="c", problem_id="joins-01", message="hi")
     older = [
         {"role": "user", "content": "old"},
         {"role": "assistant", "content": "old reply"},
@@ -25,7 +21,7 @@ def test_context_modes_and_whole_tool_turns(settings, mode):
     settings.max_history_messages = 4
     messages = build_context(body, [recent, older], settings)
     assert messages[1:-1] == recent
-    assert MODES[mode] in messages[0]["content"]
+    assert "joins-01" in messages[0]["content"]
     assert messages[-1]["content"] == user_content(body)
     assert "old" not in json.dumps(messages)
 

@@ -20,16 +20,16 @@ from app.infrastructure.database.session import Busy, Database
 
 async def test_reservation_restart_and_cascade(database, conversations, repo):
     cid = (await conversations.create("alice", "test", "joins-01"))["id"]
-    tid = await repo.start_turn(cid, "alice", "CHAT", "hello")
+    tid = await repo.start_turn(cid, "alice", "hello")
     await repo.start_call(tid, "model")
     tc = {"id": "t", "function": {"name": "test", "arguments": "{"}}
     await repo.start_tool(tid, tc)
     with pytest.raises(Busy):
-        await repo.start_turn(cid, "alice", "CHAT", "again")
+        await repo.start_turn(cid, "alice", "again")
     with pytest.raises(Busy):
         await conversations.delete(cid, "alice")
     with pytest.raises(LookupError):
-        await repo.start_turn(cid, "bob", "CHAT", "no")
+        await repo.start_turn(cid, "bob", "no")
     await database.initialize()
     turn = (await conversations.detail(cid, "alice"))["turns"][0]
     assert (
@@ -40,7 +40,7 @@ async def test_reservation_restart_and_cascade(database, conversations, repo):
     )
     assert turn["tools"][0]["arguments"] == "{"
     assert await repo.history(cid, "alice") == []
-    tid = await repo.start_turn(cid, "alice", "CHAT", "retry")
+    tid = await repo.start_turn(cid, "alice", "retry")
     await repo.finish_turn(tid, "completed")
     await repo.finish_turn(tid, "cancelled")
     assert (await conversations.detail(cid, "alice"))["turns"][-1][
@@ -58,7 +58,7 @@ async def test_batch_history_detail_and_atomic_messages(database, conversations,
     cid = (await conversations.create("alice", "test", "x"))["id"]
     for n in range(12):
         tid = await repo.start_turn(
-            cid, "alice", "CHAT", json.dumps({"message": str(n), "sql": "SELECT 1"})
+            cid, "alice", json.dumps({"message": str(n), "sql": "SELECT 1"})
         )
         call = await repo.start_call(tid, "model")
         tc = {
@@ -136,7 +136,7 @@ async def test_existing_v2_database_is_compatible(tmp_path):
             "INSERT INTO conversations(id,user_id,problem_id,title) VALUES('c','alice','x','Existing')"
         )
         db.execute(
-            "INSERT INTO turns(id,conversation_id,mode,status) VALUES('t','c','CHAT','completed')"
+            "INSERT INTO turns(id,conversation_id,status) VALUES('t','c','completed')"
         )
         db.execute(
             "INSERT INTO messages(turn_id,role,content) VALUES('t','user',?)",
@@ -155,7 +155,7 @@ async def test_existing_v2_database_is_compatible(tmp_path):
             json.loads((await repo.history("c", "alice"))[0][0]["content"])["sql"]
             == "SELECT 1"
         )
-        tid = await repo.start_turn("c", "alice", "DEBUG", "new message")
+        tid = await repo.start_turn("c", "alice", "new message")
         await repo.finish_turn(tid, "completed")
         assert len((await conversations.detail("c", "alice"))["turns"]) == 2
     finally:
@@ -172,8 +172,8 @@ async def test_existing_v2_database_is_compatible(tmp_path):
 async def test_concurrent_reservation_has_one_winner(conversations, repo):
     cid = (await conversations.create("alice", "test", "x"))["id"]
     results = await asyncio.gather(
-        repo.start_turn(cid, "alice", "CHAT", "one"),
-        repo.start_turn(cid, "alice", "CHAT", "two"),
+        repo.start_turn(cid, "alice", "one"),
+        repo.start_turn(cid, "alice", "two"),
         return_exceptions=True,
     )
     assert len([r for r in results if isinstance(r, str)]) == 1
@@ -192,17 +192,17 @@ async def test_start_turn_rolls_back_on_message_failure(database, conversations,
     event.listen(database.engine.sync_engine, "before_cursor_execute", fail)
     try:
         with pytest.raises(RuntimeError, match="injected"):
-            await repo.start_turn(cid, "alice", "CHAT", "will fail")
+            await repo.start_turn(cid, "alice", "will fail")
     finally:
         event.remove(database.engine.sync_engine, "before_cursor_execute", fail)
     assert (await conversations.detail(cid, "alice"))["turns"] == []
-    await repo.start_turn(cid, "alice", "CHAT", "retry")
+    await repo.start_turn(cid, "alice", "retry")
 
 
 @pytest.mark.parametrize("kind", ["llm", "tool"])
 async def test_completion_rolls_back_with_message(database, conversations, repo, kind):
     cid = (await conversations.create("alice", "test", "x"))["id"]
-    tid = await repo.start_turn(cid, "alice", "CHAT", "hello")
+    tid = await repo.start_turn(cid, "alice", "hello")
     if kind == "llm":
         record_id = await repo.start_call(tid, "model")
 
@@ -246,7 +246,7 @@ async def test_relationships_do_not_implicitly_load(database, conversations):
 
 async def test_database_constraints_and_pragmas(database, conversations, repo):
     cid = (await conversations.create("alice", "test", "x"))["id"]
-    tid = await repo.start_turn(cid, "alice", "CHAT", "hello")
+    tid = await repo.start_turn(cid, "alice", "hello")
     async with database.engine.connect() as connection:
         assert (await connection.exec_driver_sql("PRAGMA foreign_keys")).scalar() == 1
         assert (
@@ -254,7 +254,7 @@ async def test_database_constraints_and_pragmas(database, conversations, repo):
         ).scalar() == "wal"
     with pytest.raises(IntegrityError):
         async with database.sessions.begin() as session:
-            session.add(Turn(id="duplicate", conversation_id=cid, mode="CHAT"))
+            session.add(Turn(id="duplicate", conversation_id=cid))
     with pytest.raises(IntegrityError):
         async with database.sessions.begin() as session:
             session.add(

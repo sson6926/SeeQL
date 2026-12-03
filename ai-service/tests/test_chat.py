@@ -47,7 +47,6 @@ def test_api_tool_loop_history_usage_and_validation(settings, backend):
         body = {
             "conversation_id": cid,
             "problem_id": "joins-01",
-            "mode": "DEBUG",
             "message": "Giải thích JOIN",
             "sql": "SELECT 1",
         }
@@ -110,7 +109,7 @@ def test_missing_config_is_explicit(settings, backend):
 async def prepare(conversations, repo):
     cid = (await conversations.create("alice", "test", "joins-01"))["id"]
     body = ChatRequest(conversation_id=cid, problem_id="joins-01", message="hi")
-    tid = await repo.start_turn(cid, "alice", "CHAT", user_content(body))
+    tid = await repo.start_turn(cid, "alice", user_content(body))
     return (cid, body, tid)
 
 
@@ -158,7 +157,7 @@ async def test_generated_sql_never_reaches_tools_events_or_history(
     body = ChatRequest(
         conversation_id=cid, problem_id="joins-01", message="help", sql=supplied
     )
-    tid = await repo.start_turn(cid, "alice", "DEBUG", user_content(body))
+    tid = await repo.start_turn(cid, "alice", user_content(body))
     tool = registry.get("run_sql_preview")
     tool.execute = AsyncMock()
     events = [
@@ -177,7 +176,7 @@ async def test_generated_sql_never_reaches_tools_events_or_history(
     assert detail["turns"][0]["status"] == "error"
     assert detail["turns"][0]["tools"] == []
     tool.execute.assert_not_awaited()
-    await repo.start_turn(cid, "alice", "CHAT", "next")
+    await repo.start_turn(cid, "alice", "next")
 
 
 def test_supplied_sql_runs_and_completes(settings, backend):
@@ -268,7 +267,7 @@ async def test_cancellation_closes_upstream_and_unlocks(
     assert turn["status"] == "cancelled"
     assert turn["messages"][-1]["content"] == "hello"
     assert turn["llm_calls"][0]["status"] == "cancelled"
-    await repo.start_turn(cid, "alice", "CHAT", "next")
+    await repo.start_turn(cid, "alice", "next")
 
 
 async def test_cancel_immediately_after_meta(settings, conversations, repo, registry):

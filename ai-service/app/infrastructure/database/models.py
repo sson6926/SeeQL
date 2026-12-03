@@ -33,7 +33,6 @@ class Conversation(Base):
 class Turn(Base):
     __tablename__ = "turns"
     __table_args__ = (
-        CheckConstraint("mode IN ('CHAT','HINT','DEBUG','EXPLAIN')"),
         CheckConstraint(TURN_STATES),
         Index(
             "one_running_turn",
@@ -48,7 +47,6 @@ class Turn(Base):
     conversation_id: Mapped[str] = mapped_column(
         Text, ForeignKey("conversations.id", ondelete="CASCADE")
     )
-    mode: Mapped[str] = mapped_column(Text)
     status: Mapped[str] = mapped_column(Text, server_default="running")
     error_code: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[str] = mapped_column(Text, server_default=NOW)

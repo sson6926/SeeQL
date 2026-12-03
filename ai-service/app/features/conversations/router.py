@@ -1,8 +1,8 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 
 from app.core.auth import current_user
 from app.core.dependencies import get_conversations
-from app.features.conversations.schemas import CreateConversation
+from app.features.conversations.schemas import CreateConversation, UpdateConversation
 
 router = APIRouter(prefix="/api/conversations", tags=["conversations"])
 
@@ -17,8 +17,22 @@ async def create(
 
 
 @router.get("")
-async def conversations(user=Depends(current_user), service=Depends(get_conversations)):
-    return await service.list(user)
+async def conversations(
+    problem_id: str | None = Query(default=None, min_length=1, max_length=60),
+    user=Depends(current_user),
+    service=Depends(get_conversations),
+):
+    return await service.list(user, problem_id=problem_id)
+
+
+@router.patch("/{cid}")
+async def rename(
+    cid: str,
+    body: UpdateConversation,
+    user=Depends(current_user),
+    service=Depends(get_conversations),
+):
+    return await service.rename(cid, user, body.title)
 
 
 @router.get("/{cid}")

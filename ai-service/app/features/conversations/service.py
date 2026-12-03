@@ -15,8 +15,14 @@ class ConversationService:
             raise AppError(exc.message, status_code=exc.status, code=exc.code) from exc
         return await self.repo.create(user_id, body.title, body.problem_id)
 
-    async def list(self, user_id: str):
-        return await self.repo.list(user_id)
+    async def list(self, user_id: str, problem_id: str | None = None):
+        return await self.repo.list(user_id, problem_id=problem_id)
+
+    async def rename(self, conversation_id: str, user_id: str, title: str):
+        updated = await self.repo.rename(conversation_id, user_id, title)
+        if updated is None:
+            raise NotFoundError("Hội thoại không tồn tại")
+        return updated
 
     async def get(self, conversation_id: str, user_id: str, detail: bool = False):
         value = await (

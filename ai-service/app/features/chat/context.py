@@ -16,7 +16,7 @@ def size(messages):
 
 
 def build_context(body, groups, settings):
-    first = {"role": "system", "content": system_prompt(body.mode, body.problem_id)}
+    first = {"role": "system", "content": system_prompt(body.problem_id)}
     current = {"role": "user", "content": user_content(body)}
     messages = [first, current]
     if size(messages) > settings.max_context_chars:

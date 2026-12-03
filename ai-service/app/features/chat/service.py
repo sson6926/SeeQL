@@ -63,7 +63,6 @@ class ChatService:
             await self.repo.start_turn(
                 body.conversation_id,
                 user_id,
-                body.mode,
                 user_content(body),
                 turn_id,
             )
