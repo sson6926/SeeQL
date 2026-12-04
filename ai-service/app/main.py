@@ -13,6 +13,8 @@ from app.features.chat.service import ChatService
 from app.features.conversations.repository import ConversationRepository
 from app.features.conversations.router import router as conversation_router
 from app.features.conversations.service import ConversationService
+from app.features.diagnose.router import router as diagnose_router
+from app.features.diagnose.service import DiagnoseService
 from app.features.models.repository import ModelRepository
 from app.features.models.router import router as models_router
 from app.features.models.service import ModelService
@@ -50,12 +52,16 @@ def create_app(settings=None, llm=None, backend=None):
                 app.state.conversations = ConversationService(
                     ConversationRepository(database.sessions), backend_client
                 )
+                llm_client = llm or LLMClient(settings, llm_http)
                 app.state.chat = ChatService(
                     settings,
                     ChatRepository(database.sessions),
                     ToolRegistry(tools),
-                    llm or LLMClient(settings, llm_http),
+                    llm_client,
                     model_repo,
+                )
+                app.state.diagnose = DiagnoseService(
+                    llm_client, backend_client, model_repo
                 )
                 yield
         finally:
@@ -95,6 +101,7 @@ def create_app(settings=None, llm=None, backend=None):
     app.include_router(conversation_router)
     app.include_router(chat_router)
     app.include_router(models_router)
+    app.include_router(diagnose_router)
     return app
 
 

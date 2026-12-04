@@ -19,3 +19,7 @@ def get_settings(request: Request):
 
 def get_models(request: Request):
     return request.app.state.models
+
+
+def get_diagnose(request: Request):
+    return request.app.state.diagnose
