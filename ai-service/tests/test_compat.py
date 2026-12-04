@@ -2,7 +2,7 @@ import httpx
 import pytest
 
 from app.infrastructure.llm.client import LLMClient
-from app.infrastructure.llm.stream_parser import ProviderError
+from app.infrastructure.llm.types import ProviderError
 
 
 @pytest.mark.parametrize(
