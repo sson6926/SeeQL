@@ -1,4 +1,5 @@
 from app.features.tools.base import BaseTool, SqlArgs
+from app.infrastructure.backend.sql_runs import run_sql_preview
 
 
 class RunSqlPreviewTool(BaseTool):
@@ -11,4 +12,4 @@ class RunSqlPreviewTool(BaseTool):
         self.backend = backend
 
     async def execute(self, args, problem_id):
-        return await self.backend.run_sql_preview(problem_id, args.sql)
+        return await run_sql_preview(self.backend, problem_id, args.sql)

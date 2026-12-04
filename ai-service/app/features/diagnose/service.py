@@ -15,6 +15,7 @@ from app.features.diagnose.schemas import (
     DiagnoseResponse,
 )
 from app.infrastructure.backend.client import BackendError
+from app.infrastructure.backend.problems import get_problem
 from app.infrastructure.llm.types import ProviderError
 
 
@@ -76,7 +77,7 @@ class DiagnoseService:
     async def diagnose(self, body: DiagnoseRequest) -> DiagnoseResponse:
         model_config = await self._resolve_model(body.model_id)
         try:
-            problem = await self.backend.get_problem(body.problem_id)
+            problem = await get_problem(self.backend, body.problem_id)
         except BackendError as exc:
             if exc.status == 404:
                 raise NotFoundError(exc.message, code=exc.code) from exc

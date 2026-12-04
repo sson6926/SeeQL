@@ -8,6 +8,9 @@ from app.features.tools.get_problem import GetProblemTool
 from app.features.tools.registry import ToolRegistry
 from app.features.tools.run_sql_preview import RunSqlPreviewTool
 from app.infrastructure.backend.client import BackendError, SeeQLBackendClient
+from app.infrastructure.backend.problems import get_problem
+from app.infrastructure.backend.sql_runs import run_sql_preview
+from app.infrastructure.backend.users import current_user
 
 
 @pytest.mark.parametrize("name", ["run_sql_preview"])
@@ -64,8 +67,8 @@ async def test_judge_filters_expected_output(settings, dialect):
         )
 
     async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as http:
-        result = await SeeQLBackendClient(settings, http).run_sql_preview(
-            "x", "SELECT 1"
+        result = await run_sql_preview(
+            SeeQLBackendClient(settings, http), "x", "SELECT 1"
         )
     assert "secret" not in json.dumps(result)
     assert result["cases"][0]["actualOutput"] == {"columns": ["x"], "rows": [[1]]}
@@ -86,7 +89,7 @@ async def test_backend_failures_are_sanitized(settings, failure):
 
     async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as http:
         with pytest.raises(BackendError) as error:
-            await SeeQLBackendClient(settings, http).current_user("token")
+            await current_user(SeeQLBackendClient(settings, http), "token")
     assert error.value.status == 503
     assert "secret" not in str(error.value)
 
@@ -179,7 +182,7 @@ async def test_backend_error_mapping(settings, status, code):
         transport=httpx.MockTransport(lambda r: httpx.Response(status))
     ) as http:
         with pytest.raises(BackendError) as error:
-            await SeeQLBackendClient(settings, http).get_problem("x")
+            await get_problem(SeeQLBackendClient(settings, http), "x")
         assert error.value.code == code
 
 
@@ -197,8 +200,8 @@ async def test_auth_uses_backend_identity(settings, status, data, expected):
     async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as http:
         backend = SeeQLBackendClient(settings, http)
         if isinstance(expected, str):
-            assert await backend.current_user("user-token") == expected
+            assert await current_user(backend, "user-token") == expected
         else:
             with pytest.raises(BackendError) as error:
-                await backend.current_user("user-token")
+                await current_user(backend, "user-token")
             assert error.value.status == expected

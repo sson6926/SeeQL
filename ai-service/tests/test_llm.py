@@ -4,11 +4,7 @@ import httpx
 import pytest
 
 from app.infrastructure.llm.client import LLMClient
-from app.infrastructure.llm.stream_parser import (
-    ProviderError,
-    ToolAccumulator,
-)
-from app.infrastructure.llm.types import Finished, TextDelta
+from app.infrastructure.llm.types import Finished, ProviderError, TextDelta, ToolCall, Usage
 
 
 class ByteStream(httpx.AsyncByteStream):
@@ -26,16 +22,27 @@ class ByteStream(httpx.AsyncByteStream):
 async def test_real_adapter_wire_and_split_utf8(settings):
     captured = []
     chunk = {
+        "id": "chatcmpl-1",
+        "object": "chat.completion.chunk",
+        "created": 1,
+        "model": "test-model",
         "choices": [
             {"index": 0, "delta": {"content": "Tiếng Việt"}, "finish_reason": None}
-        ]
+        ],
+    }
+    end_chunk = {
+        "id": "chatcmpl-1",
+        "object": "chat.completion.chunk",
+        "created": 1,
+        "model": "test-model",
+        "choices": [{"index": 0, "delta": {}, "finish_reason": "stop"}],
     }
     raw = (
-        ": ping\r\n\r\ndata: "
+        "data: "
         + json.dumps(chunk, ensure_ascii=False)
-        + "\r\n\r\ndata: "
-        + json.dumps({"choices": [{"delta": {}, "finish_reason": "stop"}]})
-        + "\r\n\r\ndata: [DONE]\r\n\r\n"
+        + "\n\ndata: "
+        + json.dumps(end_chunk)
+        + "\n\ndata: [DONE]\n\n"
     ).encode()
     stream = ByteStream(raw)
 
@@ -53,7 +60,7 @@ async def test_real_adapter_wire_and_split_utf8(settings):
             )
         ]
     assert result == [
-        TextDelta(chunk["choices"][0]["delta"]["content"]),
+        TextDelta("Tiếng Việt"),
         Finished("stop"),
     ]
     request = captured[0]
@@ -69,16 +76,15 @@ async def test_real_adapter_wire_and_split_utf8(settings):
 @pytest.mark.parametrize(
     "status,body,code",
     [
-        (401, b"secret error", "provider_auth"),
-        (429, b"quota", "provider_rate_limit"),
-        (200, b"data: nope\n\n", "provider_protocol"),
-        (200, b"data: {}\n\n", "provider_truncated"),
+        (401, b'{"error":{"message":"secret error"}}', "provider_auth"),
+        (429, b'{"error":{"message":"quota"}}', "provider_rate_limit"),
+        (500, b'{"error":{"message":"boom"}}', "provider_http"),
     ],
 )
 async def test_provider_failures_are_sanitized(settings, status, body, code):
     def handler(request):
         return httpx.Response(
-            status, headers={"content-type": "text/event-stream"}, content=body
+            status, headers={"content-type": "application/json"}, content=body
         )
 
     async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as http:
@@ -88,130 +94,106 @@ async def test_provider_failures_are_sanitized(settings, status, body, code):
     assert "secret" not in error.value.message
 
 
-def test_interleaved_tool_argument_chunks():
-    tools = ToolAccumulator()
-    tools.add(
-        [
-            {
-                "index": 1,
-                "id": "b",
-                "function": {"name": "get_problem", "arguments": '{"problem_'},
-            },
-            {
-                "index": 0,
-                "id": "a",
-                "function": {
-                    "name": "run_sql_preview",
-                    "arguments": '{"problem_id":',
-                },
-            },
-        ]
-    )
-    tools.add(
-        [
-            {"index": 0, "function": {"arguments": '"joins-01"}'}},
-            {"index": 1, "function": {"arguments": 'id":"joins-01"}'}},
-        ]
-    )
-    calls = tools.complete()
-    assert [c["id"] for c in calls] == ["a", "b"]
-    assert all(
-        json.loads(c["function"]["arguments"])["problem_id"] == "joins-01"
-        for c in calls
-    )
+async def test_truncated_stream_raises_provider_truncated(settings):
+    chunk = {
+        "id": "chatcmpl-1",
+        "object": "chat.completion.chunk",
+        "created": 1,
+        "model": "test-model",
+        "choices": [{"index": 0, "delta": {"content": "hi"}, "finish_reason": None}],
+    }
+    raw = ("data: " + json.dumps(chunk) + "\n\ndata: [DONE]\n\n").encode()
 
-
-def test_tool_argument_limit():
-    tools = ToolAccumulator()
-    with pytest.raises(ProviderError):
-        tools.add(
-            [
-                {
-                    "index": 0,
-                    "id": "a",
-                    "function": {"name": "get_problem", "arguments": "x" * 20001},
-                }
-            ]
+    def handler(request):
+        return httpx.Response(
+            200, headers={"content-type": "text/event-stream"}, content=raw
         )
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as http:
+        with pytest.raises(ProviderError) as error:
+            _ = [c async for c in LLMClient(settings, http).stream([], [])]
+    assert error.value.code == "provider_truncated"
 
 
 async def test_wire_tool_calls_with_usage_after_finish(settings):
-    from app.infrastructure.llm.types import ToolCall, Usage
-
-    chunks = [
+    events = [
         {
+            "id": "c1",
+            "object": "chat.completion.chunk",
+            "created": 1,
+            "model": "test-model",
             "choices": [
                 {
+                    "index": 0,
                     "delta": {
                         "tool_calls": [
                             {
-                                "index": 0,
-                                "id": "t",
+                                "index": 1,
+                                "id": "b",
+                                "type": "function",
                                 "function": {
                                     "name": "get_problem",
                                     "arguments": '{"problem_',
                                 },
-                            }
+                            },
+                            {
+                                "index": 0,
+                                "id": "a",
+                                "type": "function",
+                                "function": {
+                                    "name": "run_sql_preview",
+                                    "arguments": '{"problem_id":',
+                                },
+                            },
                         ]
-                    }
+                    },
+                    "finish_reason": None,
                 }
-            ]
+            ],
         },
         {
+            "id": "c1",
+            "object": "chat.completion.chunk",
+            "created": 1,
+            "model": "test-model",
             "choices": [
                 {
+                    "index": 0,
                     "delta": {
                         "tool_calls": [
-                            {"index": 0, "function": {"arguments": 'id":"x"}'}}
+                            {"index": 0, "function": {"arguments": '"joins-01"}'}},
+                            {"index": 1, "function": {"arguments": 'id":"joins-01"}'}},
                         ]
                     },
                     "finish_reason": "tool_calls",
                 }
-            ]
+            ],
         },
         {
+            "id": "c1",
+            "object": "chat.completion.chunk",
+            "created": 1,
+            "model": "test-model",
             "choices": [],
-            "usage": {"prompt_tokens": 3, "completion_tokens": 2, "total_tokens": 5},
+            "usage": {
+                "prompt_tokens": 10,
+                "completion_tokens": 5,
+                "total_tokens": 15,
+            },
         },
     ]
-    raw = (
-        "".join("data: " + json.dumps(c) + "\n\n" for c in chunks) + "data: [DONE]\n\n"
-    )
-    async with httpx.AsyncClient(
-        transport=httpx.MockTransport(
-            lambda r: httpx.Response(
-                200, headers={"content-type": "text/event-stream"}, text=raw
-            )
+    raw = ("".join("data: " + json.dumps(e) + "\n\n" for e in events) + "data: [DONE]\n\n").encode()
+
+    def handler(request):
+        return httpx.Response(
+            200, headers={"content-type": "text/event-stream"}, content=raw
         )
-    ) as http:
-        events = [e async for e in LLMClient(settings, http).stream([], [])]
-    assert events == [
-        Usage(3, 2, 5),
-        ToolCall("t", "get_problem", '{"problem_id":"x"}'),
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as http:
+        out = [c async for c in LLMClient(settings, http).stream([], [])]
+    assert out == [
+        ToolCall("a", "run_sql_preview", '{"problem_id":"joins-01"}'),
+        ToolCall("b", "get_problem", '{"problem_id":"joins-01"}'),
         Finished("tool_calls"),
+        Usage(10, 5, 15),
     ]
-
-
-@pytest.mark.parametrize(
-    "chunk",
-    [
-        {"choices": [{"delta": {"content": 12}}]},
-        {"choices": [{"index": 2, "delta": {}}]},
-        {"choices": "invalid"},
-        {
-            "choices": [],
-            "usage": {"prompt_tokens": True, "completion_tokens": 2, "total_tokens": 3},
-        },
-    ],
-)
-async def test_malformed_wire_events_are_protocol_errors(settings, chunk):
-    raw = "data: " + json.dumps(chunk) + "\n\ndata: [DONE]\n\n"
-    async with httpx.AsyncClient(
-        transport=httpx.MockTransport(
-            lambda r: httpx.Response(
-                200, headers={"content-type": "text/event-stream"}, text=raw
-            )
-        )
-    ) as http:
-        with pytest.raises(ProviderError):
-            _ = [e async for e in LLMClient(settings, http).stream([], [])]

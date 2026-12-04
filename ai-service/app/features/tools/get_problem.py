@@ -1,4 +1,5 @@
 from app.features.tools.base import BaseTool, ProblemArgs
+from app.infrastructure.backend.problems import get_problem
 
 
 class GetProblemTool(BaseTool):
@@ -11,4 +12,4 @@ class GetProblemTool(BaseTool):
         self.backend = backend
 
     async def execute(self, args, problem_id):
-        return await self.backend.get_problem(problem_id)
+        return await get_problem(self.backend, problem_id)
