@@ -13,6 +13,17 @@ def test_owner_isolation_and_public_problem(settings, backend):
             == 401
         )
         alice, bob = {"Authorization": "Bearer alice"}, {"Authorization": "Bearer bob"}
+        client.post(
+            "/admin/models",
+            headers={"Authorization": "Bearer admin"},
+            json={
+                "name": "Test Model",
+                "model_id": "test-model",
+                "base_url": "https://api.openai.com/v1",
+                "api_key": "sk-test",
+                "is_default": True,
+            },
+        )
         assert (
             client.post(
                 "/api/conversations", headers=alice, json={"problem_id": "missing"}
@@ -73,6 +84,17 @@ def test_context_limit_releases_turn(settings, backend):
     with TestClient(
         create_app(settings, backend=backend), headers={"Authorization": "Bearer alice"}
     ) as client:
+        client.post(
+            "/admin/models",
+            headers={"Authorization": "Bearer admin"},
+            json={
+                "name": "Test Model",
+                "model_id": "test-model",
+                "base_url": "https://api.openai.com/v1",
+                "api_key": "sk-test",
+                "is_default": True,
+            },
+        )
         cid = client.post("/api/conversations", json={"problem_id": "x"}).json()["id"]
         assert (
             client.post(

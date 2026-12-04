@@ -12,27 +12,40 @@ class LLMClient:
     def is_configured(self) -> bool:
         return self.settings.configured()
 
-    async def stream(self, messages, tools):
+    async def stream(self, messages, tools, model_config=None):
         s = self.settings
+        if model_config is not None:
+            model = model_config["model_id"]
+            base_url = model_config["base_url"]
+            api_key = model_config["api_key"]
+            token_parameter = model_config["token_parameter"]
+            include_usage = model_config["include_usage"]
+        else:
+            model = s.llm_model
+            base_url = s.llm_base_url
+            api_key = s.llm_api_key.get_secret_value()
+            token_parameter = s.llm_token_parameter
+            include_usage = s.llm_include_usage
+
         payload = {
-            "model": s.llm_model,
+            "model": model,
             "messages": messages,
             "stream": True,
-            s.llm_token_parameter: s.llm_max_output_tokens,
+            token_parameter: s.llm_max_output_tokens,
         }
         if tools:
             payload.update(tools=tools, tool_choice="auto")
-        if s.llm_include_usage:
+        if include_usage:
             payload["stream_options"] = {"include_usage": True}
         headers = {
-            "Authorization": f"Bearer {s.llm_api_key.get_secret_value()}",
+            "Authorization": f"Bearer {api_key}",
             "Accept": "text/event-stream",
         }
         decoder, done = StreamDecoder(), False
         try:
             async with self.http.stream(
                 "POST",
-                s.llm_base_url + "/chat/completions",
+                base_url + "/chat/completions",
                 json=payload,
                 headers=headers,
                 timeout=httpx.Timeout(s.llm_timeout_seconds, connect=10),

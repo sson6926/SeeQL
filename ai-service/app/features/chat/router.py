@@ -17,7 +17,7 @@ async def chat(
     service=Depends(get_chat),
     conversations=Depends(get_conversations),
 ):
-    service.ensure_ready()
+    await service.resolve_model(body.model_id)
     conversation = await conversations.get(body.conversation_id, user)
     turn_id, messages = await service.prepare_turn(body, user, conversation)
     return ChatStreamingResponse(

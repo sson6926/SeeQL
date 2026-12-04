@@ -13,6 +13,9 @@ from app.features.chat.service import ChatService
 from app.features.conversations.repository import ConversationRepository
 from app.features.conversations.router import router as conversation_router
 from app.features.conversations.service import ConversationService
+from app.features.models.repository import ModelRepository
+from app.features.models.router import router as models_router
+from app.features.models.service import ModelService
 from app.features.tools.get_problem import GetProblemTool
 from app.features.tools.registry import ToolRegistry
 from app.features.tools.run_sql_preview import RunSqlPreviewTool
@@ -41,6 +44,9 @@ def create_app(settings=None, llm=None, backend=None):
                     RunSqlPreviewTool(backend_client),
                 ]
                 app.state.backend = backend_client
+                model_repo = ModelRepository(database.sessions)
+                app.state.model_repo = model_repo
+                app.state.models = ModelService(model_repo, llm_http)
                 app.state.conversations = ConversationService(
                     ConversationRepository(database.sessions), backend_client
                 )
@@ -49,6 +55,7 @@ def create_app(settings=None, llm=None, backend=None):
                     ChatRepository(database.sessions),
                     ToolRegistry(tools),
                     llm or LLMClient(settings, llm_http),
+                    model_repo,
                 )
                 yield
         finally:
@@ -81,12 +88,13 @@ def create_app(settings=None, llm=None, backend=None):
             await database.ready()
         except Exception as exc:
             raise HTTPException(503, "Database chưa sẵn sàng") from exc
-        if not settings.configured():
-            raise HTTPException(503, "Cần LLM_API_KEY và LLM_MODEL")
+        if await app.state.model_repo.get_default() is None:
+            raise HTTPException(503, "Chưa cấu hình model mặc định")
         return {"status": "configured", "provider_checked": False}
 
     app.include_router(conversation_router)
     app.include_router(chat_router)
+    app.include_router(models_router)
     return app
 
 

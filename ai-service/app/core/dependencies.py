@@ -15,3 +15,7 @@ def get_chat(request: Request):
 
 def get_settings(request: Request):
     return request.app.state.settings
+
+
+def get_models(request: Request):
+    return request.app.state.models
