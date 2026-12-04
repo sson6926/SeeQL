@@ -1,5 +1,6 @@
 from app.core.errors import AppError, ConflictError, NotFoundError
 from app.infrastructure.backend.client import BackendError
+from app.infrastructure.backend.problems import get_problem
 from app.infrastructure.database.session import Busy
 
 
@@ -10,7 +11,7 @@ class ConversationService:
 
     async def create(self, user_id: str, body):
         try:
-            await self.backend.get_problem(body.problem_id)
+            await get_problem(self.backend, body.problem_id)
         except BackendError as exc:
             raise AppError(exc.message, status_code=exc.status, code=exc.code) from exc
         return await self.repo.create(user_id, body.title, body.problem_id)
