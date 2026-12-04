@@ -31,3 +31,17 @@ CREATE INDEX turns_conversation ON turns(conversation_id,created_at);
 CREATE INDEX messages_turn ON messages(turn_id,id);
 CREATE INDEX calls_turn ON llm_calls(turn_id,created_at);
 CREATE INDEX tools_turn ON tool_executions(turn_id);
+CREATE TABLE llm_models (
+ id TEXT PRIMARY KEY,
+ name TEXT NOT NULL,
+ model_id TEXT NOT NULL,
+ base_url TEXT NOT NULL,
+ api_key TEXT NOT NULL,
+ token_parameter TEXT NOT NULL DEFAULT 'max_completion_tokens' CHECK(token_parameter IN ('max_completion_tokens','max_tokens')),
+ include_usage INTEGER NOT NULL DEFAULT 1 CHECK(include_usage IN (0, 1)),
+ is_active INTEGER NOT NULL DEFAULT 1 CHECK(is_active IN (0, 1)),
+ is_default INTEGER NOT NULL DEFAULT 0 CHECK(is_default IN (0, 1)),
+ created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+ updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+);
+CREATE UNIQUE INDEX one_default_model ON llm_models(is_default) WHERE is_default=1;

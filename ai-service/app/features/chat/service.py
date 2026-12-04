@@ -38,11 +38,12 @@ FINISH_REASON_STATUS = {
 
 
 class ChatService:
-    def __init__(self, settings, repo, registry, llm):
+    def __init__(self, settings, repo, registry, llm, models=None):
         self.settings = settings
         self.repo = repo
         self.registry = registry
         self.llm = llm
+        self.models = models
 
     def ensure_ready(self) -> None:
         is_configured = getattr(self.llm, "is_configured", None)
@@ -51,6 +52,23 @@ class ChatService:
                 "Cấu hình LLM_API_KEY và LLM_MODEL trước khi chat",
                 code="llm_unconfigured",
             )
+
+    async def resolve_model(self, model_id: str | None = None) -> dict | None:
+        if self.models is not None:
+            if model_id:
+                model = await self.models.get_active(model_id)
+                if model is None:
+                    raise DomainValidationError("Model không tồn tại hoặc đã bị tắt")
+                return model
+            default_model = await self.models.get_default()
+            if default_model is None:
+                raise ServiceUnavailableError(
+                    "Chưa cấu hình model mặc định",
+                    code="llm_unconfigured",
+                )
+            return default_model
+        self.ensure_ready()
+        return None
 
     async def prepare_turn(
         self, body, user_id: str, conversation: dict
@@ -121,6 +139,7 @@ class ChatService:
             )
 
     async def run_turn(self, turn_id: str, body, messages: list[dict], emit) -> None:
+        model_config = await self.resolve_model(getattr(body, "model_id", None))
         known_usage = {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0}
         usage_complete = True
         output_chars = 0
@@ -137,7 +156,9 @@ class ChatService:
                 usage,
                 reason,
                 output_chars,
-            ) = await self._run_llm_round(turn_id, body, messages, output_chars, emit)
+            ) = await self._run_llm_round(
+                turn_id, body, messages, output_chars, emit, model_config
+            )
             if usage is None:
                 usage_complete = False
             else:
@@ -182,9 +203,16 @@ class ChatService:
                 )
 
     async def _run_llm_round(
-        self, turn_id: str, body, messages: list[dict], output_chars: int, emit
+        self,
+        turn_id: str,
+        body,
+        messages: list[dict],
+        output_chars: int,
+        emit,
+        model_config: dict | None = None,
     ) -> tuple[str, str, list[dict], dict | None, str, int]:
-        call_id = await self.repo.start_call(turn_id, self.settings.llm_model)
+        model_name = model_config["model_id"] if model_config else self.settings.llm_model
+        call_id = await self.repo.start_call(turn_id, model_name)
         started_at = monotonic()
         usage = None
         reason = None
@@ -194,9 +222,14 @@ class ChatService:
         error: str | None = "provider_protocol"
 
         try:
-            async with aclosing(
-                self.llm.stream(messages, self.registry.definitions())
-            ) as stream:
+            stream_iter = (
+                self.llm.stream(
+                    messages, self.registry.definitions(), model_config=model_config
+                )
+                if model_config is not None
+                else self.llm.stream(messages, self.registry.definitions())
+            )
+            async with aclosing(stream_iter) as stream:
                 async for event in stream:
                     if isinstance(event, TextDelta):
                         text += event.text

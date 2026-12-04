@@ -23,7 +23,7 @@ class FakeLLM:
     def __init__(self):
         self.requests = []
 
-    async def stream(self, messages, tools):
+    async def stream(self, messages, tools, model_config=None):
         self.requests.append(json.loads(json.dumps(messages)))
         if len(self.requests) == 1:
             yield ToolCall("t1", "get_problem", '{"problem_id":"joins-01"}')
@@ -41,6 +41,17 @@ def test_api_tool_loop_history_usage_and_validation(settings, backend):
     llm = FakeLLM()
     app = create_app(settings, llm, backend)
     with TestClient(app, headers={"Authorization": "Bearer alice"}) as client:
+        client.post(
+            "/admin/models",
+            headers={"Authorization": "Bearer admin"},
+            json={
+                "name": "Test Model",
+                "model_id": "test-model",
+                "base_url": "https://api.openai.com/v1",
+                "api_key": "sk-test",
+                "is_default": True,
+            },
+        )
         cid = client.post("/api/conversations", json={"problem_id": "joins-01"}).json()[
             "id"
         ]
@@ -185,7 +196,7 @@ def test_supplied_sql_runs_and_completes(settings, backend):
     backend.run_sql_preview = AsyncMock(return_value={"verdict": "ACCEPTED"})
 
     class Preview:
-        async def stream(self, messages, tools):
+        async def stream(self, messages, tools, model_config=None):
             if messages[-1]["role"] == "user":
                 yield ToolCall(
                     "t1",
@@ -206,6 +217,17 @@ def test_supplied_sql_runs_and_completes(settings, backend):
         create_app(settings, Preview(), backend),
         headers={"Authorization": "Bearer alice"},
     ) as client:
+        client.post(
+            "/admin/models",
+            headers={"Authorization": "Bearer admin"},
+            json={
+                "name": "Test Model",
+                "model_id": "test-model",
+                "base_url": "https://api.openai.com/v1",
+                "api_key": "sk-test",
+                "is_default": True,
+            },
+        )
         cid = client.post("/api/conversations", json={"problem_id": "joins-01"}).json()[
             "id"
         ]
@@ -365,7 +387,7 @@ async def test_asgi_disconnect_finalizes_under_cancel_scope(
     sent_delta = asyncio.Event()
 
     class Slow:
-        async def stream(self, *args):
+        async def stream(self, *args, **kwargs):
             try:
                 yield TextDelta("hello")
                 await asyncio.Event().wait()
@@ -374,6 +396,18 @@ async def test_asgi_disconnect_finalizes_under_cancel_scope(
 
     app = create_app(settings, Slow(), backend)
     async with app.router.lifespan_context(app):
+        await app.state.model_repo.create(
+            {
+                "name": "Test Model",
+                "model_id": "test-model",
+                "base_url": "https://api.openai.com/v1",
+                "api_key": "sk-test",
+                "token_parameter": "max_completion_tokens",
+                "include_usage": True,
+                "is_active": True,
+                "is_default": True,
+            }
+        )
         cid = (await app.state.conversations.repo.create("alice", "test", "joins-01"))[
             "id"
         ]

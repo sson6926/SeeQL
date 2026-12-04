@@ -139,3 +139,33 @@ class ToolExecution(Base):
     status: Mapped[str] = mapped_column(Text, server_default="running")
     duration_ms: Mapped[int | None] = mapped_column(Integer)
     turn: Mapped[Turn] = relationship(back_populates="tools", lazy="raise")
+
+
+class LLMModel(Base):
+    __tablename__ = "llm_models"
+    __table_args__ = (
+        CheckConstraint("token_parameter IN ('max_completion_tokens','max_tokens')"),
+        CheckConstraint("include_usage IN (0, 1)"),
+        CheckConstraint("is_active IN (0, 1)"),
+        CheckConstraint("is_default IN (0, 1)"),
+        Index(
+            "one_default_model",
+            "is_default",
+            unique=True,
+            sqlite_where=text("is_default=1"),
+        ),
+    )
+
+    id: Mapped[str] = mapped_column(Text, primary_key=True)
+    name: Mapped[str] = mapped_column(Text)
+    model_id: Mapped[str] = mapped_column(Text)
+    base_url: Mapped[str] = mapped_column(Text)
+    api_key: Mapped[str] = mapped_column(Text)
+    token_parameter: Mapped[str] = mapped_column(
+        Text, server_default="max_completion_tokens"
+    )
+    include_usage: Mapped[int] = mapped_column(Integer, server_default="1")
+    is_active: Mapped[int] = mapped_column(Integer, server_default="1")
+    is_default: Mapped[int] = mapped_column(Integer, server_default="0")
+    created_at: Mapped[str] = mapped_column(Text, server_default=NOW)
+    updated_at: Mapped[str] = mapped_column(Text, server_default=NOW)

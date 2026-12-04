@@ -164,8 +164,17 @@ class Database:
         Path(self.path).parent.mkdir(parents=True, exist_ok=True)
         async with self.engine.begin() as connection:
             tables = await connection.run_sync(lambda c: inspect(c).get_table_names())
-            if not (set(tables) - {"sqlite_sequence"}):
+            existing = set(tables) - {"sqlite_sequence"}
+            if not existing:
                 await connection.run_sync(Base.metadata.create_all)
+            elif "llm_models" not in existing and existing == set(
+                Base.metadata.tables
+            ) - {"llm_models"}:
+                await connection.run_sync(
+                    lambda c: Base.metadata.tables["llm_models"].create(
+                        c, checkfirst=True
+                    )
+                )
             await connection.run_sync(self._validate)
         # WAL must be configured outside a transaction.
         async with self.engine.connect() as connection:

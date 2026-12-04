@@ -52,7 +52,7 @@ class SeeQLBackendClient:
             raise BackendError("backend_protocol", "Dữ liệu backend không hợp lệ.")
         return data
 
-    async def current_user(self, token):
+    async def current_user_info(self, token) -> dict:
         data = self._data(
             await self._request(
                 "GET",
@@ -65,7 +65,13 @@ class SeeQLBackendClient:
         uid = data.get("id")
         if type(uid) is not int or uid <= 0:
             raise BackendError("backend_protocol", "Định danh người dùng không hợp lệ.")
-        return str(uid)
+        raw_roles = data.get("roles") or []
+        roles = [str(r).upper() for r in raw_roles if isinstance(r, str)]
+        return {"user_id": str(uid), "roles": roles}
+
+    async def current_user(self, token):
+        info = await self.current_user_info(token)
+        return info["user_id"]
 
     async def get_problem(self, slug):
         if slug in (".", ".."):

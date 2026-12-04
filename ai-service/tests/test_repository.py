@@ -112,7 +112,7 @@ async def test_legacy_database_is_not_modified(tmp_path):
         ]
 
 
-async def test_only_five_business_tables(database):
+async def test_business_tables(database):
     async with database.engine.connect() as connection:
         tables = await connection.run_sync(
             lambda c: set(inspect(c).get_table_names()) - {"sqlite_sequence"}
@@ -123,6 +123,7 @@ async def test_only_five_business_tables(database):
         "messages",
         "llm_calls",
         "tool_executions",
+        "llm_models",
     }
 
 

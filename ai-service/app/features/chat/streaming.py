@@ -37,7 +37,9 @@ def encode(event: ChatEvent) -> str:
     )
 
 
-async def stream_events(service, turn_id: str, body, messages: list[dict]):
+async def stream_events(
+    service, turn_id: str, body, messages: list[dict], model_name: str | None = None
+):
     queue: asyncio.Queue[ChatEvent] = asyncio.Queue(maxsize=STREAM_QUEUE_MAXSIZE)
     task = asyncio.create_task(service.run(turn_id, body, messages, queue.put))
     last_heartbeat = monotonic()
@@ -48,7 +50,7 @@ async def stream_events(service, turn_id: str, body, messages: list[dict]):
                 {
                     "conversation_id": body.conversation_id,
                     "turn_id": turn_id,
-                    "model": service.settings.llm_model,
+                    "model": model_name or service.settings.llm_model,
                 },
             )
         )

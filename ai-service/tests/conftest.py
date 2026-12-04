@@ -12,9 +12,14 @@ from app.infrastructure.database.session import Database
 
 class FakeBackend:
     async def current_user(self, token):
-        if token not in ("alice", "bob"):
+        if token not in ("alice", "bob", "admin"):
             raise BackendError("unauthorized", "Invalid token", 401)
         return token
+
+    async def current_user_info(self, token):
+        user_id = await self.current_user(token)
+        roles = ["ADMIN"] if token == "admin" else ["STUDENT"]
+        return {"user_id": user_id, "roles": roles}
 
     async def get_problem(self, slug):
         if slug == "missing":
