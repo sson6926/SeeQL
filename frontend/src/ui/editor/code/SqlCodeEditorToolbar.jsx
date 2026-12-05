@@ -60,7 +60,7 @@ export const SqlCodeEditorToolbar = ({
                 {onDialectChange && Array.isArray(supportedDialects) && supportedDialects.length > 0 && (
                     <Box sx={{display: "flex", alignItems: "center", gap: 0.75}}>
                         <Typography variant="caption" sx={{color: "text.secondary", fontWeight: 600, fontSize: "0.6875rem"}}>
-                            Ngôn ngữ
+                            Phương ngữ
                         </Typography>
                         <FormControl size="small">
                             <Select

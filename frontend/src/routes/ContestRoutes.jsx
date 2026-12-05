@@ -4,7 +4,8 @@ import {USER_ROLES} from "@constants/userRoles.js";
 import {ADMIN_SIDEBAR_SECTIONS} from "@configs/sidebar/AdminSidebarConfig.jsx";
 import {TEACHER_SIDEBAR_SECTIONS} from "@configs/sidebar/TeacherSidebarConfig.jsx";
 import {STUDENT_SIDEBAR_SECTIONS} from "@configs/sidebar/StudentSidebarConfig.jsx";
-import {WORKSPACE_NAVBAR_CONFIG} from "@configs/navbar/WorkspaceNavbarConfig.jsx";
+import {FOCUSED_WORKSPACE_NAVBAR_CONFIG, WORKSPACE_NAVBAR_CONFIG} from "@configs/navbar/WorkspaceNavbarConfig.jsx";
+import {NavbarLayout} from "@layouts/NavbarLayout.jsx";
 import {SidebarLayout} from "@layouts/SidebarLayout.jsx";
 import {lazyNamed} from "@utils/routing/lazyNamed.js";
 import {ProtectedRoute} from "@routes/guards/ProtectedRoute.jsx";
@@ -29,6 +30,17 @@ export const ContestRoutes = () => (
                 }
             >
                 <Route path={ADMIN_PATHS.CONTESTS} element={<ContestListPage />} />
+            </Route>
+            <Route
+                key="admin-contest-focused-routes"
+                element={
+                    <NavbarLayout
+                        navbarConfig={FOCUSED_WORKSPACE_NAVBAR_CONFIG}
+                        containerProps={{maxWidth: false, disableGutters: true}}
+                        mainSx={{flexGrow: 1, p: {xs: 2, md: 3}}}
+                    />
+                }
+            >
                 <Route path={ADMIN_PATHS.CONTESTS_DETAIL} element={<ContestDetailPage />} />
                 <Route path={ADMIN_PATHS.CONTESTS_PROBLEMS_MANAGE} element={<ContestProblemsManagePage />} />
                 <Route path={ADMIN_PATHS.CONTESTS_PARTICIPANTS_MANAGE} element={<ContestParticipantsManagePage />} />
@@ -47,6 +59,17 @@ export const ContestRoutes = () => (
                 }
             >
                 <Route path={TEACHER_PATHS.CONTESTS} element={<ContestListPage />} />
+            </Route>
+            <Route
+                key="teacher-contest-focused-routes"
+                element={
+                    <NavbarLayout
+                        navbarConfig={FOCUSED_WORKSPACE_NAVBAR_CONFIG}
+                        containerProps={{maxWidth: false, disableGutters: true}}
+                        mainSx={{flexGrow: 1, p: {xs: 2, md: 3}}}
+                    />
+                }
+            >
                 <Route path={TEACHER_PATHS.CONTESTS_DETAIL} element={<ContestDetailPage />} />
                 <Route path={TEACHER_PATHS.CONTESTS_PROBLEMS_MANAGE} element={<ContestProblemsManagePage />} />
                 <Route path={TEACHER_PATHS.CONTESTS_PARTICIPANTS_MANAGE} element={<ContestParticipantsManagePage />} />
@@ -57,9 +80,10 @@ export const ContestRoutes = () => (
         <Route
             key="public-contest-routes"
             element={
-                <SidebarLayout
-                    sidebarSections={STUDENT_SIDEBAR_SECTIONS}
-                    navbarConfig={WORKSPACE_NAVBAR_CONFIG}
+                <NavbarLayout
+                    navbarConfig={FOCUSED_WORKSPACE_NAVBAR_CONFIG}
+                    containerProps={{maxWidth: false, disableGutters: true}}
+                    mainSx={{flexGrow: 1, p: {xs: 2, md: 3}}}
                 />
             }
         >
@@ -77,6 +101,17 @@ export const ContestRoutes = () => (
                 }
             >
                 <Route path={STUDENT_PATHS.CONTESTS} element={<ContestListPage />} />
+            </Route>
+            <Route
+                key="student-contest-focused-routes"
+                element={
+                    <NavbarLayout
+                        navbarConfig={FOCUSED_WORKSPACE_NAVBAR_CONFIG}
+                        containerProps={{maxWidth: false, disableGutters: true}}
+                        mainSx={{flexGrow: 1, p: {xs: 2, md: 3}}}
+                    />
+                }
+            >
                 <Route path={STUDENT_PATHS.CONTESTS_DETAIL} element={<ContestDetailPage />} />
                 <Route path={STUDENT_PATHS.CONTESTS_ARENA} element={<ContestArenaPage />} />
             </Route>

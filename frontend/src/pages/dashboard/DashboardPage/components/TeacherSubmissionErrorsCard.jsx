@@ -1,104 +1,65 @@
-import {useNavigate} from "react-router-dom";
-import {Box, Button, LinearProgress, Typography} from "@mui/material";
-import {ChevronRight, FlakyOutlined} from "@mui/icons-material";
+import {Box, Typography, useTheme} from "@mui/material";
+import {FlakyOutlined} from "@mui/icons-material";
 import {TEACHER_PATHS} from "@constants/routePaths.js";
+import {DASHBOARD_MESSAGES} from "@constants/dashboardConstants.js";
+import {DashboardCard} from "@ui/card/DashboardCard.jsx";
+import {CardEmptyState} from "@ui/card/CardEmptyState.jsx";
+import {DonutChart} from "@ui/chart/DonutChart.jsx";
 
-export const TeacherSubmissionErrorsCard = ({submissionErrors = []}) => {
-    const navigate = useNavigate();
+export const TeacherSubmissionErrorsCard = ({submissionErrors}) => {
+    const theme = useTheme();
+    const errors = [...(submissionErrors || [])].filter((item) => item.count > 0).sort((a, b) => b.count - a.count);
+    const totalErrors = errors.reduce((sum, item) => sum + item.count, 0);
+    const topError = errors[0];
+
+    const segments = errors.map((item) => ({
+        key: item.key,
+        value: item.count,
+        color: theme.palette.errorTypes[item.key],
+        tooltip: `${item.label}: ${item.count} lượt (${item.percentage}%)`
+    }));
 
     return (
-        <Box
-            sx={{
-                p: 2.5,
-                borderRadius: 1.5,
-                border: "1px solid",
-                borderColor: "divider",
-                backgroundColor: "background.paper",
-                backgroundImage: "none",
-                width: "100%",
-                height: "100%",
-                display: "flex",
-                flexDirection: "column",
-                gap: 2
-            }}
+        <DashboardCard
+            icon={<FlakyOutlined sx={{color: "error.main", fontSize: 22}} />}
+            title="Phân loại lỗi nộp bài của học viên"
+            viewAllPath={TEACHER_PATHS.SUBMISSIONS}
         >
-            <Box sx={{display: "flex", justifyContent: "space-between", alignItems: "center"}}>
-                <Box sx={{display: "flex", alignItems: "center", gap: 1}}>
-                    <FlakyOutlined sx={{color: "error.main", fontSize: 22}} />
-                    <Typography variant="subtitle1" sx={{fontWeight: 700}}>
-                        Phân loại lỗi nộp bài của học viên
-                    </Typography>
-                </Box>
-                <Button
-                    size="small"
-                    onClick={() => navigate(TEACHER_PATHS.SUBMISSIONS)}
-                    endIcon={<ChevronRight sx={{fontSize: "1rem"}} />}
-                    sx={{
-                        textTransform: "none",
-                        fontWeight: 600,
-                        fontSize: "0.8125rem",
-                        color: "primary.main",
-                        p: 0,
-                        minWidth: "auto",
-                        "&:hover": {backgroundColor: "transparent", color: "primary.light"}
-                    }}
-                >
-                    Xem tất cả
-                </Button>
-            </Box>
-
-            <Box sx={{display: "flex", flexDirection: "column", gap: 1.75, flex: 1, justifyContent: "center"}}>
-                {submissionErrors.map((errorItem) => {
-                    const colorMap = {
-                        error: "error.main",
-                        warning: "warning.main",
-                        info: "info.main",
-                        default: "text.secondary"
-                    };
-
-                    const dotColor = colorMap[errorItem.tagColor] || "primary.main";
-
-                    return (
-                        <Box key={errorItem.key}>
-                            <Box sx={{display: "flex", justifyContent: "space-between", alignItems: "center", mb: 0.5, gap: 1}}>
-                                <Box sx={{display: "flex", alignItems: "center", gap: 1, minWidth: 0, flexWrap: "wrap"}}>
-                                    <Box
-                                        sx={{
-                                            width: 8,
-                                            height: 8,
-                                            borderRadius: "50%",
-                                            backgroundColor: dotColor,
-                                            flexShrink: 0
-                                        }}
-                                    />
-                                    <Typography variant="body2" sx={{fontWeight: 600}}>
-                                        {errorItem.label}
-                                    </Typography>
-                                    <Typography variant="caption" sx={{color: "text.secondary"}}>
-                                        {errorItem.sublabel}
-                                    </Typography>
-                                </Box>
-                                <Typography variant="caption" sx={{color: "text.secondary", fontWeight: 600, flexShrink: 0}}>
-                                    {errorItem.count} lượt ({errorItem.percentage}%)
+            {submissionErrors === null && <CardEmptyState isError />}
+            {submissionErrors && totalErrors === 0 && <CardEmptyState message={DASHBOARD_MESSAGES.NO_ERRORS} />}
+            {totalErrors > 0 && (
+                <Box sx={{display: "flex", flexDirection: {xs: "column", sm: "row"}, alignItems: "center", gap: {xs: 2.5, sm: 4}, flex: 1}}>
+                    <DonutChart segments={segments} centerValue={totalErrors} centerLabel="lượt lỗi" />
+                    <Box sx={{flex: 1, width: "100%", display: "flex", flexDirection: "column", gap: 0.5}}>
+                        {errors.map((item) => (
+                            <Box
+                                key={item.key}
+                                sx={{
+                                    display: "grid",
+                                    gridTemplateColumns: "10px minmax(0, 1fr) auto 48px",
+                                    alignItems: "center",
+                                    columnGap: 1.25,
+                                    py: 0.75,
+                                    borderBottom: "1px solid",
+                                    borderColor: "divider",
+                                    "&:last-of-type": {borderBottom: "none"}
+                                }}
+                            >
+                                <Box sx={{width: 10, height: 10, borderRadius: 0.5, backgroundColor: theme.palette.errorTypes[item.key]}} />
+                                <Typography variant="body2" sx={{fontWeight: 600}} noWrap>
+                                    {item.label}
+                                </Typography>
+                                <Typography variant="caption" sx={{color: "text.secondary", fontWeight: 600}}>
+                                    {item.count} lượt
+                                </Typography>
+                                <Typography variant="body2" sx={{fontWeight: 800, textAlign: "right"}}>
+                                    {item.percentage}%
                                 </Typography>
                             </Box>
-                            <LinearProgress
-                                variant="determinate"
-                                value={errorItem.percentage}
-                                sx={{
-                                    height: 6,
-                                    borderRadius: 3,
-                                    backgroundColor: "action.hover",
-                                    "& .MuiLinearProgress-bar": {
-                                        borderRadius: 3,
-                                        backgroundColor: dotColor
-                                    }
-                                }}
-                            />
-                        </Box>
-                    );
-                })}
-            </Box>
-        </Box>
+                        ))}
+                    </Box>
+                </Box>
+            )}
+        </DashboardCard>
     );
 };
