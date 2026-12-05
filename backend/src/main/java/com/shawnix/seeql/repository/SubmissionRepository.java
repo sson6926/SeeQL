@@ -23,6 +23,44 @@ public interface SubmissionRepository extends JpaRepository<Submission, Long> {
     Page<Submission> findByUser_IdAndKind(Long userId, SubmissionKind submissionKind, Pageable pageable);
     Page<Submission> findByProblem_IdAndKind(Long problemId, SubmissionKind submissionKind, Pageable pageable);
     Page<Submission> findByProblem_IdAndUser_IdAndKind(Long problemId, Long userId, SubmissionKind submissionKind, Pageable pageable);
+
+    @Query(
+            value = """
+                select s from Submission s
+                join fetch s.user u
+                join fetch s.problem p
+                where s.contestProblem is null
+                  and s.kind = :kind
+                  and (:problemId is null or p.id = :problemId)
+                  and (:userId is null or u.id = :userId)
+                  and (
+                      :teacherId is null
+                      or p.createdBy.id = :teacherId
+                      or (p.status = com.shawnix.seeql.enums.QuestionStatus.PUBLISHED
+                          and p.visibility = com.shawnix.seeql.enums.ProblemVisibility.PUBLIC)
+                  )
+            """,
+            countQuery = """
+                select count(s) from Submission s
+                where s.contestProblem is null
+                  and s.kind = :kind
+                  and (:problemId is null or s.problem.id = :problemId)
+                  and (:userId is null or s.user.id = :userId)
+                  and (
+                      :teacherId is null
+                      or s.problem.createdBy.id = :teacherId
+                      or (s.problem.status = com.shawnix.seeql.enums.QuestionStatus.PUBLISHED
+                          and s.problem.visibility = com.shawnix.seeql.enums.ProblemVisibility.PUBLIC)
+                  )
+            """
+    )
+    Page<Submission> searchPracticeHistory(
+            @Param("problemId") Long problemId,
+            @Param("kind") SubmissionKind kind,
+            @Param("userId") Long userId,
+            @Param("teacherId") Long teacherId,
+            Pageable pageable
+    );
     long countByUser_IdAndSubmittedAtAfter(Long userId, LocalDateTime since);
     boolean existsBySqlQueryKey(String sqlQueryKey);
     boolean existsByContestProblem_Id(Long contestProblemId);
