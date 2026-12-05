@@ -8,6 +8,7 @@ import {getDifficultyTagProps, getProblemDetailUrl, getStatusTagProps, getTopicL
 export const useProblemTableColumns = (
     pathname,
     {
+        currentUserId = null,
         canViewInternalDetails = false,
         hideStatusColumn = false,
         hideTopicColumn = false,
@@ -122,10 +123,15 @@ export const useProblemTableColumns = (
                 ...(!hideAuthorColumn ? [{
                     id: "author",
                     label: "Người tạo",
+                    sortable: false,
                     minWidth: 140,
                     whiteSpace: "nowrap",
                     cellSx: {color: "text.secondary"},
-                    render: (problem) => problem.author?.name || "Hệ thống"
+                    render: (problem) => {
+                        const authorName = problem.author?.name || "Hệ thống";
+                        const isMine = currentUserId != null && problem.author?.id != null && String(problem.author.id) === String(currentUserId);
+                        return isMine ? `${authorName} (Bạn)` : authorName;
+                    }
                 }] : []),
                 ...(!hideUpdatedAtColumn ? [{
                     id: "updatedAt",
@@ -139,5 +145,5 @@ export const useProblemTableColumns = (
         }
 
         return base;
-    }, [canViewInternalDetails, hideAuthorColumn, hideStatusColumn, hideTopicColumn, hideUpdatedAtColumn, pathname]);
+    }, [canViewInternalDetails, currentUserId, hideAuthorColumn, hideStatusColumn, hideTopicColumn, hideUpdatedAtColumn, pathname]);
 };

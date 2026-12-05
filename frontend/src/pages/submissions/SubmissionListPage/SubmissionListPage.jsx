@@ -75,16 +75,13 @@ export const SubmissionListPage = () => {
         cols.push(
             {
                 id: "dialect",
-                label: "Ngôn ngữ",
+                label: "Phương ngữ",
                 minWidth: 100,
                 whiteSpace: "nowrap",
                 render: (sub) => (
-                    <Chip
-                        label={getDialectLabel(sub.dialect)}
-                        size="small"
-                        variant="outlined"
-                        sx={{fontWeight: 700, fontSize: "0.75rem", height: 24, borderRadius: 1, borderColor: "divider", backgroundColor: "action.hover"}}
-                    />
+                    <Typography variant="body2" sx={{fontWeight: 700, color: "text.primary"}}>
+                        {sub.dialect ? getDialectLabel(sub.dialect) : "Chưa xác định"}
+                    </Typography>
                 )
             },
             {

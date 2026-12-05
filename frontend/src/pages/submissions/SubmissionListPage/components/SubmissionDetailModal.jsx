@@ -5,6 +5,7 @@ import {CodeViewerMockup} from "@ui/editor/code/CodeViewerMockup.jsx";
 import {TagBadge} from "@ui/badge/TagBadge.jsx";
 import {getVerdictTagProps} from "@utils/submission/submissionHelpers.js";
 import {getProblemById} from "@services/problemService.js";
+import {getSubmissionById, getSubmissionRunById} from "@services/submissionService.js";
 import {getDialectLabel} from "@constants/problemConstants.js";
 
 export const SubmissionDetailModal = ({
@@ -17,6 +18,8 @@ export const SubmissionDetailModal = ({
     onClose
 }) => {
     const problemId = submission?.problemId;
+    const submissionId = submission?.id;
+    const hasInlineSql = Boolean(submission?.sql || submission?.code);
 
     const {data: problemData} = useQuery({
         queryKey: ["problem-detail", problemId],
@@ -24,7 +27,18 @@ export const SubmissionDetailModal = ({
         enabled: Boolean(open && problemId && !problemTitle && showProblemTitle)
     });
 
+    const {data: detailData, isLoading: isDetailLoading} = useQuery({
+        queryKey: ["submission-detail", submission?.kind || "SUBMIT", submissionId],
+        queryFn: () => (submission?.kind === "RUN" ? getSubmissionRunById(submissionId) : getSubmissionById(submissionId)),
+        enabled: Boolean(open && submissionId && !hasInlineSql)
+    });
+
     if (!submission) return null;
+
+    const fetchedDetail = detailData?.data || detailData;
+    const activeSubmission = fetchedDetail?.id === submission.id
+        ? {...submission, ...fetchedDetail}
+        : submission;
 
     const resolvedProblemTitle = problemTitle
         || problemData?.data?.title
@@ -48,6 +62,8 @@ export const SubmissionDetailModal = ({
     const passedCountStr = submission.totalCount != null
         ? `${submission.passedCount ?? 0}/${submission.totalCount} bộ kiểm thử`
         : "Chưa có dữ liệu";
+
+    const resolvedSql = activeSubmission.sql || activeSubmission.code;
 
     return (
         <Dialog
@@ -167,7 +183,7 @@ export const SubmissionDetailModal = ({
                     Mã nguồn câu truy vấn:
                 </Typography>
                 <CodeViewerMockup
-                    code={submission.sql || submission.code || "-- Không tìm thấy mã nguồn của bài nộp này."}
+                    code={resolvedSql || (isDetailLoading ? "-- Đang tải mã nguồn..." : "-- Không tìm thấy mã nguồn của bài nộp này.")}
                     language="sql"
                     showDecorators={false}
                     sx={{maxHeight: 460, overflowY: "auto"}}

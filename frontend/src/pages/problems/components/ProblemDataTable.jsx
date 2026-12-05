@@ -10,6 +10,7 @@ export const ProblemDataTable = ({
     emptyMessage = "Không tìm thấy bài tập nào phù hợp.",
     viewMode = "table",
     onViewModeChange,
+    currentUserId = null,
     canViewInternalDetails = false,
     hideStatusColumn = false,
     hideStatusBadge = false,
@@ -21,6 +22,7 @@ export const ProblemDataTable = ({
     cardConfigOverrides
 }) => {
     const columns = useProblemTableColumns(pathname, {
+        currentUserId,
         canViewInternalDetails,
         hideStatusColumn,
         hideTopicColumn,
@@ -52,6 +54,7 @@ export const ProblemDataTable = ({
                         problem={problem}
                         pathname={pathname}
                         onAction={onAction}
+                        currentUserId={currentUserId}
                         canViewInternalDetails={canViewInternalDetails}
                         hideStatusBadge={hideStatusBadge}
                         hideTopic={hideTopicColumn}

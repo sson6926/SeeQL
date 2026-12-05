@@ -46,6 +46,7 @@ export const ADMIN_PATHS = {
 export const TEACHER_PATHS = {
     DASHBOARD: `${TEACHER_UI_PATH}/dashboard`,
     PROBLEMS: `${TEACHER_UI_PATH}/problems`,
+    PROBLEMS_ARCHIVE: `${TEACHER_UI_PATH}/problems/archive`,
     PROBLEMS_CREATE: `${TEACHER_UI_PATH}/problems/create`,
     PROBLEMS_DETAIL: `${TEACHER_UI_PATH}/problems/:slug`,
     PROBLEMS_EDIT: `${TEACHER_UI_PATH}/problems/:slug/edit`,
