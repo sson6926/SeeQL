@@ -63,6 +63,13 @@ public interface ProblemRepository extends JpaRepository<Problem, Long> {
           and ((:status is null and p.status <> com.shawnix.seeql.enums.QuestionStatus.ARCHIVED) or p.status = :status)
           and (:visibility is null or p.visibility = :visibility)
           and (:keyword is null or lower(p.title) like lower(concat('%', :keyword, '%')))
+          and (:createdById is null or p.createdBy.id = :createdById)
+          and (
+              :viewerId is null
+              or (:createdById is not null and p.createdBy.id = :viewerId)
+              or (:status = com.shawnix.seeql.enums.QuestionStatus.ARCHIVED and p.createdBy.id = :viewerId)
+              or (p.status = com.shawnix.seeql.enums.QuestionStatus.PUBLISHED and (p.visibility = com.shawnix.seeql.enums.ProblemVisibility.PUBLIC or p.createdBy.id = :viewerId))
+          )
         """,
         countQuery = """
         select count(distinct p.id) from Problem p
@@ -74,12 +81,21 @@ public interface ProblemRepository extends JpaRepository<Problem, Long> {
           and ((:status is null and p.status <> com.shawnix.seeql.enums.QuestionStatus.ARCHIVED) or p.status = :status)
           and (:visibility is null or p.visibility = :visibility)
           and (:keyword is null or lower(p.title) like lower(concat('%', :keyword, '%')))
+          and (:createdById is null or p.createdBy.id = :createdById)
+          and (
+              :viewerId is null
+              or (:createdById is not null and p.createdBy.id = :viewerId)
+              or (:status = com.shawnix.seeql.enums.QuestionStatus.ARCHIVED and p.createdBy.id = :viewerId)
+              or (p.status = com.shawnix.seeql.enums.QuestionStatus.PUBLISHED and (p.visibility = com.shawnix.seeql.enums.ProblemVisibility.PUBLIC or p.createdBy.id = :viewerId))
+          )
         """)
     Page<Problem> searchAdmin(@Param("topicId") Long topicId,
                               @Param("difficulty") Difficulty difficulty,
                               @Param("status") com.shawnix.seeql.enums.QuestionStatus status,
                               @Param("visibility") com.shawnix.seeql.enums.ProblemVisibility visibility,
                               @Param("keyword") String keyword,
+                              @Param("createdById") Long createdById,
+                              @Param("viewerId") Long viewerId,
                               Pageable pageable);
 
     Optional<Problem> findByIdAndDeletedAtIsNull(Long id);
