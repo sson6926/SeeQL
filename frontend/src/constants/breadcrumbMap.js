@@ -20,7 +20,8 @@ export const RESOURCE_BREADCRUMB_LABELS = {
     contests: "Chi tiết kỳ thi",
     submissions: "Chi tiết bài nộp",
     topics: "Chi tiết chủ đề",
-    roles: "Chi tiết vai trò"
+    roles: "Chi tiết vai trò",
+    notifications: "Chi tiết thông báo"
 };
 
 export const ACTION_BREADCRUMB_LABELS = {

@@ -15,6 +15,7 @@ const SEGMENT_TRANSLATIONS = {
     topics: "Danh sách chủ đề",
     users: "Danh sách người dùng",
     roles: "Quản lý vai trò",
+    notifications: "Thông báo",
     settings: "Cài đặt hệ thống",
     profile: "Thông tin cá nhân",
     archive: "Mục lưu trữ",
