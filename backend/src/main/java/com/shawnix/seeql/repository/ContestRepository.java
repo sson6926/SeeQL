@@ -14,15 +14,30 @@ import java.util.Optional;
 @Repository
 public interface ContestRepository extends JpaRepository<Contest, Long> {
 
-    @Query("""
-        SELECT c FROM Contest c
-        WHERE c.deletedAt IS NULL
-          AND (:status IS NULL OR c.status = :status)
-          AND (:keyword IS NULL OR LOWER(c.title) LIKE LOWER(CONCAT('%', :keyword, '%')))
-    """)
+    @Query(
+        value = """
+            SELECT c FROM Contest c
+            JOIN FETCH c.createdBy
+            WHERE c.deletedAt IS NULL
+              AND (:status IS NULL OR c.status = :status)
+              AND (:keyword IS NULL OR LOWER(c.title) LIKE LOWER(CONCAT('%', :keyword, '%')))
+              AND (:createdById IS NULL OR c.createdBy.id = :createdById)
+              AND (:viewerId IS NULL OR c.visibility = com.shawnix.seeql.enums.ContestVisibility.PUBLIC OR c.createdBy.id = :viewerId)
+        """,
+        countQuery = """
+            SELECT COUNT(c) FROM Contest c
+            WHERE c.deletedAt IS NULL
+              AND (:status IS NULL OR c.status = :status)
+              AND (:keyword IS NULL OR LOWER(c.title) LIKE LOWER(CONCAT('%', :keyword, '%')))
+              AND (:createdById IS NULL OR c.createdBy.id = :createdById)
+              AND (:viewerId IS NULL OR c.visibility = com.shawnix.seeql.enums.ContestVisibility.PUBLIC OR c.createdBy.id = :viewerId)
+        """
+    )
     Page<Contest> searchAdmin(
             @Param("status") ContestStatus status,
             @Param("keyword") String keyword,
+            @Param("createdById") Long createdById,
+            @Param("viewerId") Long viewerId,
             Pageable pageable
     );
 

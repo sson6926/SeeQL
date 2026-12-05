@@ -34,7 +34,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 @Service
 @RequiredArgsConstructor
@@ -204,9 +206,30 @@ public class AdminContestService {
             String keyword,
             Pageable pageable
     ) {
+        return getContests(status, keyword, false, null, pageable);
+    }
+
+    @Transactional(readOnly = true)
+    public PaginationResponse<AdminContestSummaryResponse> getContests(
+            ContestStatus status,
+            String keyword,
+            boolean mine,
+            UserPrincipal authenticatedUser,
+            Pageable pageable
+    ) {
         String normalizedKeyword = (keyword == null || keyword.isBlank()) ? null : keyword.trim();
-        Page<Contest> page = contestRepository.searchAdmin(status, normalizedKeyword, pageable);
-        return PaginationResponse.from(page, this::toSummaryResponse);
+        Long createdById = (mine && authenticatedUser != null) ? authenticatedUser.id() : null;
+        Long viewerId = isTeacherOnly(authenticatedUser) ? authenticatedUser.id() : null;
+
+        Page<Contest> page = contestRepository.searchAdmin(status, normalizedKeyword, createdById, viewerId, pageable);
+        List<Long> contestIds = page.getContent().stream().map(Contest::getId).toList();
+        Map<Long, Long> participantCounts = new HashMap<>();
+        if (!contestIds.isEmpty()) {
+            contestParticipantRepository.countParticipantsByContestIds(contestIds)
+                    .forEach(row -> participantCounts.put((Long) row[0], (Long) row[1]));
+        }
+
+        return PaginationResponse.from(page, contest -> toSummaryResponse(contest, participantCounts.getOrDefault(contest.getId(), 0L)));
     }
 
     @Transactional(readOnly = true)
@@ -394,7 +417,7 @@ public class AdminContestService {
                 .build();
     }
 
-    private AdminContestSummaryResponse toSummaryResponse(Contest contest) {
+    private AdminContestSummaryResponse toSummaryResponse(Contest contest, long totalParticipants) {
         return AdminContestSummaryResponse.builder()
                 .id(contest.getId())
                 .title(contest.getTitle())
@@ -404,6 +427,8 @@ public class AdminContestService {
                 .visibility(contest.getVisibility())
                 .startTime(contest.getStartTime())
                 .endTime(contest.getEndTime())
+                .createdBy(contest.getCreatedBy() != null ? UserRefResponse.from(contest.getCreatedBy()) : null)
+                .totalParticipants(totalParticipants)
                 .createdAt(contest.getCreatedAt())
                 .build();
     }
@@ -453,14 +478,16 @@ public class AdminContestService {
         return restoreContestParticipant(contestId, participantId, null);
     }
 
-    private void checkContestOwnerOrAdmin(Contest contest, UserPrincipal authenticatedUser) {
-        if (authenticatedUser == null) {
-            return;
+    private boolean isTeacherOnly(UserPrincipal authenticatedUser) {
+        if (authenticatedUser == null || authenticatedUser.roles() == null) {
+            return false;
         }
-        boolean isTeacher = authenticatedUser.roles() != null && authenticatedUser.roles().stream()
-                .anyMatch(r -> r.equalsIgnoreCase("TEACHER"))
+        return authenticatedUser.roles().stream().anyMatch(r -> r.equalsIgnoreCase("TEACHER"))
                 && authenticatedUser.roles().stream().noneMatch(r -> r.equalsIgnoreCase("ADMIN"));
-        if (isTeacher) {
+    }
+
+    private void checkContestOwnerOrAdmin(Contest contest, UserPrincipal authenticatedUser) {
+        if (isTeacherOnly(authenticatedUser)) {
             if (contest.getCreatedBy() == null || !contest.getCreatedBy().getId().equals(authenticatedUser.id())) {
                 throw new AppException(ErrorCode.FORBIDDEN);
             }

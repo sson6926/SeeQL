@@ -50,10 +50,9 @@ public class ContestController {
             @RequestParam(defaultValue = "false") boolean me,
             @AuthenticationPrincipal UserPrincipal authenticatedUser,
             @PageableDefault(size = 20, sort = "submittedAt", direction = Sort.Direction.DESC) Pageable pageable) {
-        Long userId = authenticatedUser == null ? null : authenticatedUser.id();
         return ApiResponse.<PaginationResponse<ContestSubmissionResponse>>builder()
                 .code(HttpStatus.OK.value()).message("Contest submissions fetched successfully")
-                .data(contestService.getContestSubmissions(slug, me, userId, pageable)).build();
+                .data(contestService.getContestSubmissionsForUser(slug, me, authenticatedUser, pageable)).build();
     }
 
     @GetMapping("/{slug}/submissions/{id}")
@@ -61,10 +60,9 @@ public class ContestController {
             @PathVariable String slug,
             @PathVariable Long id,
             @AuthenticationPrincipal UserPrincipal authenticatedUser) {
-        Long userId = authenticatedUser == null ? null : authenticatedUser.id();
         return ApiResponse.<ContestSubmissionDetailResponse>builder()
                 .code(HttpStatus.OK.value()).message("Contest submission fetched successfully")
-                .data(contestService.getContestSubmission(slug, id, userId)).build();
+                .data(contestService.getContestSubmission(slug, id, authenticatedUser)).build();
     }
 
     @GetMapping("/{slug}/problems")

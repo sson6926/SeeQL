@@ -52,9 +52,12 @@ public class AdminContestController {
     public ApiResponse<PaginationResponse<AdminContestSummaryResponse>> getContests(
             @RequestParam(required = false) ContestStatus status,
             @RequestParam(required = false) String keyword,
+            @RequestParam(required = false, defaultValue = "false") boolean mine,
+            @AuthenticationPrincipal UserPrincipal authenticatedUser,
             @PageableDefault(sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable
     ) {
-        PaginationResponse<AdminContestSummaryResponse> response = adminContestService.getContests(status, keyword, pageable);
+        PaginationResponse<AdminContestSummaryResponse> response =
+                adminContestService.getContests(status, keyword, mine, authenticatedUser, pageable);
         return ApiResponse.<PaginationResponse<AdminContestSummaryResponse>>builder()
                 .code(HttpStatus.OK.value())
                 .message("Contests fetched successfully")

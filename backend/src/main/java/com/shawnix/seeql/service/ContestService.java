@@ -103,6 +103,24 @@ public class ContestService {
     }
 
     @Transactional(readOnly = true)
+    public PaginationResponse<ContestSubmissionResponse> getContestSubmissionsForUser(
+            String slug,
+            boolean mineOnly,
+            com.shawnix.seeql.security.UserPrincipal authenticatedUser,
+            Pageable pageable
+    ) {
+        if (authenticatedUser == null) {
+            throw new AppException(ErrorCode.UNAUTHORIZED);
+        }
+        boolean isStaff = authenticatedUser.roles() != null && authenticatedUser.roles().stream()
+                .anyMatch(r -> r.equalsIgnoreCase("ADMIN") || r.equalsIgnoreCase("TEACHER"));
+        if (!isStaff && !mineOnly) {
+            throw new AppException(ErrorCode.FORBIDDEN);
+        }
+        return getContestSubmissions(slug, mineOnly, authenticatedUser.id(), pageable);
+    }
+
+    @Transactional(readOnly = true)
     public PaginationResponse<ContestSubmissionResponse> getContestSubmissions(String slug, boolean mineOnly, Long userId, Pageable pageable) {
         if (mineOnly && userId == null) {
             throw new AppException(ErrorCode.UNAUTHORIZED);
@@ -115,18 +133,50 @@ public class ContestService {
 
     @Transactional(readOnly = true)
     public ContestSubmissionDetailResponse getContestSubmission(String slug, Long submissionId, Long currentUserId) {
+        return getContestSubmission(slug, submissionId, currentUserId, false);
+    }
+
+    @Transactional(readOnly = true)
+    public ContestSubmissionDetailResponse getContestSubmission(
+            String slug,
+            Long submissionId,
+            com.shawnix.seeql.security.UserPrincipal authenticatedUser
+    ) {
+        Long currentUserId = authenticatedUser == null ? null : authenticatedUser.id();
+        boolean isAdmin = authenticatedUser != null && authenticatedUser.roles() != null
+                && authenticatedUser.roles().stream().anyMatch(r -> r.equalsIgnoreCase("ADMIN"));
+        return getContestSubmission(slug, submissionId, currentUserId, isAdmin);
+    }
+
+    private ContestSubmissionDetailResponse getContestSubmission(
+            String slug,
+            Long submissionId,
+            Long currentUserId,
+            boolean isAdmin
+    ) {
         Submission submission = submissionRepository.findContestSubmission(slug, submissionId)
                 .orElseThrow(() -> new AppException(ErrorCode.SUBMISSION_NOT_FOUND));
         boolean isOwner = currentUserId != null && submission.getUser().getId().equals(currentUserId);
-        String sql = isOwner ? minioService.readText(submission.getSqlQueryKey()) : null;
+        boolean isContestCreator = currentUserId != null
+                && submission.getContestProblem() != null
+                && submission.getContestProblem().getContest() != null
+                && submission.getContestProblem().getContest().getCreatedBy() != null
+                && submission.getContestProblem().getContest().getCreatedBy().getId().equals(currentUserId);
+        String sql = (isOwner || isAdmin || isContestCreator)
+                ? minioService.readText(submission.getSqlQueryKey())
+                : null;
         return ContestSubmissionDetailResponse.builder()
                 .id(submission.getId())
                 .userId(submission.getUser().getId())
                 .username(submission.getUser().getName())
                 .label(submission.getContestProblem().getLabel())
+                .dialect(submission.getDialect())
                 .status(submission.getStatus())
                 .verdict(submission.getVerdict())
                 .executionTimeMs(submission.getExecutionTimeMs())
+                .score(ContestSubmissionResponse.resolveScore(submission))
+                .passedCount(submission.getPassedCount())
+                .totalCount(submission.getTotalCount())
                 .submittedAt(submission.getSubmittedAt())
                 .sql(sql)
                 .build();
@@ -261,6 +311,7 @@ public class ContestService {
                 .startTime(contest.getStartTime())
                 .endTime(contest.getEndTime())
                 .freezeTime(contest.getFreezeTime())
+                .createdBy(com.shawnix.seeql.dto.response.user.UserRefResponse.from(contest.getCreatedBy()))
                 .isRegistered(isRegistered)
                 .build();
     }

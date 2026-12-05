@@ -25,6 +25,9 @@ public interface ContestParticipantRepository extends JpaRepository<ContestParti
 
     List<ContestParticipant> findByUserIdAndContestIdIn(Long userId, Collection<Long> contestIds);
 
+    @Query("select cp.contest.id, count(cp.id) from ContestParticipant cp where cp.contest.id in :contestIds group by cp.contest.id")
+    List<Object[]> countParticipantsByContestIds(@Param("contestIds") Collection<Long> contestIds);
+
     @Query(
         value = """
             SELECT cp FROM ContestParticipant cp
