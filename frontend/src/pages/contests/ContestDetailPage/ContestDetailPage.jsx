@@ -3,6 +3,8 @@ import {Box, Button, Card, CircularProgress, Tab, Tabs, Typography} from "@mui/m
 import {AssignmentOutlined, BlockOutlined, EmojiEventsOutlined, HistoryOutlined, InfoOutlined, PeopleOutlined} from "@mui/icons-material";
 import {useMutation, useQueryClient} from "@tanstack/react-query";
 import {useAppSnackbar} from "@hooks/useAppSnackbar.js";
+import {useContestProctoring} from "@hooks/contest/useContestProctoring.js";
+import {ContestProctoringGuard} from "@pages/contests/components/ContestProctoringGuard.jsx";
 import {getProblemRoutePrefix} from "@utils/problem/problemHelpers.js";
 import {useContestDetail} from "./useContestDetail.js";
 import {ContestHeader} from "./components/ContestHeader.jsx";
@@ -17,10 +19,29 @@ export const ContestDetailPage = () => {
     const navigate = useNavigate();
     const location = useLocation();
     const queryClient = useQueryClient();
-    const {showSuccess, showError} = useAppSnackbar();
+    const {showSuccess, showError, showWarning} = useAppSnackbar();
     const {contest, isLoading, problems, leaderboard, participants, state, actions} = useContestDetail();
-    const {activeTab, canViewProblems, canManage, canEditContest, isStudent, isDisqualified, formattedTime, progressPercent, searchTerm} = state;
+    const {activeTab, canViewProblems, canManage, canEditContest, isStudent, isDisqualified, effectiveStatus, formattedTime, progressPercent, searchTerm} = state;
     const {setActiveTab, setSearchTerm, handleProblemClick, handleBackToContests} = actions;
+
+    const currentStatus = effectiveStatus || contest?.status;
+    const isExamActive = Boolean(
+        isStudent &&
+        !isLoading &&
+        contest &&
+        currentStatus === "ONGOING" &&
+        contest.isRegistered &&
+        !isDisqualified
+    );
+    const {isFullscreen, tabSwitchCount, enterFullscreen, exitFullscreen} = useContestProctoring({
+        enabled: isExamActive,
+        onViolation: showWarning
+    });
+
+    const handleExitContest = () => {
+        exitFullscreen();
+        handleBackToContests();
+    };
 
     const prefix = getProblemRoutePrefix(location.pathname);
 
@@ -87,7 +108,8 @@ export const ContestDetailPage = () => {
         );
     }
 
-    const isUpcoming = contest.status === "UPCOMING";
+    const isUpcoming = currentStatus === "UPCOMING";
+    const isEnded = currentStatus === "FINISHED" || currentStatus === "CANCELLED";
 
     const hasStudentDisqualified = Boolean(isStudent && isDisqualified);
 
@@ -98,8 +120,18 @@ export const ContestDetailPage = () => {
                 formattedTime={formattedTime}
                 progressPercent={progressPercent}
                 isDisqualified={hasStudentDisqualified}
-                onBackClick={handleBackToContests}
+                onBackClick={handleExitContest}
             />
+
+            <Box sx={{mb: isExamActive && tabSwitchCount > 0 ? 2 : 0}}>
+                <ContestProctoringGuard
+                    enabled={isExamActive}
+                    isFullscreen={isFullscreen}
+                    tabSwitchCount={tabSwitchCount}
+                    onEnterFullscreen={enterFullscreen}
+                    onExitExam={handleExitContest}
+                />
+            </Box>
 
             {hasStudentDisqualified && (
                 <Card
@@ -178,7 +210,7 @@ export const ContestDetailPage = () => {
                         iconPosition="start"
                         label={`Danh sách thí sinh (${participants.length})`}
                     />
-                    {canManage && (
+                    {(canManage || (isStudent && contest?.isRegistered)) && (
                         <Tab
                             value="submissions"
                             icon={<HistoryOutlined sx={{fontSize: 18}} />}
@@ -200,6 +232,7 @@ export const ContestDetailPage = () => {
                     problems={problems}
                     onProblemClick={handleProblemClick}
                     isUpcoming={isUpcoming}
+                    isEnded={isEnded}
                     canManage={canManage}
                     canSeeOriginalTitle={canManage && canEditContest}
                     canEditContest={canEditContest}
@@ -218,6 +251,7 @@ export const ContestDetailPage = () => {
                     searchTerm={searchTerm}
                     onSearchChange={setSearchTerm}
                     isUpcoming={isUpcoming}
+                    isEnded={isEnded}
                     canManage={canManage}
                 />
             )}
@@ -236,8 +270,12 @@ export const ContestDetailPage = () => {
                 />
             )}
 
-            {activeTab === "submissions" && canManage && (
-                <ContestAllSubmissions contest={contest} />
+            {activeTab === "submissions" && (canManage || (isStudent && contest?.isRegistered)) && (
+                <ContestAllSubmissions
+                    contest={contest}
+                    canViewSourceCode={isStudent || canEditContest}
+                    isStudent={isStudent}
+                />
             )}
 
             {activeTab === "rules" && <ContestRules contest={contest} />}

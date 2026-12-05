@@ -46,29 +46,28 @@ export const useContestTimer = (contest) => {
         if (!contest) return;
 
         const interval = setInterval(() => {
-            const remaining = calculateSeconds();
-            setSecondsLeft(remaining);
+            setSecondsLeft(calculateSeconds());
         }, 1000);
 
         return () => clearInterval(interval);
     }, [calculateSeconds, contest]);
 
-    const effectiveStatus = useMemo(() => getEffectiveContestStatus(contest), [contest]);
+    const currentStatus = getEffectiveContestStatus(contest);
 
     const formattedTime = useMemo(() => {
         if (!contest) return "00:00:00";
-        if (effectiveStatus === CONTEST_STATUS.CANCELLED) return "ĐÃ HỦY";
-        if (effectiveStatus === CONTEST_STATUS.FINISHED) return "00:00:00 (ĐÃ KẾT THÚC)";
+        if (currentStatus === CONTEST_STATUS.CANCELLED) return "ĐÃ HỦY";
+        if (currentStatus === CONTEST_STATUS.FINISHED) return "00:00:00 (ĐÃ KẾT THÚC)";
         return formatCountdown(secondsLeft);
-    }, [contest, effectiveStatus, secondsLeft]);
+    }, [contest, currentStatus, secondsLeft]);
 
     const progressPercent = useMemo(() => {
-        if (!contest || effectiveStatus === CONTEST_STATUS.FINISHED) return 100;
-        if (effectiveStatus === CONTEST_STATUS.UPCOMING || effectiveStatus === CONTEST_STATUS.CANCELLED) return 0;
+        if (!contest || currentStatus === CONTEST_STATUS.FINISHED) return 100;
+        if (currentStatus === CONTEST_STATUS.UPCOMING || currentStatus === CONTEST_STATUS.CANCELLED) return 0;
         const total = (contest.durationMinutes || DEFAULT_CONTEST_DURATION_MINUTES) * 60;
         const elapsed = total - secondsLeft;
         return Math.min(100, Math.max(0, Math.round((elapsed / total) * 100)));
-    }, [contest, effectiveStatus, secondsLeft]);
+    }, [contest, currentStatus, secondsLeft]);
 
-    return {formattedTime, progressPercent, secondsLeft, effectiveStatus};
+    return {formattedTime, progressPercent, secondsLeft, effectiveStatus: currentStatus};
 };

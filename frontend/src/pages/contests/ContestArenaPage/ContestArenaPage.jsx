@@ -1,6 +1,9 @@
 import {Alert, Box, CircularProgress, Grid} from "@mui/material";
 import {SqlCodeEditorCard} from "@ui/editor/code/SqlCodeEditorCard.jsx";
 import {ProblemConsoleAccordion} from "@pages/problems/ProblemDetailPage/components/ProblemConsoleAccordion.jsx";
+import {useAppSnackbar} from "@hooks/useAppSnackbar.js";
+import {useContestProctoring} from "@hooks/contest/useContestProctoring.js";
+import {ContestProctoringGuard} from "@pages/contests/components/ContestProctoringGuard.jsx";
 import {ContestArenaHeader} from "./components/ContestArenaHeader.jsx";
 import {ContestArenaLeftPanel} from "./components/ContestArenaLeftPanel.jsx";
 import {useContestArena} from "./useContestArena.js";
@@ -25,7 +28,8 @@ export const ContestArenaPage = () => {
         isSubmitting,
         isLoading,
         isDisqualified,
-        diffProps,
+        isContestEnded,
+        isReadOnly,
         points,
         dialect,
         setDialect,
@@ -36,6 +40,18 @@ export const ContestArenaPage = () => {
         handleSwitchProblem,
         handleBack
     } = useContestArena();
+
+    const {showWarning} = useAppSnackbar();
+    const isExamActive = Boolean(contest && !isContestEnded && !isDisqualified);
+    const {isFullscreen, tabSwitchCount, enterFullscreen, exitFullscreen} = useContestProctoring({
+        enabled: isExamActive,
+        onViolation: showWarning
+    });
+
+    const handleExitExam = () => {
+        exitFullscreen();
+        handleBack();
+    };
 
     if (isLoading) {
         return (
@@ -71,12 +87,25 @@ export const ContestArenaPage = () => {
                 </Alert>
             )}
 
+            {!isDisqualified && isContestEnded && (
+                <Alert severity="info" sx={{borderRadius: 1.5}}>
+                    Kỳ thi đã kết thúc. Bạn chỉ có thể xem lại đề bài và lịch sử nộp bài, không thể chạy thử hoặc nộp bài mới.
+                </Alert>
+            )}
+
+            <ContestProctoringGuard
+                enabled={isExamActive}
+                isFullscreen={isFullscreen}
+                tabSwitchCount={tabSwitchCount}
+                onEnterFullscreen={enterFullscreen}
+                onExitExam={handleExitExam}
+            />
+
             <Grid container spacing={2.5} sx={{flex: 1, minHeight: 0, height: {xs: "auto", lg: "100%"}, alignItems: "stretch"}}>
                 <Grid size={{xs: 12, lg: 6}} sx={{display: "flex", flexDirection: "column", minHeight: 0, height: {xs: "auto", lg: "100%"}}}>
                     <ContestArenaLeftPanel
                         problem={problem}
                         problemLabel={problemLabel}
-                        diffProps={diffProps}
                         points={points}
                         submissions={mySubmissions}
                         sx={{flex: 1, minHeight: 0, height: "100%"}}
@@ -94,7 +123,7 @@ export const ContestArenaPage = () => {
                         onRun={handleRun}
                         onSubmit={handleSubmit}
                         onReset={handleResetCode}
-                        readOnly={isDisqualified}
+                        readOnly={isReadOnly}
                         height="100%"
                         sx={{flex: 1, minHeight: 180}}
                     />

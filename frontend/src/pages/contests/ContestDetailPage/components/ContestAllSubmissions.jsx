@@ -11,7 +11,7 @@ import {getVerdictTagProps} from "@utils/submission/submissionHelpers.js";
 import {getContestSubmission, getContestSubmissions} from "@services/contestService.js";
 import {ContestSubmissionDetailDialog} from "@pages/contests/ContestArenaPage/components/ContestSubmissionDetailDialog.jsx";
 
-export const ContestAllSubmissions = ({contest = {}}) => {
+export const ContestAllSubmissions = ({contest = {}, canViewSourceCode = true, isStudent = false}) => {
     const contestSlug = contest.slug || contest.id;
     const [viewMode, setViewMode] = useState("table");
     const [searchTerm, setSearchTerm] = useState("");
@@ -26,8 +26,8 @@ export const ContestAllSubmissions = ({contest = {}}) => {
         isFetching,
         refetch
     } = useQuery({
-        queryKey: ["contestAllSubmissions", contestSlug],
-        queryFn: () => getContestSubmissions(contestSlug, {page: 0, size: 500, me: false}),
+        queryKey: ["contestAllSubmissions", contestSlug, isStudent ? "me" : "all"],
+        queryFn: () => getContestSubmissions(contestSlug, {page: 0, size: 500, me: isStudent}),
         enabled: Boolean(contestSlug),
         refetchInterval: 5000
     });
@@ -85,7 +85,7 @@ export const ContestAllSubmissions = ({contest = {}}) => {
     };
 
     const columns = useMemo(() => [
-        {
+        ...(!isStudent ? [{
             id: "username",
             label: "Thí sinh",
             sortable: false,
@@ -95,7 +95,7 @@ export const ContestAllSubmissions = ({contest = {}}) => {
                     {sub.username || sub.name || sub.fullName || sub.user?.username || sub.user?.name || sub.user?.fullName || "Thí sinh"}
                 </Typography>
             )
-        },
+        }] : []),
         {
             id: "label",
             label: "Bài thi",
@@ -103,19 +103,14 @@ export const ContestAllSubmissions = ({contest = {}}) => {
             sortable: false,
             minWidth: 100,
             render: (sub) => (
-                <Chip
-                    label={`Bài ${String(sub.label || "").toUpperCase()}`}
-                    size="small"
-                    color="primary"
-                    variant="outlined"
-                    sx={{fontWeight: 700, borderRadius: 1}}
-                />
+                <Typography variant="body2" sx={{fontWeight: 600, textAlign: "center"}}>
+                    {sub.label ? `Bài ${String(sub.label).toUpperCase()}` : "—"}
+                </Typography>
             )
         },
         {
             id: "status",
             label: "Trạng thái",
-            align: "center",
             sortable: false,
             minWidth: 120,
             render: (sub) => {
@@ -130,7 +125,6 @@ export const ContestAllSubmissions = ({contest = {}}) => {
         {
             id: "executionTimeMs",
             label: "Thời gian",
-            align: "center",
             sortable: false,
             minWidth: 110,
             render: (sub) => (
@@ -142,7 +136,6 @@ export const ContestAllSubmissions = ({contest = {}}) => {
         {
             id: "submittedAt",
             label: "Thời điểm nộp",
-            align: "center",
             sortable: false,
             minWidth: 160,
             render: (sub) => (
@@ -151,7 +144,7 @@ export const ContestAllSubmissions = ({contest = {}}) => {
                 </Typography>
             )
         },
-        {
+        ...(canViewSourceCode ? [{
             id: "action",
             label: "Thao tác",
             align: "right",
@@ -176,29 +169,31 @@ export const ContestAllSubmissions = ({contest = {}}) => {
                     Xem mã nguồn
                 </Button>
             )
-        }
-    ], []);
+        }] : [])
+    ], [canViewSourceCode, isStudent]);
 
     return (
         <Box>
             <Box sx={{display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 1.5, mb: 2.5}}>
                 <Box sx={{display: "flex", alignItems: "center", gap: 1.5, flexWrap: "wrap", flex: 1}}>
-                    <TextField
-                        size="small"
-                        placeholder="Tìm theo tên thí sinh..."
-                        value={searchTerm}
-                        onChange={(e) => handleSearchChange(e.target.value)}
-                        slotProps={{
-                            input: {
-                                startAdornment: (
-                                    <InputAdornment position="start">
-                                        <SearchOutlined sx={{fontSize: 18, color: "text.secondary"}} />
-                                    </InputAdornment>
-                                )
-                            }
-                        }}
-                        sx={{maxWidth: 320, width: "100%"}}
-                    />
+                    {!isStudent && (
+                        <TextField
+                            size="small"
+                            placeholder="Tìm theo tên thí sinh..."
+                            value={searchTerm}
+                            onChange={(e) => handleSearchChange(e.target.value)}
+                            slotProps={{
+                                input: {
+                                    startAdornment: (
+                                        <InputAdornment position="start">
+                                            <SearchOutlined sx={{fontSize: 18, color: "text.secondary"}} />
+                                        </InputAdornment>
+                                    )
+                                }
+                            }}
+                            sx={{maxWidth: 320, width: "100%"}}
+                        />
+                    )}
 
                     <Select
                         size="small"
@@ -305,23 +300,25 @@ export const ContestAllSubmissions = ({contest = {}}) => {
                                     </Typography>
                                 </Box>
 
-                                <Button
-                                    size="small"
-                                    variant="outlined"
-                                    startIcon={<CodeOutlined sx={{fontSize: 16}} />}
-                                    onClick={() => setSelectedSubmissionId(sub.id)}
-                                    sx={{
-                                        borderRadius: 1,
-                                        textTransform: "none",
-                                        fontSize: "0.75rem",
-                                        fontWeight: 600,
-                                        py: 0.5,
-                                        px: 1.5,
-                                        whiteSpace: "nowrap"
-                                    }}
-                                >
-                                    Xem mã nguồn
-                                </Button>
+                                {canViewSourceCode && (
+                                    <Button
+                                        size="small"
+                                        variant="outlined"
+                                        startIcon={<CodeOutlined sx={{fontSize: 16}} />}
+                                        onClick={() => setSelectedSubmissionId(sub.id)}
+                                        sx={{
+                                            borderRadius: 1,
+                                            textTransform: "none",
+                                            fontSize: "0.75rem",
+                                            fontWeight: 600,
+                                            py: 0.5,
+                                            px: 1.5,
+                                            whiteSpace: "nowrap"
+                                        }}
+                                    >
+                                        Xem mã nguồn
+                                    </Button>
+                                )}
                             </Box>
                         );
                     })}

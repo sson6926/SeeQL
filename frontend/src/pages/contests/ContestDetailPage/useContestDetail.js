@@ -1,6 +1,6 @@
-import {useEffect, useMemo, useState} from "react";
+import {useEffect, useMemo, useRef, useState} from "react";
 import {useLocation, useNavigate, useParams} from "react-router-dom";
-import {useQuery} from "@tanstack/react-query";
+import {useQuery, useQueryClient} from "@tanstack/react-query";
 import dayjs from "dayjs";
 import {useAuth} from "@hooks/auth/useAuth.js";
 import {useContestTimer} from "@hooks/contest/useContestTimer.js";
@@ -15,7 +15,9 @@ export const useContestDetail = () => {
     const {id} = useParams();
     const location = useLocation();
     const navigate = useNavigate();
+    const queryClient = useQueryClient();
     const {user, hasRole} = useAuth();
+    const [hasContestStarted, setHasContestStarted] = useState(false);
 
     const isManagementRoute = location.pathname.startsWith("/admin") || location.pathname.startsWith("/teacher");
     const isAdmin = location.pathname.startsWith("/admin") || hasRole(USER_ROLES.ADMIN);
@@ -49,7 +51,8 @@ export const useContestDetail = () => {
     const contestRawStatus = apiContest?.data?.status || apiContest?.status;
     const isContestActive = contestRawStatus === "ONGOING" || contestRawStatus === "LIVE" || contestRawStatus === "UPCOMING";
 
-    const isContestUpcoming = contestRawStatus === CONTEST_STATUS.UPCOMING &&
+    const isContestUpcoming = !hasContestStarted &&
+        contestRawStatus === CONTEST_STATUS.UPCOMING &&
         (!apiContest?.data?.startTime || dayjs().isBefore(dayjs(apiContest.data.startTime)));
 
     const {data: apiProblems} = useQuery({
@@ -173,7 +176,24 @@ export const useContestDetail = () => {
         };
     }, [apiAdminContest, apiContest, totalParticipants]);
 
-    const {formattedTime, progressPercent} = useContestTimer(contest);
+    const {formattedTime, progressPercent, effectiveStatus} = useContestTimer(contest);
+    const prevEffectiveStatusRef = useRef(null);
+
+    useEffect(() => {
+        if (!contest) return;
+        const prevStatus = prevEffectiveStatusRef.current;
+        prevEffectiveStatusRef.current = effectiveStatus;
+
+        if (prevStatus === CONTEST_STATUS.UPCOMING && effectiveStatus !== CONTEST_STATUS.UPCOMING) {
+            setHasContestStarted(true);
+            queryClient.invalidateQueries({queryKey: ["contest", contestSlug]});
+            queryClient.invalidateQueries({queryKey: ["contestProblems", contestSlug]});
+            queryClient.invalidateQueries({queryKey: ["contestLeaderboard", contestSlug]});
+        } else if (prevStatus === CONTEST_STATUS.ONGOING && effectiveStatus === CONTEST_STATUS.FINISHED) {
+            queryClient.invalidateQueries({queryKey: ["contest", contestSlug]});
+            queryClient.invalidateQueries({queryKey: ["contestLeaderboard", contestSlug]});
+        }
+    }, [contest, contestSlug, effectiveStatus, queryClient]);
 
     const [activeTab, setActiveTab] = useState(() => {
         const tabParam = new URLSearchParams(location.search).get("tab");
@@ -224,7 +244,7 @@ export const useContestDetail = () => {
         return rawLeaderboard.filter((u) => u.name && u.name.toLowerCase().includes(term));
     }, [rawLeaderboard, searchTerm]);
 
-    const isUpcoming = contest?.status === CONTEST_STATUS.UPCOMING;
+    const isUpcoming = (effectiveStatus || contest?.status) === CONTEST_STATUS.UPCOMING;
 
     const handleProblemClick = (problem) => {
         if (!contest || contest.status === CONTEST_STATUS.CANCELLED) return;
@@ -267,6 +287,7 @@ export const useContestDetail = () => {
             canEditContest,
             isDisqualified,
             isUpcoming,
+            effectiveStatus,
             formattedTime,
             progressPercent,
             searchTerm

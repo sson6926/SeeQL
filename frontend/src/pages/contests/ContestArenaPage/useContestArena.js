@@ -29,7 +29,8 @@ export const useContestArena = () => {
     });
 
     const contest = contestData?.data || contestData;
-    const {formattedTime} = useContestTimer(contest);
+    const {formattedTime, effectiveStatus} = useContestTimer(contest);
+    const isContestEnded = effectiveStatus === "FINISHED" || effectiveStatus === "CANCELLED" || contest?.status === "ENDED" || contest?.status === "CANCELLED";
 
     const {data: apiParticipants} = useQuery({
         queryKey: ["contestParticipants", contestSlug],
@@ -165,20 +166,28 @@ export const useContestArena = () => {
             showError("Bạn đã mất quyền thi trong kỳ thi này!");
             return;
         }
+        if (isContestEnded) {
+            showError("Kỳ thi đã kết thúc. Không thể chạy thử hoặc nộp bài!");
+            return;
+        }
         setIsConsoleExpanded(true);
         setConsoleTab(1);
         runMutation.mutate(code || userSql);
-    }, [isDisqualified, showError, runMutation, userSql]);
+    }, [isContestEnded, isDisqualified, showError, runMutation, userSql]);
 
     const handleSubmit = useCallback((code) => {
         if (isDisqualified) {
             showError("Bạn đã mất quyền thi trong kỳ thi này!");
             return;
         }
+        if (isContestEnded) {
+            showError("Kỳ thi đã kết thúc. Không thể chạy thử hoặc nộp bài!");
+            return;
+        }
         setIsConsoleExpanded(true);
         setConsoleTab(1);
         submitMutation.mutate(code || userSql);
-    }, [isDisqualified, showError, submitMutation, userSql]);
+    }, [isContestEnded, isDisqualified, showError, submitMutation, userSql]);
 
     const handleResetCode = useCallback(() => {
         setCustomSql(problem?.starterSql || "SELECT * FROM ");
@@ -217,6 +226,8 @@ export const useContestArena = () => {
         isSubmitting: submitMutation.isPending,
         isLoading: isContestLoading || isProblemLoading,
         isDisqualified,
+        isContestEnded,
+        isReadOnly: isDisqualified || isContestEnded,
         diffProps,
         points,
         dialect: activeDialect,
