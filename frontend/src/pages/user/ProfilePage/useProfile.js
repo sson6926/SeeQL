@@ -1,7 +1,6 @@
-import {useCallback, useEffect, useMemo} from "react";
-import {useParams} from "react-router-dom";
+import {useCallback, useEffect} from "react";
 import {useMutation, useQuery, useQueryClient} from "@tanstack/react-query";
-import {getMe, getUserById, updateUser} from "@services/userService.js";
+import {getMe, updateUser} from "@services/userService.js";
 import {changePassword} from "@services/authService.js";
 import {useAuth} from "@hooks/auth/useAuth.js";
 import {useDialog} from "@hooks/useDialog.js";
@@ -9,20 +8,17 @@ import {useAppSnackbar} from "@hooks/useAppSnackbar.js";
 import {useLoadingBackdrop} from "@stores/useLoadingBackdropStore.js";
 
 export const useProfile = () => {
-    const {id} = useParams();
     const queryClient = useQueryClient();
     const {user: authUser, setAuth, token} = useAuth();
     const {showSuccess, showError} = useAppSnackbar();
     const {showLoadingBackdrop, hideLoadingBackdrop} = useLoadingBackdrop();
     const editDialog = useDialog();
 
-    const isOwnProfile = useMemo(() => !id || String(id) === String(authUser?.id), [id, authUser]);
-
-    const queryKey = useMemo(() => ["user-profile", isOwnProfile ? "me" : id], [isOwnProfile, id]);
+    const isOwnProfile = true;
 
     const {data: responseData, isLoading, isError, error} = useQuery({
-        queryKey,
-        queryFn: () => (isOwnProfile ? getMe() : getUserById(id))
+        queryKey: ["user-profile", "me"],
+        queryFn: () => getMe()
     });
 
     useEffect(() => {
@@ -34,7 +30,7 @@ export const useProfile = () => {
         return () => hideLoadingBackdrop();
     }, [isLoading, showLoadingBackdrop, hideLoadingBackdrop]);
 
-    const userProfile = responseData?.data || (isOwnProfile ? authUser : null);
+    const userProfile = responseData?.data || authUser || null;
 
     const updateMutation = useMutation({
         mutationFn: ({userId, formData}) => updateUser(userId, formData),
