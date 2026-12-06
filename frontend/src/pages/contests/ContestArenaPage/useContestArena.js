@@ -30,7 +30,7 @@ export const useContestArena = () => {
 
     const contest = contestData?.data || contestData;
     const {formattedTime, effectiveStatus} = useContestTimer(contest);
-    const isContestEnded = effectiveStatus === "FINISHED" || effectiveStatus === "CANCELLED" || contest?.status === "ENDED" || contest?.status === "CANCELLED";
+    const isContestEnded = effectiveStatus === "ENDED" || effectiveStatus === "CANCELLED";
 
     const {data: apiParticipants} = useQuery({
         queryKey: ["contestParticipants", contestSlug],
@@ -68,13 +68,14 @@ export const useContestArena = () => {
         );
     }, [problemList, problemLabel]);
 
-    const {data: problemDetailData, isLoading: isProblemLoading} = useQuery({
-        queryKey: ["contestProblem", contestSlug, problemLabel],
-        queryFn: () => getContestProblem(contestSlug, problemLabel),
-        enabled: Boolean(contestSlug && problemLabel)
-    });
-
     const [selectedDialect, setSelectedDialect] = useState(null);
+
+    const {data: problemDetailData, isLoading: isProblemLoading} = useQuery({
+        queryKey: ["contestProblem", contestSlug, problemLabel, selectedDialect],
+        queryFn: () => getContestProblem(contestSlug, problemLabel, selectedDialect),
+        enabled: Boolean(contestSlug && problemLabel),
+        placeholderData: (prev) => prev
+    });
 
     const problem = problemDetailData?.data || problemDetailData;
     const userSql = customSql ?? (problem?.starterSql || "SELECT * FROM ");
@@ -98,7 +99,7 @@ export const useContestArena = () => {
             : ["MYSQL"];
     }, [problem]);
 
-    const activeDialect = selectedDialect || supportedDialects[0] || "MYSQL";
+    const activeDialect = selectedDialect || problem?.currentDialect || supportedDialects[0] || "MYSQL";
 
     const setUserSql = useCallback((newSql) => {
         setCustomSql(newSql);
@@ -120,7 +121,13 @@ export const useContestArena = () => {
     }, [mySubmissionsData, problemLabel]);
 
     const sampleTestCases = useMemo(() => {
-        return problem?.sampleTestCases || problem?.testCases?.filter((tc) => tc.isSample) || [];
+        const raw = problem?.sampleTestCases || problem?.testCases?.filter((tc) => tc.isSample) || [];
+        return raw.map((tc, idx) => ({
+            ...tc,
+            id: tc.id || idx + 1,
+            name: tc.name || `Testcase ${idx + 1}`,
+            sql: tc.seed || ""
+        }));
     }, [problem]);
 
     const runMutation = useMutation({

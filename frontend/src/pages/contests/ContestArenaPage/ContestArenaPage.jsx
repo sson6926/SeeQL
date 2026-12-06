@@ -114,7 +114,7 @@ export const ContestArenaPage = () => {
 
                 <Grid size={{xs: 12, lg: 6}} sx={{display: "flex", flexDirection: "column", minHeight: 0, height: {xs: "auto", lg: "100%"}, gap: 1.5}}>
                     <SqlCodeEditorCard
-                        title="Trình soạn thảo SQL"
+                        title="Trình soạn mã"
                         value={userSql}
                         onChange={setUserSql}
                         dialect={dialect}

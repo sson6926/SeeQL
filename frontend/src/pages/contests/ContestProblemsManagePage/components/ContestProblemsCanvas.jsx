@@ -30,6 +30,7 @@ export const ContestProblemsCanvas = ({
     onEqualizePoints = () => {}
 }) => {
     const [macroOpen, setMacroOpen] = useState(false);
+    const [activeDragIndex, setActiveDragIndex] = useState(null);
     const [draggedIndex, setDraggedIndex] = useState(null);
     const [dragOverIndex, setDragOverIndex] = useState(null);
 
@@ -149,8 +150,12 @@ export const ContestProblemsCanvas = ({
                         return (
                             <Box
                                 key={row.tempId}
-                                draggable
+                                draggable={activeDragIndex === index}
                                 onDragStart={(e) => {
+                                    if (activeDragIndex !== index) {
+                                        e.preventDefault();
+                                        return;
+                                    }
                                     setDraggedIndex(index);
                                     e.dataTransfer.effectAllowed = "move";
                                 }}
@@ -168,6 +173,7 @@ export const ContestProblemsCanvas = ({
                                     setDragOverIndex(null);
                                 }}
                                 onDragEnd={() => {
+                                    setActiveDragIndex(null);
                                     setDraggedIndex(null);
                                     setDragOverIndex(null);
                                 }}
@@ -189,6 +195,8 @@ export const ContestProblemsCanvas = ({
                                 <Box sx={{display: "flex", alignItems: "center", gap: 1.25, flexShrink: 0}}>
                                     <Tooltip title="Kéo thả để sắp xếp vị trí">
                                         <Box
+                                            onMouseDown={() => setActiveDragIndex(index)}
+                                            onMouseUp={() => setActiveDragIndex(null)}
                                             sx={{
                                                 cursor: "grab",
                                                 display: "flex",
@@ -279,8 +287,16 @@ export const ContestProblemsCanvas = ({
                                         label="Điểm"
                                         type="number"
                                         size="small"
-                                        value={row.point}
-                                        onChange={(e) => onUpdateRow(row.tempId, "point", Math.max(0, Number(e.target.value)))}
+                                        value={row.point ?? ""}
+                                        onChange={(e) => {
+                                            const raw = e.target.value;
+                                            onUpdateRow(row.tempId, "point", raw === "" ? "" : Math.max(0, Number(raw)));
+                                        }}
+                                        onBlur={() => {
+                                            if (row.point === "" || row.point == null) {
+                                                onUpdateRow(row.tempId, "point", 0);
+                                            }
+                                        }}
                                         sx={{
                                             width: 80,
                                             "& .MuiOutlinedInput-root": {borderRadius: 1.5}

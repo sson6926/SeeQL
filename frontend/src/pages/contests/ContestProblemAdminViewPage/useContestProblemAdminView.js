@@ -106,10 +106,14 @@ export const useContestProblemAdminView = () => {
         return mapProblemToFormData(problem);
     }, [problem]);
 
+    const isContestActive = contest?.status === "ONGOING" || contest?.status === "UPCOMING";
+
     const {data: submissionsData} = useQuery({
         queryKey: ["contestSubmissions", contestSlug],
         queryFn: () => getContestSubmissions(contestSlug, {page: 0, size: 100}),
-        enabled: Boolean(contestSlug)
+        enabled: Boolean(contestSlug),
+        refetchOnMount: "always",
+        refetchInterval: isContestActive ? 5000 : false
     });
 
     const allSubmissions = useMemo(() => {

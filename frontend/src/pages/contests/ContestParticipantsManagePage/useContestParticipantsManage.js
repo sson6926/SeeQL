@@ -7,13 +7,13 @@ import {
     addContestParticipants,
     disqualifyParticipant,
     getAdminContestById,
+    getAdminContestCandidates,
     getAdminContestParticipants,
     getContestBySlug,
     getContestParticipants,
     removeContestParticipants,
     restoreParticipant
 } from "@services/contestService.js";
-import {getUsers} from "@services/userService.js";
 
 export const useContestParticipantsManage = () => {
     const {id} = useParams();
@@ -68,11 +68,11 @@ export const useContestParticipantsManage = () => {
     }, [participants]);
 
     const {data: usersData, isLoading: isUsersLoading} = useQuery({
-        queryKey: ["usersForContest", candidatePage, bankSearch],
-        queryFn: () => getUsers({
+        queryKey: ["contestCandidates", contestId, candidatePage, bankSearch],
+        queryFn: () => getAdminContestCandidates(contestId, {
             page: candidatePage - 1,
             size: CANDIDATE_PAGE_SIZE,
-            ...(bankSearch.trim() ? {keyword: bankSearch.trim()} : {})
+            ...(bankSearch.trim() ? {name: bankSearch.trim()} : {})
         }),
         enabled: Boolean(contestId)
     });
@@ -104,6 +104,7 @@ export const useContestParticipantsManage = () => {
             showSuccess(`Đã thêm ${selectedUserIds.size} thí sinh vào kỳ thi thành công!`);
             setSelectedUserIds(new Set());
             queryClient.invalidateQueries({queryKey: ["contestParticipants", contestSlug]});
+            queryClient.invalidateQueries({queryKey: ["contestCandidates", contestId]});
             queryClient.invalidateQueries({queryKey: ["contest", contestSlug]});
         },
         onError: (err) => {
@@ -116,6 +117,7 @@ export const useContestParticipantsManage = () => {
         onSuccess: () => {
             showSuccess("Đã gỡ thí sinh khỏi kỳ thi thành công!");
             queryClient.invalidateQueries({queryKey: ["contestParticipants", contestSlug]});
+            queryClient.invalidateQueries({queryKey: ["contestCandidates", contestId]});
             queryClient.invalidateQueries({queryKey: ["contest", contestSlug]});
         },
         onError: (err) => {
@@ -128,6 +130,7 @@ export const useContestParticipantsManage = () => {
         onSuccess: () => {
             showSuccess("Đã hủy quyền thi của thí sinh!");
             queryClient.invalidateQueries({queryKey: ["contestParticipants", contestSlug]});
+            queryClient.invalidateQueries({queryKey: ["contestCandidates", contestId]});
             queryClient.invalidateQueries({queryKey: ["contest", contestSlug]});
         },
         onError: (err) => {
@@ -140,6 +143,7 @@ export const useContestParticipantsManage = () => {
         onSuccess: () => {
             showSuccess("Đã khôi phục quyền thi cho thí sinh!");
             queryClient.invalidateQueries({queryKey: ["contestParticipants", contestSlug]});
+            queryClient.invalidateQueries({queryKey: ["contestCandidates", contestId]});
             queryClient.invalidateQueries({queryKey: ["contest", contestSlug]});
         },
         onError: (err) => {
@@ -157,11 +161,17 @@ export const useContestParticipantsManage = () => {
     };
 
     const handleToggleAllAvailable = () => {
-        if (selectedUserIds.size === filteredAvailableStudents.length && filteredAvailableStudents.length > 0) {
-            setSelectedUserIds(new Set());
-        } else {
-            setSelectedUserIds(new Set(filteredAvailableStudents.map((u) => u.id)));
-        }
+        const currentIds = filteredAvailableStudents.map((u) => u.id);
+        const allOnPageSelected = currentIds.length > 0 && currentIds.every((uid) => selectedUserIds.has(uid));
+        setSelectedUserIds((prev) => {
+            const next = new Set(prev);
+            if (allOnPageSelected) {
+                currentIds.forEach((uid) => next.delete(uid));
+            } else {
+                currentIds.forEach((uid) => next.add(uid));
+            }
+            return next;
+        });
     };
 
     const handleAddSelected = () => {
