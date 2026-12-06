@@ -77,6 +77,7 @@ public class SubmissionService {
     private final ContestParticipantRepository contestParticipantRepository;
     private final ProblemDialectRepository problemDialectRepository;
     private final ApplicationEventPublisher eventPublisher;
+    private final ContestClock contestClock;
 
     @Transactional
     public SubmissionResponse create(
@@ -167,7 +168,8 @@ public class SubmissionService {
                 .findByContest_SlugAndLabelIgnoreCaseAndContest_DeletedAtIsNullAndProblem_DeletedAtIsNull(contestSlug, label)
                 .orElseThrow(() -> new AppException(ErrorCode.CONTEST_PROBLEM_NOT_FOUND));
         Contest contest = contestProblem.getContest();
-        if (contest.getStatus() != ContestStatus.ONGOING) {
+        // Xét theo giờ thật, không chờ job đồng bộ status
+        if (contestClock.currentStatus(contest) != ContestStatus.ONGOING) {
             throw new AppException(ErrorCode.CONTEST_NOT_ONGOING);
         }
         var participant = contestParticipantRepository.findParticipant(contest.getId(), authenticatedUser.id())
