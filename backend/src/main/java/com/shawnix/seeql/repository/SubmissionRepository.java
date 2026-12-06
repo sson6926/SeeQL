@@ -20,8 +20,14 @@ public interface SubmissionRepository extends JpaRepository<Submission, Long> {
     @Query("select s from Submission s join fetch s.user u join fetch s.problem p join fetch s.contestProblem cp join fetch cp.contest c where c.slug = :slug and c.deletedAt is null and s.id = :submissionId and s.kind = com.shawnix.seeql.enums.SubmissionKind.SUBMIT")
     Optional<Submission> findContestSubmission(@Param("slug") String slug, @Param("submissionId") Long submissionId);
 
+    @Query("select s from Submission s join fetch s.user u join fetch s.contestProblem cp where cp.contest.id = :contestId and s.kind = com.shawnix.seeql.enums.SubmissionKind.SUBMIT and s.submittedAt < :cutoff order by s.id asc")
+    List<Submission> findContestSubmissionsBefore(@Param("contestId") Long contestId, @Param("cutoff") LocalDateTime cutoff);
+
+    @EntityGraph(attributePaths = {"user", "problem"})
     Page<Submission> findByUser_IdAndKind(Long userId, SubmissionKind submissionKind, Pageable pageable);
+    @EntityGraph(attributePaths = {"user", "problem"})
     Page<Submission> findByProblem_IdAndKind(Long problemId, SubmissionKind submissionKind, Pageable pageable);
+    @EntityGraph(attributePaths = {"user", "problem"})
     Page<Submission> findByProblem_IdAndUser_IdAndKind(Long problemId, Long userId, SubmissionKind submissionKind, Pageable pageable);
 
     @Query(

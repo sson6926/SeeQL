@@ -5,10 +5,12 @@ import com.shawnix.seeql.enums.ContestStatus;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.time.LocalDateTime;
 import java.util.Optional;
 
 @Repository
@@ -67,4 +69,31 @@ public interface ContestRepository extends JpaRepository<Contest, Long> {
     boolean existsBySlug(String slug);
 
     boolean existsBySlugAndIdNot(String slug, Long id);
+
+    @Modifying
+    @Query("""
+        UPDATE Contest c SET c.status = com.shawnix.seeql.enums.ContestStatus.ONGOING
+        WHERE c.deletedAt IS NULL
+          AND c.status IN (com.shawnix.seeql.enums.ContestStatus.UPCOMING, com.shawnix.seeql.enums.ContestStatus.ENDED)
+          AND c.startTime <= :now AND c.endTime > :now
+    """)
+    int markOngoing(@Param("now") LocalDateTime now);
+
+    @Modifying
+    @Query("""
+        UPDATE Contest c SET c.status = com.shawnix.seeql.enums.ContestStatus.ENDED
+        WHERE c.deletedAt IS NULL
+          AND c.status IN (com.shawnix.seeql.enums.ContestStatus.UPCOMING, com.shawnix.seeql.enums.ContestStatus.ONGOING)
+          AND c.endTime <= :now
+    """)
+    int markEnded(@Param("now") LocalDateTime now);
+
+    @Modifying
+    @Query("""
+        UPDATE Contest c SET c.status = com.shawnix.seeql.enums.ContestStatus.UPCOMING
+        WHERE c.deletedAt IS NULL
+          AND c.status IN (com.shawnix.seeql.enums.ContestStatus.ONGOING, com.shawnix.seeql.enums.ContestStatus.ENDED)
+          AND c.startTime > :now
+    """)
+    int markUpcoming(@Param("now") LocalDateTime now);
 }

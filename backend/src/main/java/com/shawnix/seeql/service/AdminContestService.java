@@ -48,6 +48,7 @@ public class AdminContestService {
     private final UserRepository userRepository;
     private final ProblemRepository problemRepository;
     private final SubmissionRepository submissionRepository;
+    private final ContestClock contestClock;
 
     @Transactional(readOnly = true)
     public List<ContestParticipantAdminResponse> getContestParticipants(Long contestId) {
@@ -57,6 +58,27 @@ public class AdminContestService {
         return contestParticipantRepository.findByContestIdOrderByIdAsc(contestId).stream()
                 .map(this::toContestParticipantResponse)
                 .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public PaginationResponse<ContestParticipantAdminResponse> getContestCandidates(
+            Long contestId,
+            String name,
+            UserPrincipal authenticatedUser,
+            Pageable pageable
+    ) {
+        Contest contest = contestRepository.findByIdAndDeletedAtIsNull(contestId)
+                .orElseThrow(() -> new AppException(ErrorCode.CONTEST_NOT_FOUND));
+        checkContestOwnerOrAdmin(contest, authenticatedUser);
+
+        String normalizedName = (name == null || name.isBlank()) ? null : name.trim();
+        Page<User> page = userRepository.findContestCandidates(contestId, normalizedName, pageable);
+        return PaginationResponse.from(page, user -> ContestParticipantAdminResponse.builder()
+                .id(user.getId())
+                .userId(user.getId())
+                .name(user.getName())
+                .email(user.getEmail())
+                .build());
     }
 
     @Transactional
@@ -98,7 +120,7 @@ public class AdminContestService {
                 .orElseThrow(() -> new AppException(ErrorCode.CONTEST_NOT_FOUND));
         checkContestOwnerOrAdmin(contest, authenticatedUser);
         ensureInvitationContest(contest);
-        if (contest.getStatus() != ContestStatus.UPCOMING || !LocalDateTime.now().isBefore(contest.getStartTime())) {
+        if (contest.getStatus() != ContestStatus.UPCOMING || !contestClock.now().isBefore(contest.getStartTime())) {
             throw new AppException(ErrorCode.CANNOT_REMOVE_STARTED_CONTEST_PARTICIPANT);
         }
         if (userIds.stream().distinct().count() != userIds.size()) {
@@ -188,7 +210,7 @@ public class AdminContestService {
                 .slug(slug)
                 .description(request.getDescription())
                 .mode(request.getMode())
-                .status(ContestStatus.UPCOMING)
+                .status(contestClock.statusAt(request.getStartTime(), request.getEndTime(), contestClock.now()))
                 .visibility(request.getVisibility())
                 .password(request.getVisibility() == ContestVisibility.PRIVATE ? request.getPassword().trim() : null)
                 .startTime(request.getStartTime())
@@ -234,8 +256,14 @@ public class AdminContestService {
 
     @Transactional(readOnly = true)
     public AdminContestDetailResponse getContestById(Long id) {
+        return getContestById(id, null);
+    }
+
+    @Transactional(readOnly = true)
+    public AdminContestDetailResponse getContestById(Long id, UserPrincipal authenticatedUser) {
         Contest contest = contestRepository.findByIdAndDeletedAtIsNull(id)
                 .orElseThrow(() -> new AppException(ErrorCode.CONTEST_NOT_FOUND));
+        checkContestOwnerOrAdmin(contest, authenticatedUser);
         return toDetailResponse(contest);
     }
 
@@ -275,12 +303,29 @@ public class AdminContestService {
         contest.setSlug(slug);
         contest.setDescription(request.getDescription());
         contest.setMode(request.getMode());
-        contest.setStatus(request.getStatus());
+        // Trạng thái suy ra từ giờ thi, người dùng chỉ chọn được CANCELLED
+        contest.setStatus(request.getStatus() == ContestStatus.CANCELLED
+                ? ContestStatus.CANCELLED
+                : contestClock.statusAt(request.getStartTime(), request.getEndTime(), contestClock.now()));
         contest.setVisibility(request.getVisibility());
         contest.setStartTime(request.getStartTime());
         contest.setEndTime(request.getEndTime());
         contest.setFreezeTime(request.getFreezeTime());
 
+        return toDetailResponse(contestRepository.save(contest));
+    }
+
+    @Transactional
+    public AdminContestDetailResponse updateContestFreeze(Long id, boolean frozen, UserPrincipal authenticatedUser) {
+        Contest contest = contestRepository.findByIdAndDeletedAtIsNull(id)
+                .orElseThrow(() -> new AppException(ErrorCode.CONTEST_NOT_FOUND));
+        checkContestOwnerOrAdmin(contest, authenticatedUser);
+
+        if (contest.getStatus() == ContestStatus.ENDED || contest.getStatus() == ContestStatus.CANCELLED) {
+            throw new AppException(ErrorCode.CONTEST_ALREADY_ENDED);
+        }
+
+        contest.setFreezeTime(frozen ? contestClock.now() : null);
         return toDetailResponse(contestRepository.save(contest));
     }
 
