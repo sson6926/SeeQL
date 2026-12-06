@@ -1,6 +1,7 @@
 export const AI_QUERY_KEYS = {
     CONVERSATIONS: "aiConversations",
     CONVERSATION_DETAIL: "aiConversationDetail",
+    MODELS: "aiModels",
     ADMIN_MODELS: "aiAdminModels"
 };
 
@@ -38,8 +39,7 @@ export const AI_LIMITS = {
     TITLE_MAX_LENGTH: 120,
     AUTO_TITLE_LENGTH: 60,
     MODEL_TEXT_MAX_LENGTH: 120,
-    MODEL_URL_MAX_LENGTH: 500,
-    API_KEY_VISIBLE_LENGTH: 4
+    MODEL_URL_MAX_LENGTH: 500
 };
 
 export const AI_QUICK_PROMPTS = [
@@ -77,6 +77,8 @@ export const AI_TOKEN_PARAMETER_OPTIONS = [
     {value: "max_completion_tokens", label: "Max completion tokens"},
     {value: "max_tokens", label: "Max tokens"}
 ];
+
+export const AI_SAVED_KEY_MASK = "saved-api-key-mask";
 
 export const AI_MODEL_FORM_INITIAL_VALUES = {
     name: "",

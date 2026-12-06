@@ -1,8 +1,7 @@
 import {useState} from "react";
 import {Button, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle} from "@mui/material";
 import {SmartToyOutlined} from "@mui/icons-material";
-import {AI_LIMITS, AI_MODEL_FORM_INITIAL_VALUES} from "@constants/aiConstants.js";
-import {maskApiKey} from "@utils/ai/aiHelpers.js";
+import {AI_MODEL_FORM_INITIAL_VALUES} from "@constants/aiConstants.js";
 import {buildAiModelSchema, buildModelPayload, getFieldErrors, toFormValues} from "../aiModelFormSchema.js";
 import {AiModelFormFields} from "./AiModelFormFields.jsx";
 
@@ -75,7 +74,7 @@ export const AiModelFormDialog = ({open, model, status, onClose, actions}) => {
                 <AiModelFormFields
                     values={values}
                     errors={errors}
-                    savedKeyHint={maskApiKey(model?.api_key, AI_LIMITS.API_KEY_VISIBLE_LENGTH)}
+                    hasSavedKey={isEditing}
                     onChange={handleChange}
                 />
             </DialogContent>

@@ -80,8 +80,6 @@ export const mapDiagnoseMarkers = (markers = []) => markers.map((marker) => ({
     message: marker.message
 }));
 
-export const maskApiKey = (apiKey, visibleLength) => (apiKey ? `••••${apiKey.slice(-visibleLength)}` : "");
-
 export const buildConversationTitle = (text, maxLength) => {
     const singleLine = text.replace(/\s+/g, " ").trim();
     return singleLine.length > maxLength ? `${singleLine.slice(0, maxLength).trim()}...` : singleLine;

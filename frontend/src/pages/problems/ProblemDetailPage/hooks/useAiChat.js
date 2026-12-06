@@ -32,7 +32,7 @@ export const useAiChat = ({conversationId, problemSlug}) => {
 
     useEffect(() => () => abortRef.current?.abort(), []);
 
-    const send = useCallback(async (targetId, text, sql) => {
+    const send = useCallback(async ({targetId, text, sql, modelId}) => {
         const controller = new AbortController();
         const turnKey = Date.now();
         const assistantId = `${turnKey}-assistant`;
@@ -58,7 +58,7 @@ export const useAiChat = ({conversationId, problemSlug}) => {
 
         try {
             await streamChat(
-                {conversation_id: targetId, problem_id: problemSlug, message: text, sql},
+                {conversation_id: targetId, problem_id: problemSlug, message: text, sql, model_id: modelId},
                 {signal: controller.signal, onEvent: handleEvent}
             );
             if (!streamError) {

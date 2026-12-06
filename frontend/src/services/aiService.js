@@ -33,6 +33,11 @@ export const diagnoseSql = async (payload) => {
     return data;
 };
 
+export const getModels = async () => {
+    const {data} = await v1HttpClient.get(AI_ENDPOINTS.MODELS);
+    return data.items;
+};
+
 export const getAdminModels = async () => {
     const {data} = await v1HttpClient.get(AI_ENDPOINTS.ADMIN_MODELS);
     return data.items;

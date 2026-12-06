@@ -1,6 +1,7 @@
 import {useCallback, useMemo, useState} from "react";
 import {useMutation} from "@tanstack/react-query";
 import {useAppSnackbar} from "@hooks/useAppSnackbar.js";
+import {useAiModelSelection} from "@hooks/ai/useAiModelSelection.js";
 import {diagnoseSql} from "@services/aiService.js";
 import {AI_LIMITS, AI_MESSAGES} from "@constants/aiConstants.js";
 import {getAiErrorMessage, mapDiagnoseMarkers} from "@utils/ai/aiHelpers.js";
@@ -8,6 +9,7 @@ import {getAiErrorMessage, mapDiagnoseMarkers} from "@utils/ai/aiHelpers.js";
 export const useSqlDiagnose = ({problemSlug, sql}) => {
     const [result, setResult] = useState(null);
     const {showError} = useAppSnackbar();
+    const {selectedModelId} = useAiModelSelection();
 
     const {mutate, isPending} = useMutation({
         mutationFn: diagnoseSql,
@@ -26,9 +28,10 @@ export const useSqlDiagnose = ({problemSlug, sql}) => {
         mutate({
             problem_id: problemSlug,
             sql,
-            execution_error: executionError ? executionError.slice(0, AI_LIMITS.EXECUTION_ERROR_MAX_LENGTH) : null
+            execution_error: executionError ? executionError.slice(0, AI_LIMITS.EXECUTION_ERROR_MAX_LENGTH) : null,
+            model_id: selectedModelId
         });
-    }, [mutate, problemSlug, showError, sql]);
+    }, [mutate, problemSlug, selectedModelId, showError, sql]);
 
     const onClear = useCallback(() => setResult(null), []);
 

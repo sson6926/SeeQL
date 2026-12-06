@@ -1,6 +1,7 @@
 import {useState} from "react";
 import {useDialog} from "@hooks/useDialog.js";
 import {useAppSnackbar} from "@hooks/useAppSnackbar.js";
+import {useAiModelSelection} from "@hooks/ai/useAiModelSelection.js";
 import {AI_MESSAGES} from "@constants/aiConstants.js";
 import {getAiErrorMessage} from "@utils/ai/aiHelpers.js";
 import {useAiConversations} from "./useAiConversations.js";
@@ -11,6 +12,7 @@ export const useProblemAiAssistant = ({problemSlug, sql}) => {
     const renameDialog = useDialog();
     const deleteDialog = useDialog();
     const {showError} = useAppSnackbar();
+    const modelPicker = useAiModelSelection();
     const conversations = useAiConversations(problemSlug);
     const chat = useAiChat({conversationId: conversations.data.activeId, problemSlug});
 
@@ -18,7 +20,7 @@ export const useProblemAiAssistant = ({problemSlug, sql}) => {
         if (chat.isStreaming) return;
         try {
             const conversationId = await conversations.actions.ensureConversation(text);
-            chat.send(conversationId, text, includeSql ? sql : "");
+            chat.send({targetId: conversationId, text, sql: includeSql ? sql : "", modelId: modelPicker.selectedModelId});
         } catch (error) {
             showError(getAiErrorMessage(error, AI_MESSAGES.CREATE_ERROR));
         }
@@ -50,7 +52,8 @@ export const useProblemAiAssistant = ({problemSlug, sql}) => {
         },
         composer: {
             includeSql,
-            onIncludeSqlChange: setIncludeSql
+            onIncludeSqlChange: setIncludeSql,
+            modelPicker
         },
         dialogs: {
             renameDialog,
