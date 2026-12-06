@@ -138,4 +138,17 @@ export const DASHBOARD_ENDPOINTS = {
     }
 };
 
+const CONVERSATIONS_API_PATH = "/conversations";
+const AI_API_PATH = "/ai";
 
+export const AI_ENDPOINTS = {
+    CHAT_STREAM: "/chat/stream",
+    CONVERSATIONS: CONVERSATIONS_API_PATH,
+    CONVERSATION_DETAIL: (id) => `${CONVERSATIONS_API_PATH}/${id}`,
+    DIAGNOSE: `${AI_API_PATH}/diagnose`,
+    MODELS: `${AI_API_PATH}/models`,
+    ADMIN_MODELS: `${AI_API_PATH}/admin/models`,
+    ADMIN_MODEL_DETAIL: (id) => `${AI_API_PATH}/admin/models/${id}`,
+    ADMIN_MODEL_TEST: `${AI_API_PATH}/admin/models/test`,
+    ADMIN_SAVED_MODEL_TEST: (id) => `${AI_API_PATH}/admin/models/${id}/test`
+};

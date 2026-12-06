@@ -40,7 +40,8 @@ export const ADMIN_PATHS = {
     CONTESTS_PARTICIPANTS_MANAGE: `${ADMIN_UI_PATH}/contests/:id/participants/manage`,
     CONTESTS_PROBLEMS_VIEW: `${ADMIN_UI_PATH}/contests/:contestSlug/problems/:problemLabel`,
     SUBMISSIONS: `${ADMIN_UI_PATH}/submissions`,
-    SETTINGS: `${ADMIN_UI_PATH}/settings`
+    SETTINGS: `${ADMIN_UI_PATH}/settings`,
+    AI_MODELS: `${ADMIN_UI_PATH}/ai-models`
 };
 
 export const TEACHER_PATHS = {

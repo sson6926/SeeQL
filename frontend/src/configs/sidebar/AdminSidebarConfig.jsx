@@ -6,5 +6,6 @@ export const ADMIN_SIDEBAR_SECTIONS = [
     buildSidebarSection(USER_ROLES.ADMIN, "Người dùng", ["USERS"]),
     buildSidebarSection(USER_ROLES.ADMIN, "Bài tập", ["PROBLEMS", "TOPICS"]),
     buildSidebarSection(USER_ROLES.ADMIN, "Lịch sử", ["SUBMISSIONS"]),
-    buildSidebarSection(USER_ROLES.ADMIN, "Kỳ thi", ["CONTESTS"])
+    buildSidebarSection(USER_ROLES.ADMIN, "Kỳ thi", ["CONTESTS"]),
+    buildSidebarSection(USER_ROLES.ADMIN, "Hệ thống", ["AI_MODELS"])
 ];
