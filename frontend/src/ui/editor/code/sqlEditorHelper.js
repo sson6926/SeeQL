@@ -130,3 +130,20 @@ export const getSqlKeywordSuggestions = (range) => {
         range
     }));
 };
+
+export const EDITOR_MARKER_OWNER = "seeql-ai";
+
+export const EDITOR_MARKER_SEVERITY = {
+    error: "Error",
+    warning: "Warning",
+    info: "Info"
+};
+
+export const toMonacoMarkers = (markers, monaco) => markers.map((marker) => ({
+    startLineNumber: marker.line,
+    endLineNumber: marker.line,
+    startColumn: marker.startColumn,
+    endColumn: marker.endColumn,
+    message: marker.message,
+    severity: monaco.MarkerSeverity[EDITOR_MARKER_SEVERITY[marker.severity]]
+}));

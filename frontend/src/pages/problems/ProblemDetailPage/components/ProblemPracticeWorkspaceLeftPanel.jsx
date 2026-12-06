@@ -1,11 +1,12 @@
 import {useMemo, useState} from "react";
 import {Box, Card, Tab, Tabs} from "@mui/material";
-import {DescriptionOutlined, FactCheckOutlined, HistoryOutlined, SchoolOutlined, VerifiedOutlined} from "@mui/icons-material";
+import {AutoAwesomeOutlined, DescriptionOutlined, FactCheckOutlined, HistoryOutlined, SchoolOutlined, VerifiedOutlined} from "@mui/icons-material";
 import {ProblemDescriptionTab} from "./ProblemDescriptionTab.jsx";
 import {ProblemConfigDetailTab} from "./ProblemConfigDetailTab.jsx";
 import {ProblemTestCasesTab} from "./ProblemTestCasesTab.jsx";
 import {ProblemSolutionTab} from "./ProblemSolutionTab.jsx";
 import {ProblemSubmissionsTab} from "./ProblemSubmissionsTab.jsx";
+import {ProblemAiAssistantTab} from "./ai/ProblemAiAssistantTab.jsx";
 
 export const ProblemPracticeWorkspaceLeftPanel = ({
     problem,
@@ -15,6 +16,7 @@ export const ProblemPracticeWorkspaceLeftPanel = ({
     previewFormData = null,
     canViewSchemaSql = true,
     canViewSolutionSql = true,
+    aiContext = null,
     sx = {}
 }) => {
     const [activeTab, setActiveTab] = useState("description");
@@ -129,6 +131,15 @@ export const ProblemPracticeWorkspaceLeftPanel = ({
                         iconPosition="start"
                         label={historyTabLabel}
                     />
+
+                    {aiContext && (
+                        <Tab
+                            value="ai"
+                            icon={<AutoAwesomeOutlined sx={{fontSize: 16}} />}
+                            iconPosition="start"
+                            label="Trợ lý AI"
+                        />
+                    )}
                 </Tabs>
             </Box>
 
@@ -159,6 +170,10 @@ export const ProblemPracticeWorkspaceLeftPanel = ({
                         isLoading={isSubmissionsLoading}
                         canViewInternalDetails={canViewInternalDetails}
                     />
+                )}
+
+                {aiContext && (
+                    <ProblemAiAssistantTab problemSlug={aiContext.problemSlug} sql={aiContext.sql} isVisible={currentTab === "ai"} />
                 )}
             </Box>
         </Card>

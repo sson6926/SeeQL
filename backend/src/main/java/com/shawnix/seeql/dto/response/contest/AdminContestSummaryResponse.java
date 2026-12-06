@@ -1,5 +1,6 @@
 package com.shawnix.seeql.dto.response.contest;
 
+import com.shawnix.seeql.dto.response.user.UserRefResponse;
 import com.shawnix.seeql.enums.ContestMode;
 import com.shawnix.seeql.enums.ContestStatus;
 import com.shawnix.seeql.enums.ContestVisibility;
@@ -19,6 +20,8 @@ public class AdminContestSummaryResponse {
     private ContestVisibility visibility;
     private LocalDateTime startTime;
     private LocalDateTime endTime;
+    private UserRefResponse createdBy;
+    private Long totalParticipants;
     private LocalDateTime createdAt;
 }
 

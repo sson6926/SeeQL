@@ -23,14 +23,14 @@ export const NavBar = ({config = {}, onToggleSidebar}) => {
             sx={{
                 backgroundColor: "background.paper",
                 color: "text.primary",
-                px: hasSidebar ? {xs: 2, md: 3} : 1,
+                px: hasSidebar || config.fullWidth ? {xs: 2, md: 3} : 1,
                 py: 2,
                 boxShadow: "0 2px 6px rgba(0,0,0,0.08)",
             }}
         >
             <Container
-                maxWidth={hasSidebar ? false : "xl"}
-                disableGutters={hasSidebar}
+                maxWidth={hasSidebar || config.fullWidth ? false : "xl"}
+                disableGutters={hasSidebar || config.fullWidth}
                 sx={{display: "flex", justifyContent: "space-between", alignItems: "center"}}
             >
                 {config.left && (

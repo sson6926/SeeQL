@@ -13,6 +13,7 @@ import {TagBadge} from "@ui/badge/TagBadge.jsx";
 import {CodeViewerMockup} from "@ui/editor/code/CodeViewerMockup.jsx";
 import {getVerdictTagProps} from "@utils/submission/submissionHelpers.js";
 import {formatDateTime} from "@utils/date/dateHelpers.js";
+import {getDialectLabel} from "@constants/problemConstants.js";
 
 export const ContestSubmissionDetailDialog = ({
     open,
@@ -25,14 +26,12 @@ export const ContestSubmissionDetailDialog = ({
         <Dialog
             open={open}
             onClose={onClose}
-            maxWidth="sm"
+            maxWidth="md"
             fullWidth
             slotProps={{
                 paper: {
                     sx: {
-                        borderRadius: 2.5,
-                        maxWidth: 520,
-                        width: "100%",
+                        borderRadius: 2,
                         p: 3,
                         backgroundColor: "background.paper",
                         backgroundImage: "none",
@@ -65,9 +64,9 @@ export const ContestSubmissionDetailDialog = ({
                         </Typography>
                     </Grid>
                     <Grid size={{xs: 6}}>
-                        <Typography variant="caption" sx={{color: "text.secondary", display: "block"}}>Ngôn ngữ</Typography>
+                        <Typography variant="caption" sx={{color: "text.secondary", display: "block"}}>Phương ngữ</Typography>
                         <Typography variant="body2" sx={{fontWeight: 700}}>
-                            {activeSub?.dialect || "Chưa xác định"}
+                            {activeSub?.dialect ? getDialectLabel(activeSub.dialect) : "Chưa xác định"}
                         </Typography>
                     </Grid>
                     <Grid size={{xs: 6}}>

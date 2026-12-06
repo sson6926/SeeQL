@@ -27,4 +27,40 @@ public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificat
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select u from User u where u.id = :id and u.deletedAt is null")
     Optional<User> findActiveByIdForUpdate(@Param("id") Long id);
+
+    @Query(
+            value = """
+                select u from User u
+                where u.deletedAt is null
+                  and exists (
+                      select ur.id from UserRole ur
+                      where ur.user = u and upper(ur.role.name) = 'USER'
+                  )
+                  and not exists (
+                      select cp.id from ContestParticipant cp
+                      where cp.contest.id = :contestId and cp.user = u
+                  )
+                  and (:name is null or lower(u.name) like lower(concat('%', :name, '%'))
+                       or lower(u.email) like lower(concat('%', :name, '%')))
+            """,
+            countQuery = """
+                select count(u.id) from User u
+                where u.deletedAt is null
+                  and exists (
+                      select ur.id from UserRole ur
+                      where ur.user = u and upper(ur.role.name) = 'USER'
+                  )
+                  and not exists (
+                      select cp.id from ContestParticipant cp
+                      where cp.contest.id = :contestId and cp.user = u
+                  )
+                  and (:name is null or lower(u.name) like lower(concat('%', :name, '%'))
+                       or lower(u.email) like lower(concat('%', :name, '%')))
+            """
+    )
+    Page<User> findContestCandidates(
+            @Param("contestId") Long contestId,
+            @Param("name") String name,
+            Pageable pageable
+    );
 }

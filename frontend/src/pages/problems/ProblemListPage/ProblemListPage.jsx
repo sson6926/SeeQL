@@ -1,8 +1,8 @@
 import {Suspense, useMemo, useState} from "react";
 import {Link, useLocation} from "react-router-dom";
-import {Box, Button, Typography} from "@mui/material";
+import {Box, Button, Tab, Tabs, Typography} from "@mui/material";
 import {ArchiveOutlined, ArrowBackOutlined} from "@mui/icons-material";
-import {ADMIN_PATHS} from "@constants/routePaths.js";
+import {ADMIN_PATHS, TEACHER_PATHS} from "@constants/routePaths.js";
 import {getProblemCreateUrl} from "@utils/problem/problemHelpers.js";
 import {lazyNamed} from "@utils/routing/lazyNamed.js";
 import {ProblemDataTable} from "@pages/problems/components/ProblemDataTable.jsx";
@@ -27,9 +27,11 @@ export const ProblemListPage = ({isArchivePage = false}) => {
 
     const [viewMode, setViewMode] = useState("table");
     const isAdminRoute = location.pathname.startsWith("/admin");
-    const isManagementRoute = isAdminRoute || location.pathname.startsWith("/teacher");
+    const isTeacherRoute = !isAdminRoute && location.pathname.startsWith("/teacher");
+    const isManagementRoute = isAdminRoute || isTeacherRoute;
     const isStudentRoute = location.pathname.startsWith("/student");
     const canViewInternalDetails = !isStudentRoute && (isManagementRoute || Boolean(permissions.canViewInternalDetails));
+    const hideStatusOnTeacherAllTab = isTeacherRoute && !isArchivePage && !filters.onlyMine;
     const createUrl = useMemo(() => getProblemCreateUrl(location.pathname), [location.pathname]);
 
     return (
@@ -58,10 +60,12 @@ export const ProblemListPage = ({isArchivePage = false}) => {
                 </Box>
 
                 <Box sx={{display: "flex", alignItems: "center", gap: 1.5, flexWrap: "wrap", flexShrink: 0}}>
-                    {isAdminRoute && (
+                    {isManagementRoute && (
                         <Button
                             component={Link}
-                            to={isArchivePage ? ADMIN_PATHS.PROBLEMS : ADMIN_PATHS.PROBLEMS_ARCHIVE}
+                            to={isArchivePage
+                                ? (isAdminRoute ? ADMIN_PATHS.PROBLEMS : TEACHER_PATHS.PROBLEMS)
+                                : (isAdminRoute ? ADMIN_PATHS.PROBLEMS_ARCHIVE : TEACHER_PATHS.PROBLEMS_ARCHIVE)}
                             variant="outlined"
                             color="inherit"
                             startIcon={isArchivePage ? <ArrowBackOutlined sx={{fontSize: 18}} /> : <ArchiveOutlined sx={{fontSize: 18}} />}
@@ -81,6 +85,17 @@ export const ProblemListPage = ({isArchivePage = false}) => {
                 </Box>
             </Box>
 
+            {canViewInternalDetails && !isArchivePage && (
+                <Tabs
+                    value={filters.onlyMine}
+                    onChange={(_e, val) => filters.onMineChange(val)}
+                    sx={{borderBottom: 1, borderColor: "divider", mb: 2.5}}
+                >
+                    <Tab value={false} label="Tất cả bài tập" sx={{textTransform: "none", fontWeight: 600}} />
+                    <Tab value={true} label="Bài tập của tôi" sx={{textTransform: "none", fontWeight: 600}} />
+                </Tabs>
+            )}
+
             <ProblemListToolbar
                 searchTerm={filters.searchTerm}
                 onSearchChange={filters.onSearchChange}
@@ -93,6 +108,7 @@ export const ProblemListPage = ({isArchivePage = false}) => {
                 onResetFilters={filters.onResetFilters}
                 isFiltered={filters.isFiltered}
                 showStatusFilter={canViewInternalDetails && !isArchivePage}
+                hideStatusDropdown={hideStatusOnTeacherAllTab}
                 viewMode={viewMode}
                 onViewModeChange={setViewMode}
             />
@@ -105,9 +121,10 @@ export const ProblemListPage = ({isArchivePage = false}) => {
                 emptyMessage={data.isLoading ? "Đang tải dữ liệu..." : "Không tìm thấy bài tập nào phù hợp."}
                 viewMode={viewMode}
                 onViewModeChange={setViewMode}
+                currentUserId={permissions.currentUserId}
                 canViewInternalDetails={canViewInternalDetails}
-                hideStatusColumn={isArchivePage}
-                hideStatusBadge={isArchivePage}
+                hideStatusColumn={isArchivePage || hideStatusOnTeacherAllTab}
+                hideStatusBadge={isArchivePage || hideStatusOnTeacherAllTab}
                 hasActions
                 onActionClick={menus.actionMenu.onOpen}
             />

@@ -18,6 +18,7 @@ import {PROBLEM_STATUS} from "@constants/problemConstants.js";
 import {useProblemPermission} from "@pages/problems/hooks/useProblemPermission.js";
 import {useProblemExecution} from "./hooks/useProblemExecution.js";
 import {useProblemCodeEditor} from "./hooks/useProblemCodeEditor.js";
+import {useSqlDiagnose} from "./hooks/useSqlDiagnose.js";
 
 const extractSubmissions = (raw) => {
     if (Array.isArray(raw)) return raw;
@@ -91,6 +92,7 @@ export const useProblemDetail = () => {
     }, [isLoading, showLoadingBackdrop, hideLoadingBackdrop]);
 
     const editor = useProblemCodeEditor({problem, problemIdentifier});
+    const diagnose = useSqlDiagnose({problemSlug: problem?.slug, sql: editor.sql});
 
     const execution = useProblemExecution({
         problemId: problem?.id,
@@ -98,17 +100,20 @@ export const useProblemDetail = () => {
     });
 
     const handleRunCode = useCallback((code) => {
+        diagnose.onClear();
         execution.onRun(typeof code === "string" ? code : editor.sql);
-    }, [execution, editor.sql]);
+    }, [diagnose, execution, editor.sql]);
 
     const handleSubmitCode = useCallback((code) => {
+        diagnose.onClear();
         execution.onSubmit(typeof code === "string" ? code : editor.sql);
-    }, [execution, editor.sql]);
+    }, [diagnose, execution, editor.sql]);
 
     const handleResetCode = useCallback(() => {
         editor.resetSql();
         execution.onReset();
-    }, [editor, execution]);
+        diagnose.onClear();
+    }, [diagnose, editor, execution]);
 
     const canEdit = useMemo(() => checkCanEdit(problem), [checkCanEdit, problem]);
     const canDelete = useMemo(() => checkCanDelete(problem), [checkCanDelete, problem]);
@@ -183,6 +188,10 @@ export const useProblemDetail = () => {
         },
         dialogs: {
             deleteDialog
+        },
+        ai: {
+            problemSlug: problem?.slug,
+            diagnose
         },
         actions: {
             handleBack,

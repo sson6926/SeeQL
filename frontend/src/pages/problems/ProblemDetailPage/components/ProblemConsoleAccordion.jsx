@@ -12,7 +12,8 @@ export const ProblemConsoleAccordion = ({
     onTabChange,
     testcases = [],
     result = null,
-    isLoading = false
+    isLoading = false,
+    diagnose = null
 }) => {
     const [selectedCaseIdx, setSelectedCaseIdx] = useState(0);
 
@@ -195,7 +196,7 @@ export const ProblemConsoleAccordion = ({
                         </Box>
                     )
                 ) : (
-                    <PracticeOutputPanel result={result} isLoading={isLoading} />
+                    <PracticeOutputPanel result={result} isLoading={isLoading} diagnose={diagnose} />
                 )}
             </AccordionDetails>
         </Accordion>

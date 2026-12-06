@@ -1,6 +1,7 @@
 package com.shawnix.seeql.dto.response.contest;
 
 import com.shawnix.seeql.entity.Submission;
+import com.shawnix.seeql.enums.SqlDialect;
 import com.shawnix.seeql.enums.SubmissionStatus;
 import com.shawnix.seeql.enums.Verdict;
 import lombok.Builder;
@@ -18,10 +19,32 @@ public class ContestSubmissionResponse {
     private Long problemId;
     private String problemTitle;
     private String label;
+    private SqlDialect dialect;
     private SubmissionStatus status;
     private Verdict verdict;
     private Long executionTimeMs;
+    private Integer score;
+    private Integer passedCount;
+    private Integer totalCount;
     private LocalDateTime submittedAt;
+
+    public static Integer resolveScore(Submission submission) {
+        if (submission == null || submission.getContestProblem() == null) {
+            return null;
+        }
+        int problemPoints = submission.getContestProblem().getPoint() != null
+                ? submission.getContestProblem().getPoint()
+                : 0;
+        if (submission.getVerdict() == Verdict.ACCEPTED) {
+            return problemPoints;
+        }
+        if (submission.getPassedCount() != null
+                && submission.getTotalCount() != null
+                && submission.getTotalCount() > 0) {
+            return (submission.getPassedCount() * problemPoints) / submission.getTotalCount();
+        }
+        return submission.isTerminal() ? 0 : null;
+    }
 
     public static ContestSubmissionResponse from(Submission submission) {
         return ContestSubmissionResponse.builder()
@@ -32,9 +55,13 @@ public class ContestSubmissionResponse {
                 .problemId(submission.getProblem().getId())
                 .problemTitle(submission.getProblem().getTitle())
                 .label(submission.getContestProblem() != null ? submission.getContestProblem().getLabel() : null)
+                .dialect(submission.getDialect())
                 .status(submission.getStatus())
                 .verdict(submission.getVerdict())
                 .executionTimeMs(submission.getExecutionTimeMs())
+                .score(resolveScore(submission))
+                .passedCount(submission.getPassedCount())
+                .totalCount(submission.getTotalCount())
                 .submittedAt(submission.getSubmittedAt())
                 .build();
     }

@@ -14,7 +14,7 @@ export const ContestActionMenu = ({
 }) => {
     if (!contest) return null;
 
-    const canCancel = contest.status !== CONTEST_STATUS.CANCELLED && contest.status !== CONTEST_STATUS.FINISHED;
+    const canCancel = contest.status !== CONTEST_STATUS.CANCELLED && contest.status !== CONTEST_STATUS.ENDED;
 
     return (
         <Menu

@@ -1,6 +1,6 @@
 import {
     AssignmentOutlined, CategoryOutlined, DashboardOutlined,
-    EmojiEventsOutlined, HistoryOutlined, PeopleOutlined, SecurityOutlined, SettingsOutlined
+    EmojiEventsOutlined, HistoryOutlined, PeopleOutlined, SecurityOutlined, SettingsOutlined, SmartToyOutlined
 } from "@mui/icons-material";
 
 export const NAVIGATION_FEATURES = {
@@ -51,5 +51,11 @@ export const NAVIGATION_FEATURES = {
         label: "Cài đặt hệ thống",
         icon: <SettingsOutlined />,
         subPath: "/settings"
+    },
+    AI_MODELS: {
+        id: "aiModels",
+        label: "Mô hình AI",
+        icon: <SmartToyOutlined />,
+        subPath: "/ai-models"
     }
 };

@@ -13,7 +13,8 @@ export const ContestProblemAdminSubmissionsTab = ({
     submissions = [],
     searchTerm = "",
     onSearchChange,
-    onViewCode
+    onViewCode,
+    canViewSourceCode = true
 }) => {
     const [viewMode, setViewMode] = useState("table");
     const [page, setPage] = useState(0);
@@ -100,7 +101,7 @@ export const ContestProblemAdminSubmissionsTab = ({
                 </Typography>
             )
         },
-        {
+        ...(canViewSourceCode ? [{
             id: "action",
             label: "Thao tác",
             align: "right",
@@ -125,8 +126,8 @@ export const ContestProblemAdminSubmissionsTab = ({
                     Xem mã nguồn
                 </Button>
             )
-        }
-    ], [onViewCode]);
+        }] : [])
+    ], [canViewSourceCode, onViewCode]);
 
     return (
         <Box sx={{p: {xs: 2, md: 3}}}>
@@ -190,6 +191,7 @@ export const ContestProblemAdminSubmissionsTab = ({
                             key={sub.id}
                             sub={sub}
                             onViewCode={onViewCode}
+                            canViewSourceCode={canViewSourceCode}
                         />
                     ))}
                 </Box>

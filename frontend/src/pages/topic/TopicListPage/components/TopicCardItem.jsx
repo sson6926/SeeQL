@@ -2,8 +2,9 @@ import {Box, Button, Card, Typography} from "@mui/material";
 import {alpha} from "@mui/material/styles";
 import {AssignmentOutlined, CategoryOutlined} from "@mui/icons-material";
 import {formatDateTime} from "@utils/date/dateHelpers.js";
+import {TopicProgressCell} from "./TopicProgressCell.jsx";
 
-export const TopicCardItem = ({topic, onViewProblems}) => {
+export const TopicCardItem = ({topic, progress, showProgress, onViewProblems}) => {
     return (
         <Card
             elevation={0}
@@ -29,6 +30,11 @@ export const TopicCardItem = ({topic, onViewProblems}) => {
                 <Typography variant="caption" sx={{color: "text.secondary", display: "block"}}>
                     Ngày tạo: {formatDateTime(topic.createdAt)}
                 </Typography>
+                {showProgress && (
+                    <Box sx={{mt: 1.5}}>
+                        <TopicProgressCell progress={progress} />
+                    </Box>
+                )}
             </Box>
 
             <Box sx={{mt: 2, pt: 1.5, borderTop: "1px solid", borderColor: "divider", display: "flex", justifyContent: "flex-end"}}>

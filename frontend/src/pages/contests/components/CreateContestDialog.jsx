@@ -10,7 +10,7 @@ import {LocalizationProvider} from "@mui/x-date-pickers/LocalizationProvider";
 import {AdapterDayjs} from "@mui/x-date-pickers/AdapterDayjs";
 import {DateTimePicker} from "@mui/x-date-pickers/DateTimePicker";
 import {FormInput} from "@ui/form/FormInput.jsx";
-import {CONTEST_MODE, CONTEST_VISIBILITY} from "@constants/contestConstants.js";
+import {CONTEST_MODE, CONTEST_STATUS, CONTEST_VISIBILITY} from "@constants/contestConstants.js";
 import {toSlug} from "@utils/string/stringHelpers.js";
 import {getDefaultContestTimeRange} from "@utils/date/dateHelpers.js";
 import {createContest, updateContest} from "@services/contestService.js";
@@ -21,6 +21,17 @@ export const CreateContestDialog = ({open = false, contest = null, onClose, onSu
     const queryClient = useQueryClient();
     const isSlugManuallyEdited = useRef(false);
     const isEdit = Boolean(contest?.id);
+    const rawStatus = contest?.rawStatus || contest?.status;
+    const isEnded = isEdit && (
+        rawStatus === CONTEST_STATUS.ENDED ||
+        rawStatus === CONTEST_STATUS.CANCELLED ||
+        (contest?.endTime && dayjs().isAfter(dayjs(contest.endTime)))
+    );
+    const isStarted = isEdit && (
+        isEnded ||
+        rawStatus === CONTEST_STATUS.ONGOING ||
+        (contest?.startTime && !dayjs().isBefore(dayjs(contest.startTime)))
+    );
 
     const defaultRange = getDefaultContestTimeRange();
 
@@ -107,12 +118,18 @@ export const CreateContestDialog = ({open = false, contest = null, onClose, onSu
             mode: data.mode,
             visibility: data.visibility,
             password: data.visibility === CONTEST_VISIBILITY.PRIVATE ? (data.password?.trim() || null) : null,
-            startTime: dayjs(data.startTime).format("YYYY-MM-DDTHH:mm:ss"),
-            endTime: dayjs(data.endTime).format("YYYY-MM-DDTHH:mm:ss"),
-            freezeTime: data.freezeTime ? dayjs(data.freezeTime).format("YYYY-MM-DDTHH:mm:ss") : null
+            startTime: (isStarted && contest?.startTime)
+                ? dayjs(contest.startTime).format("YYYY-MM-DDTHH:mm:ss")
+                : dayjs(data.startTime).format("YYYY-MM-DDTHH:mm:ss"),
+            endTime: (isEnded && contest?.endTime)
+                ? dayjs(contest.endTime).format("YYYY-MM-DDTHH:mm:ss")
+                : dayjs(data.endTime).format("YYYY-MM-DDTHH:mm:ss"),
+            freezeTime: (isEnded && contest?.freezeTime)
+                ? dayjs(contest.freezeTime).format("YYYY-MM-DDTHH:mm:ss")
+                : (data.freezeTime ? dayjs(data.freezeTime).format("YYYY-MM-DDTHH:mm:ss") : null)
         };
         if (isEdit) {
-            basePayload.status = contest.rawStatus || (contest.status === "FINISHED" ? "ENDED" : contest.status);
+            basePayload.status = contest.rawStatus || contest.status;
         }
         mutation.mutate(basePayload);
     };
@@ -257,6 +274,7 @@ export const CreateContestDialog = ({open = false, contest = null, onClose, onSu
                                 render={({field}) => (
                                     <DateTimePicker
                                         label="Bắt đầu"
+                                        disabled={isStarted}
                                         value={field.value ? dayjs(field.value) : null}
                                         onChange={(val) => field.onChange(val && val.isValid() ? val.format("YYYY-MM-DDTHH:mm") : "")}
                                         format="DD/MM/YYYY HH:mm"
@@ -281,6 +299,7 @@ export const CreateContestDialog = ({open = false, contest = null, onClose, onSu
                                 render={({field}) => (
                                     <DateTimePicker
                                         label="Kết thúc"
+                                        disabled={isEnded}
                                         value={field.value ? dayjs(field.value) : null}
                                         onChange={(val) => field.onChange(val && val.isValid() ? val.format("YYYY-MM-DDTHH:mm") : "")}
                                         format="DD/MM/YYYY HH:mm"
@@ -306,6 +325,7 @@ export const CreateContestDialog = ({open = false, contest = null, onClose, onSu
                             render={({field}) => (
                                 <DateTimePicker
                                     label="Thời điểm đóng băng bảng điểm (tùy chọn)"
+                                    disabled={isEnded}
                                     value={field.value ? dayjs(field.value) : null}
                                     onChange={(val) => field.onChange(val && val.isValid() ? val.format("YYYY-MM-DDTHH:mm") : "")}
                                     format="DD/MM/YYYY HH:mm"

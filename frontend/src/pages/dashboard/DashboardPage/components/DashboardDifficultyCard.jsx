@@ -1,124 +1,74 @@
-import {useNavigate} from "react-router-dom";
-import {Box, Button, LinearProgress, Typography} from "@mui/material";
-import {AssignmentOutlined, ChevronRight} from "@mui/icons-material";
-import {ADMIN_PATHS, STUDENT_PATHS, TEACHER_PATHS} from "@constants/routePaths.js";
+import {Box, Tooltip, Typography} from "@mui/material";
+import {AssignmentOutlined} from "@mui/icons-material";
+import {DASHBOARD_PROBLEM_PATHS, DASHBOARD_ROLES, DIFFICULTY_LEVELS} from "@constants/dashboardConstants.js";
+import {DashboardCard} from "@ui/card/DashboardCard.jsx";
+import {CardEmptyState} from "@ui/card/CardEmptyState.jsx";
+import {ProgressRow} from "@ui/progress/ProgressRow.jsx";
+import {summarizeDifficulty, toPercent} from "@utils/dashboard/dashboardHelpers.js";
 
-const ROLE_PATHS = {
-    student: STUDENT_PATHS.PROBLEMS,
-    teacher: TEACHER_PATHS.PROBLEMS,
-    admin: ADMIN_PATHS.PROBLEMS
-};
-
-const COLOR_MAP = {
-    success: "success.main",
-    warning: "warning.main",
-    error: "error.main"
-};
-
-export const DashboardDifficultyCard = ({
-    difficultyStats,
-    role = "student",
-    title
-}) => {
-    const navigate = useNavigate();
-    const isStudent = role === "student";
-    const cardTitle = title || (isStudent ? "Phân bổ độ khó bài tập" : "Phân bổ độ khó ngân hàng");
-    const targetPath = ROLE_PATHS[role] || STUDENT_PATHS.PROBLEMS;
-
-    const difficultyList = [
-        {key: "easy", tagColor: "success", label: "Dễ", stats: difficultyStats?.easy || {solved: 0, total: 0, percentage: 0}},
-        {key: "medium", tagColor: "warning", label: "Trung bình", stats: difficultyStats?.medium || {solved: 0, total: 0, percentage: 0}},
-        {key: "hard", tagColor: "error", label: "Khó", stats: difficultyStats?.hard || {solved: 0, total: 0, percentage: 0}}
-    ];
+export const DashboardDifficultyCard = ({difficultyStats, role}) => {
+    const isStudent = role === DASHBOARD_ROLES.STUDENT;
+    const doneLabel = isStudent ? "đã giải" : "đã xuất bản";
+    const summary = difficultyStats && summarizeDifficulty(difficultyStats, DIFFICULTY_LEVELS);
 
     return (
-        <Box
-            sx={{
-                p: {xs: 2, sm: 2.5},
-                borderRadius: 1.5,
-                border: "1px solid",
-                borderColor: "divider",
-                backgroundColor: "background.paper",
-                backgroundImage: "none",
-                width: "100%",
-                height: "100%",
-                display: "flex",
-                flexDirection: "column",
-                gap: 2
-            }}
+        <DashboardCard
+            icon={<AssignmentOutlined sx={{color: "primary.main", fontSize: 22}} />}
+            title={isStudent ? "Tiến độ theo độ khó" : "Phân bổ độ khó ngân hàng"}
+            viewAllPath={DASHBOARD_PROBLEM_PATHS[role]}
         >
-            <Box
-                sx={{
-                    display: "flex",
-                    flexDirection: {xs: "column", lg: "row"},
-                    justifyContent: "space-between",
-                    alignItems: {xs: "flex-start", lg: "center"},
-                    gap: 1
-                }}
-            >
-                <Box sx={{display: "flex", alignItems: "center", gap: 1}}>
-                    <AssignmentOutlined sx={{color: "primary.main", fontSize: 22, flexShrink: 0}} />
-                    <Typography variant="subtitle1" sx={{fontWeight: 700, whiteSpace: "nowrap"}}>
-                        {cardTitle}
-                    </Typography>
-                </Box>
-                <Button
-                    size="small"
-                    onClick={() => navigate(targetPath)}
-                    endIcon={<ChevronRight sx={{fontSize: "1rem"}} />}
-                    sx={{
-                        textTransform: "none",
-                        fontWeight: 600,
-                        fontSize: "0.8125rem",
-                        color: "primary.main",
-                        p: 0,
-                        minWidth: "auto",
-                        whiteSpace: "nowrap",
-                        alignSelf: {xs: "flex-start", sm: "auto"},
-                        "&:hover": {backgroundColor: "transparent", color: "primary.light"}
-                    }}
-                >
-                    Xem tất cả
-                </Button>
-            </Box>
+            {!difficultyStats && <CardEmptyState isError />}
+            {summary && (
+                <>
+                    <Box sx={{display: "flex", alignItems: "baseline", gap: 1, flexWrap: "wrap"}}>
+                        <Typography sx={{fontSize: "2rem", fontWeight: 900, lineHeight: 1}}>
+                            {summary.solved}
+                        </Typography>
+                        <Typography variant="body2" sx={{color: "text.secondary", fontWeight: 600}}>
+                            trên {summary.total} bài {doneLabel} ({summary.percentage}%)
+                        </Typography>
+                    </Box>
 
-            <Box sx={{display: "flex", flexDirection: "column", gap: 2, flex: 1, justifyContent: "center"}}>
-                {difficultyList.map((item) => {
-                    const {solved, total, percentage} = item.stats;
-                    const percent = percentage !== undefined ? percentage : (total > 0 ? Math.round((solved / total) * 100) : 0);
-                    const dotColor = COLOR_MAP[item.tagColor] || "primary.main";
-
-                    return (
-                        <Box key={item.key}>
-                            <Box sx={{display: "flex", justifyContent: "space-between", alignItems: "center", mb: 0.75}}>
-                                <Box sx={{display: "flex", alignItems: "center", gap: 1}}>
-                                    <Box
-                                        sx={{
-                                            width: 8,
-                                            height: 8,
-                                            borderRadius: "50%",
-                                            backgroundColor: dotColor,
-                                            flexShrink: 0
-                                        }}
-                                    />
-                                    <Typography variant="body2" sx={{fontWeight: 600, whiteSpace: "nowrap"}}>
-                                        {item.label}
-                                    </Typography>
-                                </Box>
-                                <Typography variant="caption" sx={{color: "text.secondary", fontWeight: 600, whiteSpace: "nowrap"}}>
-                                    {solved}/{total} bài ({percent}%)
-                                </Typography>
-                            </Box>
-                            <LinearProgress
-                                variant="determinate"
-                                value={percent}
-                                color={item.tagColor}
-                                sx={{height: 6, borderRadius: 3}}
-                            />
+                    <Box>
+                        <Typography variant="caption" sx={{color: "text.secondary", fontWeight: 700, display: "block", mb: 1}}>
+                            Cơ cấu ngân hàng bài tập
+                        </Typography>
+                        <Box sx={{display: "flex", height: 10, borderRadius: 5, overflow: "hidden", gap: "2px", backgroundColor: "action.hover"}}>
+                            {DIFFICULTY_LEVELS.map((level) => {
+                                const {total} = difficultyStats[level.key];
+                                return (
+                                    <Tooltip key={level.key} title={`${level.label}: ${total} bài (${toPercent(total, summary.total)}%)`} arrow>
+                                        <Box sx={{flexGrow: total, flexBasis: 0, backgroundColor: `${level.color}.main`}} />
+                                    </Tooltip>
+                                );
+                            })}
                         </Box>
-                    );
-                })}
-            </Box>
-        </Box>
+                        <Box sx={{display: "flex", gap: 2, mt: 1, flexWrap: "wrap"}}>
+                            {DIFFICULTY_LEVELS.map((level) => (
+                                <Typography key={level.key} variant="caption" sx={{color: "text.secondary"}}>
+                                    {level.label} {toPercent(difficultyStats[level.key].total, summary.total)}%
+                                </Typography>
+                            ))}
+                        </Box>
+                    </Box>
+
+                    <Box sx={{display: "flex", flexDirection: "column", justifyContent: "space-around", gap: 2, flex: 1}}>
+                        {DIFFICULTY_LEVELS.map((level) => {
+                            const {solved, total, percentage} = difficultyStats[level.key];
+                            return (
+                                <ProgressRow
+                                    key={level.key}
+                                    label={level.label}
+                                    caption={doneLabel}
+                                    valueText={`${solved}/${total} bài (${percentage}%)`}
+                                    percent={percentage}
+                                    color={level.color}
+                                />
+                            );
+                        })}
+                    </Box>
+                </>
+            )}
+        </DashboardCard>
     );
 };

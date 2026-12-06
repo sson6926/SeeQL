@@ -22,6 +22,7 @@ export const ProblemListToolbar = ({
     onResetFilters,
     isFiltered = false,
     showStatusFilter = true,
+    hideStatusDropdown = false,
     viewMode = "table",
     onViewModeChange
 }) => {
@@ -129,13 +130,15 @@ export const ProblemListToolbar = ({
                         />
                     </Box>
 
-                    <Box sx={{width: "100%", flex: 1, minWidth: 0}}>
-                        <FormSelect
-                            value={selectedStatus}
-                            onChange={(e) => onStatusChange(e.target.value)}
-                            options={PROBLEM_STATUS_FILTER_OPTIONS}
-                        />
-                    </Box>
+                    {!hideStatusDropdown && (
+                        <Box sx={{width: "100%", flex: 1, minWidth: 0}}>
+                            <FormSelect
+                                value={selectedStatus}
+                                onChange={(e) => onStatusChange(e.target.value)}
+                                options={PROBLEM_STATUS_FILTER_OPTIONS}
+                            />
+                        </Box>
+                    )}
 
                     <Box sx={{width: "100%", flex: 1, minWidth: 0}}>
                         <FormSelect

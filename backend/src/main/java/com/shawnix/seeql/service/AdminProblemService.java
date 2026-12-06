@@ -110,17 +110,7 @@ public class AdminProblemService {
             String keyword,
             Pageable pageable
     ) {
-        if (topicId != null && !topicRepository.existsById(topicId)) {
-            throw new AppException(ErrorCode.TOPIC_NOT_FOUND);
-        }
-
-        String normalizedKeyword = (keyword == null || keyword.isBlank()) ? null : keyword.trim();
-        Page<Problem> page = problemRepository.searchAdmin(topicId, difficulty, status, visibility, normalizedKeyword, pageable);
-
-        List<Long> problemIds = page.getContent().stream().map(Problem::getId).toList();
-        Map<Long, List<TopicRefResponse>> topicsMap = getTopicSummaries(problemIds);
-
-        return PaginationResponse.from(page, problem -> toSummaryResponse(problem, topicsMap.getOrDefault(problem.getId(), List.of())));
+        return getProblems(topicId, difficulty, status, visibility, keyword, false, null, pageable);
     }
 
     public PaginationResponse<AdminProblemSummaryResponse> getProblems(
@@ -132,7 +122,35 @@ public class AdminProblemService {
             UserPrincipal authenticatedUser,
             Pageable pageable
     ) {
-        return getProblems(topicId, difficulty, status, visibility, keyword, pageable);
+        return getProblems(topicId, difficulty, status, visibility, keyword, false, authenticatedUser, pageable);
+    }
+
+    public PaginationResponse<AdminProblemSummaryResponse> getProblems(
+            Long topicId,
+            Difficulty difficulty,
+            QuestionStatus status,
+            ProblemVisibility visibility,
+            String keyword,
+            boolean mine,
+            UserPrincipal authenticatedUser,
+            Pageable pageable
+    ) {
+        if (topicId != null && !topicRepository.existsById(topicId)) {
+            throw new AppException(ErrorCode.TOPIC_NOT_FOUND);
+        }
+
+        String normalizedKeyword = (keyword == null || keyword.isBlank()) ? null : keyword.trim();
+        Long createdById = (mine && authenticatedUser != null) ? authenticatedUser.id() : null;
+        Long viewerId = isTeacherOnly(authenticatedUser) ? authenticatedUser.id() : null;
+
+        Page<Problem> page = problemRepository.searchAdmin(
+                topicId, difficulty, status, visibility, normalizedKeyword, createdById, viewerId, pageable
+        );
+
+        List<Long> problemIds = page.getContent().stream().map(Problem::getId).toList();
+        Map<Long, List<TopicRefResponse>> topicsMap = getTopicSummaries(problemIds);
+
+        return PaginationResponse.from(page, problem -> toSummaryResponse(problem, topicsMap.getOrDefault(problem.getId(), List.of())));
     }
 
     public AdminProblemDetailResponse getProblemById(Long problemId) {
@@ -426,14 +444,16 @@ public class AdminProblemService {
 
     // --- Helper Methods ---
 
-    private void checkProblemOwnerOrAdmin(Problem problem, UserPrincipal authenticatedUser) {
-        if (authenticatedUser == null) {
-            return;
+    private boolean isTeacherOnly(UserPrincipal authenticatedUser) {
+        if (authenticatedUser == null || authenticatedUser.roles() == null) {
+            return false;
         }
-        boolean isTeacher = authenticatedUser.roles() != null && authenticatedUser.roles().stream()
-                .anyMatch(r -> r.equalsIgnoreCase("TEACHER"))
+        return authenticatedUser.roles().stream().anyMatch(r -> r.equalsIgnoreCase("TEACHER"))
                 && authenticatedUser.roles().stream().noneMatch(r -> r.equalsIgnoreCase("ADMIN"));
-        if (isTeacher) {
+    }
+
+    private void checkProblemOwnerOrAdmin(Problem problem, UserPrincipal authenticatedUser) {
+        if (isTeacherOnly(authenticatedUser)) {
             if (problem.getCreatedBy() == null || !problem.getCreatedBy().getId().equals(authenticatedUser.id())) {
                 throw new AppException(ErrorCode.FORBIDDEN);
             }

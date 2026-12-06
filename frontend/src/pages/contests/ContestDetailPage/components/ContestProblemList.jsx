@@ -9,6 +9,7 @@ export const ContestProblemList = ({
     problems = [],
     onProblemClick,
     isUpcoming = false,
+    isEnded = false,
     canManage = false,
     canSeeOriginalTitle = false,
     canEditContest = false,
@@ -36,6 +37,7 @@ export const ContestProblemList = ({
         isStudent,
         isDisqualified,
         isUpcoming,
+        isEnded,
         canManage,
         onProblemClick,
         onOpenMenu: handleOpenMenu

@@ -1,4 +1,4 @@
-import {useMemo, useState} from "react";
+import {useMemo} from "react";
 import {Alert, Box, CircularProgress, Typography} from "@mui/material";
 import {useQuery} from "@tanstack/react-query";
 import {useDocumentTitle} from "@hooks/useDocumentTitle.js";
@@ -16,7 +16,6 @@ export const DashboardPage = () => {
     useDocumentTitle("Bảng điều khiển");
 
     const {activeRole, user} = useAuth();
-    const [activityYear, setActivityYear] = useState(() => new Date().getFullYear());
 
     const currentRole = useMemo(() => {
         const cleanRole = activeRole ? String(activeRole).toLowerCase().replace(/^role_/, "") : "";
@@ -26,11 +25,11 @@ export const DashboardPage = () => {
     }, [activeRole]);
 
     const {data, isLoading, isError} = useQuery({
-        queryKey: ["dashboard", currentRole, user?.id, currentRole === "student" ? activityYear : null],
+        queryKey: ["dashboard", currentRole, user?.id],
         queryFn: () => {
             if (currentRole === "admin") return getAdminDashboardData();
             if (currentRole === "teacher") return getTeacherDashboardData();
-            return getStudentDashboardData(activityYear);
+            return getStudentDashboardData();
         },
         enabled: Boolean(user?.id)
     });
@@ -56,13 +55,7 @@ export const DashboardPage = () => {
                 </Alert>
             ) : (
                 <>
-                    {currentRole === "student" && (
-                        <StudentDashboard
-                            data={data}
-                            activityYear={activityYear}
-                            onActivityYearChange={setActivityYear}
-                        />
-                    )}
+                    {currentRole === "student" && <StudentDashboard data={data} />}
                     {currentRole === "teacher" && <TeacherDashboard data={data} />}
                     {currentRole === "admin" && <AdminDashboard data={data} />}
                 </>

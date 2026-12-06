@@ -4,7 +4,7 @@ import {TagBadge} from "@ui/badge/TagBadge.jsx";
 import {formatDateTime} from "@utils/date/dateHelpers.js";
 import {getVerdictTagProps} from "@utils/submission/submissionHelpers.js";
 
-export const ContestSubmissionCard = ({sub, onViewCode}) => {
+export const ContestSubmissionCard = ({sub, onViewCode, canViewSourceCode = true}) => {
     const vProps = getVerdictTagProps(sub.verdict, sub.status);
 
     return (
@@ -66,23 +66,25 @@ export const ContestSubmissionCard = ({sub, onViewCode}) => {
                 </Box>
             </Box>
 
-            <Button
-                size="small"
-                variant="outlined"
-                startIcon={<CodeOutlined sx={{fontSize: 16}} />}
-                onClick={() => onViewCode(sub.id)}
-                sx={{
-                    borderRadius: 1,
-                    textTransform: "none",
-                    fontSize: "0.75rem",
-                    fontWeight: 600,
-                    py: 0.5,
-                    px: 1.5,
-                    whiteSpace: "nowrap"
-                }}
-            >
-                Xem mã nguồn
-            </Button>
+            {canViewSourceCode && (
+                <Button
+                    size="small"
+                    variant="outlined"
+                    startIcon={<CodeOutlined sx={{fontSize: 16}} />}
+                    onClick={() => onViewCode(sub.id)}
+                    sx={{
+                        borderRadius: 1,
+                        textTransform: "none",
+                        fontSize: "0.75rem",
+                        fontWeight: 600,
+                        py: 0.5,
+                        px: 1.5,
+                        whiteSpace: "nowrap"
+                    }}
+                >
+                    Xem mã nguồn
+                </Button>
+            )}
         </Card>
     );
 };

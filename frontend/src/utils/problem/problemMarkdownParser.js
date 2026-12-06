@@ -129,16 +129,46 @@ export const parseProblemMarkdown = (markdownText) => {
     const frontmatterMatch = markdownText.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n?/);
     if (frontmatterMatch) {
         body = markdownText.slice(frontmatterMatch[0].length);
+        let activeListKey = null;
+        const collectedLists = {};
 
         frontmatterMatch[1].split(/\r?\n/).forEach((line) => {
+            const listItemMatch = line.match(/^\s*-\s+(.+)$/);
+            if (listItemMatch && activeListKey) {
+                const item = listItemMatch[1].trim().replace(/^["']|["']$/g, "");
+                if (item) {
+                    collectedLists[activeListKey].push(item);
+                }
+                return;
+            }
+
             const colonIndex = line.indexOf(":");
-            if (colonIndex === -1) return;
+            if (colonIndex === -1) {
+                activeListKey = null;
+                return;
+            }
 
             const key = line.slice(0, colonIndex).trim();
             const val = line.slice(colonIndex + 1).trim().replace(/^["']|["']$/g, "");
+            const handler = FRONTMATTER_FIELD_HANDLERS[key] || FRONTMATTER_FIELD_HANDLERS[key.toLowerCase()];
 
-            if (FRONTMATTER_FIELD_HANDLERS[key]) {
-                Object.assign(rawResult, FRONTMATTER_FIELD_HANDLERS[key](val));
+            if (!val && handler) {
+                activeListKey = key;
+                collectedLists[key] = [];
+                return;
+            }
+
+            activeListKey = null;
+            if (handler) {
+                Object.assign(rawResult, handler(val));
+            }
+        });
+
+        Object.entries(collectedLists).forEach(([key, items]) => {
+            if (items.length === 0) return;
+            const handler = FRONTMATTER_FIELD_HANDLERS[key] || FRONTMATTER_FIELD_HANDLERS[key.toLowerCase()];
+            if (handler) {
+                Object.assign(rawResult, handler(items.join(", ")));
             }
         });
     }

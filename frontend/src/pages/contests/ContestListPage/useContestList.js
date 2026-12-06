@@ -32,6 +32,7 @@ export const useContestList = () => {
     const [statusFilter, setStatusFilter] = useState("ALL");
     const [modeFilter, setModeFilter] = useState("ALL");
     const [visibilityFilter, setVisibilityFilter] = useState("ALL");
+    const [onlyMine, setOnlyMine] = useState(false);
     const [searchTerm, setSearchTerm] = useState("");
     const [createOpen, setCreateOpen] = useState(false);
     const [editTarget, setEditTarget] = useState(null);
@@ -47,13 +48,14 @@ export const useContestList = () => {
         visibilityFilter !== "ALL";
 
     const {data: apiData, isLoading} = useQuery({
-        queryKey: ["contests", isManagementRoute ? "admin" : "public", user?.id, isClientFiltered ? "CLIENT_FILTER" : statusFilter, searchTerm, isClientFiltered ? 0 : page, isClientFiltered ? 200 : rowsPerPage],
+        queryKey: ["contests", isManagementRoute ? "admin" : "public", user?.id, onlyMine, isClientFiltered ? "CLIENT_FILTER" : statusFilter, searchTerm, isClientFiltered ? 0 : page, isClientFiltered ? 200 : rowsPerPage],
         queryFn: () => {
             const params = {
                 page: isClientFiltered ? 0 : page,
                 size: isClientFiltered ? 200 : rowsPerPage,
                 ...(searchTerm.trim() ? {keyword: searchTerm.trim()} : {}),
-                ...(statusFilter === "CANCELLED" ? {status: "CANCELLED"} : {})
+                ...(statusFilter === "CANCELLED" ? {status: "CANCELLED"} : {}),
+                ...(isManagementRoute && onlyMine ? {mine: true} : {})
             };
             return isManagementRoute ? getAdminContests(params) : getPublicContests(params);
         }
@@ -142,7 +144,7 @@ export const useContestList = () => {
     });
 
     const statusCounts = useMemo(() => {
-        const counts = {ALL: contestList.length, ONGOING: 0, UPCOMING: 0, FINISHED: 0, CANCELLED: 0};
+        const counts = {ALL: contestList.length, ONGOING: 0, UPCOMING: 0, ENDED: 0, CANCELLED: 0};
         contestList.forEach((c) => {
             if (counts[c.status] !== undefined) counts[c.status] += 1;
         });
@@ -322,6 +324,11 @@ export const useContestList = () => {
         setModeFilter: handleModeFilterChange,
         visibilityFilter,
         setVisibilityFilter: handleVisibilityFilterChange,
+        onlyMine,
+        setOnlyMine: (val) => {
+            setOnlyMine(Boolean(val));
+            setPage(0);
+        },
         searchTerm,
         setSearchTerm: handleSearchChange,
         createOpen,

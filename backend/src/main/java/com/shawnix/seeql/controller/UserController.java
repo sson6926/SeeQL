@@ -65,9 +65,10 @@ public class UserController {
     @PreAuthorize("hasRole('ADMIN')")
     public ApiResponse<UserResponse> assignRole(
             @PathVariable Long id,
-            @Valid @RequestBody AssignRoleRequest request
+            @Valid @RequestBody AssignRoleRequest request,
+            @AuthenticationPrincipal UserPrincipal actor
     ) {
-        UserResponse result = userService.assignRole(id, request);
+        UserResponse result = userService.assignRole(id, request, actor.id());
         return response(200, "User roles updated successfully", result);
     }
 

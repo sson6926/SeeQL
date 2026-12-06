@@ -62,6 +62,7 @@ export const useProblemEditor = () => {
 
     const [createdProblemId, setCreatedProblemId] = useState(null);
     const [initialSnapshot, setInitialSnapshot] = useState(null);
+    const [pendingImportedTopics, setPendingImportedTopics] = useState(null);
     const resolvedProblemId = problemDetail?.id || createdProblemId || (rawId && /^\d+$/.test(rawId) ? rawId : undefined);
 
     const saveMutation = useMutation({
@@ -105,10 +106,14 @@ export const useProblemEditor = () => {
 
     const matchTopics = useCallback((parsedTopics = []) => {
         if (!parsedTopics || parsedTopics.length === 0 || rawTopics.length === 0) return {topic: "", topicIds: []};
+        const normalizeTopicKey = (val) => String(val || "").trim().toLowerCase().replace(/[\s_-]+/g, "");
         const matched = [];
         parsedTopics.forEach((pt) => {
-            const found = rawTopics.find((rt) => rt.name.toLowerCase() === pt.toLowerCase());
-            if (found) matched.push(found.id);
+            const targetKey = normalizeTopicKey(pt);
+            const found = rawTopics.find((rt) => normalizeTopicKey(rt.name) === targetKey);
+            if (found && !matched.includes(found.id)) {
+                matched.push(found.id);
+            }
         });
         if (matched.length > 0) {
             return {topic: String(matched[0]), topicIds: matched};
@@ -158,11 +163,26 @@ export const useProblemEditor = () => {
                     markdownContent: parsed.description || "",
                     problemStatus: prev.problemStatus || PROBLEM_STATUS.DRAFT
                 }));
+                if (rawTopics.length === 0 && parsed.topics?.length > 0) {
+                    setPendingImportedTopics(parsed.topics);
+                }
                 sessionStorage.removeItem("imported_problem_markdown");
                 showSuccess("Đã tự động điền thông tin và liên kết chủ đề từ file Markdown!");
             }
         }
-    }, [isEditMode, matchTopics, showSuccess]);
+    }, [isEditMode, matchTopics, rawTopics.length, showSuccess]);
+
+    useEffect(() => {
+        if (pendingImportedTopics && rawTopics.length > 0) {
+            const topicBinding = matchTopics(pendingImportedTopics);
+            // eslint-disable-next-line react-hooks/set-state-in-effect
+            setFormData((prev) => ({
+                ...prev,
+                ...topicBinding
+            }));
+            setPendingImportedTopics(null);
+        }
+    }, [matchTopics, pendingImportedTopics, rawTopics.length]);
 
     const handleDownloadTemplate = useCallback(() => {
         const blob = new Blob([sampleMarkdownTemplate], {type: "text/markdown;charset=utf-8"});
@@ -189,12 +209,15 @@ export const useProblemEditor = () => {
                     ...topicBinding,
                     markdownContent: parsed.description || ""
                 }));
+                if (rawTopics.length === 0 && parsed.topics?.length > 0) {
+                    setPendingImportedTopics(parsed.topics);
+                }
                 uploadDialog.closeDialog();
                 showSuccess("Nhập dữ liệu và liên kết chủ đề thành công!");
             }
         };
         reader.readAsText(file);
-    }, [matchTopics, showSuccess, uploadDialog]);
+    }, [matchTopics, rawTopics.length, showSuccess, uploadDialog]);
 
     const validateCurrentStep = useCallback(() => {
         if (activeStep === 1) {
