@@ -102,7 +102,7 @@ export const ContestListPage = () => {
         {value: "ALL", label: "Tất cả trạng thái"},
         {value: "ONGOING", label: "Đang diễn ra"},
         {value: "UPCOMING", label: "Sắp diễn ra"},
-        {value: "FINISHED", label: "Đã kết thúc"},
+        {value: "ENDED", label: "Đã kết thúc"},
         {value: "CANCELLED", label: "Đã hủy"},
         ...(isStudent ? [{value: "DISQUALIFIED", label: "Mất quyền thi"}] : [])
     ], [isStudent]);
@@ -221,7 +221,7 @@ export const ContestListPage = () => {
                         </IconButton>
                     );
                 }
-                if (row.status === "FINISHED" || row.isDisqualified) {
+                if (row.status === "ENDED" || row.isDisqualified) {
                     return (
                         <Button
                             size="small"

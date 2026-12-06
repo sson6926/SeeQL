@@ -12,6 +12,7 @@ import {ProtectedRoute} from "@routes/guards/ProtectedRoute.jsx";
 
 const ContestListPage = lazyNamed(() => import("@pages/contests/ContestListPage/ContestListPage.jsx"), "ContestListPage");
 const ContestDetailPage = lazyNamed(() => import("@pages/contests/ContestDetailPage/ContestDetailPage.jsx"), "ContestDetailPage");
+const ContestLeaderboardPage = lazyNamed(() => import("@pages/contests/ContestLeaderboardPage/ContestLeaderboardPage.jsx"), "ContestLeaderboardPage");
 const ContestProblemsManagePage = lazyNamed(() => import("@pages/contests/ContestProblemsManagePage/ContestProblemsManagePage.jsx"), "ContestProblemsManagePage");
 const ContestParticipantsManagePage = lazyNamed(() => import("@pages/contests/ContestParticipantsManagePage/ContestParticipantsManagePage.jsx"), "ContestParticipantsManagePage");
 const ContestProblemAdminViewPage = lazyNamed(() => import("@pages/contests/ContestProblemAdminViewPage/ContestProblemAdminViewPage.jsx"), "ContestProblemAdminViewPage");
@@ -88,6 +89,7 @@ export const ContestRoutes = () => (
             }
         >
             <Route path="/contests/:slug" element={<ContestDetailPage />} />
+            <Route path="/contests/:slug/leaderboard" element={<ContestLeaderboardPage />} />
         </Route>
 
         <Route element={<ProtectedRoute allowedRoles={[USER_ROLES.USER]} />}>

@@ -4,22 +4,8 @@ import {BlockOutlined} from "@mui/icons-material";
 import {ResponsiveTable} from "@ui/table/ResponsiveTable.jsx";
 
 export const ContestLeaderboardDisqualified = ({
-    disqualifiedList = [],
-    leaderboard = []
+    disqualifiedList = []
 }) => {
-    const tableData = useMemo(() => {
-        return disqualifiedList.map((item) => {
-            const matched = leaderboard.find((l) => Number(l.userId) === Number(item.userId || item.id));
-            const score = matched?.score ?? item.score ?? 0;
-            const solvedCount = matched?.solvedCount ?? item.solvedCount ?? 0;
-            return {
-                ...item,
-                score,
-                solvedCount
-            };
-        });
-    }, [disqualifiedList, leaderboard]);
-
     const columns = useMemo(() => [
         {
             id: "name",
@@ -39,28 +25,6 @@ export const ContestLeaderboardDisqualified = ({
                         </Typography>
                     </Box>
                 </Box>
-            )
-        },
-        {
-            id: "solvedCount",
-            label: "Số bài đã làm",
-            align: "center",
-            sortable: false,
-            render: (item) => (
-                <Typography variant="body2" sx={{fontWeight: 600}}>
-                    {item.solvedCount} bài
-                </Typography>
-            )
-        },
-        {
-            id: "score",
-            label: "Điểm số",
-            align: "center",
-            sortable: false,
-            render: (item) => (
-                <Typography variant="body2" sx={{fontWeight: 700, color: "error.main"}}>
-                    {item.score}
-                </Typography>
             )
         },
         {
@@ -101,9 +65,9 @@ export const ContestLeaderboardDisqualified = ({
             </Box>
             <ResponsiveTable
                 columns={columns}
-                data={tableData}
+                data={disqualifiedList}
                 keyExtractor={(item) => item.id || item.userId}
-                tableMinWidth={500}
+                tableMinWidth={400}
             />
         </Card>
     );

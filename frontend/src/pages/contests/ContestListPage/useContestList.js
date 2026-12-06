@@ -144,7 +144,7 @@ export const useContestList = () => {
     });
 
     const statusCounts = useMemo(() => {
-        const counts = {ALL: contestList.length, ONGOING: 0, UPCOMING: 0, FINISHED: 0, CANCELLED: 0};
+        const counts = {ALL: contestList.length, ONGOING: 0, UPCOMING: 0, ENDED: 0, CANCELLED: 0};
         contestList.forEach((c) => {
             if (counts[c.status] !== undefined) counts[c.status] += 1;
         });
