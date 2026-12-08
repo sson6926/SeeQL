@@ -89,7 +89,7 @@ public class AdminProblemService {
         Problem savedProblem = problemRepository.save(problem);
         String slug = requestedSlug.isEmpty()
                 ? ProblemSlug.fromTitle(request.getTitle(), savedProblem.getId()) : requestedSlug;
-        if (problemRepository.existsBySlugAndDeletedAtIsNull(slug)) {
+        if (problemRepository.existsBySlug(slug)) {
             throw new AppException(ErrorCode.SLUG_CONFLICT);
         }
         savedProblem.setSlug(slug);
