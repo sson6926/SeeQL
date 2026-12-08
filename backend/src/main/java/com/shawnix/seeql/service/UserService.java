@@ -178,11 +178,23 @@ public class UserService {
 
     @Transactional
     public UserResponse assignRole(Long userId, AssignRoleRequest request) {
+        return assignRole(userId, request, null);
+    }
+
+    @Transactional
+    public UserResponse assignRole(Long userId, AssignRoleRequest request, Long actorId) {
         User user = getActiveUserForUpdate(userId);
         if (request.getRoleIds() == null || request.getRoleIds().isEmpty()) {
             throw new AppException(ErrorCode.INVALID_ROLE_SELECTION);
         }
         List<RoleEntity> requestedRoles = resolveRoles(request.getRoleIds());
+        if (actorId != null && userId.equals(actorId)) {
+            boolean keepsAdmin = requestedRoles.stream()
+                    .anyMatch(role -> "ADMIN".equalsIgnoreCase(role.getName()));
+            if (!keepsAdmin) {
+                throw new AppException(ErrorCode.FORBIDDEN);
+            }
+        }
         Set<Long> requestedIds = requestedRoles.stream().map(RoleEntity::getId)
                 .collect(Collectors.toSet());
         List<UserRole> currentRoles = userRoleRepository.findAllByUser_Id(userId);

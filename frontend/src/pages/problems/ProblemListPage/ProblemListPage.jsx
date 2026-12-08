@@ -1,14 +1,14 @@
 import {Suspense, useMemo, useState} from "react";
-import {useLocation} from "react-router-dom";
-import {Box, Typography} from "@mui/material";
-import {ResponsiveDataTable} from "@ui/table/ResponsiveDataTable.jsx";
+import {Link, useLocation} from "react-router-dom";
+import {Box, Button, Tab, Tabs, Typography} from "@mui/material";
+import {ArchiveOutlined, ArrowBackOutlined} from "@mui/icons-material";
+import {ADMIN_PATHS, TEACHER_PATHS} from "@constants/routePaths.js";
 import {getProblemCreateUrl} from "@utils/problem/problemHelpers.js";
 import {lazyNamed} from "@utils/routing/lazyNamed.js";
+import {ProblemDataTable} from "@pages/problems/components/ProblemDataTable.jsx";
 import {useProblemList} from "./useProblemList.js";
 import {useProblemImport} from "./hooks/useProblemImport.js";
-import {useProblemTableColumns} from "./hooks/useProblemTableColumns.jsx";
 import {ProblemListToolbar} from "./components/ProblemListToolbar.jsx";
-import {ProblemCardItem} from "./components/ProblemCardItem.jsx";
 import {ProblemActionMenu} from "./components/ProblemActionMenu.jsx";
 import {ProblemCreateButtonGroup} from "./components/ProblemCreateButtonGroup.jsx";
 import {useDocumentTitle} from "@hooks/useDocumentTitle.js";
@@ -16,53 +16,85 @@ import {useDocumentTitle} from "@hooks/useDocumentTitle.js";
 const FileUploadDialog = lazyNamed(() => import("@ui/modal/FileUploadDialog.jsx"), "FileUploadDialog");
 const DeleteConfirmDialog = lazyNamed(() => import("@ui/modal/DeleteConfirmDialog.jsx"), "DeleteConfirmDialog");
 
-export const ProblemListPage = () => {
-    useDocumentTitle("Danh sách bài tập");
+export const ProblemListPage = ({isArchivePage = false}) => {
+    useDocumentTitle(isArchivePage ? "Mục lưu trữ bài tập" : "Danh sách bài tập");
 
     const location = useLocation();
-    const {data, filters, pagination, sorting, menus, dialogs, permissions, actions} = useProblemList();
+    const {data, filters, pagination, sorting, menus, dialogs, permissions, actions} = useProblemList({isArchivePage});
     const {handleDownloadTemplate, handleFileSelected} = useProblemImport({
         onSuccess: () => dialogs.importDialog.closeDialog()
     });
 
     const [viewMode, setViewMode] = useState("table");
-    const isManagementRoute = location.pathname.startsWith("/admin") || location.pathname.startsWith("/teacher");
+    const isAdminRoute = location.pathname.startsWith("/admin");
+    const isTeacherRoute = !isAdminRoute && location.pathname.startsWith("/teacher");
+    const isManagementRoute = isAdminRoute || isTeacherRoute;
     const isStudentRoute = location.pathname.startsWith("/student");
     const canViewInternalDetails = !isStudentRoute && (isManagementRoute || Boolean(permissions.canViewInternalDetails));
+    const hideStatusOnTeacherAllTab = isTeacherRoute && !isArchivePage && !filters.onlyMine;
     const createUrl = useMemo(() => getProblemCreateUrl(location.pathname), [location.pathname]);
-    const columns = useProblemTableColumns(location.pathname, {canViewInternalDetails});
 
     return (
         <Box sx={{pb: 6}}>
             <Box
                 sx={{
                     display: "flex",
-                    flexDirection: {xs: "column", md: "row"},
+                    flexDirection: {xs: "column", lg: "row"},
                     justifyContent: "space-between",
-                    alignItems: {xs: "flex-start", md: "center"},
+                    alignItems: {xs: "flex-start", lg: "center"},
                     gap: 2,
                     mb: 3
                 }}
             >
-                <Box sx={{minWidth: 0}}>
+                <Box sx={{minWidth: 0, flex: 1}}>
                     <Typography variant="h5" sx={{fontWeight: 700, fontSize: {xs: "1.25rem", sm: "1.5rem"}}}>
-                        Danh sách bài tập
+                        {isArchivePage ? "Mục lưu trữ bài tập" : "Danh sách bài tập"}
                     </Typography>
                     <Typography variant="body2" sx={{color: "text.secondary", mt: 0.5}}>
-                        {canViewInternalDetails
-                            ? "Quản lý toàn bộ ngân hàng câu hỏi và bài tập SQL của hệ thống."
-                            : "Khám phá và luyện tập các bài tập SQL từ cơ bản đến nâng cao."}
+                        {isArchivePage
+                            ? "Quản lý và khôi phục các bài tập SQL đã được đưa vào mục lưu trữ."
+                            : (canViewInternalDetails
+                                ? "Quản lý toàn bộ ngân hàng câu hỏi và bài tập SQL của hệ thống."
+                                : "Khám phá và luyện tập các bài tập SQL từ cơ bản đến nâng cao.")}
                     </Typography>
                 </Box>
 
-                {permissions.canCreate && (
-                    <ProblemCreateButtonGroup
-                        createUrl={createUrl}
-                        menu={menus.createMenu}
-                        onImportClick={() => dialogs.importDialog.openDialog()}
-                    />
-                )}
+                <Box sx={{display: "flex", alignItems: "center", gap: 1.5, flexWrap: "wrap", flexShrink: 0}}>
+                    {isManagementRoute && (
+                        <Button
+                            component={Link}
+                            to={isArchivePage
+                                ? (isAdminRoute ? ADMIN_PATHS.PROBLEMS : TEACHER_PATHS.PROBLEMS)
+                                : (isAdminRoute ? ADMIN_PATHS.PROBLEMS_ARCHIVE : TEACHER_PATHS.PROBLEMS_ARCHIVE)}
+                            variant="outlined"
+                            color="inherit"
+                            startIcon={isArchivePage ? <ArrowBackOutlined sx={{fontSize: 18}} /> : <ArchiveOutlined sx={{fontSize: 18}} />}
+                            sx={{textTransform: "none", borderRadius: 1.5, borderColor: "divider", px: 2, py: 0.75, whiteSpace: "nowrap"}}
+                        >
+                            {isArchivePage ? "Về danh sách bài tập" : "Mục lưu trữ"}
+                        </Button>
+                    )}
+
+                    {permissions.canCreate && !isArchivePage && (
+                        <ProblemCreateButtonGroup
+                            createUrl={createUrl}
+                            menu={menus.createMenu}
+                            onImportClick={() => dialogs.importDialog.openDialog()}
+                        />
+                    )}
+                </Box>
             </Box>
+
+            {canViewInternalDetails && !isArchivePage && (
+                <Tabs
+                    value={filters.onlyMine}
+                    onChange={(_e, val) => filters.onMineChange(val)}
+                    sx={{borderBottom: 1, borderColor: "divider", mb: 2.5}}
+                >
+                    <Tab value={false} label="Tất cả bài tập" sx={{textTransform: "none", fontWeight: 600}} />
+                    <Tab value={true} label="Bài tập của tôi" sx={{textTransform: "none", fontWeight: 600}} />
+                </Tabs>
+            )}
 
             <ProblemListToolbar
                 searchTerm={filters.searchTerm}
@@ -75,37 +107,26 @@ export const ProblemListPage = () => {
                 onVisibilityChange={filters.onVisibilityChange}
                 onResetFilters={filters.onResetFilters}
                 isFiltered={filters.isFiltered}
-                showStatusFilter={canViewInternalDetails}
+                showStatusFilter={canViewInternalDetails && !isArchivePage}
+                hideStatusDropdown={hideStatusOnTeacherAllTab}
                 viewMode={viewMode}
                 onViewModeChange={setViewMode}
             />
 
-            <ResponsiveDataTable
-                columns={columns}
-                data={data.problems}
-                keyExtractor={(item) => item.id}
+            <ProblemDataTable
+                pathname={location.pathname}
+                problems={data.problems}
                 pagination={pagination}
                 sorting={sorting}
                 emptyMessage={data.isLoading ? "Đang tải dữ liệu..." : "Không tìm thấy bài tập nào phù hợp."}
-                actions={{
-                    hasActions: true,
-                    onActionClick: menus.actionMenu.onOpen
-                }}
-                cardConfig={{
-                    mobileBreakpoint: "md",
-                    cardBorderRadius: 1,
-                    showViewToggle: false,
-                    viewMode,
-                    onViewModeChange: setViewMode,
-                    renderMobileCard: (problem, _idx, onAction) => (
-                        <ProblemCardItem
-                            problem={problem}
-                            pathname={location.pathname}
-                            onAction={onAction}
-                            canViewInternalDetails={canViewInternalDetails}
-                        />
-                    )
-                }}
+                viewMode={viewMode}
+                onViewModeChange={setViewMode}
+                currentUserId={permissions.currentUserId}
+                canViewInternalDetails={canViewInternalDetails}
+                hideStatusColumn={isArchivePage || hideStatusOnTeacherAllTab}
+                hideStatusBadge={isArchivePage || hideStatusOnTeacherAllTab}
+                hasActions
+                onActionClick={menus.actionMenu.onOpen}
             />
 
             <ProblemActionMenu

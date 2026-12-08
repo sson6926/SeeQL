@@ -9,21 +9,60 @@ import {
     TextField,
     Typography
 } from "@mui/material";
-import {AcUnit, EmojiEventsOutlined, SearchOutlined} from "@mui/icons-material";
+import {AcUnit, EmojiEventsOutlined, SearchOutlined, ShareOutlined} from "@mui/icons-material";
+import dayjs from "dayjs";
+import {useSnackbar} from "notistack";
+import {formatDateTime} from "@utils/date/dateHelpers.js";
 import {ResponsiveTable} from "@ui/table/ResponsiveTable.jsx";
+import {ServerPagination} from "@ui/pagination/ServerPagination.jsx";
 import {ContestLeaderboardPodium} from "./ContestLeaderboardPodium.jsx";
 import {ContestLeaderboardDisqualified} from "./ContestLeaderboardDisqualified.jsx";
 import {ContestLeaderboardUpcoming} from "./ContestLeaderboardUpcoming.jsx";
 
 export const ContestLeaderboard = ({
+    contest,
     leaderboard = [],
     disqualifiedList = [],
     searchTerm = "",
     onSearchChange,
     isUpcoming = false,
-    canManage = false
+    isEnded = false,
+    canManage = false,
+    showUnfrozen = false,
+    onChangeUnfrozen,
+    onToggleFreeze,
+    isTogglingFreeze = false
 }) => {
-    const [isFrozen, setIsFrozen] = useState(false);
+    const {enqueueSnackbar} = useSnackbar();
+    const [page, setPage] = useState(0);
+    const [rowsPerPage, setRowsPerPage] = useState(20);
+
+    const isFreezeActive = Boolean(
+        contest?.freezeTime &&
+        !dayjs().isBefore(dayjs(contest.freezeTime)) &&
+        !isEnded &&
+        contest?.status !== "ENDED" &&
+        contest?.status !== "CANCELLED"
+    );
+
+    const safePage = page * rowsPerPage >= leaderboard.length ? 0 : page;
+    const paginatedLeaderboard = useMemo(() => {
+        const start = safePage * rowsPerPage;
+        return leaderboard.slice(start, start + rowsPerPage);
+    }, [leaderboard, safePage, rowsPerPage]);
+
+    const handleShareLeaderboard = async () => {
+        const target = contest?.slug || contest?.id;
+        const shareUrl = target
+            ? `${window.location.origin}/contests/${target}/leaderboard`
+            : `${window.location.origin}${window.location.pathname}/leaderboard`;
+        try {
+            await navigator.clipboard.writeText(shareUrl);
+            enqueueSnackbar("Đã sao chép liên kết bảng xếp hạng!", {variant: "success"});
+        } catch {
+            enqueueSnackbar("Không thể sao chép liên kết.", {variant: "error"});
+        }
+    };
 
     const allScoresZero = useMemo(() => {
         if (!Array.isArray(leaderboard) || leaderboard.length === 0) return true;
@@ -97,9 +136,11 @@ export const ContestLeaderboard = ({
 
     return (
         <Box>
-            {isFrozen && (
+            {isFreezeActive && (
                 <Alert severity="info" icon={<AcUnit />} sx={{mb: 2.5, borderRadius: 1.5, fontWeight: 600}}>
-                    Bảng xếp hạng đang trong chế độ đóng băng điểm số. Dữ liệu hiển thị tạm thời không cập nhật thời gian thực.
+                    {canManage && showUnfrozen
+                        ? `Bảng xếp hạng đang đóng băng từ ${formatDateTime(contest?.freezeTime)}. Bạn đang xem bảng cập nhật thực tế sau đóng băng.`
+                        : `Bảng xếp hạng đã đóng băng từ ${formatDateTime(contest?.freezeTime)}. Kết quả hiển thị tính đến trước thời điểm đóng băng.`}
                 </Alert>
             )}
 
@@ -134,18 +175,53 @@ export const ContestLeaderboard = ({
                         sx={{maxWidth: 360, width: "100%"}}
                     />
 
-                    {canManage && (
+                    <Box sx={{display: "flex", alignItems: "center", gap: 1, flexWrap: "wrap"}}>
                         <Button
-                            variant={isFrozen ? "contained" : "outlined"}
-                            color={isFrozen ? "info" : "inherit"}
+                            variant="outlined"
+                            color="primary"
                             size="small"
-                            startIcon={<AcUnit sx={{fontSize: 18}} />}
-                            onClick={() => setIsFrozen((prev) => !prev)}
-                            sx={{textTransform: "none", fontWeight: 700, borderRadius: 1.5, height: 40}}
+                            startIcon={<ShareOutlined sx={{fontSize: 16}} />}
+                            onClick={handleShareLeaderboard}
+                            sx={{textTransform: "none", fontWeight: 600, fontSize: "0.75rem", borderRadius: 1, px: 1.5, py: 0.5}}
                         >
-                            {isFrozen ? "Đã đóng băng" : "Đóng băng"}
+                            Chia sẻ BXH
                         </Button>
-                    )}
+                        {canManage && isFreezeActive && (
+                            <>
+                                <Button
+                                    variant={!showUnfrozen ? "contained" : "outlined"}
+                                    color="info"
+                                    size="small"
+                                    onClick={() => onChangeUnfrozen?.(false)}
+                                    sx={{textTransform: "none", fontWeight: 600, fontSize: "0.75rem", borderRadius: 1, px: 1.5, py: 0.5}}
+                                >
+                                    Bảng đóng băng
+                                </Button>
+                                <Button
+                                    variant={showUnfrozen ? "contained" : "outlined"}
+                                    color="primary"
+                                    size="small"
+                                    onClick={() => onChangeUnfrozen?.(true)}
+                                    sx={{textTransform: "none", fontWeight: 600, fontSize: "0.75rem", borderRadius: 1, px: 1.5, py: 0.5}}
+                                >
+                                    Bảng thực tế
+                                </Button>
+                            </>
+                        )}
+                        {canManage && !isEnded && onToggleFreeze && (
+                            <Button
+                                variant={isFreezeActive ? "contained" : "outlined"}
+                                color={isFreezeActive ? "warning" : "info"}
+                                size="small"
+                                disabled={isTogglingFreeze}
+                                startIcon={<AcUnit sx={{fontSize: 16}} />}
+                                onClick={() => onToggleFreeze(!isFreezeActive)}
+                                sx={{textTransform: "none", fontWeight: 600, fontSize: "0.75rem", borderRadius: 1, px: 1.5, py: 0.5}}
+                            >
+                                {isFreezeActive ? "Mở đóng băng" : "Đóng băng BXH"}
+                            </Button>
+                        )}
+                    </Box>
                 </Box>
 
                 {leaderboard.length === 0 ? (
@@ -159,12 +235,26 @@ export const ContestLeaderboard = ({
                         </Typography>
                     </Box>
                 ) : (
-                    <ResponsiveTable
-                        columns={columns}
-                        data={leaderboard}
-                        keyExtractor={(u) => u.userId || u.rank}
-                        tableMinWidth={550}
-                    />
+                    <>
+                        <ResponsiveTable
+                            columns={columns}
+                            data={paginatedLeaderboard}
+                            keyExtractor={(u) => u.userId || u.rank}
+                            tableMinWidth={550}
+                        />
+                        <Box sx={{px: 2, pb: 1.5}}>
+                            <ServerPagination
+                                page={safePage}
+                                pageSize={rowsPerPage}
+                                rowCount={leaderboard.length}
+                                onPageChange={setPage}
+                                onPageSizeChange={(newSize) => {
+                                    setRowsPerPage(newSize);
+                                    setPage(0);
+                                }}
+                            />
+                        </Box>
+                    </>
                 )}
             </Card>
 

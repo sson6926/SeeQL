@@ -1,4 +1,4 @@
-import {defineConfig} from "vite";
+import {defineConfig, loadEnv} from "vite";
 import react from "@vitejs/plugin-react";
 import path from "path";
 import process from "node:process";
@@ -6,6 +6,8 @@ import {fileURLToPath} from "node:url";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
+const DEV_ENV = loadEnv("development", __dirname, "VITE_");
+const AI_SERVICE_TARGET = DEV_ENV.VITE_AI_SERVICE_TARGET || "http://localhost:8000";
 
 export default defineConfig({
     plugins: [react()],
@@ -14,6 +16,23 @@ export default defineConfig({
         port: 5173,
         cors: true,
         proxy: {
+            "/api/chat": {
+                target: AI_SERVICE_TARGET,
+                changeOrigin: true
+            },
+            "/api/conversations": {
+                target: AI_SERVICE_TARGET,
+                changeOrigin: true
+            },
+            "/api/ai/diagnose": {
+                target: AI_SERVICE_TARGET,
+                changeOrigin: true
+            },
+            "/api/ai": {
+                target: AI_SERVICE_TARGET,
+                changeOrigin: true,
+                rewrite: (requestPath) => requestPath.replace(/^\/api\/ai/, "")
+            },
             "/api": {
                 target: process.env.VITE_BACKEND_TARGET || "http://localhost:8080",
                 changeOrigin: true,

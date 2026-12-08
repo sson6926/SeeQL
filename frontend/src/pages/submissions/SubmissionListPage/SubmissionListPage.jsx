@@ -1,6 +1,6 @@
 import {useCallback, useMemo, useState} from "react";
 import {useLocation} from "react-router-dom";
-import {Box, Chip, Typography} from "@mui/material";
+import {Box, Typography} from "@mui/material";
 import {ResponsiveDataTable} from "@ui/table/ResponsiveDataTable.jsx";
 import {TagBadge} from "@ui/badge/TagBadge.jsx";
 import {formatDateTime} from "@utils/date/dateHelpers.js";
@@ -18,7 +18,7 @@ export const SubmissionListPage = () => {
 
     const location = useLocation();
     const isStudent = location.pathname.startsWith("/student");
-    const {data, problemsMap, pagination, detailModal} = useSubmissionList();
+    const {data, pagination, detailModal} = useSubmissionList();
     const {user} = useAuth();
 
     const [actionMenuAnchor, setActionMenuAnchor] = useState(null);
@@ -53,7 +53,7 @@ export const SubmissionListPage = () => {
                 minWidth: 200,
                 render: (sub) => (
                     <Typography variant="body2" sx={{fontWeight: 600, color: "text.primary"}}>
-                        {problemsMap.get(sub.problemId) || `Bài tập #${sub.problemId || ""}`}
+                        {sub.problemTitle || `Bài tập #${sub.problemId || ""}`}
                     </Typography>
                 )
             }
@@ -75,16 +75,13 @@ export const SubmissionListPage = () => {
         cols.push(
             {
                 id: "dialect",
-                label: "Ngôn ngữ",
+                label: "Phương ngữ",
                 minWidth: 100,
                 whiteSpace: "nowrap",
                 render: (sub) => (
-                    <Chip
-                        label={getDialectLabel(sub.dialect)}
-                        size="small"
-                        variant="outlined"
-                        sx={{fontWeight: 700, fontSize: "0.75rem", height: 24, borderRadius: 1, borderColor: "divider", backgroundColor: "action.hover"}}
-                    />
+                    <Typography variant="body2" sx={{fontWeight: 700, color: "text.primary"}}>
+                        {sub.dialect ? getDialectLabel(sub.dialect) : "Chưa xác định"}
+                    </Typography>
                 )
             },
             {
@@ -116,7 +113,7 @@ export const SubmissionListPage = () => {
         );
 
         return cols;
-    }, [isStudent, problemsMap]);
+    }, [isStudent]);
 
     return (
         <Box sx={{pb: 6}}>
@@ -152,7 +149,7 @@ export const SubmissionListPage = () => {
                         <SubmissionCardItem
                             submission={sub}
                             isStudent={isStudent}
-                            problemTitle={problemsMap.get(sub.problemId)}
+                            problemTitle={sub.problemTitle}
                             onViewCode={detailModal.openModal}
                             currentUser={user}
                         />
@@ -171,7 +168,7 @@ export const SubmissionListPage = () => {
             <SubmissionDetailModal
                 open={detailModal.isOpen}
                 submission={detailModal.data}
-                problemTitle={problemsMap.get(detailModal.data?.problemId)}
+                problemTitle={detailModal.data?.problemTitle}
                 isStudent={isStudent}
                 onClose={detailModal.closeModal}
             />

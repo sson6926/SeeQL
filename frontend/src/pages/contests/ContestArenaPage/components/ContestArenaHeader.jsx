@@ -56,9 +56,7 @@ export const ContestArenaHeader = ({
                     sx={{
                         fontWeight: 800,
                         fontSize: "1.05rem",
-                        lineHeight: 1,
-                        display: "flex",
-                        alignItems: "center"
+                        lineHeight: 1.4
                     }}
                     noWrap
                 >

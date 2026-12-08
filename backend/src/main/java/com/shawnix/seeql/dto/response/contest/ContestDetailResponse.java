@@ -1,5 +1,6 @@
 package com.shawnix.seeql.dto.response.contest;
 
+import com.shawnix.seeql.dto.response.user.UserRefResponse;
 import com.shawnix.seeql.enums.ContestMode;
 import com.shawnix.seeql.enums.ContestStatus;
 import com.shawnix.seeql.enums.ContestVisibility;
@@ -21,5 +22,6 @@ public class ContestDetailResponse {
     private LocalDateTime startTime;
     private LocalDateTime endTime;
     private LocalDateTime freezeTime;
+    private UserRefResponse createdBy;
     private Boolean isRegistered;
 }

@@ -5,7 +5,17 @@ import {TagBadge} from "@ui/badge/TagBadge.jsx";
 import {formatDateTime} from "@utils/date/dateHelpers.js";
 import {getDifficultyTagProps, getProblemDetailUrl, getStatusTagProps, getTopicLabel} from "@utils/problem/problemHelpers.js";
 
-export const useProblemTableColumns = (pathname, {canViewInternalDetails = false} = {}) => {
+export const useProblemTableColumns = (
+    pathname,
+    {
+        currentUserId = null,
+        canViewInternalDetails = false,
+        hideStatusColumn = false,
+        hideTopicColumn = false,
+        hideAuthorColumn = false,
+        hideUpdatedAtColumn = false
+    } = {}
+) => {
     return useMemo(() => {
         const base = [
             {
@@ -32,14 +42,35 @@ export const useProblemTableColumns = (pathname, {canViewInternalDetails = false
                     </Typography>
                 )
             },
-            {
+            ...(!hideTopicColumn ? [{
                 id: "topic",
                 label: "Chủ đề",
-                minWidth: 150,
+                minWidth: 140,
                 whiteSpace: "nowrap",
-                cellSx: {color: "text.secondary"},
-                render: (problem) => problem.topics?.map((t) => t.name).join(", ") || getTopicLabel(problem.topic)
-            },
+                cellSx: {color: "text.secondary", maxWidth: 180},
+                render: (problem) => {
+                    const rawTopics = Array.isArray(problem.topics) && problem.topics.length > 0
+                        ? problem.topics.map((t) => t.name).filter(Boolean).join(", ")
+                        : (problem.topic ? getTopicLabel(problem.topic) : "");
+                    const topicText = rawTopics ? rawTopics.toUpperCase() : "";
+                    if (!topicText) return "";
+                    return (
+                        <Typography
+                            variant="body2"
+                            title={topicText}
+                            sx={{
+                                color: "inherit",
+                                fontSize: "0.8125rem",
+                                overflow: "hidden",
+                                textOverflow: "ellipsis",
+                                whiteSpace: "nowrap"
+                            }}
+                        >
+                            {topicText}
+                        </Typography>
+                    );
+                }
+            }] : []),
             {
                 id: "difficulty",
                 label: "Độ khó",
@@ -57,8 +88,8 @@ export const useProblemTableColumns = (pathname, {canViewInternalDetails = false
         ];
 
         if (canViewInternalDetails) {
-            base.push(
-                {
+            if (!hideStatusColumn) {
+                base.push({
                     id: "status",
                     label: "Trạng thái",
                     minWidth: 120,
@@ -71,7 +102,10 @@ export const useProblemTableColumns = (pathname, {canViewInternalDetails = false
                             </TagBadge>
                         );
                     }
-                },
+                });
+            }
+
+            base.push(
                 {
                     id: "visibility",
                     label: "Hiển thị",
@@ -80,31 +114,36 @@ export const useProblemTableColumns = (pathname, {canViewInternalDetails = false
                     render: (problem) => {
                         const isPublic = (problem.visibility || "PUBLIC") === "PUBLIC";
                         return (
-                            <TagBadge color={isPublic ? "success" : "warning"} size="small">
-                                {isPublic ? "Công khai" : "Chỉ cho kỳ thi"}
-                            </TagBadge>
+                            <Typography variant="body2" sx={{fontWeight: 600}}>
+                                {isPublic ? "Công khai" : "Nội bộ"}
+                            </Typography>
                         );
                     }
                 },
-                {
+                ...(!hideAuthorColumn ? [{
                     id: "author",
                     label: "Người tạo",
+                    sortable: false,
                     minWidth: 140,
                     whiteSpace: "nowrap",
                     cellSx: {color: "text.secondary"},
-                    render: (problem) => problem.author?.name || "Hệ thống"
-                },
-                {
+                    render: (problem) => {
+                        const authorName = problem.author?.name || "Hệ thống";
+                        const isMine = currentUserId != null && problem.author?.id != null && String(problem.author.id) === String(currentUserId);
+                        return isMine ? `${authorName} (Bạn)` : authorName;
+                    }
+                }] : []),
+                ...(!hideUpdatedAtColumn ? [{
                     id: "updatedAt",
                     label: "Cập nhật",
                     minWidth: 150,
                     whiteSpace: "nowrap",
                     cellSx: {color: "text.secondary"},
                     render: (problem) => formatDateTime(problem.updatedAt || problem.createdAt)
-                }
+                }] : [])
             );
         }
 
         return base;
-    }, [canViewInternalDetails, pathname]);
+    }, [canViewInternalDetails, currentUserId, hideAuthorColumn, hideStatusColumn, hideTopicColumn, hideUpdatedAtColumn, pathname]);
 };

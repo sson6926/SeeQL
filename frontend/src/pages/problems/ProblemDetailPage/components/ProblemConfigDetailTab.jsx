@@ -3,8 +3,7 @@ import {ProblemPreviewStep} from "@pages/problems/ProblemEditorPage/components/P
 
 export const ProblemConfigDetailTab = ({
     previewFormData,
-    canViewSchemaSql = true,
-    canViewSolutionSql = true
+    canViewSchemaSql = true
 }) => {
     return (
         <Box sx={{p: 2.5, flex: 1, display: "flex", flexDirection: "column", gap: 2}}>
@@ -15,7 +14,7 @@ export const ProblemConfigDetailTab = ({
                     showDescription={false}
                     canViewTestCases={false}
                     canViewSchemaSql={canViewSchemaSql}
-                    canViewSolutionSql={canViewSolutionSql}
+                    canViewSolutionSql={false}
                 />
             ) : (
                 <Typography variant="body2" sx={{color: "text.secondary", fontStyle: "italic"}}>

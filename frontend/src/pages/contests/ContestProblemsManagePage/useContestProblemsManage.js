@@ -1,21 +1,22 @@
 import {useMemo, useState} from "react";
-import {useMutation, useQueryClient} from "@tanstack/react-query";
+import {useMutation, useQuery, useQueryClient} from "@tanstack/react-query";
 import {useAppSnackbar} from "@hooks/useAppSnackbar.js";
 import {
     addContestProblem,
     deleteContestProblem,
     updateContestProblem
 } from "@services/contestService.js";
-import {updateProblem} from "@services/problemService.js";
+import {getAdminProblems, updateProblem} from "@services/problemService.js";
+import {getTopics} from "@services/topicService.js";
 
 const LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+const BANK_PAGE_SIZE = 10;
 
 export const useContestProblemsManage = ({
     contest,
     contestId: propContestId,
     contestSlug,
-    initialProblems = [],
-    allBankProblems = []
+    initialProblems = []
 }) => {
     const queryClient = useQueryClient();
     const {showSuccess, showError} = useAppSnackbar();
@@ -23,17 +24,17 @@ export const useContestProblemsManage = ({
 
     const [rows, setRows] = useState(() => {
         const safeInitial = Array.isArray(initialProblems) ? initialProblems : [];
-        const safeBank = Array.isArray(allBankProblems) ? allBankProblems : [];
         return safeInitial.map((item) => {
-            const matched = safeBank.find((p) => String(p.id) === String(item.problemId || item.id));
+            const problemId = item.problemId || item.id;
+            const contestProblemId = item.contestProblemId || item.id;
             return {
-                tempId: `saved-${item.id}`,
-                contestProblemId: item.id,
-                problemId: item.problemId || item.id,
+                tempId: `saved-${contestProblemId}`,
+                contestProblemId,
+                problemId,
                 label: item.label,
                 point: item.point ?? 100,
-                problem: matched || {
-                    id: item.problemId || item.id,
+                problem: {
+                    id: problemId,
                     title: item.title,
                     difficulty: item.difficulty || "MEDIUM"
                 },
@@ -45,10 +46,36 @@ export const useContestProblemsManage = ({
 
     const [bankSearch, setBankSearch] = useState("");
     const [difficultyFilter, setDifficultyFilter] = useState("ALL");
+    const [topicFilter, setTopicFilter] = useState("ALL");
     const [bankPage, setBankPage] = useState(1);
     const [isSaving, setIsSaving] = useState(false);
 
-    const BANK_PAGE_SIZE = 6;
+    const {data: topicsData} = useQuery({
+        queryKey: ["topics"],
+        queryFn: getTopics
+    });
+
+    const topicOptions = useMemo(() => {
+        const raw = Array.isArray(topicsData?.data) ? topicsData.data : (Array.isArray(topicsData) ? topicsData : []);
+        return [
+            {value: "ALL", label: "Tất cả chủ đề"},
+            ...raw.map((t) => ({value: String(t.id), label: t.name}))
+        ];
+    }, [topicsData]);
+
+    const bankQueryParams = useMemo(() => ({
+        page: bankPage - 1,
+        size: BANK_PAGE_SIZE,
+        status: "PUBLISHED",
+        ...(bankSearch.trim() ? {keyword: bankSearch.trim()} : {}),
+        ...(difficultyFilter !== "ALL" ? {difficulty: difficultyFilter} : {}),
+        ...(topicFilter !== "ALL" ? {topicId: Number(topicFilter)} : {})
+    }), [bankPage, bankSearch, difficultyFilter, topicFilter]);
+
+    const {data: bankData, isLoading: isBankLoading} = useQuery({
+        queryKey: ["adminProblemsBank", bankQueryParams],
+        queryFn: () => getAdminProblems(bankQueryParams)
+    });
 
     const selectedProblemIdSet = useMemo(() => {
         return new Set(rows.map((r) => String(r.problemId)).filter(Boolean));
@@ -154,22 +181,16 @@ export const useContestProblemsManage = ({
         showSuccess(`Đã đặt lại tất cả bài thi thành ${pointValue} điểm!`);
     };
 
-    const filteredBankProblems = useMemo(() => {
-        const list = Array.isArray(allBankProblems) ? allBankProblems : [];
-        return list.filter((p) => {
-            if (selectedProblemIdSet.has(String(p.id))) return false;
-            const matchesSearch = !bankSearch.trim() || p.title?.toLowerCase().includes(bankSearch.toLowerCase().trim());
-            const matchesDiff = difficultyFilter === "ALL" || p.difficulty === difficultyFilter;
-            return matchesSearch && matchesDiff;
-        });
-    }, [allBankProblems, selectedProblemIdSet, bankSearch, difficultyFilter]);
-
-    const totalBankPages = Math.ceil(filteredBankProblems.length / BANK_PAGE_SIZE) || 1;
-
     const pagedBankProblems = useMemo(() => {
-        const start = (bankPage - 1) * BANK_PAGE_SIZE;
-        return filteredBankProblems.slice(start, start + BANK_PAGE_SIZE);
-    }, [filteredBankProblems, bankPage]);
+        const pagData = bankData?.data || bankData || {};
+        const content = pagData?.content || pagData?.problems;
+        if (Array.isArray(content)) return content;
+        if (Array.isArray(pagData)) return pagData;
+        return [];
+    }, [bankData]);
+
+    const totalBankCount = bankData?.data?.totalElements ?? bankData?.totalElements ?? pagedBankProblems.length;
+    const totalBankPages = bankData?.data?.totalPages ?? bankData?.totalPages ?? (Math.ceil(totalBankCount / BANK_PAGE_SIZE) || 1);
 
     const totalPoints = useMemo(() => {
         return rows.reduce((acc, r) => acc + (Number(r.point) || 0), 0);
@@ -201,23 +222,23 @@ export const useContestProblemsManage = ({
             showError("Mã nhãn bài thi không được trùng lặp trong cùng kỳ thi!");
             return;
         }
+        if (rows.some((r) => r.point === "" || r.point == null || Number.isNaN(Number(r.point)) || Number(r.point) < 0)) {
+            showError("Vui lòng nhập điểm hợp lệ (từ 0 trở lên) cho tất cả các bài thi!");
+            return;
+        }
         setIsSaving(true);
         try {
             const updatedRows = [...rows];
             for (let i = 0; i < updatedRows.length; i++) {
                 const r = updatedRows[i];
-                if (r.problemId) {
-                    try {
-                        await updateProblem(r.problemId, {status: "PUBLISHED"});
-                    } catch {
-                        // Ignore publish error
-                    }
+                if (r.problemId && r.problem?.status && r.problem.status !== "PUBLISHED") {
+                    await updateProblem(r.problemId, {status: "PUBLISHED"});
                 }
                 if (r.isNew) {
                     const res = await addContestProblem(contestId, {
                         problemId: Number(r.problemId),
                         label: r.label.trim(),
-                        point: Number(r.point) || 100
+                        point: Number(r.point)
                     });
                     const createdId = res?.data?.id || res?.id;
                     updatedRows[i] = {
@@ -229,7 +250,7 @@ export const useContestProblemsManage = ({
                 } else if (r.contestProblemId && r.isDirty) {
                     await updateContestProblem(contestId, r.contestProblemId, {
                         label: r.label.trim(),
-                        point: Number(r.point) || 100
+                        point: Number(r.point)
                     });
                     updatedRows[i] = {
                         ...r,
@@ -243,6 +264,9 @@ export const useContestProblemsManage = ({
             showSuccess("Lưu cấu hình toàn bộ bài thi thành công!");
             setRows(updatedRows);
         } catch (err) {
+            await queryClient.invalidateQueries({queryKey: ["adminContestProblems", contestId]});
+            await queryClient.invalidateQueries({queryKey: ["contestProblems", contestSlug]});
+            await queryClient.invalidateQueries({queryKey: ["contest", contestSlug]});
             showError(err?.response?.data?.message || "Có lỗi xảy ra khi lưu cấu hình bài thi!");
         } finally {
             setIsSaving(false);
@@ -253,14 +277,27 @@ export const useContestProblemsManage = ({
         rows,
         selectedProblemIdSet,
         bankSearch,
-        setBankSearch,
+        setBankSearch: (val) => {
+            setBankSearch(val);
+            setBankPage(1);
+        },
         difficultyFilter,
-        setDifficultyFilter,
+        setDifficultyFilter: (val) => {
+            setDifficultyFilter(val);
+            setBankPage(1);
+        },
+        topicFilter,
+        setTopicFilter: (val) => {
+            setTopicFilter(val);
+            setBankPage(1);
+        },
+        topicOptions,
         bankPage,
         setBankPage,
         totalBankPages,
         pagedBankProblems,
-        totalBankCount: filteredBankProblems.length,
+        totalBankCount,
+        isBankLoading,
         totalPoints,
         hasChanges,
         unsavedCount,

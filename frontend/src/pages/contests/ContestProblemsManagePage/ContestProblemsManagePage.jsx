@@ -1,9 +1,8 @@
 import {useMemo} from "react";
-import {useNavigate, useParams} from "react-router-dom";
+import {useLocation, useNavigate, useParams} from "react-router-dom";
 import {Box, CircularProgress, Grid} from "@mui/material";
 import {useQuery} from "@tanstack/react-query";
 import {getProblemRoutePrefix} from "@utils/problem/problemHelpers.js";
-import {getAdminProblems} from "@services/problemService.js";
 import {getContestBySlug, getAdminContestProblems} from "@services/contestService.js";
 import {useContestProblemsManage} from "./useContestProblemsManage.js";
 import {ContestBuilderHeader} from "./components/ContestBuilderHeader.jsx";
@@ -17,8 +16,7 @@ const ContestProblemsManageContent = ({
     contestSlug,
     prefix,
     navigate,
-    initialProblems = [],
-    allBankProblems = []
+    initialProblems = []
 }) => {
     const {
         rows,
@@ -27,11 +25,15 @@ const ContestProblemsManageContent = ({
         setBankSearch,
         difficultyFilter,
         setDifficultyFilter,
+        topicFilter,
+        setTopicFilter,
+        topicOptions,
         bankPage,
         setBankPage,
         totalBankPages,
         pagedBankProblems,
         totalBankCount,
+        isBankLoading,
         totalPoints,
         hasChanges,
         isSaving,
@@ -47,8 +49,7 @@ const ContestProblemsManageContent = ({
         contest,
         contestId,
         contestSlug,
-        initialProblems,
-        allBankProblems
+        initialProblems
     });
 
     return (
@@ -82,9 +83,13 @@ const ContestProblemsManageContent = ({
                         onSearchChange={setBankSearch}
                         difficultyFilter={difficultyFilter}
                         onDifficultyChange={setDifficultyFilter}
+                        topicFilter={topicFilter}
+                        onTopicChange={setTopicFilter}
+                        topicOptions={topicOptions}
                         page={bankPage}
                         totalPages={totalBankPages}
                         totalCount={totalBankCount}
+                        isLoading={isBankLoading}
                         onPageChange={setBankPage}
                         onAddProblem={handleAddProblem}
                     />
@@ -109,8 +114,9 @@ const ContestProblemsManageContent = ({
 export const ContestProblemsManagePage = () => {
     const params = useParams();
     const contestParam = params.id || params.slug;
+    const location = useLocation();
     const navigate = useNavigate();
-    const prefix = getProblemRoutePrefix();
+    const prefix = getProblemRoutePrefix(location.pathname);
 
     const {data: contestData, isLoading: isContestLoading} = useQuery({
         queryKey: ["contest", contestParam],
@@ -130,40 +136,22 @@ export const ContestProblemsManagePage = () => {
         enabled: Boolean(contestId)
     });
 
-    const {data: bankData, isLoading: isBankLoading} = useQuery({
-        queryKey: ["adminProblemsBank"],
-        queryFn: () => getAdminProblems({size: 100})
-    });
-
-    const allBankProblems = useMemo(() => {
-        if (Array.isArray(bankData)) return bankData;
-        if (Array.isArray(bankData?.data)) return bankData.data;
-        if (Array.isArray(bankData?.data?.content)) return bankData.data.content;
-        if (Array.isArray(bankData?.content)) return bankData.content;
-        if (Array.isArray(bankData?.problems)) return bankData.problems;
-        if (Array.isArray(bankData?.data?.problems)) return bankData.data.problems;
-        return [];
-    }, [bankData]);
-
     const initialProblems = useMemo(() => {
         const raw = Array.isArray(problemsData?.data) ? problemsData.data : Array.isArray(problemsData) ? problemsData : [];
-        return raw.map((p) => {
-            const matched = allBankProblems.find((b) => Number(b.id) === Number(p.problemId));
-            return {
-                id: p.problemId,
-                problemId: p.problemId,
-                contestProblemId: p.id,
-                label: p.label,
-                point: p.point ?? 100,
-                title: p.title || matched?.title || `Bài tập ${p.label}`,
-                difficulty: p.difficulty || matched?.difficulty || "MEDIUM",
-                questionType: p.questionType || matched?.questionType || "QUERY",
-                topics: matched?.topics || []
-            };
-        });
-    }, [problemsData, allBankProblems]);
+        return raw.map((p) => ({
+            id: p.problemId,
+            problemId: p.problemId,
+            contestProblemId: p.id,
+            label: p.label,
+            point: p.point ?? 100,
+            title: p.title || `Bài tập ${p.label}`,
+            difficulty: p.difficulty || "MEDIUM",
+            questionType: p.questionType || "QUERY",
+            topics: p.topics || []
+        }));
+    }, [problemsData]);
 
-    const isLoading = isContestLoading || isProblemsLoading || isBankLoading;
+    const isLoading = isContestLoading || isProblemsLoading;
 
     if (isLoading) {
         return (
@@ -182,7 +170,6 @@ export const ContestProblemsManagePage = () => {
             prefix={prefix}
             navigate={navigate}
             initialProblems={initialProblems}
-            allBankProblems={allBankProblems}
         />
     );
 };

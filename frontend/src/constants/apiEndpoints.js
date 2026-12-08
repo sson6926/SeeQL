@@ -7,9 +7,7 @@ export const AUTH_ENDPOINTS = {
     SIGN_OUT: `${AUTH_API_PATH}/logout`,
     SIGN_UP: `${AUTH_API_PATH}/register`,
     REFRESH_TOKEN: `${AUTH_API_PATH}/refresh`,
-    RESET_PASSWORD: `${AUTH_API_PATH}/forgot`,
     CHANGE_PASSWORD: `${AUTH_API_PATH}/me/password`,
-    ME: `${AUTH_API_PATH}/me`,
 };
 
 export const USER_ENDPOINTS = {
@@ -36,9 +34,6 @@ export const TOPIC_ENDPOINTS = {
     LIST: `${TOPICS_API_PATH}`,
     CREATE: `${TOPICS_API_PATH}`,
     DETAIL: (id) => `${TOPICS_API_PATH}/${id}`,
-    PROBLEMS: (id) => `${TOPICS_API_PATH}/${id}/problems`,
-    ADD_PROBLEM: (id) => `${TOPICS_API_PATH}/${id}/problems`,
-    REMOVE_PROBLEM: (topicId, problemId) => `${TOPICS_API_PATH}/${topicId}/problems/${problemId}`,
 };
 
 const PROBLEMS_API_PATH = "/v1/problems";
@@ -62,15 +57,6 @@ export const PROBLEM_ENDPOINTS = {
     ADMIN_TESTCASES: (id) => `${ADMIN_PROBLEMS_API_PATH}/${id}/testcases`,
     ADMIN_TESTCASES_UPLOAD: (id) => `${ADMIN_PROBLEMS_API_PATH}/${id}/testcases/upload`,
     ADMIN_TESTCASE_DETAIL: (id, testCaseId) => `${ADMIN_PROBLEMS_API_PATH}/${id}/testcases/${testCaseId}`,
-
-    CREATE: `${ADMIN_PROBLEMS_API_PATH}`,
-    UPDATE: (id) => `${ADMIN_PROBLEMS_API_PATH}/${id}`,
-    DELETE: (id) => `${ADMIN_PROBLEMS_API_PATH}/${id}`,
-    SOLUTION: (id) => `${ADMIN_PROBLEMS_API_PATH}/${id}/solution`,
-    SCHEMAS: (id) => `${ADMIN_PROBLEMS_API_PATH}/${id}/schema`,
-    DELETE_SCHEMA: (id) => `${ADMIN_PROBLEMS_API_PATH}/${id}/dialects`,
-    TESTCASES: (id) => `${ADMIN_PROBLEMS_API_PATH}/${id}/testcases`,
-    TESTCASE_DETAIL: (id, testCaseId) => `${ADMIN_PROBLEMS_API_PATH}/${id}/testcases/${testCaseId}`,
 };
 
 const SUBMISSIONS_API_PATH = "/v1/submissions";
@@ -103,12 +89,14 @@ export const CONTEST_ENDPOINTS = {
     ADMIN_CREATE: `${ADMIN_CONTESTS_API_PATH}`,
     ADMIN_DETAIL: (id) => `${ADMIN_CONTESTS_API_PATH}/${id}`,
     ADMIN_UPDATE: (id) => `${ADMIN_CONTESTS_API_PATH}/${id}`,
+    ADMIN_FREEZE: (id) => `${ADMIN_CONTESTS_API_PATH}/${id}/freeze`,
     ADMIN_DELETE: (id) => `${ADMIN_CONTESTS_API_PATH}/${id}`,
     ADMIN_PROBLEMS: (contestId) => `${ADMIN_CONTESTS_API_PATH}/${contestId}/problems`,
     ADMIN_ADD_PROBLEM: (contestId) => `${ADMIN_CONTESTS_API_PATH}/${contestId}/problems`,
     ADMIN_UPDATE_PROBLEM: (contestId, problemId) => `${ADMIN_CONTESTS_API_PATH}/${contestId}/problems/${problemId}`,
     ADMIN_DELETE_PROBLEM: (contestId, problemId) => `${ADMIN_CONTESTS_API_PATH}/${contestId}/problems/${problemId}`,
     ADMIN_PARTICIPANTS: (contestId) => `${ADMIN_CONTESTS_API_PATH}/${contestId}/participants`,
+    ADMIN_CANDIDATES: (contestId) => `${ADMIN_CONTESTS_API_PATH}/${contestId}/candidates`,
     ADMIN_ADD_PARTICIPANTS: (contestId) => `${ADMIN_CONTESTS_API_PATH}/${contestId}/participants`,
     ADMIN_DISQUALIFY_PARTICIPANT: (contestId, participantId) => `${ADMIN_CONTESTS_API_PATH}/${contestId}/participants/${participantId}/disqualify`,
     ADMIN_RESTORE_PARTICIPANT: (contestId, participantId) => `${ADMIN_CONTESTS_API_PATH}/${contestId}/participants/${participantId}/restore`,
@@ -121,4 +109,46 @@ export const NOTIFICATION_ENDPOINTS = {
     MARK_READ: (id) => `${NOTIFICATIONS_API_PATH}/${id}/read`,
 };
 
+const DASHBOARD_API_PATH = "/v1/dashboard";
 
+export const DASHBOARD_ENDPOINTS = {
+    ADMIN: {
+        USER_STATS: `${DASHBOARD_API_PATH}/admin/user-stats`,
+        ROLE_DISTRIBUTION: `${DASHBOARD_API_PATH}/admin/role-distribution`,
+        DIFFICULTY_STATS: `${DASHBOARD_API_PATH}/admin/difficulty-stats`,
+        CONTESTS: `${DASHBOARD_API_PATH}/admin/contests`,
+        SUBMISSION_TRENDS: `${DASHBOARD_API_PATH}/admin/submission-trends`,
+        PEAK_HOURS: `${DASHBOARD_API_PATH}/admin/peak-hours`
+    },
+    TEACHER: {
+        RECENT_PROBLEMS: `${DASHBOARD_API_PATH}/teacher/recent-problems`,
+        CONTESTS: `${DASHBOARD_API_PATH}/teacher/contests`,
+        DIFFICULTY_STATS: `${DASHBOARD_API_PATH}/teacher/difficulty-stats`,
+        SUBMISSION_ERRORS: `${DASHBOARD_API_PATH}/teacher/submission-errors`,
+        STRUGGLING_PROBLEMS: `${DASHBOARD_API_PATH}/teacher/struggling-problems`,
+        SUBMISSION_TRENDS: `${DASHBOARD_API_PATH}/teacher/submission-trends`
+    },
+    STUDENT: {
+        STREAK: `${DASHBOARD_API_PATH}/student/streak`,
+        RECOMMENDATIONS: `${DASHBOARD_API_PATH}/student/recommendations`,
+        DIFFICULTY_PROGRESS: `${DASHBOARD_API_PATH}/student/difficulty-progress`,
+        TOPIC_PROGRESS: `${DASHBOARD_API_PATH}/student/topic-progress`,
+        UPCOMING_CONTESTS: `${DASHBOARD_API_PATH}/student/upcoming-contests`,
+        ACTIVITY: `${DASHBOARD_API_PATH}/student/activity`
+    }
+};
+
+const CONVERSATIONS_API_PATH = "/conversations";
+const AI_API_PATH = "/ai";
+
+export const AI_ENDPOINTS = {
+    CHAT_STREAM: "/chat/stream",
+    CONVERSATIONS: CONVERSATIONS_API_PATH,
+    CONVERSATION_DETAIL: (id) => `${CONVERSATIONS_API_PATH}/${id}`,
+    DIAGNOSE: `${AI_API_PATH}/diagnose`,
+    MODELS: `${AI_API_PATH}/models`,
+    ADMIN_MODELS: `${AI_API_PATH}/admin/models`,
+    ADMIN_MODEL_DETAIL: (id) => `${AI_API_PATH}/admin/models/${id}`,
+    ADMIN_MODEL_TEST: `${AI_API_PATH}/admin/models/test`,
+    ADMIN_SAVED_MODEL_TEST: (id) => `${AI_API_PATH}/admin/models/${id}/test`
+};

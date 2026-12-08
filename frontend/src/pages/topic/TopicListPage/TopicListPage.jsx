@@ -10,6 +10,8 @@ import {ViewModeToggle} from "@ui/table/ViewModeToggle.jsx";
 import {SearchBarInput} from "@ui/inputs/SearchBarInput.jsx";
 import {formatDateTime} from "@utils/date/dateHelpers.js";
 import {useTopicList} from "./useTopicList.js";
+import {useTopicProgress} from "./useTopicProgress.js";
+import {TopicProgressCell} from "./components/TopicProgressCell.jsx";
 import {TopicCardItem} from "./components/TopicCardItem.jsx";
 import {TopicActionMenu} from "./components/TopicActionMenu.jsx";
 import {useDocumentTitle} from "@hooks/useDocumentTitle.js";
@@ -31,6 +33,7 @@ export const TopicListPage = () => {
         ? TEACHER_PATHS.TOPICS
         : (location.pathname.startsWith("/student") ? STUDENT_PATHS.TOPICS : ADMIN_PATHS.TOPICS);
     const {data, filters, pagination, sorting, dialogs, menus, actions} = useTopicList();
+    const {progressById} = useTopicProgress(isStudent);
 
     const [prevSearchTerm, setPrevSearchTerm] = useState(filters.searchTerm);
     const [searchTermInput, setSearchTermInput] = useState(filters.searchTerm || "");
@@ -49,7 +52,6 @@ export const TopicListPage = () => {
         {
             id: "name",
             label: "Tên chủ đề",
-            minWidth: 260,
             render: (topic) => (
                 <Box
                     onClick={() => navigate(`${topicBasePath}/${topic.id}`, {state: {topicName: topic.name}})}
@@ -68,6 +70,13 @@ export const TopicListPage = () => {
                 </Box>
             )
         },
+        ...(progressById ? [{
+            id: "progress",
+            label: "Tiến độ của bạn",
+            headSx: {width: 260},
+            sortable: false,
+            render: (topic) => <TopicProgressCell progress={progressById.get(topic.id)} />
+        }] : []),
         {
             id: "createdAt",
             label: "Ngày tạo",
@@ -84,7 +93,7 @@ export const TopicListPage = () => {
             cellSx: {color: "text.secondary"},
             render: (topic) => formatDateTime(topic.updatedAt)
         }
-    ], [navigate, topicBasePath]);
+    ], [navigate, topicBasePath, progressById]);
 
     return (
         <Box sx={{pb: 6}}>
@@ -200,6 +209,8 @@ export const TopicListPage = () => {
                     renderMobileCard: (topic) => (
                         <TopicCardItem
                             topic={topic}
+                            progress={progressById?.get(topic.id)}
+                            showProgress={Boolean(progressById)}
                             onViewProblems={(t) => navigate(`${topicBasePath}/${t.id}`, {state: {topicName: t.name}})}
                         />
                     )

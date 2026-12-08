@@ -1,19 +1,11 @@
-from typing import Literal
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import Field
 
-
-class StrictModel(BaseModel):
-    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+from app.core.schemas import StrictModel
 
 
 class ChatRequest(StrictModel):
     conversation_id: str = Field(min_length=1, max_length=36)
     problem_id: str = Field(min_length=1, max_length=60)
-    mode: Literal["CHAT", "HINT", "DEBUG", "EXPLAIN"] = "CHAT"
     message: str = Field(min_length=1, max_length=6000)
     sql: str = Field(default="", max_length=10000)
-
-
-class CreateConversation(StrictModel):
-    problem_id: str = Field(min_length=1, max_length=60)
-    title: str = Field(default="Hội thoại mới", min_length=1, max_length=120)
+    model_id: str | None = Field(default=None, min_length=1, max_length=120)

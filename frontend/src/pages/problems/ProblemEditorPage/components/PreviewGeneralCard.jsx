@@ -8,9 +8,10 @@ export const PreviewGeneralCard = ({
     title,
     difficulty,
     topic,
+    topicIds = [],
+    tags = "",
     topicOptions,
     timeLimit,
-    memoryLimit,
     questionType,
     status,
     visibility,
@@ -21,13 +22,25 @@ export const PreviewGeneralCard = ({
     const visProps = getVisibilityTagProps(visibility);
 
     const topicName = useMemo(() => {
+        if (Array.isArray(topicIds) && topicIds.length > 0 && topicOptions?.length) {
+            const names = topicIds
+                .map((id) => {
+                    const found = topicOptions.find((t) => String(t.value) === String(id));
+                    return found && found.label && found.label !== "Chọn chủ đề" ? found.label : null;
+                })
+                .filter(Boolean);
+            if (names.length > 0) return names.join(", ");
+        }
+        if (tags && typeof tags === "string" && tags.trim()) {
+            return tags.trim();
+        }
         if (!topic) return "Chưa chọn";
         if (topicOptions?.length) {
             const found = topicOptions.find((t) => String(t.value) === String(topic));
             if (found && found.label && found.label !== "Chọn chủ đề") return found.label;
         }
         return getTopicLabel(topic);
-    }, [topic, topicOptions]);
+    }, [tags, topic, topicIds, topicOptions]);
 
     return (
         <Box>
@@ -86,12 +99,12 @@ export const PreviewGeneralCard = ({
 
                 {visibility && (
                     <Grid size={{xs: 12, sm: 6}}>
-                        <Typography variant="caption" sx={{color: "text.secondary", display: "block", mb: 0.5}}>
+                        <Typography variant="caption" sx={{color: "text.secondary", display: "block"}}>
                             Chế độ hiển thị
                         </Typography>
-                        <TagBadge color={visProps.color} size="small">
+                        <Typography variant="body2" sx={{fontWeight: 600, color: "primary.main", mt: 0.25}}>
                             {visProps.textLabel}
-                        </TagBadge>
+                        </Typography>
                     </Grid>
                 )}
 
@@ -101,15 +114,6 @@ export const PreviewGeneralCard = ({
                     </Typography>
                     <Typography variant="body2" sx={{fontWeight: 600, mt: 0.25}}>
                         {timeLimit || 1000} ms
-                    </Typography>
-                </Grid>
-
-                <Grid size={{xs: 12, sm: 6}}>
-                    <Typography variant="caption" sx={{color: "text.secondary", display: "block"}}>
-                        Bộ nhớ tối đa
-                    </Typography>
-                    <Typography variant="body2" sx={{fontWeight: 600, mt: 0.25}}>
-                        {memoryLimit || 128} MB
                     </Typography>
                 </Grid>
 

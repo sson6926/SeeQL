@@ -1,14 +1,16 @@
 import {useMemo} from "react";
 import {useQuery} from "@tanstack/react-query";
+import {PROBLEM_STATUS} from "@constants/problemConstants.js";
 import {getAdminProblems, getProblems} from "@services/problemService.js";
 import {useProblemPermission} from "@pages/problems/hooks/useProblemPermission.js";
 import {useProblemListFilters} from "./hooks/useProblemListFilters.js";
 import {useProblemListActions} from "./hooks/useProblemListActions.js";
 
-export const useProblemList = () => {
-    const {canCreate, canEdit, canDelete, canViewDraft, canViewInternalDetails} = useProblemPermission();
+export const useProblemList = ({isArchivePage = false} = {}) => {
+    const {user, canCreate, canEdit, canDelete, canViewDraft, canViewInternalDetails} = useProblemPermission();
 
-    const {apiParams, filters, pagination, sorting} = useProblemListFilters({canViewInternalDetails});
+    const fixedStatus = isArchivePage ? PROBLEM_STATUS.ARCHIVED : "";
+    const {apiParams, filters, pagination, sorting} = useProblemListFilters({canViewInternalDetails, fixedStatus});
 
     const {data: problemsData, isLoading} = useQuery({
         queryKey: ["problems", Boolean(canViewInternalDetails), apiParams],
@@ -43,6 +45,7 @@ export const useProblemList = () => {
         menus,
         dialogs,
         permissions: {
+            currentUserId: user?.id,
             canCreate,
             canEdit,
             canDelete,

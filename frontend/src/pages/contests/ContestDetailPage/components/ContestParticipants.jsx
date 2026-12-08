@@ -1,9 +1,15 @@
 import {Avatar, Box, Button, Card, Chip, InputAdornment, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography} from "@mui/material";
 import {Add, CheckCircleOutlined, HowToRegOutlined, PeopleOutlined, RemoveCircleOutlineOutlined, Search} from "@mui/icons-material";
 import dayjs from "dayjs";
+import {ServerPagination} from "@ui/pagination/ServerPagination.jsx";
 
 export const ContestParticipants = ({
     participants = [],
+    totalCount,
+    page = 0,
+    pageSize = 20,
+    onPageChange,
+    onPageSizeChange,
     searchTerm = "",
     onSearchChange,
     canManage = false,
@@ -13,11 +19,7 @@ export const ContestParticipants = ({
     onRestore,
     isPrivateContest = false
 }) => {
-    const filtered = participants.filter((p) => {
-        if (!searchTerm.trim()) return true;
-        const term = searchTerm.toLowerCase();
-        return p.name && p.name.toLowerCase().includes(term);
-    });
+    const resolvedTotalCount = totalCount ?? participants.length;
 
     return (
         <Card
@@ -63,7 +65,7 @@ export const ContestParticipants = ({
                     <Box sx={{display: "flex", alignItems: "center", gap: 1}}>
                         <PeopleOutlined sx={{fontSize: 20, color: "text.secondary"}} />
                         <Typography variant="body2" sx={{fontWeight: 700}}>
-                            Tổng cộng: {filtered.length} thí sinh
+                            Tổng cộng: {resolvedTotalCount} thí sinh
                         </Typography>
                     </Box>
 
@@ -81,7 +83,7 @@ export const ContestParticipants = ({
                 </Box>
             </Box>
 
-            {filtered.length === 0 ? (
+            {participants.length === 0 ? (
                 <Box sx={{p: 6, textAlign: "center"}}>
                     <HowToRegOutlined sx={{fontSize: 48, color: "text.disabled", mb: 1.5}} />
                     <Typography variant="subtitle1" sx={{fontWeight: 700, mb: 0.5}}>
@@ -106,7 +108,7 @@ export const ContestParticipants = ({
                             </TableRow>
                         </TableHead>
                         <TableBody>
-                            {filtered.map((item, index) => {
+                            {participants.map((item, index) => {
                                 const isDisqualified = item.status === "DISQUALIFIED";
                                 const formattedDate = item.registeredAt ? dayjs(item.registeredAt).format("DD/MM/YYYY HH:mm") : "—";
                                 const participantId = item.id || item.participantId;
@@ -119,7 +121,7 @@ export const ContestParticipants = ({
                                     >
                                         <TableCell sx={{textAlign: "center"}}>
                                             <Typography variant="body2" sx={{fontWeight: 700, color: "text.secondary"}}>
-                                                #{index + 1}
+                                                #{page * pageSize + index + 1}
                                             </Typography>
                                         </TableCell>
                                         <TableCell>
@@ -135,7 +137,7 @@ export const ContestParticipants = ({
                                         <TableCell sx={{textAlign: "center"}}>
                                             <Chip
                                                 icon={isDisqualified ? <RemoveCircleOutlineOutlined sx={{fontSize: 14}} /> : <CheckCircleOutlined sx={{fontSize: 14}} />}
-                                                label={isDisqualified ? "Đã bị loại" : "Đã đăng ký"}
+                                                label={isDisqualified ? "Mất quyền thi" : "Đã đăng ký"}
                                                 color={isDisqualified ? "error" : "success"}
                                                 size="small"
                                                 variant="outlined"
@@ -147,27 +149,29 @@ export const ContestParticipants = ({
                                                 {formattedDate}
                                             </Typography>
                                         </TableCell>
-                                        {canManage && (
+                                        {canManage && canEditContest && (
                                             <TableCell sx={{textAlign: "right"}}>
                                                 {isDisqualified ? (
                                                     <Button
                                                         size="small"
                                                         variant="outlined"
                                                         color="success"
+                                                        startIcon={<CheckCircleOutlined sx={{fontSize: 16}} />}
                                                         onClick={() => onRestore?.(participantId)}
-                                                        sx={{borderRadius: 1, textTransform: "none", fontSize: "0.75rem", py: 0.5}}
+                                                        sx={{borderRadius: 1, textTransform: "none", fontWeight: 600, fontSize: "0.75rem", px: 1.5, py: 0.5, whiteSpace: "nowrap"}}
                                                     >
-                                                        Khôi phục
+                                                        Khôi phục quyền
                                                     </Button>
                                                 ) : (
                                                     <Button
                                                         size="small"
                                                         variant="outlined"
                                                         color="error"
+                                                        startIcon={<RemoveCircleOutlineOutlined sx={{fontSize: 16}} />}
                                                         onClick={() => onDisqualify?.(participantId)}
-                                                        sx={{borderRadius: 1, textTransform: "none", fontSize: "0.75rem", py: 0.5}}
+                                                        sx={{borderRadius: 1, textTransform: "none", fontWeight: 600, fontSize: "0.75rem", px: 1.5, py: 0.5, whiteSpace: "nowrap"}}
                                                     >
-                                                        Loại thí sinh
+                                                        Hủy quyền thi
                                                     </Button>
                                                 )}
                                             </TableCell>
@@ -178,6 +182,19 @@ export const ContestParticipants = ({
                         </TableBody>
                     </Table>
                 </TableContainer>
+            )}
+
+            {resolvedTotalCount > 0 && (
+                <Box sx={{px: 2, pb: 2}}>
+                    <ServerPagination
+                        page={page}
+                        pageSize={pageSize}
+                        rowCount={resolvedTotalCount}
+                        onPageChange={onPageChange}
+                        onPageSizeChange={onPageSizeChange}
+                        pageSizeOptions={[20, 50, 100]}
+                    />
+                </Box>
             )}
         </Card>
     );

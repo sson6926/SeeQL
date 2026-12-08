@@ -1,16 +1,17 @@
 import {useCallback, useMemo, useState} from "react";
 
-export const useProblemListFilters = ({canViewInternalDetails}) => {
+export const useProblemListFilters = ({canViewInternalDetails, fixedStatus = ""}) => {
     const [queryParams, setQueryParams] = useState({
         searchTerm: "",
         selectedTopic: "",
         selectedDifficulty: "",
         selectedStatus: "",
         selectedVisibility: "",
+        onlyMine: false,
         orderBy: "createdAt",
         order: "desc",
         page: 0,
-        rowsPerPage: 10
+        rowsPerPage: 20
     });
 
     const apiParams = useMemo(() => {
@@ -27,12 +28,19 @@ export const useProblemListFilters = ({canViewInternalDetails}) => {
             params.difficulty = queryParams.selectedDifficulty;
         }
 
-        if (canViewInternalDetails && queryParams.selectedStatus) {
-            params.status = queryParams.selectedStatus;
+        if (canViewInternalDetails) {
+            const effectiveStatus = fixedStatus || queryParams.selectedStatus;
+            if (effectiveStatus) {
+                params.status = effectiveStatus;
+            }
         }
 
         if (canViewInternalDetails && queryParams.selectedVisibility) {
             params.visibility = queryParams.selectedVisibility;
+        }
+
+        if (canViewInternalDetails && queryParams.onlyMine) {
+            params.mine = true;
         }
 
         if (queryParams.selectedTopic) {
@@ -47,7 +55,7 @@ export const useProblemListFilters = ({canViewInternalDetails}) => {
         }
 
         return params;
-    }, [canViewInternalDetails, queryParams]);
+    }, [canViewInternalDetails, fixedStatus, queryParams]);
 
     const updateQueryParams = useCallback((patch) => {
         setQueryParams((prev) => ({...prev, ...patch}));
@@ -77,7 +85,7 @@ export const useProblemListFilters = ({canViewInternalDetails}) => {
             ? eventOrValue?.target?.value
             : eventOrValue;
 
-        const rows = parseInt(value, 10) || 10;
+        const rows = parseInt(value, 10) || 20;
         setQueryParams((prev) => ({
             ...prev,
             rowsPerPage: rows,
@@ -119,6 +127,8 @@ export const useProblemListFilters = ({canViewInternalDetails}) => {
             onStatusChange: (val) => updateQueryParams({selectedStatus: val, page: 0}),
             selectedVisibility: queryParams.selectedVisibility,
             onVisibilityChange: (val) => updateQueryParams({selectedVisibility: val, page: 0}),
+            onlyMine: queryParams.onlyMine,
+            onMineChange: (val) => updateQueryParams({onlyMine: Boolean(val), selectedStatus: "", page: 0}),
             onResetFilters: handleResetFilters,
             isFiltered
         },

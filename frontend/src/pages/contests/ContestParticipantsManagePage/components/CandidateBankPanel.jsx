@@ -6,6 +6,7 @@ import {
     Checkbox,
     CircularProgress,
     InputAdornment,
+    Pagination,
     TextField,
     Typography
 } from "@mui/material";
@@ -16,12 +17,20 @@ export const CandidateBankPanel = ({
     selectedUserIds = new Set(),
     bankSearch = "",
     setBankSearch,
+    page = 1,
+    totalPages = 1,
+    totalCount,
+    onPageChange,
     isUsersLoading = false,
     isPending = false,
     onToggleAll,
     onToggleUser,
     onAddSelected
 }) => {
+    const selectedOnPageCount = filteredAvailableStudents.filter((u) => selectedUserIds.has(u.id)).length;
+    const allOnPageSelected = filteredAvailableStudents.length > 0 && selectedOnPageCount === filteredAvailableStudents.length;
+    const someOnPageSelected = selectedOnPageCount > 0 && selectedOnPageCount < filteredAvailableStudents.length;
+
     return (
         <Card
             elevation={0}
@@ -49,7 +58,7 @@ export const CandidateBankPanel = ({
                 <Box sx={{display: "flex", alignItems: "center", gap: 1, minWidth: 0}}>
                     <PersonAddOutlined sx={{fontSize: 22, color: "primary.main", flexShrink: 0}} />
                     <Typography variant="subtitle1" sx={{fontWeight: 700}}>
-                        Học viên có thể thêm ({filteredAvailableStudents.length})
+                        Học viên có thể thêm ({totalCount ?? filteredAvailableStudents.length})
                     </Typography>
                 </Box>
                 {selectedUserIds.size > 0 && (
@@ -105,8 +114,8 @@ export const CandidateBankPanel = ({
                     <Box sx={{display: "flex", alignItems: "center", px: 1, py: 0.5, borderBottom: "1px solid", borderColor: "divider"}}>
                         <Checkbox
                             size="small"
-                            checked={selectedUserIds.size === filteredAvailableStudents.length && filteredAvailableStudents.length > 0}
-                            indeterminate={selectedUserIds.size > 0 && selectedUserIds.size < filteredAvailableStudents.length}
+                            checked={allOnPageSelected}
+                            indeterminate={someOnPageSelected}
                             onChange={onToggleAll}
                         />
                         <Typography variant="caption" sx={{fontWeight: 700, color: "text.secondary"}}>
@@ -145,6 +154,18 @@ export const CandidateBankPanel = ({
                             </Box>
                         );
                     })}
+                </Box>
+            )}
+
+            {totalPages > 1 && (
+                <Box sx={{pt: 1.5, mt: 1, borderTop: "1px solid", borderColor: "divider", display: "flex", justifyContent: "center"}}>
+                    <Pagination
+                        size="small"
+                        color="primary"
+                        page={page}
+                        count={totalPages}
+                        onChange={(_e, val) => onPageChange?.(val)}
+                    />
                 </Box>
             )}
         </Card>

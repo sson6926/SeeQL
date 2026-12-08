@@ -4,22 +4,8 @@ import {BlockOutlined} from "@mui/icons-material";
 import {ResponsiveTable} from "@ui/table/ResponsiveTable.jsx";
 
 export const ContestLeaderboardDisqualified = ({
-    disqualifiedList = [],
-    leaderboard = []
+    disqualifiedList = []
 }) => {
-    const tableData = useMemo(() => {
-        return disqualifiedList.map((item) => {
-            const matched = leaderboard.find((l) => Number(l.userId) === Number(item.userId || item.id));
-            const score = matched?.score ?? item.score ?? 0;
-            const solvedCount = matched?.solvedCount ?? item.solvedCount ?? 0;
-            return {
-                ...item,
-                score,
-                solvedCount
-            };
-        });
-    }, [disqualifiedList, leaderboard]);
-
     const columns = useMemo(() => [
         {
             id: "name",
@@ -42,28 +28,6 @@ export const ContestLeaderboardDisqualified = ({
             )
         },
         {
-            id: "solvedCount",
-            label: "Số bài đã làm",
-            align: "center",
-            sortable: false,
-            render: (item) => (
-                <Typography variant="body2" sx={{fontWeight: 600}}>
-                    {item.solvedCount} bài
-                </Typography>
-            )
-        },
-        {
-            id: "score",
-            label: "Điểm số",
-            align: "center",
-            sortable: false,
-            render: (item) => (
-                <Typography variant="body2" sx={{fontWeight: 700, color: "error.main"}}>
-                    {item.score}
-                </Typography>
-            )
-        },
-        {
             id: "status",
             label: "Trạng thái",
             align: "right",
@@ -73,7 +37,7 @@ export const ContestLeaderboardDisqualified = ({
                     size="small"
                     color="error"
                     variant="outlined"
-                    label="Đã truất quyền thi"
+                    label="Mất quyền thi"
                     sx={{fontWeight: 700, fontSize: "0.75rem", borderRadius: 1}}
                 />
             )
@@ -96,14 +60,14 @@ export const ContestLeaderboardDisqualified = ({
             <Box sx={{p: 2, borderBottom: "1px solid", borderColor: "divider", display: "flex", alignItems: "center", gap: 1}}>
                 <BlockOutlined sx={{fontSize: 20, color: "error.main"}} />
                 <Typography variant="subtitle1" sx={{fontWeight: 700, color: "error.main"}}>
-                    Danh sách thí sinh bị hủy quyền thi ({disqualifiedList.length})
+                    Danh sách thí sinh mất quyền thi ({disqualifiedList.length})
                 </Typography>
             </Box>
             <ResponsiveTable
                 columns={columns}
-                data={tableData}
+                data={disqualifiedList}
                 keyExtractor={(item) => item.id || item.userId}
-                tableMinWidth={500}
+                tableMinWidth={400}
             />
         </Card>
     );

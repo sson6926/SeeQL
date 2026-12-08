@@ -21,6 +21,76 @@
     }
   ],
   "paths": {
+    "/api/v1/comments/{id}": {
+      "put": {
+        "tags": [
+          "comment-controller"
+        ],
+        "operationId": "update",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CommentRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseCommentResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "comment-controller"
+        ],
+        "operationId": "delete",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseVoid"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/problems/{id}/solution": {
       "get": {
         "tags": [
@@ -573,7 +643,7 @@
         "tags": [
           "role-controller"
         ],
-        "operationId": "update",
+        "operationId": "update_1",
         "parameters": [
           {
             "name": "id",
@@ -612,7 +682,7 @@
         "tags": [
           "role-controller"
         ],
-        "operationId": "delete",
+        "operationId": "delete_1",
         "parameters": [
           {
             "name": "id",
@@ -908,6 +978,96 @@
               "*/*": {
                 "schema": {
                   "$ref": "#/components/schemas/ApiResponseVoid"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/comments/problems/{problemId}": {
+      "get": {
+        "tags": [
+          "comment-controller"
+        ],
+        "operationId": "list",
+        "parameters": [
+          {
+            "name": "problemId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 0
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 20
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponsePaginationResponseCommentResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "comment-controller"
+        ],
+        "operationId": "create",
+        "parameters": [
+          {
+            "name": "problemId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CommentRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseCommentResponse"
                 }
               }
             }
@@ -1622,7 +1782,7 @@
         "tags": [
           "user-controller"
         ],
-        "operationId": "create",
+        "operationId": "create_1",
         "requestBody": {
           "content": {
             "application/json": {
@@ -1718,7 +1878,7 @@
         "tags": [
           "role-controller"
         ],
-        "operationId": "create_1",
+        "operationId": "create_2",
         "requestBody": {
           "content": {
             "application/json": {
@@ -1736,6 +1896,46 @@
               "*/*": {
                 "schema": {
                   "$ref": "#/components/schemas/ApiResponseRoleResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/internal/ai/sql-runs": {
+      "post": {
+        "tags": [
+          "ai-sql-run-controller"
+        ],
+        "operationId": "run_1",
+        "parameters": [
+          {
+            "name": "X-AI-Service-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AiSqlRunRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
                 }
               }
             }
@@ -2211,7 +2411,7 @@
         "tags": [
           "user-controller"
         ],
-        "operationId": "delete_1",
+        "operationId": "delete_2",
         "parameters": [
           {
             "name": "id",
@@ -2240,7 +2440,7 @@
         "tags": [
           "user-controller"
         ],
-        "operationId": "update_1",
+        "operationId": "update_2",
         "parameters": [
           {
             "name": "id",
@@ -2820,6 +3020,377 @@
         }
       }
     },
+    "/api/v1/dashboard/teacher/submission-trends": {
+      "get": {
+        "tags": [
+          "teacher-dashboard-controller"
+        ],
+        "operationId": "submissionTrends",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseSubmissionTrends"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/dashboard/teacher/submission-errors": {
+      "get": {
+        "tags": [
+          "teacher-dashboard-controller"
+        ],
+        "operationId": "submissionErrors",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseListSubmissionError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/dashboard/teacher/struggling-problems": {
+      "get": {
+        "tags": [
+          "teacher-dashboard-controller"
+        ],
+        "operationId": "strugglingProblems",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseListStrugglingProblem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/dashboard/teacher/recent-problems": {
+      "get": {
+        "tags": [
+          "teacher-dashboard-controller"
+        ],
+        "operationId": "recentProblems",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseListRecentProblem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/dashboard/teacher/difficulty-stats": {
+      "get": {
+        "tags": [
+          "teacher-dashboard-controller"
+        ],
+        "operationId": "difficultyStats",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseDifficultyStats"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/dashboard/teacher/contests": {
+      "get": {
+        "tags": [
+          "teacher-dashboard-controller"
+        ],
+        "operationId": "contests",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseListContest"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/dashboard/student/upcoming-contests": {
+      "get": {
+        "tags": [
+          "student-dashboard-controller"
+        ],
+        "operationId": "upcomingContests",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseListUpcomingContest"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/dashboard/student/topic-progress": {
+      "get": {
+        "tags": [
+          "student-dashboard-controller"
+        ],
+        "operationId": "topicProgress",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseListTopicProgress"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/dashboard/student/streak": {
+      "get": {
+        "tags": [
+          "student-dashboard-controller"
+        ],
+        "operationId": "streak",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseStreak"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/dashboard/student/recommendations": {
+      "get": {
+        "tags": [
+          "student-dashboard-controller"
+        ],
+        "operationId": "recommendations",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseListRecommendation"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/dashboard/student/difficulty-progress": {
+      "get": {
+        "tags": [
+          "student-dashboard-controller"
+        ],
+        "operationId": "difficultyProgress",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseDifficultyStats"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/dashboard/student/activity": {
+      "get": {
+        "tags": [
+          "student-dashboard-controller"
+        ],
+        "operationId": "activity",
+        "parameters": [
+          {
+            "name": "year",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseActivity"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/dashboard/admin/user-stats": {
+      "get": {
+        "tags": [
+          "admin-dashboard-controller"
+        ],
+        "operationId": "userStats",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseUserStats"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/dashboard/admin/submission-trends": {
+      "get": {
+        "tags": [
+          "admin-dashboard-controller"
+        ],
+        "operationId": "submissionTrends_1",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseSubmissionTrends"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/dashboard/admin/role-distribution": {
+      "get": {
+        "tags": [
+          "admin-dashboard-controller"
+        ],
+        "operationId": "roleDistribution",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseListRoleDistribution"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/dashboard/admin/peak-hours": {
+      "get": {
+        "tags": [
+          "admin-dashboard-controller"
+        ],
+        "operationId": "peakHours",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseListPeakHour"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/dashboard/admin/difficulty-stats": {
+      "get": {
+        "tags": [
+          "admin-dashboard-controller"
+        ],
+        "operationId": "difficultyStats_1",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseDifficultyStats"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/dashboard/admin/contests": {
+      "get": {
+        "tags": [
+          "admin-dashboard-controller"
+        ],
+        "operationId": "contests_1",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseListContest"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/contests": {
       "get": {
         "tags": [
@@ -3197,6 +3768,65 @@
   },
   "components": {
     "schemas": {
+      "CommentRequest": {
+        "type": "object",
+        "properties": {
+          "content": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 0
+          }
+        },
+        "required": [
+          "content"
+        ]
+      },
+      "ApiResponseCommentResponse": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/CommentResponse"
+          }
+        }
+      },
+      "CommentResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "problemId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "userId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "userName": {
+            "type": "string"
+          },
+          "content": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
       "SaveSolutionRequest": {
         "type": "object",
         "properties": {
@@ -4334,6 +4964,82 @@
           "name"
         ]
       },
+      "AiSqlRunRequest": {
+        "type": "object",
+        "properties": {
+          "problemId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "sql": {
+            "type": "string",
+            "maxLength": 65536,
+            "minLength": 0
+          },
+          "dialect": {
+            "type": "string",
+            "enum": [
+              "MYSQL",
+              "MSSQL"
+            ]
+          }
+        },
+        "required": [
+          "dialect",
+          "problemId",
+          "sql"
+        ]
+      },
+      "Result": {
+        "type": "object",
+        "properties": {
+          "submissionId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "RUNNING",
+              "COMPLETED",
+              "FAILED",
+              "INTERNAL_SERVER_ERROR"
+            ]
+          },
+          "verdict": {
+            "type": "string",
+            "enum": [
+              "ACCEPTED",
+              "WRONG_ANSWER",
+              "TIME_LIMIT_EXCEEDED",
+              "RUNTIME_ERROR",
+              "OUTPUT_LIMIT_EXCEEDED"
+            ]
+          },
+          "executionTimeMs": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "passedCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "errorMessage": {
+            "type": "string"
+          },
+          "cases": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Case"
+            }
+          }
+        }
+      },
       "CreateUserRequest": {
         "type": "object",
         "properties": {
@@ -4989,6 +5695,657 @@
           }
         }
       },
+      "ApiResponseSubmissionTrends": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/SubmissionTrends"
+          }
+        }
+      },
+      "SubmissionTrend": {
+        "type": "object",
+        "properties": {
+          "day": {
+            "type": "string"
+          },
+          "date": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "period": {
+            "type": "string"
+          },
+          "submissions": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "accepted": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "errorCount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "pendingCount": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "SubmissionTrends": {
+        "type": "object",
+        "properties": {
+          "last7Days": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SubmissionTrend"
+            }
+          },
+          "last4Weeks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SubmissionTrend"
+            }
+          }
+        }
+      },
+      "ApiResponseListSubmissionError": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SubmissionError"
+            }
+          }
+        }
+      },
+      "SubmissionError": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "sublabel": {
+            "type": "string"
+          },
+          "count": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "percentage": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "tagColor": {
+            "type": "string"
+          }
+        }
+      },
+      "ApiResponseListStrugglingProblem": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StrugglingProblem"
+            }
+          }
+        }
+      },
+      "StrugglingProblem": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "title": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "difficulty": {
+            "type": "string"
+          },
+          "topic": {
+            "type": "string"
+          },
+          "passRate": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "totalSubmissions": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "failedCount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "commonError": {
+            "type": "string"
+          }
+        }
+      },
+      "ApiResponseListRecentProblem": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RecentProblem"
+            }
+          }
+        }
+      },
+      "RecentProblem": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "title": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "difficulty": {
+            "type": "string"
+          },
+          "topic": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "statusLabel": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "type": "string"
+          }
+        }
+      },
+      "ApiResponseDifficultyStats": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/DifficultyStats"
+          }
+        }
+      },
+      "Difficulty": {
+        "type": "object",
+        "properties": {
+          "solved": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "total": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "percentage": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "DifficultyStats": {
+        "type": "object",
+        "properties": {
+          "easy": {
+            "$ref": "#/components/schemas/Difficulty"
+          },
+          "medium": {
+            "$ref": "#/components/schemas/Difficulty"
+          },
+          "hard": {
+            "$ref": "#/components/schemas/Difficulty"
+          }
+        }
+      },
+      "ApiResponseListContest": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Contest"
+            }
+          }
+        }
+      },
+      "Contest": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "title": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "statusLabel": {
+            "type": "string"
+          },
+          "timeInfo": {
+            "type": "string"
+          },
+          "duration": {
+            "type": "string"
+          },
+          "submittedCount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "totalStudents": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "participantsCount": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "ApiResponseListUpcomingContest": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UpcomingContest"
+            }
+          }
+        }
+      },
+      "UpcomingContest": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "title": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "statusLabel": {
+            "type": "string"
+          },
+          "timeInfo": {
+            "type": "string"
+          },
+          "duration": {
+            "type": "string"
+          },
+          "participantsCount": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "ApiResponseListTopicProgress": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TopicProgress"
+            }
+          }
+        }
+      },
+      "TopicProgress": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "title": {
+            "type": "string"
+          },
+          "solved": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "total": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "ApiResponseStreak": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/Streak"
+          }
+        }
+      },
+      "Streak": {
+        "type": "object",
+        "properties": {
+          "currentStreak": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "longestStreak": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalSolved": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "weekDays": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WeekDay"
+            }
+          }
+        }
+      },
+      "WeekDay": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "active": {
+            "type": "boolean"
+          }
+        }
+      },
+      "ApiResponseListRecommendation": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Recommendation"
+            }
+          }
+        }
+      },
+      "Recommendation": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "title": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "difficulty": {
+            "type": "string"
+          },
+          "topic": {
+            "type": "string"
+          },
+          "solves": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "Activity": {
+        "type": "object",
+        "properties": {
+          "year": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "heatmapWeeks": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/ActivityDay"
+              }
+            }
+          }
+        }
+      },
+      "ActivityDay": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string"
+          },
+          "count": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "level": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "inYear": {
+            "type": "boolean"
+          }
+        }
+      },
+      "ApiResponseActivity": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/Activity"
+          }
+        }
+      },
+      "ApiResponseUserStats": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/UserStats"
+          }
+        }
+      },
+      "UserStats": {
+        "type": "object",
+        "properties": {
+          "totalUsers": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "newThisWeek": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "activeLearners": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "contestParticipants": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "ApiResponseListRoleDistribution": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RoleDistribution"
+            }
+          }
+        }
+      },
+      "RoleDistribution": {
+        "type": "object",
+        "properties": {
+          "role": {
+            "type": "string"
+          },
+          "roleKey": {
+            "type": "string"
+          },
+          "count": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "percentage": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "ApiResponseListPeakHour": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PeakHour"
+            }
+          }
+        }
+      },
+      "PeakHour": {
+        "type": "object",
+        "properties": {
+          "hour": {
+            "type": "string"
+          },
+          "submissions": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "percentage": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
       "ApiResponsePaginationResponseContestSummaryResponse": {
         "type": "object",
         "properties": {
@@ -5512,6 +6869,54 @@
           "solvedCount": {
             "type": "integer",
             "format": "int32"
+          }
+        }
+      },
+      "ApiResponsePaginationResponseCommentResponse": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/PaginationResponseCommentResponse"
+          }
+        }
+      },
+      "PaginationResponseCommentResponse": {
+        "type": "object",
+        "properties": {
+          "content": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CommentResponse"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "size": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalElements": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "totalPages": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "first": {
+            "type": "boolean"
+          },
+          "last": {
+            "type": "boolean"
           }
         }
       },

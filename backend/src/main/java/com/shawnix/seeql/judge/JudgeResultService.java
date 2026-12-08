@@ -10,6 +10,7 @@ import com.shawnix.seeql.enums.SubmissionStatus;
 import com.shawnix.seeql.enums.Verdict;
 import com.shawnix.seeql.repository.ContestProblemResultRepository;
 import com.shawnix.seeql.repository.SubmissionRepository;
+import com.shawnix.seeql.service.ContestScoring;
 import com.shawnix.seeql.service.SubmissionResultCache;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -79,14 +80,13 @@ public class JudgeResultService {
         cpr.setLastSubmitAt(submission.getFinishedAt() != null ? submission.getFinishedAt() : LocalDateTime.now(ZoneOffset.UTC));
 
         boolean isAccepted = submission.getVerdict() == Verdict.ACCEPTED;
+        int problemPoints = ContestScoring.resolveProblemPoints(cp);
+        int submissionScore = ContestScoring.score(submission, problemPoints);
         if (isAccepted || Boolean.TRUE.equals(cpr.getAccepted())) {
             cpr.setAccepted(true);
-            int problemPoints = cp.getPoint() != null ? cp.getPoint() : 0;
-            cpr.setBestScore(Math.max(cpr.getBestScore() != null ? cpr.getBestScore() : 0, problemPoints));
-        } else if (submission.getPassedCount() != null && submission.getTotalCount() != null && submission.getTotalCount() > 0) {
-            int problemPoints = cp.getPoint() != null ? cp.getPoint() : 0;
-            int partialScore = (submission.getPassedCount() * problemPoints) / submission.getTotalCount();
-            cpr.setBestScore(Math.max(cpr.getBestScore() != null ? cpr.getBestScore() : 0, partialScore));
+            cpr.setBestScore(Math.max(cpr.getBestScore() != null ? cpr.getBestScore() : 0, Math.max(submissionScore, problemPoints)));
+        } else if (submissionScore > 0) {
+            cpr.setBestScore(Math.max(cpr.getBestScore() != null ? cpr.getBestScore() : 0, submissionScore));
         }
 
         contestProblemResultRepository.save(cpr);

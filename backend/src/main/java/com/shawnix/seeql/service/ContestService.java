@@ -33,6 +33,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import com.shawnix.seeql.entity.ContestProblem;
+import com.shawnix.seeql.security.UserPrincipal;
 import com.shawnix.seeql.service.MinioService;
 import org.springframework.data.domain.Sort;
 
@@ -58,19 +59,81 @@ public class ContestService {
 
     @Transactional(readOnly = true)
     public List<ContestLeaderboardEntryResponse> getContestLeaderboard(String slug) {
+        return getContestLeaderboard(slug, false, null);
+    }
+
+    @Transactional(readOnly = true)
+    public List<ContestLeaderboardEntryResponse> getContestLeaderboard(
+            String slug,
+            boolean includeUnfrozen,
+            UserPrincipal authenticatedUser
+    ) {
         Contest contest = contestRepository.findBySlugAndDeletedAtIsNull(slug)
                 .orElseThrow(() -> new AppException(ErrorCode.CONTEST_NOT_FOUND));
+        checkPrivateContestAccess(contest, authenticatedUser);
         List<ContestParticipant> registered = contestParticipantRepository.findRegisteredByContestId(contest.getId());
-        List<ContestProblemResult> results = contestProblemResultRepository.findByContestId(contest.getId());
+
+        boolean isAdmin = authenticatedUser != null && authenticatedUser.roles() != null
+                && authenticatedUser.roles().stream().anyMatch(r -> r.equalsIgnoreCase("ADMIN"));
+        boolean isCreator = authenticatedUser != null
+                && contest.getCreatedBy() != null
+                && contest.getCreatedBy().getId().equals(authenticatedUser.id());
+
+        LocalDateTime now = LocalDateTime.now();
+        boolean isContestEnded = contest.getStatus() == ContestStatus.ENDED
+                || contest.getStatus() == ContestStatus.CANCELLED
+                || (contest.getEndTime() != null && now.isAfter(contest.getEndTime()));
+        boolean isFrozen = !isContestEnded
+                && contest.getFreezeTime() != null
+                && !now.isBefore(contest.getFreezeTime());
+
         var scores = new java.util.HashMap<Long, int[]>(); // Lưu kết quả thí sinh gồm tổng điểm và tổng bài làm được
         var lastTimes = new java.util.HashMap<Long, LocalDateTime>();
-        for (ContestProblemResult result : results) {
-            Long userId = result.getUser().getId();
-            int[] score = scores.computeIfAbsent(userId, ignored -> new int[2]);
-            score[0] += result.getBestScore() == null ? 0 : result.getBestScore();
-            if (Boolean.TRUE.equals(result.getAccepted())) score[1]++;
-            if (result.getLastSubmitAt() != null) {
-                lastTimes.merge(userId, result.getLastSubmitAt(), (a, b) -> a.isAfter(b) ? a : b);
+
+        if (isFrozen && !(includeUnfrozen && (isAdmin || isCreator))) {
+            List<Submission> frozenSubmissions = submissionRepository.findContestSubmissionsBefore(
+                    contest.getId(), contest.getFreezeTime()
+            );
+            var perUserProblem = new java.util.HashMap<Long, Map<Long, int[]>>(); // problemId -> [bestScore, accepted(0/1)]
+            for (Submission submission : frozenSubmissions) {
+                Long userId = submission.getUser().getId();
+                ContestProblem cp = submission.getContestProblem();
+                Long cpId = cp.getId();
+                int problemPoints = ContestScoring.resolveProblemPoints(cp);
+                int submissionScore = ContestScoring.score(submission, problemPoints);
+
+                int[] state = perUserProblem
+                        .computeIfAbsent(userId, ignored -> new java.util.HashMap<>())
+                        .computeIfAbsent(cpId, ignored -> new int[2]);
+                boolean isAccepted = submission.getVerdict() == com.shawnix.seeql.enums.Verdict.ACCEPTED;
+                if (isAccepted || state[1] == 1) {
+                    state[1] = 1;
+                    state[0] = Math.max(state[0], Math.max(submissionScore, problemPoints));
+                } else {
+                    state[0] = Math.max(state[0], submissionScore);
+                }
+                if (submission.getSubmittedAt() != null) {
+                    lastTimes.merge(userId, submission.getSubmittedAt(), (a, b) -> a.isAfter(b) ? a : b);
+                }
+            }
+            perUserProblem.forEach((userId, problemMap) -> {
+                int[] total = new int[2];
+                for (int[] st : problemMap.values()) {
+                    total[0] += st[0];
+                    total[1] += st[1];
+                }
+                scores.put(userId, total);
+            });
+        } else {
+            List<ContestProblemResult> results = contestProblemResultRepository.findByContestId(contest.getId());
+            for (ContestProblemResult result : results) {
+                Long userId = result.getUser().getId();
+                int[] score = scores.computeIfAbsent(userId, ignored -> new int[2]);
+                score[0] += result.getBestScore() == null ? 0 : result.getBestScore();
+                if (Boolean.TRUE.equals(result.getAccepted())) score[1]++;
+                if (result.getLastSubmitAt() != null) {
+                    lastTimes.merge(userId, result.getLastSubmitAt(), (a, b) -> a.isAfter(b) ? a : b);
+                }
             }
         }
 
@@ -103,6 +166,24 @@ public class ContestService {
     }
 
     @Transactional(readOnly = true)
+    public PaginationResponse<ContestSubmissionResponse> getContestSubmissionsForUser(
+            String slug,
+            boolean mineOnly,
+            com.shawnix.seeql.security.UserPrincipal authenticatedUser,
+            Pageable pageable
+    ) {
+        if (authenticatedUser == null) {
+            throw new AppException(ErrorCode.UNAUTHORIZED);
+        }
+        boolean isStaff = authenticatedUser.roles() != null && authenticatedUser.roles().stream()
+                .anyMatch(r -> r.equalsIgnoreCase("ADMIN") || r.equalsIgnoreCase("TEACHER"));
+        if (!isStaff && !mineOnly) {
+            throw new AppException(ErrorCode.FORBIDDEN);
+        }
+        return getContestSubmissions(slug, mineOnly, authenticatedUser.id(), pageable);
+    }
+
+    @Transactional(readOnly = true)
     public PaginationResponse<ContestSubmissionResponse> getContestSubmissions(String slug, boolean mineOnly, Long userId, Pageable pageable) {
         if (mineOnly && userId == null) {
             throw new AppException(ErrorCode.UNAUTHORIZED);
@@ -115,18 +196,50 @@ public class ContestService {
 
     @Transactional(readOnly = true)
     public ContestSubmissionDetailResponse getContestSubmission(String slug, Long submissionId, Long currentUserId) {
+        return getContestSubmission(slug, submissionId, currentUserId, false);
+    }
+
+    @Transactional(readOnly = true)
+    public ContestSubmissionDetailResponse getContestSubmission(
+            String slug,
+            Long submissionId,
+            com.shawnix.seeql.security.UserPrincipal authenticatedUser
+    ) {
+        Long currentUserId = authenticatedUser == null ? null : authenticatedUser.id();
+        boolean isAdmin = authenticatedUser != null && authenticatedUser.roles() != null
+                && authenticatedUser.roles().stream().anyMatch(r -> r.equalsIgnoreCase("ADMIN"));
+        return getContestSubmission(slug, submissionId, currentUserId, isAdmin);
+    }
+
+    private ContestSubmissionDetailResponse getContestSubmission(
+            String slug,
+            Long submissionId,
+            Long currentUserId,
+            boolean isAdmin
+    ) {
         Submission submission = submissionRepository.findContestSubmission(slug, submissionId)
                 .orElseThrow(() -> new AppException(ErrorCode.SUBMISSION_NOT_FOUND));
         boolean isOwner = currentUserId != null && submission.getUser().getId().equals(currentUserId);
-        String sql = isOwner ? minioService.readText(submission.getSqlQueryKey()) : null;
+        boolean isContestCreator = currentUserId != null
+                && submission.getContestProblem() != null
+                && submission.getContestProblem().getContest() != null
+                && submission.getContestProblem().getContest().getCreatedBy() != null
+                && submission.getContestProblem().getContest().getCreatedBy().getId().equals(currentUserId);
+        String sql = (isOwner || isAdmin || isContestCreator)
+                ? minioService.readText(submission.getSqlQueryKey())
+                : null;
         return ContestSubmissionDetailResponse.builder()
                 .id(submission.getId())
                 .userId(submission.getUser().getId())
                 .username(submission.getUser().getName())
                 .label(submission.getContestProblem().getLabel())
+                .dialect(submission.getDialect())
                 .status(submission.getStatus())
                 .verdict(submission.getVerdict())
                 .executionTimeMs(submission.getExecutionTimeMs())
+                .score(ContestSubmissionResponse.resolveScore(submission))
+                .passedCount(submission.getPassedCount())
+                .totalCount(submission.getTotalCount())
                 .submittedAt(submission.getSubmittedAt())
                 .sql(sql)
                 .build();
@@ -134,13 +247,27 @@ public class ContestService {
 
     @Transactional(readOnly = true)
     public List<ContestProblemResponse> getContestProblems(String slug) {
-        return getContestProblems(slug, null);
+        return getContestProblems(slug, (Long) null);
+    }
+
+    @Transactional(readOnly = true)
+    public List<ContestProblemResponse> getContestProblems(String slug, UserPrincipal authenticatedUser) {
+        Contest contest = contestRepository.findBySlugAndDeletedAtIsNull(slug)
+                .orElseThrow(() -> new AppException(ErrorCode.CONTEST_NOT_FOUND));
+        checkProblemAccess(contest, authenticatedUser);
+        Long currentUserId = authenticatedUser == null ? null : authenticatedUser.id();
+        return getContestProblems(contest, currentUserId);
     }
 
     @Transactional(readOnly = true)
     public List<ContestProblemResponse> getContestProblems(String slug, Long currentUserId) {
         Contest contest = contestRepository.findBySlugAndDeletedAtIsNull(slug)
                 .orElseThrow(() -> new AppException(ErrorCode.CONTEST_NOT_FOUND));
+        return getContestProblems(contest, currentUserId);
+    }
+
+    private List<ContestProblemResponse> getContestProblems(Contest contest, Long currentUserId) {
+        String slug = contest.getSlug();
 
         List<ContestProblem> problems = contestProblemRepository
                 .findByContest_SlugAndContest_DeletedAtIsNullAndProblem_DeletedAtIsNullOrderByLabelAsc(slug)
@@ -194,8 +321,28 @@ public class ContestService {
 
     @Transactional(readOnly = true)
     public ProblemDetailResponse getContestProblem(String slug, String label, SqlDialect dialect) {
-        if (contestRepository.findBySlugAndDeletedAtIsNull(slug).isEmpty()) {
-            throw new AppException(ErrorCode.CONTEST_NOT_FOUND);
+        return getContestProblem(slug, label, dialect, null, false);
+    }
+
+    @Transactional(readOnly = true)
+    public ProblemDetailResponse getContestProblem(
+            String slug,
+            String label,
+            SqlDialect dialect,
+            UserPrincipal authenticatedUser) {
+        return getContestProblem(slug, label, dialect, authenticatedUser, true);
+    }
+
+    private ProblemDetailResponse getContestProblem(
+            String slug,
+            String label,
+            SqlDialect dialect,
+            UserPrincipal authenticatedUser,
+            boolean enforceAccess) {
+        Contest contest = contestRepository.findBySlugAndDeletedAtIsNull(slug)
+                .orElseThrow(() -> new AppException(ErrorCode.CONTEST_NOT_FOUND));
+        if (enforceAccess) {
+            checkProblemAccess(contest, authenticatedUser);
         }
         var contestProblem = contestProblemRepository
                 .findByContest_SlugAndLabelIgnoreCaseAndContest_DeletedAtIsNullAndProblem_DeletedAtIsNull(slug, label)
@@ -206,6 +353,60 @@ public class ContestService {
         return problemService.toDetail(contestProblem.getProblem(), dialect);
     }
 
+    private void checkPrivateContestAccess(Contest contest, UserPrincipal authenticatedUser) {
+        if (contest.getVisibility() != ContestVisibility.PRIVATE) {
+            return;
+        }
+        boolean isAdmin = authenticatedUser != null && authenticatedUser.roles() != null
+                && authenticatedUser.roles().stream().anyMatch(r -> r.equalsIgnoreCase("ADMIN"));
+        boolean isCreator = authenticatedUser != null
+                && contest.getCreatedBy() != null
+                && contest.getCreatedBy().getId().equals(authenticatedUser.id());
+        if (isAdmin || isCreator) {
+            return;
+        }
+        if (authenticatedUser == null) {
+            throw new AppException(ErrorCode.UNAUTHORIZED);
+        }
+        ContestParticipant participant = contestParticipantRepository
+                .findByContestIdAndUserId(contest.getId(), authenticatedUser.id())
+                .orElseThrow(() -> new AppException(ErrorCode.NOT_REGISTERED_FOR_CONTEST));
+        if (participant.getStatus() != ParticipantStatus.REGISTERED) {
+            throw new AppException(ErrorCode.FORBIDDEN);
+        }
+    }
+
+    private void checkProblemAccess(Contest contest, UserPrincipal authenticatedUser) {
+        boolean isAdmin = authenticatedUser != null && authenticatedUser.roles() != null
+                && authenticatedUser.roles().stream().anyMatch(r -> r.equalsIgnoreCase("ADMIN"));
+        boolean isCreator = authenticatedUser != null
+                && contest.getCreatedBy() != null
+                && contest.getCreatedBy().getId().equals(authenticatedUser.id());
+        if (isAdmin || isCreator) {
+            return;
+        }
+        if (contest.getStatus() == ContestStatus.CANCELLED) {
+            throw new AppException(ErrorCode.CONTEST_NOT_FOUND);
+        }
+        LocalDateTime now = LocalDateTime.now();
+        if (contest.getStartTime() != null && now.isBefore(contest.getStartTime())) {
+            throw new AppException(ErrorCode.CONTEST_NOT_STARTED);
+        }
+        boolean isOngoing = contest.getStatus() == ContestStatus.ONGOING
+                || (contest.getEndTime() != null && !now.isAfter(contest.getEndTime()));
+        if (isOngoing) {
+            if (authenticatedUser == null) {
+                throw new AppException(ErrorCode.UNAUTHORIZED);
+            }
+            ContestParticipant participant = contestParticipantRepository
+                    .findByContestIdAndUserId(contest.getId(), authenticatedUser.id())
+                    .orElseThrow(() -> new AppException(ErrorCode.NOT_REGISTERED_FOR_CONTEST));
+            if (participant.getStatus() != ParticipantStatus.REGISTERED) {
+                throw new AppException(ErrorCode.FORBIDDEN);
+            }
+        }
+    }
+
     @Transactional(readOnly = true)
     public PaginationResponse<ContestSummaryResponse> getPublicContests(
             ContestStatus status,
@@ -214,7 +415,7 @@ public class ContestService {
             Pageable pageable
     ) {
         String normalizedKeyword = (keyword == null || keyword.isBlank()) ? null : keyword.trim();
-        Page<Contest> page = contestRepository.searchPublic(status, normalizedKeyword, pageable);
+        Page<Contest> page = contestRepository.searchVisibleToUser(status, normalizedKeyword, currentUserId, pageable);
 
         Set<Long> registeredContestIds;
         if (currentUserId != null && !page.isEmpty()) {
@@ -261,6 +462,7 @@ public class ContestService {
                 .startTime(contest.getStartTime())
                 .endTime(contest.getEndTime())
                 .freezeTime(contest.getFreezeTime())
+                .createdBy(com.shawnix.seeql.dto.response.user.UserRefResponse.from(contest.getCreatedBy()))
                 .isRegistered(isRegistered)
                 .build();
     }
@@ -307,8 +509,19 @@ public class ContestService {
             String keyword,
             Pageable pageable
     ) {
+        return getContestParticipants(slug, keyword, pageable, null);
+    }
+
+    @Transactional(readOnly = true)
+    public PaginationResponse<ContestParticipantResponse> getContestParticipants(
+            String slug,
+            String keyword,
+            Pageable pageable,
+            UserPrincipal authenticatedUser
+    ) {
         Contest contest = contestRepository.findBySlugAndDeletedAtIsNull(slug)
                 .orElseThrow(() -> new AppException(ErrorCode.CONTEST_NOT_FOUND));
+        checkPrivateContestAccess(contest, authenticatedUser);
 
         String normalizedKeyword = (keyword == null || keyword.isBlank()) ? null : keyword.trim();
         Page<ContestParticipant> page = contestParticipantRepository.findByContestIdWithUser(

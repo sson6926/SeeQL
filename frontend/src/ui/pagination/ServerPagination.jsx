@@ -3,11 +3,11 @@ import {Box, FormControl, MenuItem, Pagination, Select, TextField, Typography} f
 
 export const ServerPagination = ({
     page = 0,
-    pageSize = 10,
+    pageSize = 20,
     rowCount = 0,
     onPageChange = () => {},
     onPageSizeChange = () => {},
-    pageSizeOptions = [5, 10, 20, 50, 100],
+    pageSizeOptions = [20, 50, 100],
     sx = {}
 }) => {
     const [goto, setGoto] = useState("");

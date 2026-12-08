@@ -1,5 +1,12 @@
-import json
+from dataclasses import dataclass
+from typing import Literal
+
+EventName = Literal[
+    "meta", "delta", "tool_start", "tool_result", "usage", "done", "error"
+]
 
 
-def sse(event: str, data: dict) -> str:
-    return f"event: {event}\ndata: {json.dumps(data, ensure_ascii=False)}\n\n"
+@dataclass(frozen=True)
+class ChatEvent:
+    name: EventName
+    data: dict

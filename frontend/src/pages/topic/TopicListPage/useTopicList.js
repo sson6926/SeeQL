@@ -19,7 +19,7 @@ export const useTopicList = () => {
         orderBy: "createdAt",
         order: "desc",
         page: 0,
-        rowsPerPage: 10
+        rowsPerPage: 20
     });
 
     const handleActionMenuOpen = useCallback((event, topic) => {
@@ -120,7 +120,7 @@ export const useTopicList = () => {
             ? eventOrValue?.target?.value
             : eventOrValue;
 
-        const rows = parseInt(value, 10) || 10;
+        const rows = parseInt(value, 10) || 20;
         setQueryParams((prev) => ({
             ...prev,
             rowsPerPage: rows,

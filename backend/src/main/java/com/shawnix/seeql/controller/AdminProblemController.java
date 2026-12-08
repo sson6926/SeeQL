@@ -64,13 +64,14 @@ public class AdminProblemController {
             @RequestParam(required = false) QuestionStatus status,
             @RequestParam(required = false) ProblemVisibility visibility,
             @RequestParam(required = false) String keyword,
+            @RequestParam(required = false, defaultValue = "false") boolean mine,
             @AuthenticationPrincipal UserPrincipal authenticatedUser,
             @PageableDefault(sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable
     ) {
         return ApiResponse.<PaginationResponse<AdminProblemSummaryResponse>>builder()
                 .code(HttpStatus.OK.value())
                 .message("Problems fetched successfully")
-                .data(adminProblemService.getProblems(topicId, difficulty, status, visibility, keyword, authenticatedUser, pageable))
+                .data(adminProblemService.getProblems(topicId, difficulty, status, visibility, keyword, mine, authenticatedUser, pageable))
                 .build();
     }
 

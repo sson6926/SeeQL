@@ -9,7 +9,6 @@ const parsedProblemSchema = z.object({
     questionType: z.enum(["QUERY", "STORED_PROCEDURE"]).catch("QUERY"),
     status: z.enum(["DRAFT", "PUBLISHED", "ARCHIVED"]).catch("DRAFT"),
     timeLimit: z.coerce.number().min(100).max(10000).catch(1000),
-    memoryLimit: z.coerce.number().min(16).max(1024).catch(256),
     tags: z.string().default(""),
     topics: z.array(z.string()).default([]),
     supportedDialects: z.array(z.string()).default(["MYSQL"]),
@@ -61,7 +60,6 @@ const FRONTMATTER_FIELD_HANDLERS = {
     type: (val) => ({questionType: val.toUpperCase()}),
     status: (val) => ({status: val.toUpperCase()}),
     timeLimit: (val) => ({timeLimit: Number(val) || 1000}),
-    memoryLimit: (val) => ({memoryLimit: Number(val) || 256}),
     topic: (val) => {
         const list = parseTopicsList(val);
         return {topic: list[0] || val, topics: list, tags: list.join(", ")};
@@ -109,7 +107,6 @@ export const parseProblemMarkdown = (markdownText) => {
         questionType: "QUERY",
         status: "DRAFT",
         timeLimit: 1000,
-        memoryLimit: 256,
         tags: "",
         supportedDialects: ["MYSQL"],
         schemasByDialect: {},
@@ -132,16 +129,46 @@ export const parseProblemMarkdown = (markdownText) => {
     const frontmatterMatch = markdownText.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n?/);
     if (frontmatterMatch) {
         body = markdownText.slice(frontmatterMatch[0].length);
+        let activeListKey = null;
+        const collectedLists = {};
 
         frontmatterMatch[1].split(/\r?\n/).forEach((line) => {
+            const listItemMatch = line.match(/^\s*-\s+(.+)$/);
+            if (listItemMatch && activeListKey) {
+                const item = listItemMatch[1].trim().replace(/^["']|["']$/g, "");
+                if (item) {
+                    collectedLists[activeListKey].push(item);
+                }
+                return;
+            }
+
             const colonIndex = line.indexOf(":");
-            if (colonIndex === -1) return;
+            if (colonIndex === -1) {
+                activeListKey = null;
+                return;
+            }
 
             const key = line.slice(0, colonIndex).trim();
             const val = line.slice(colonIndex + 1).trim().replace(/^["']|["']$/g, "");
+            const handler = FRONTMATTER_FIELD_HANDLERS[key] || FRONTMATTER_FIELD_HANDLERS[key.toLowerCase()];
 
-            if (FRONTMATTER_FIELD_HANDLERS[key]) {
-                Object.assign(rawResult, FRONTMATTER_FIELD_HANDLERS[key](val));
+            if (!val && handler) {
+                activeListKey = key;
+                collectedLists[key] = [];
+                return;
+            }
+
+            activeListKey = null;
+            if (handler) {
+                Object.assign(rawResult, handler(val));
+            }
+        });
+
+        Object.entries(collectedLists).forEach(([key, items]) => {
+            if (items.length === 0) return;
+            const handler = FRONTMATTER_FIELD_HANDLERS[key] || FRONTMATTER_FIELD_HANDLERS[key.toLowerCase()];
+            if (handler) {
+                Object.assign(rawResult, handler(items.join(", ")));
             }
         });
     }
@@ -214,6 +241,15 @@ export const parseProblemMarkdown = (markdownText) => {
     const primary = rawResult.supportedDialects[0] || "MYSQL";
     if (rawResult.testcases.length === 0 && rawResult.testcasesByDialect[primary]?.length > 0) {
         rawResult.testcases = rawResult.testcasesByDialect[primary];
+    } else if (rawResult.testcases.length > 0) {
+        rawResult.supportedDialects.forEach((d) => {
+            if (!rawResult.testcasesByDialect[d] || rawResult.testcasesByDialect[d].length === 0) {
+                rawResult.testcasesByDialect[d] = rawResult.testcases.map((tc, idx) => ({
+                    ...tc,
+                    id: `${tc.id}_${d}_${idx}`
+                }));
+            }
+        });
     }
 
     body = body

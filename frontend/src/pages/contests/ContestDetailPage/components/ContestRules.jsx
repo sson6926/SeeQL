@@ -1,8 +1,10 @@
 import {Box, Card, Grid, Typography} from "@mui/material";
 import {CheckCircleOutlined, WarningAmberOutlined} from "@mui/icons-material";
 
+import {CONTEST_MODE} from "@constants/contestConstants.js";
+
 export const ContestRules = ({contest = {}}) => {
-    const isFinalExam = contest?.scoringType === "FINAL_EXAM";
+    const isStandardMode = contest?.mode === CONTEST_MODE.IOI || contest?.scoringType === "FINAL_EXAM";
 
     return (
         <Card
@@ -16,7 +18,7 @@ export const ContestRules = ({contest = {}}) => {
             }}
         >
             <Typography variant="h6" sx={{fontWeight: 800, mb: 1}}>
-                {isFinalExam ? "Thể lệ kỳ thi kết thúc học phần" : "Thể lệ kỳ thi và quy định tính điểm"}
+                {isStandardMode ? "Thể lệ kỳ thi tính điểm" : "Thể lệ kỳ thi và quy định tính điểm"}
             </Typography>
             <Typography variant="body2" sx={{color: "text.secondary", mb: 3, lineHeight: 1.7}}>
                 Vui lòng đọc kỹ các quy định dưới đây trước và trong suốt quá trình làm bài thi.
@@ -28,15 +30,15 @@ export const ContestRules = ({contest = {}}) => {
                         <Box sx={{display: "flex", alignItems: "center", gap: 1, mb: 0.5}}>
                             <CheckCircleOutlined sx={{color: "success.main", fontSize: 20}} />
                             <Typography variant="subtitle2" sx={{fontWeight: 700}}>
-                                {isFinalExam ? "Quy định kỳ thi chỉ định danh sách" : "Quy tắc xếp hạng cuộc thi"}
+                                {isStandardMode ? "Quy định kỳ thi nội bộ" : "Quy tắc xếp hạng cuộc thi"}
                             </Typography>
                         </Box>
 
-                        {isFinalExam ? (
+                        {isStandardMode ? (
                             <>
                                 <Typography variant="body2" sx={{color: "text.secondary", lineHeight: 1.8}}>
                                     <Box component="span" sx={{fontWeight: 700, color: "text.primary"}}>Hình thức kỳ thi: </Box>
-                                    Đây là kỳ thi kín dành riêng cho thí sinh do giảng viên hoặc ban tổ chức trực tiếp chỉ định vào phòng thi. Thí sinh ngoài danh sách không thể truy cập đề bài hoặc nộp bài.
+                                    Kỳ thi áp dụng cho thí sinh tham gia theo danh sách hoặc tự do tùy cấu hình phòng thi. Thí sinh ngoài danh sách nội bộ không thể truy cập đề bài hoặc nộp bài.
                                 </Typography>
                                 <Typography variant="body2" sx={{color: "text.secondary", lineHeight: 1.8}}>
                                     <Box component="span" sx={{fontWeight: 700, color: "text.primary"}}>Thang điểm đánh giá: </Box>

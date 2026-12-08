@@ -1,6 +1,6 @@
 import {
-    AssessmentOutlined, AssignmentOutlined, CategoryOutlined, DashboardOutlined,
-    EmojiEventsOutlined, HistoryOutlined, PeopleOutlined, SecurityOutlined, SettingsOutlined
+    AssignmentOutlined, CategoryOutlined, DashboardOutlined,
+    EmojiEventsOutlined, HistoryOutlined, PeopleOutlined, SecurityOutlined, SettingsOutlined, SmartToyOutlined
 } from "@mui/icons-material";
 
 export const NAVIGATION_FEATURES = {
@@ -52,10 +52,10 @@ export const NAVIGATION_FEATURES = {
         icon: <SettingsOutlined />,
         subPath: "/settings"
     },
-    AUDIT_LOGS: {
-        id: "audit-logs",
-        label: "Nhật ký hoạt động",
-        icon: <AssessmentOutlined />,
-        subPath: "/audit-logs"
+    AI_MODELS: {
+        id: "aiModels",
+        label: "Mô hình AI",
+        icon: <SmartToyOutlined />,
+        subPath: "/ai-models"
     }
 };

@@ -1,13 +1,24 @@
 import {Link} from "react-router-dom";
-import {Box, Card, IconButton, Typography} from "@mui/material";
+import {Box, Card, IconButton, Tooltip, Typography} from "@mui/material";
 import {MoreVert} from "@mui/icons-material";
 import {TagBadge} from "@ui/badge/TagBadge.jsx";
 import {formatDateTime} from "@utils/date/dateHelpers.js";
 import {getDifficultyTagProps, getProblemDetailUrl, getStatusTagProps, getTopicLabel} from "@utils/problem/problemHelpers.js";
 
-export const ProblemCardItem = ({problem, pathname, onAction, canViewInternalDetails = false}) => {
+export const ProblemCardItem = ({
+    problem,
+    pathname,
+    onAction,
+    currentUserId = null,
+    canViewInternalDetails = false,
+    hideStatusBadge = false,
+    hideTopic = false
+}) => {
     const diffProps = getDifficultyTagProps(problem.difficulty);
     const statusProps = getStatusTagProps(problem.status);
+    const topicText = problem.topics?.map((t) => t.name).join(", ") || getTopicLabel(problem.topic);
+    const isMine = currentUserId != null && problem.author?.id != null && String(problem.author.id) === String(currentUserId);
+    const authorDisplay = problem.author?.name ? (isMine ? `${problem.author.name} (Bạn)` : problem.author.name) : null;
 
     return (
         <Card
@@ -63,24 +74,30 @@ export const ProblemCardItem = ({problem, pathname, onAction, canViewInternalDet
                     </TagBadge>
                     {canViewInternalDetails && (
                         <>
-                            <TagBadge color={statusProps.color} size="small">
-                                {statusProps.textLabel}
-                            </TagBadge>
+                            {!hideStatusBadge && (
+                                <TagBadge color={statusProps.color} size="small">
+                                    {statusProps.textLabel}
+                                </TagBadge>
+                            )}
                             <TagBadge color={(problem.visibility || "PUBLIC") === "PUBLIC" ? "success" : "warning"} size="small">
-                                {(problem.visibility || "PUBLIC") === "PUBLIC" ? "Công khai" : "Chỉ cho kỳ thi"}
+                                {(problem.visibility || "PUBLIC") === "PUBLIC" ? "Công khai" : "Nội bộ"}
                             </TagBadge>
                         </>
                     )}
                 </Box>
             </Box>
 
-            <Box sx={{display: "flex", justifyContent: "space-between", alignItems: "center", mt: 1}}>
-                <Typography variant="caption" sx={{color: "text.secondary"}}>
-                    Chủ đề: <Box component="span" sx={{color: "text.primary", fontWeight: 500}}>{problem.topics?.map((t) => t.name).join(", ") || getTopicLabel(problem.topic)}</Box>
-                </Typography>
+            <Box sx={{display: "flex", justifyContent: "space-between", alignItems: "center", gap: 1.5, mt: 1}}>
+                {!hideTopic && (
+                    <Tooltip title={topicText} placement="top" arrow disableInteractive>
+                        <Typography variant="caption" noWrap sx={{color: "text.secondary", maxWidth: "55%"}}>
+                            Chủ đề: <Box component="span" sx={{color: "text.primary", fontWeight: 500}}>{topicText}</Box>
+                        </Typography>
+                    </Tooltip>
+                )}
                 {canViewInternalDetails && (
-                    <Typography variant="caption" sx={{color: "text.secondary"}}>
-                        {problem.author?.name ? `Tác giả: ${problem.author.name}` : `Cập nhật: ${formatDateTime(problem.updatedAt || problem.createdAt)}`}
+                    <Typography variant="caption" noWrap sx={{color: "text.secondary", flexShrink: 0}}>
+                        {authorDisplay ? `Tác giả: ${authorDisplay}` : `Cập nhật: ${formatDateTime(problem.updatedAt || problem.createdAt)}`}
                     </Typography>
                 )}
             </Box>

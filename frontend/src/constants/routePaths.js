@@ -27,6 +27,7 @@ export const ADMIN_PATHS = {
     TOPICS: `${ADMIN_UI_PATH}/topics`,
     TOPICS_DETAIL: `${ADMIN_UI_PATH}/topics/:id`,
     PROBLEMS: `${ADMIN_UI_PATH}/problems`,
+    PROBLEMS_ARCHIVE: `${ADMIN_UI_PATH}/problems/archive`,
     PROBLEMS_CREATE: `${ADMIN_UI_PATH}/problems/create`,
     PROBLEMS_DETAIL: `${ADMIN_UI_PATH}/problems/:slug`,
     PROBLEMS_EDIT: `${ADMIN_UI_PATH}/problems/:slug/edit`,
@@ -40,12 +41,13 @@ export const ADMIN_PATHS = {
     CONTESTS_PROBLEMS_VIEW: `${ADMIN_UI_PATH}/contests/:contestSlug/problems/:problemLabel`,
     SUBMISSIONS: `${ADMIN_UI_PATH}/submissions`,
     SETTINGS: `${ADMIN_UI_PATH}/settings`,
-    AUDIT_LOGS: `${ADMIN_UI_PATH}/audit-logs`
+    AI_MODELS: `${ADMIN_UI_PATH}/ai-models`
 };
 
 export const TEACHER_PATHS = {
     DASHBOARD: `${TEACHER_UI_PATH}/dashboard`,
     PROBLEMS: `${TEACHER_UI_PATH}/problems`,
+    PROBLEMS_ARCHIVE: `${TEACHER_UI_PATH}/problems/archive`,
     PROBLEMS_CREATE: `${TEACHER_UI_PATH}/problems/create`,
     PROBLEMS_DETAIL: `${TEACHER_UI_PATH}/problems/:slug`,
     PROBLEMS_EDIT: `${TEACHER_UI_PATH}/problems/:slug/edit`,

@@ -1,12 +1,9 @@
 import {Suspense, useState} from "react";
-import {Link} from "react-router-dom";
 import {Box, Button, Grid, Typography} from "@mui/material";
-import {ArrowBack, DeleteOutlined, EditOutlined} from "@mui/icons-material";
-import {ADMIN_PATHS} from "@constants/routePaths.js";
-import {TooltipButton} from "@ui/button/TooltipButton.jsx";
-import {TagBadge} from "@ui/badge/TagBadge.jsx";
+import {ArrowBack} from "@mui/icons-material";
 import {SqlCodeEditorCard} from "@ui/editor/code/SqlCodeEditorCard.jsx";
 import {ProblemConsoleAccordion} from "./components/ProblemConsoleAccordion.jsx";
+import {ProblemDetailHeader} from "./components/ProblemDetailHeader.jsx";
 import {ProblemPracticeWorkspaceLeftPanel} from "./components/ProblemPracticeWorkspaceLeftPanel.jsx";
 import {useProblemDetail} from "./useProblemDetail.js";
 import {lazyNamed} from "@utils/routing/lazyNamed.js";
@@ -22,7 +19,8 @@ export const ProblemDetailPage = () => {
         execution,
         permissions,
         dialogs,
-        actions
+        actions,
+        ai
     } = useProblemDetail();
 
     const {
@@ -86,8 +84,7 @@ export const ProblemDetailPage = () => {
                 </Typography>
                 <Button
                     variant="contained"
-                    component={Link}
-                    to={ADMIN_PATHS.PROBLEMS}
+                    onClick={handleBack}
                     startIcon={<ArrowBack />}
                 >
                     Về danh sách bài tập
@@ -106,102 +103,12 @@ export const ProblemDetailPage = () => {
                 pb: {xs: 4, lg: 0}
             }}
         >
-            <Box
-                sx={{
-                    display: "flex",
-                    flexDirection: {xs: "column", lg: "row"},
-                    justifyContent: "space-between",
-                    alignItems: {xs: "stretch", lg: "center"},
-                    gap: 2,
-                    mb: 2,
-                    flexShrink: 0
-                }}
-            >
-                <Box sx={{display: "flex", alignItems: "center", gap: 2, minWidth: 0}}>
-                    <TooltipButton
-                        title="Quay lại danh sách bài tập"
-                        variant="outlined"
-                        size="small"
-                        onClick={handleBack}
-                        sx={{
-                            minWidth: 40,
-                            width: 40,
-                            height: 40,
-                            borderRadius: 1.5,
-                            borderColor: "divider",
-                            color: "text.primary",
-                            flexShrink: 0
-                        }}
-                    >
-                        <ArrowBack sx={{fontSize: 20}} />
-                    </TooltipButton>
-
-                    <Box sx={{minWidth: 0, flex: 1}}>
-                        <Box sx={{display: "flex", alignItems: "center", gap: 1.25, flexWrap: "wrap"}}>
-                            <Typography variant="h5" sx={{fontWeight: 700, fontSize: {xs: "1.25rem", sm: "1.5rem"}, wordBreak: "break-word"}}>
-                                {problem.title}
-                            </Typography>
-                            {canViewInternalDetails && (
-                                <TagBadge color={statusProps.color} size="small">
-                                    {statusProps.label}
-                                </TagBadge>
-                            )}
-                            <TagBadge color={diffProps.color} size="small">
-                                {diffProps.label}
-                            </TagBadge>
-                            {canViewInternalDetails && problem.author?.name && (
-                                <Typography variant="caption" sx={{color: "text.secondary", ml: 0.5}}>
-                                    Tác giả: <Box component="span" sx={{color: "text.primary", fontWeight: 600}}>{problem.author.name}</Box>
-                                </Typography>
-                            )}
-                        </Box>
-                    </Box>
-                </Box>
-
-                <Box sx={{display: "flex", gap: 1.5, alignItems: "center", flexWrap: "wrap", width: {xs: "100%", md: "auto"}}}>
-                    {canDelete && (
-                        <Button
-                            variant="outlined"
-                            color="error"
-                            startIcon={<DeleteOutlined />}
-                            onClick={() => deleteDialog.openDialog()}
-                            sx={{
-                                width: {xs: "100%", sm: "auto"},
-                                borderRadius: 1.5,
-                                fontWeight: 600,
-                                textTransform: "none",
-                                borderColor: "divider",
-                                "&:hover": {
-                                    borderColor: "error.main",
-                                    backgroundColor: "action.hover"
-                                }
-                            }}
-                        >
-                            Xóa bài tập
-                        </Button>
-                    )}
-
-                    {canEdit && (
-                        <Button
-                            variant="contained"
-                            color="primary"
-                            startIcon={<EditOutlined />}
-                            component={Link}
-                            to={editUrl}
-                            sx={{
-                                width: {xs: "100%", sm: "auto"},
-                                borderRadius: 1.5,
-                                fontWeight: 600,
-                                textTransform: "none",
-                                boxShadow: "none",
-                                px: 2.5
-                            }}
-                        >
-                            Chỉnh sửa bài tập
-                        </Button>
-                    )}
-                </Box>
-            </Box>
+            <ProblemDetailHeader
+                problem={problem}
+                badges={{statusProps, diffProps}}
+                permissions={{canEdit, canDelete, canViewInternalDetails}}
+                actions={{onBack: handleBack, onDelete: () => deleteDialog.openDialog(), editUrl}}
+            />
 
             <Grid container spacing={2.5} sx={{flex: 1, minHeight: 0, height: {xs: "auto", lg: "100%"}, alignItems: "stretch"}}>
                 <Grid size={{xs: 12, lg: 6}} sx={{display: "flex", flexDirection: "column", minHeight: 0, height: {xs: "auto", lg: "100%"}}}>
@@ -214,6 +121,7 @@ export const ProblemDetailPage = () => {
                         canViewTestCases={canViewTestCases}
                         canViewSchemaSql={canViewSchemaSql}
                         canViewSolutionSql={canViewSolutionSql}
+                        aiContext={ai.problemSlug ? {problemSlug: ai.problemSlug, sql: userSql} : null}
                         sx={{flex: 1, minHeight: 0, height: "100%"}}
                     />
                 </Grid>
@@ -229,6 +137,7 @@ export const ProblemDetailPage = () => {
                         onRun={handleRun}
                         onSubmit={handleSubmit}
                         onReset={handleResetCode}
+                        markers={ai.diagnose.markers}
                         height="100%"
                         sx={{flex: 1, minHeight: {xs: 360, lg: 180}}}
                     />
@@ -241,6 +150,7 @@ export const ProblemDetailPage = () => {
                         testcases={sampleTestCases}
                         result={executionResult}
                         isLoading={isRunning || isSubmitting}
+                        diagnose={ai.diagnose}
                     />
                 </Grid>
             </Grid>

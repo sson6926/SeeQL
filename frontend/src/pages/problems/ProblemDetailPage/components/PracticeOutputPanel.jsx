@@ -2,6 +2,7 @@ import {useState} from "react";
 import {Box, Chip, CircularProgress, Divider, Tab, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Tabs, Typography} from "@mui/material";
 import {alpha} from "@mui/material/styles";
 import {CheckCircleOutlined, ErrorOutlineOutlined} from "@mui/icons-material";
+import {AiDiagnosePanel} from "./ai/AiDiagnosePanel.jsx";
 
 export const SqlResultTable = ({columns = [], rows = [], emptyMessage = "Không có dòng dữ liệu nào."}) => {
     if (!columns.length) {
@@ -69,7 +70,7 @@ export const SqlResultTable = ({columns = [], rows = [], emptyMessage = "Không 
     );
 };
 
-export const PracticeOutputPanel = ({result, isLoading}) => {
+export const PracticeOutputPanel = ({result, isLoading, diagnose}) => {
     const [activeTab, setActiveTab] = useState(0);
 
     if (isLoading) {
@@ -133,6 +134,7 @@ export const PracticeOutputPanel = ({result, isLoading}) => {
     const headerTitle = isRun
         ? (isFailedStatus ? "Lỗi máy chủ" : (hasError ? "Lỗi truy vấn SQL" : "Kết quả thực thi truy vấn"))
         : (isFailedStatus ? "Lỗi máy chủ" : getVerdictTitle(verdict));
+    const canExplain = Boolean(diagnose) && !isFailedStatus && (isRun ? hasError : !isAccepted);
 
     return (
         <Box sx={{display: "flex", flexDirection: "column", gap: 1.5, minWidth: 0}}>
@@ -161,7 +163,7 @@ export const PracticeOutputPanel = ({result, isLoading}) => {
                 </Box>
                 {executionTimeMs !== undefined && (
                     <Typography variant="caption" sx={{color: "text.secondary"}}>
-                        Thời gian: {executionTimeMs}ms
+                        Thời gian: {executionTimeMs} ms
                     </Typography>
                 )}
             </Box>
@@ -173,6 +175,8 @@ export const PracticeOutputPanel = ({result, isLoading}) => {
                     </Typography>
                 </Box>
             )}
+
+            {canExplain && <AiDiagnosePanel diagnose={diagnose} executionError={errorMessage || headerTitle} />}
 
             {!isRun && rawCases.length > 1 && (
                 <Tabs

@@ -2,6 +2,9 @@ import {useState, useRef, useEffect} from "react";
 import {Box, Card} from "@mui/material";
 import {MonacoCodeEditor} from "@ui/editor/code/MonacoCodeEditor.jsx";
 import {SqlCodeEditorToolbar} from "@ui/editor/code/SqlCodeEditorToolbar.jsx";
+import {EDITOR_MARKER_OWNER, toMonacoMarkers} from "@ui/editor/code/sqlEditorHelper.js";
+
+const EMPTY_MARKERS = [];
 
 export const SqlCodeEditorCard = ({
     value = "",
@@ -16,12 +19,14 @@ export const SqlCodeEditorCard = ({
     dialect = "",
     onDialectChange,
     supportedDialects = [],
+    markers = EMPTY_MARKERS,
     sx = {},
     ...props
 }) => {
     const [fontSize, setFontSize] = useState(defaultFontSize);
     const [isFullscreen, setIsFullscreen] = useState(false);
     const editorRef = useRef(null);
+    const monacoRef = useRef(null);
 
     const onRunRef = useRef(onRun);
     useEffect(() => {
@@ -42,7 +47,16 @@ export const SqlCodeEditorCard = ({
         return () => window.removeEventListener("keydown", handleKeyDown);
     }, [isFullscreen, readOnly, value]);
 
+    useEffect(() => {
+        const model = editorRef.current?.getModel();
+        const monaco = monacoRef.current;
+        if (!model || !monaco) return;
+        monaco.editor.setModelMarkers(model, EDITOR_MARKER_OWNER, toMonacoMarkers(markers, monaco));
+        if (markers.length > 0) editorRef.current.revealLineInCenter(markers[0].line);
+    }, [markers]);
+
     const handleEditorMount = (editor, monaco) => {
+        monacoRef.current = monaco;
         if (!readOnly) {
             editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter, () => {
                 onRunRef.current?.(editor.getValue());

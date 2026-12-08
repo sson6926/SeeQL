@@ -29,7 +29,8 @@ export const useContestArena = () => {
     });
 
     const contest = contestData?.data || contestData;
-    const {formattedTime} = useContestTimer(contest);
+    const {formattedTime, effectiveStatus} = useContestTimer(contest);
+    const isContestEnded = effectiveStatus === "ENDED" || effectiveStatus === "CANCELLED";
 
     const {data: apiParticipants} = useQuery({
         queryKey: ["contestParticipants", contestSlug],
@@ -67,13 +68,14 @@ export const useContestArena = () => {
         );
     }, [problemList, problemLabel]);
 
-    const {data: problemDetailData, isLoading: isProblemLoading} = useQuery({
-        queryKey: ["contestProblem", contestSlug, problemLabel],
-        queryFn: () => getContestProblem(contestSlug, problemLabel),
-        enabled: Boolean(contestSlug && problemLabel)
-    });
-
     const [selectedDialect, setSelectedDialect] = useState(null);
+
+    const {data: problemDetailData, isLoading: isProblemLoading} = useQuery({
+        queryKey: ["contestProblem", contestSlug, problemLabel, selectedDialect],
+        queryFn: () => getContestProblem(contestSlug, problemLabel, selectedDialect),
+        enabled: Boolean(contestSlug && problemLabel),
+        placeholderData: (prev) => prev
+    });
 
     const problem = problemDetailData?.data || problemDetailData;
     const userSql = customSql ?? (problem?.starterSql || "SELECT * FROM ");
@@ -97,7 +99,7 @@ export const useContestArena = () => {
             : ["MYSQL"];
     }, [problem]);
 
-    const activeDialect = selectedDialect || supportedDialects[0] || "MYSQL";
+    const activeDialect = selectedDialect || problem?.currentDialect || supportedDialects[0] || "MYSQL";
 
     const setUserSql = useCallback((newSql) => {
         setCustomSql(newSql);
@@ -119,7 +121,13 @@ export const useContestArena = () => {
     }, [mySubmissionsData, problemLabel]);
 
     const sampleTestCases = useMemo(() => {
-        return problem?.sampleTestCases || problem?.testCases?.filter((tc) => tc.isSample) || [];
+        const raw = problem?.sampleTestCases || problem?.testCases?.filter((tc) => tc.isSample) || [];
+        return raw.map((tc, idx) => ({
+            ...tc,
+            id: tc.id || idx + 1,
+            name: tc.name || `Testcase ${idx + 1}`,
+            sql: tc.seed || ""
+        }));
     }, [problem]);
 
     const runMutation = useMutation({
@@ -162,23 +170,31 @@ export const useContestArena = () => {
 
     const handleRun = useCallback((code) => {
         if (isDisqualified) {
-            showError("Bạn đã bị ban tổ chức hủy quyền thi trong kỳ thi này!");
+            showError("Bạn đã mất quyền thi trong kỳ thi này!");
+            return;
+        }
+        if (isContestEnded) {
+            showError("Kỳ thi đã kết thúc. Không thể chạy thử hoặc nộp bài!");
             return;
         }
         setIsConsoleExpanded(true);
         setConsoleTab(1);
         runMutation.mutate(code || userSql);
-    }, [isDisqualified, showError, runMutation, userSql]);
+    }, [isContestEnded, isDisqualified, showError, runMutation, userSql]);
 
     const handleSubmit = useCallback((code) => {
         if (isDisqualified) {
-            showError("Bạn đã bị ban tổ chức hủy quyền thi trong kỳ thi này!");
+            showError("Bạn đã mất quyền thi trong kỳ thi này!");
+            return;
+        }
+        if (isContestEnded) {
+            showError("Kỳ thi đã kết thúc. Không thể chạy thử hoặc nộp bài!");
             return;
         }
         setIsConsoleExpanded(true);
         setConsoleTab(1);
         submitMutation.mutate(code || userSql);
-    }, [isDisqualified, showError, submitMutation, userSql]);
+    }, [isContestEnded, isDisqualified, showError, submitMutation, userSql]);
 
     const handleResetCode = useCallback(() => {
         setCustomSql(problem?.starterSql || "SELECT * FROM ");
@@ -217,6 +233,8 @@ export const useContestArena = () => {
         isSubmitting: submitMutation.isPending,
         isLoading: isContestLoading || isProblemLoading,
         isDisqualified,
+        isContestEnded,
+        isReadOnly: isDisqualified || isContestEnded,
         diffProps,
         points,
         dialect: activeDialect,

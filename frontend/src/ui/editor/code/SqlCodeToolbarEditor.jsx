@@ -2,6 +2,7 @@ import {useState, useRef, useEffect} from "react";
 import {Box, Card, Divider} from "@mui/material";
 import {Fullscreen, FullscreenExit, Redo, Undo} from "@mui/icons-material";
 import {TooltipButton} from "@ui/button/TooltipButton.jsx";
+import {ShortcutTooltip} from "@ui/tooltip/ShortcutTooltip.jsx";
 import {MonacoCodeEditor} from "@ui/editor/code/MonacoCodeEditor.jsx";
 import {EditorZoomControls} from "@ui/editor/markdown/EditorZoomControls.jsx";
 
@@ -90,6 +91,7 @@ export const SqlCodeToolbarEditor = ({
                         borderColor: "divider",
                         backgroundColor: "action.hover",
                         display: "flex",
+                        flexWrap: "wrap",
                         alignItems: "center",
                         gap: 1
                     }}
@@ -142,8 +144,17 @@ export const SqlCodeToolbarEditor = ({
 
                     <Box sx={{flex: 1}} />
 
+                    <ShortcutTooltip
+                        title="Phím tắt trình soạn mã"
+                        items={[
+                            {keys: ["Ctrl", "+", "Z", "/", "Y"], label: "Hoàn tác / Làm lại"},
+                            {keys: ["Esc"], label: "Thoát toàn màn hình"}
+                        ]}
+                        triggerSx={{mr: 0.5}}
+                    />
+
                     <TooltipButton
-                        title={isFullscreen ? "Thu nhỏ (Thoát toàn màn hình)" : "Phóng to toàn màn hình"}
+                        title={isFullscreen ? "Thu nhỏ (Esc)" : "Phóng to toàn màn hình"}
                         onClick={handleToggleFullscreen}
                         sx={{
                             minWidth: 28,
@@ -160,15 +171,23 @@ export const SqlCodeToolbarEditor = ({
                 </Box>
             )}
 
-            <Box sx={{height: editorHeight}}>
+            <Box
+                sx={{
+                    flex: height === "100%" ? 1 : "none",
+                    minHeight: height === "100%" ? 220 : 0,
+                    height: height === "100%" ? "auto" : editorHeight,
+                    position: "relative"
+                }}
+            >
                 <MonacoCodeEditor
                     ref={editorRef}
-                    height={editorHeight}
+                    height={height === "100%" ? "100%" : editorHeight}
                     fontSize={fontSize}
                     value={value}
                     onChange={onChange}
                     language="sql"
                     readOnly={readOnly}
+                    sx={height === "100%" ? {position: "absolute", inset: 0, height: "100%"} : {height: editorHeight}}
                 />
             </Box>
         </Card>

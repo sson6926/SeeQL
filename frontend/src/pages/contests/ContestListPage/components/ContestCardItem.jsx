@@ -1,14 +1,8 @@
-import {Box, Button, Card, Chip, Typography} from "@mui/material";
-import {BlockOutlined, CheckCircleOutlined, HowToRegOutlined, InfoOutlined, LockOutlined, PeopleOutlined, PlayArrow, PublicOutlined} from "@mui/icons-material";
-import {formatDuration} from "@utils/date/dateHelpers.js";
+import {Box, Button, Card, Typography} from "@mui/material";
+import {BlockOutlined, CheckCircleOutlined, HowToRegOutlined, InfoOutlined, LockOutlined, PlayArrow} from "@mui/icons-material";
+import {TagBadge} from "@ui/badge/TagBadge.jsx";
+import {CONTEST_STATUS_META, getContestModeLabel} from "@constants/contestConstants.js";
 import {getEffectiveContestStatus} from "@hooks/contest/useContestTimer.js";
-
-const STATUS_CONFIGS = {
-    ONGOING: {label: "ĐANG DIỄN RA", color: "success"},
-    UPCOMING: {label: "SẮP DIỄN RA", color: "info"},
-    FINISHED: {label: "ĐÃ KẾT THÚC", color: "default"},
-    CANCELLED: {label: "ĐÃ HỦY", color: "error"}
-};
 
 export const ContestCardItem = ({
     contest,
@@ -18,13 +12,13 @@ export const ContestCardItem = ({
     onRegisterClick
 }) => {
     const effectiveStatus = getEffectiveContestStatus(contest);
-    const statusCfg = STATUS_CONFIGS[effectiveStatus] || STATUS_CONFIGS.ONGOING;
+    const statusCfg = CONTEST_STATUS_META[effectiveStatus] || CONTEST_STATUS_META.ONGOING;
     const isCancelled = effectiveStatus === "CANCELLED";
     const isUpcoming = effectiveStatus === "UPCOMING";
     const isOngoing = effectiveStatus === "ONGOING";
     const isPrivate = contest.visibility === "PRIVATE";
     const isDisqualified = Boolean(contest.isDisqualified);
-    const creatorName = contest.createdBy?.name || contest.author?.name || contest.creatorName || "Ban tổ chức";
+    const creatorName = contest.creatorDisplayName || contest.createdBy?.name || contest.author?.name || contest.creatorName || "Ban tổ chức";
 
     return (
         <Card
@@ -48,33 +42,17 @@ export const ContestCardItem = ({
             <Box sx={{display: "flex", justifyContent: "space-between", alignItems: "flex-start", mb: 1.5, gap: 1, flexWrap: "wrap"}}>
                 <Box sx={{display: "flex", gap: 1, flexWrap: "wrap", alignItems: "center"}}>
                     {isDisqualified ? (
-                        <Chip
-                            icon={<BlockOutlined sx={{fontSize: 14}} />}
-                            label="BỊ HỦY QUYỀN THI"
-                            color="error"
-                            size="small"
-                            sx={{fontWeight: 700, fontSize: "0.75rem", borderRadius: 1}}
-                        />
+                        <TagBadge color="error" size="small">
+                            MẤT QUYỀN THI
+                        </TagBadge>
                     ) : (
-                        <Chip
-                            label={statusCfg.label}
-                            color={statusCfg.color}
-                            size="small"
-                            sx={{fontWeight: 700, fontSize: "0.75rem", borderRadius: 1}}
-                        />
+                        <TagBadge color={statusCfg.color} size="small">
+                            {statusCfg.label}
+                        </TagBadge>
                     )}
-                    <Chip
-                        size="small"
-                        variant="outlined"
-                        color={isPrivate ? "warning" : "default"}
-                        icon={isPrivate ? <LockOutlined sx={{fontSize: 14}} /> : <PublicOutlined sx={{fontSize: 14}} />}
-                        label={isPrivate ? "Kín" : "Công khai"}
-                        sx={{fontSize: "0.75rem", borderRadius: 1, fontWeight: 600}}
-                    />
-                </Box>
-                <Box sx={{display: "flex", alignItems: "center", gap: 0.5, color: "text.secondary"}}>
-                    <PeopleOutlined sx={{fontSize: 16}} />
-                    <Typography variant="caption">{contest.totalParticipants} thí sinh</Typography>
+                    <TagBadge color={isPrivate ? "warning" : "success"} size="small">
+                        {isPrivate ? "Nội bộ" : "Công khai"}
+                    </TagBadge>
                 </Box>
             </Box>
 
@@ -99,17 +77,17 @@ export const ContestCardItem = ({
 
             <Box sx={{display: "flex", justifyContent: "space-between", alignItems: "center", mb: 2.5, p: 1.5, bgcolor: "action.hover", borderRadius: 1, gap: 1, flexWrap: "wrap"}}>
                 <Box>
-                    <Typography variant="caption" sx={{color: "text.secondary", display: "block"}}>Thời lượng</Typography>
-                    <Typography variant="body2" sx={{fontWeight: 700}}>{formatDuration(contest.durationMinutes)}</Typography>
-                </Box>
-                <Box>
                     <Typography variant="caption" sx={{color: "text.secondary", display: "block"}}>Người tạo</Typography>
                     <Typography variant="body2" sx={{fontWeight: 700}}>{creatorName}</Typography>
+                </Box>
+                <Box sx={{textAlign: "center"}}>
+                    <Typography variant="caption" sx={{color: "text.secondary", display: "block"}}>Thí sinh</Typography>
+                    <Typography variant="body2" sx={{fontWeight: 700}}>{contest.totalParticipants} thí sinh</Typography>
                 </Box>
                 <Box sx={{textAlign: "right"}}>
                     <Typography variant="caption" sx={{color: "text.secondary", display: "block"}}>Thể thức</Typography>
                     <Typography variant="body2" sx={{fontWeight: 700, color: "primary.main"}}>
-                        {contest.mode === "IOI" ? "Cuối học phần" : "ICPC"}
+                        {getContestModeLabel(contest.mode)}
                     </Typography>
                 </Box>
             </Box>
@@ -154,7 +132,7 @@ export const ContestCardItem = ({
                             "&.Mui-disabled": {borderColor: "error.main", color: "error.main"}
                         }}
                     >
-                        Bị hủy quyền thi
+                        Mất quyền thi
                     </Button>
                 )}
 

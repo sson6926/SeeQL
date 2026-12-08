@@ -136,9 +136,9 @@ export const TopicProblemsDialog = ({
                                                     {getStatusTagProps(prob.status).textLabel}
                                                 </TagBadge>
                                             )}
-                                            <TagBadge color={(prob.visibility || "PUBLIC") === "PUBLIC" ? "success" : "warning"} size="small">
-                                                {(prob.visibility || "PUBLIC") === "PUBLIC" ? "Công khai" : "Chỉ cho kỳ thi"}
-                                            </TagBadge>
+                                            <Typography variant="caption" sx={{fontWeight: 600, color: "primary.main"}}>
+                                                {(prob.visibility || "PUBLIC") === "PUBLIC" ? "Công khai" : "Nội bộ"}
+                                            </Typography>
                                         </Box>
                                     </Box>
 
