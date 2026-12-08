@@ -1,0 +1,55 @@
+services:
+  backend:
+    environment:
+      MANAGEMENT_SERVER_PORT: "8081"
+      MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE: prometheus
+      SPRING_APPLICATION_JSON: '{"management.metrics.distribution.percentiles-histogram.http.server.requests":true}'
+      APP_MONITORING_JUDGE_BACKLOG: "true"
+
+  rabbitmq:
+    volumes:
+      - ./infra/monitoring/rabbitmq-enabled-plugins:/etc/rabbitmq/enabled_plugins:ro
+
+  judge-worker-mysql:
+    environment:
+      METRICS_PORT: "9101"
+
+  judge-worker-mssql:
+    environment:
+      METRICS_PORT: "9101"
+
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=15d
+    ports:
+      - "127.0.0.1:9090:9090"
+    volumes:
+      - ./infra/monitoring/prometheus:/etc/prometheus:ro
+      - prometheus_data:/prometheus
+    restart: unless-stopped
+
+  blackbox-exporter:
+    image: prom/blackbox-exporter:v0.27.0
+    volumes:
+      - ./infra/monitoring/blackbox.yml:/config/blackbox.yml:ro
+    command: [--config.file=/config/blackbox.yml]
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:12.1.1
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
+    ports:
+      - "127.0.0.1:3001:3000"
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./infra/monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./infra/monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    restart: unless-stopped
+
+volumes:
+  prometheus_data:
+  grafana_data:

@@ -24,7 +24,8 @@ class JudgeResultCacheTests {
     private final SubmissionRepository submissions = mock(SubmissionRepository.class);
     private final SubmissionResultCache cache = mock(SubmissionResultCache.class);
     private final com.shawnix.seeql.repository.ContestProblemResultRepository contestProblemResults = mock(com.shawnix.seeql.repository.ContestProblemResultRepository.class);
-    private final JudgeResultService service = new JudgeResultService(submissions, cache, contestProblemResults);
+    private final JudgeResultService service = new JudgeResultService(submissions, cache, contestProblemResults,
+            org.mockito.Mockito.mock(com.shawnix.seeql.judge.JudgeMetrics.class));
 
     @Test
     void finalResultSchedulesCacheEntryWithWorkerCases() {

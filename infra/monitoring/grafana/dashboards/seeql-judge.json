@@ -1,0 +1,635 @@
+{
+  "uid": "seeql-judge",
+  "title": "Judge Pipeline",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "15s",
+  "time": {
+    "from": "now-1h",
+    "to": "now"
+  },
+  "links": [
+    {
+      "title": "SeeQL Overview",
+      "type": "link",
+      "url": "/d/seeql-overview",
+      "includeVars": true,
+      "keepTime": true
+    }
+  ],
+  "templating": {
+    "list": [
+      {
+        "name": "kind",
+        "label": "Operation",
+        "type": "custom",
+        "query": "run,submit",
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        },
+        "includeAll": true,
+        "allValue": ".*",
+        "multi": false
+      },
+      {
+        "name": "dialect",
+        "label": "Dialect",
+        "type": "custom",
+        "query": "mysql,mssql",
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        },
+        "includeAll": true,
+        "allValue": ".*",
+        "multi": false
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "Awaiting publish",
+      "type": "stat",
+      "description": "",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 6,
+        "h": 7
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "seeql-prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": ""
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "seeql-prometheus"
+          },
+          "expr": "sum(seeql_judge_pending_submissions{kind=~\"$kind\",dialect=~\"$dialect\",stage=\"unpublished\"}) or vector(0)",
+          "legendFormat": "Unpublished",
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Oldest unpublished job",
+      "type": "stat",
+      "description": "",
+      "gridPos": {
+        "x": 6,
+        "y": 0,
+        "w": 6,
+        "h": 7
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "seeql-prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "seeql-prometheus"
+          },
+          "expr": "max(seeql_judge_oldest_pending_age_seconds{kind=~\"$kind\",dialect=~\"$dialect\",stage=\"unpublished\"}) or vector(0)",
+          "legendFormat": "Age",
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "Publish failures",
+      "type": "timeseries",
+      "description": "",
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 12,
+        "h": 7
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "seeql-prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": ""
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "seeql-prometheus"
+          },
+          "expr": "sum by (kind,dialect) (rate(seeql_judge_publish_failures_total{kind=~\"$kind\",dialect=~\"$dialect\"}[$__rate_interval]))",
+          "legendFormat": "{{kind}} / {{dialect}}",
+          "instant": false,
+          "range": true,
+          "format": "time_series"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "RabbitMQ queues",
+      "type": "table",
+      "description": "The shared result queue is always included.",
+      "gridPos": {
+        "x": 0,
+        "y": 7,
+        "w": 24,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "seeql-prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": ""
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "seeql-prometheus"
+          },
+          "expr": "sum by (queue) (label_replace(rabbitmq_detailed_queue_messages_ready{queue=~\"judge[.](((${kind:regex})[.](${dialect:regex}))|result)\",queue!~\".*[.](retry|dlq)\"}, \"queue\", \"$1\", \"queue\", \"(judge[.](result|(run|submit)[.][^.]+)).*\"))",
+          "legendFormat": "Ready",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "seeql-prometheus"
+          },
+          "expr": "sum by (queue) (label_replace(rabbitmq_detailed_queue_messages_unacked{queue=~\"judge[.](((${kind:regex})[.](${dialect:regex}))|result)\",queue!~\".*[.](retry|dlq)\"}, \"queue\", \"$1\", \"queue\", \"(judge[.](result|(run|submit)[.][^.]+)).*\"))",
+          "legendFormat": "Unacked",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "seeql-prometheus"
+          },
+          "expr": "sum by (queue) (label_replace(rabbitmq_detailed_queue_consumers{queue=~\"judge[.](((${kind:regex})[.](${dialect:regex}))|result)\",queue!~\".*[.](retry|dlq)\"}, \"queue\", \"$1\", \"queue\", \"(judge[.](result|(run|submit)[.][^.]+)).*\"))",
+          "legendFormat": "Consumers",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "refId": "D",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "seeql-prometheus"
+          },
+          "expr": "sum by (queue) (label_replace(rabbitmq_detailed_queue_messages{queue=~\"judge[.](((${kind:regex})[.](${dialect:regex}))|result)[.]retry\"}, \"queue\", \"$1\", \"queue\", \"(judge[.](result|(run|submit)[.][^.]+)).*\"))",
+          "legendFormat": "Retry",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "refId": "E",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "seeql-prometheus"
+          },
+          "expr": "sum by (queue) (label_replace(rabbitmq_detailed_queue_messages{queue=~\"judge[.](((${kind:regex})[.](${dialect:regex}))|result)[.]dlq\"}, \"queue\", \"$1\", \"queue\", \"(judge[.](result|(run|submit)[.][^.]+)).*\"))",
+          "legendFormat": "DLQ",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "renameByRegex",
+          "filter": {
+            "id": "byRefId",
+            "options": "A"
+          },
+          "options": {
+            "regex": "^Value$",
+            "renamePattern": "Ready"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "filter": {
+            "id": "byRefId",
+            "options": "B"
+          },
+          "options": {
+            "regex": "^Value$",
+            "renamePattern": "Unacked"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "filter": {
+            "id": "byRefId",
+            "options": "C"
+          },
+          "options": {
+            "regex": "^Value$",
+            "renamePattern": "Consumers"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "filter": {
+            "id": "byRefId",
+            "options": "D"
+          },
+          "options": {
+            "regex": "^Value$",
+            "renamePattern": "Retry"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "filter": {
+            "id": "byRefId",
+            "options": "E"
+          },
+          "options": {
+            "regex": "^Value$",
+            "renamePattern": "DLQ"
+          }
+        },
+        {
+          "id": "joinByField",
+          "options": {
+            "byField": "queue",
+            "mode": "outerTabular"
+          }
+        },
+        {
+          "id": "filterFieldsByName",
+          "options": {
+            "include": {
+              "names": [
+                "queue",
+                "Ready",
+                "Unacked",
+                "Consumers",
+                "Retry",
+                "DLQ"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "title": "MySQL jobs running",
+      "type": "stat",
+      "description": "",
+      "gridPos": {
+        "x": 0,
+        "y": 15,
+        "w": 5,
+        "h": 4
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "seeql-prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": ""
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "seeql-prometheus"
+          },
+          "expr": "sum(seeql_worker_jobs_active{kind=~\"$kind\",dialect=~\"$dialect\",dialect=\"mysql\"})",
+          "legendFormat": "Active",
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "title": "MySQL judge p95",
+      "type": "stat",
+      "description": "",
+      "gridPos": {
+        "x": 5,
+        "y": 15,
+        "w": 7,
+        "h": 4
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "seeql-prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "seeql-prometheus"
+          },
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(seeql_worker_judge_duration_seconds_bucket{kind=~\"$kind\",dialect=~\"$dialect\",dialect=\"mysql\"}[$__rate_interval])))",
+          "legendFormat": "p95",
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "title": "SQL Server jobs running",
+      "type": "stat",
+      "description": "",
+      "gridPos": {
+        "x": 12,
+        "y": 15,
+        "w": 5,
+        "h": 4
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "seeql-prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": ""
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "seeql-prometheus"
+          },
+          "expr": "sum(seeql_worker_jobs_active{kind=~\"$kind\",dialect=~\"$dialect\",dialect=\"mssql\"})",
+          "legendFormat": "Active",
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "title": "SQL Server judge p95",
+      "type": "stat",
+      "description": "",
+      "gridPos": {
+        "x": 17,
+        "y": 15,
+        "w": 7,
+        "h": 4
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "seeql-prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "seeql-prometheus"
+          },
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(seeql_worker_judge_duration_seconds_bucket{kind=~\"$kind\",dialect=~\"$dialect\",dialect=\"mssql\"}[$__rate_interval])))",
+          "legendFormat": "p95",
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "title": "MySQL worker failures and timeouts",
+      "type": "timeseries",
+      "description": "",
+      "gridPos": {
+        "x": 0,
+        "y": 19,
+        "w": 12,
+        "h": 7
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "seeql-prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": ""
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "seeql-prometheus"
+          },
+          "expr": "sum by(outcome) (rate(seeql_worker_judge_outcomes_total{kind=~\"$kind\",dialect=~\"$dialect\",dialect=\"mysql\",outcome=~\"sandbox_error|system_error|time_limit_exceeded\"}[$__rate_interval]))",
+          "legendFormat": "{{outcome}}",
+          "instant": false,
+          "range": true,
+          "format": "time_series"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "seeql-prometheus"
+          },
+          "expr": "sum by(stage) (rate(seeql_worker_job_failures_total{kind=~\"$kind\",dialect=~\"$dialect\",dialect=\"mysql\"}[$__rate_interval]))",
+          "legendFormat": "{{stage}}",
+          "instant": false,
+          "range": true,
+          "format": "time_series"
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "title": "SQL Server worker failures and timeouts",
+      "type": "timeseries",
+      "description": "",
+      "gridPos": {
+        "x": 12,
+        "y": 19,
+        "w": 12,
+        "h": 7
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "seeql-prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": ""
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "seeql-prometheus"
+          },
+          "expr": "sum by(outcome) (rate(seeql_worker_judge_outcomes_total{kind=~\"$kind\",dialect=~\"$dialect\",dialect=\"mssql\",outcome=~\"sandbox_error|system_error|time_limit_exceeded\"}[$__rate_interval]))",
+          "legendFormat": "{{outcome}}",
+          "instant": false,
+          "range": true,
+          "format": "time_series"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "seeql-prometheus"
+          },
+          "expr": "sum by(stage) (rate(seeql_worker_job_failures_total{kind=~\"$kind\",dialect=~\"$dialect\",dialect=\"mssql\"}[$__rate_interval]))",
+          "legendFormat": "{{stage}}",
+          "instant": false,
+          "range": true,
+          "format": "time_series"
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "title": "Result processing failures",
+      "type": "timeseries",
+      "description": "",
+      "gridPos": {
+        "x": 0,
+        "y": 26,
+        "w": 12,
+        "h": 7
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "seeql-prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": ""
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "seeql-prometheus"
+          },
+          "expr": "sum by(reason) (rate(seeql_judge_result_processing_failures_total{}[$__rate_interval]))",
+          "legendFormat": "{{reason}}",
+          "instant": false,
+          "range": true,
+          "format": "time_series"
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "title": "Judge outcomes per minute",
+      "type": "timeseries",
+      "description": "",
+      "gridPos": {
+        "x": 12,
+        "y": 26,
+        "w": 12,
+        "h": 7
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "seeql-prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": ""
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "seeql-prometheus"
+          },
+          "expr": "60 * sum by(outcome,verdict) (rate(seeql_judge_completed_total{kind=~\"$kind\",dialect=~\"$dialect\"}[$__rate_interval]))",
+          "legendFormat": "{{outcome}} / {{verdict}}",
+          "instant": false,
+          "range": true,
+          "format": "time_series"
+        }
+      ]
+    }
+  ]
+}

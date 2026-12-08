@@ -29,6 +29,7 @@ class JudgeMaintenanceTests {
     @Mock JudgeStorage storage;
     @Mock SubmissionResultCache cache;
     @Mock PlatformTransactionManager transactionManager;
+    @Mock com.shawnix.seeql.judge.JudgeMetrics metrics;
     @InjectMocks JudgeMaintenance maintenance;
 
     @Test

@@ -2,6 +2,7 @@ import logging
 import signal
 
 from minio import Minio
+from prometheus_client import start_http_server
 
 from application.judge_service import JudgeService
 from domain.comparator import ResultComparator
@@ -58,6 +59,9 @@ def main() -> None:
 
     signal.signal(signal.SIGINT, request_shutdown)
     signal.signal(signal.SIGTERM, request_shutdown)
+
+    if settings.metrics_port is not None:
+        start_http_server(settings.metrics_port)
 
     try:
         logger.info("Judge worker started")

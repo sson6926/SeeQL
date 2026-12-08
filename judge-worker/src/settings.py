@@ -60,6 +60,8 @@ class Settings(BaseSettings):
     max_cell_length: PositiveInt = 1000
     max_run_result_bytes: PositiveInt = 512000
 
+    metrics_port: PositiveInt | None = None
+
     # Logging
     log_level: str = "INFO"
 

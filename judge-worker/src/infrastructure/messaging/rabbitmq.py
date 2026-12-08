@@ -4,12 +4,24 @@ from collections.abc import Callable, Mapping
 from typing import Any
 
 import pika
+from prometheus_client import Counter, Gauge, Histogram
 from pydantic import ValidationError
 
 from domain.models import JudgeJob, JudgeResult
 from settings import Settings
 
 logger = logging.getLogger(__name__)
+
+JOBS_ACTIVE = Gauge("seeql_worker_jobs_active", "Judge attempts currently running", ("kind", "dialect"))
+JUDGE_DURATION = Histogram(
+    "seeql_worker_judge_duration_seconds",
+    "Time spent judging one delivery",
+    ("kind", "dialect"),
+    buckets=(0.1, 0.5, 1, 3, 5, 10, 30, 60, 120, 300),
+)
+JOB_FAILURES = Counter(
+    "seeql_worker_job_failures", "Judge delivery failures", ("kind", "dialect", "stage")
+)
 
 
 class JudgeResultPublisher:
@@ -59,10 +71,15 @@ class JudgeJobConsumer:
             channel.basic_reject(delivery_tag=method.delivery_tag, requeue=False)
             return
 
+        labels = (job.kind.value.lower(), job.dialect.value.lower())
+        stage = "judge"
         try:
-            result = self._handler(job)
+            with JOBS_ACTIVE.labels(*labels).track_inprogress(), JUDGE_DURATION.labels(*labels).time():
+                result = self._handler(job)
+            stage = "result_publish"
             self._publisher.publish(result)
         except Exception:
+            JOB_FAILURES.labels(*labels, stage).inc()
             logger.exception(
                 "Judge message processing failed submissionId=%s",
                 job.submission_id,

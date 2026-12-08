@@ -1,0 +1,46 @@
+groups:
+  - name: seeql
+    rules:
+      - alert: SeeQLGatewayUnavailable
+        expr: probe_success{job="gateway-probe"} == 0 or up{job="gateway-probe"} == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Gateway API probe failed"
+
+      - alert: SeeQLMonitoringTargetDown
+        expr: up{job=~"backend|rabbitmq|judge-worker"} == 0
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Metrics target {{ $labels.instance }} is down"
+
+      - alert: SeeQLJudgeQueueWithoutConsumer
+        expr: >
+          rabbitmq_detailed_queue_messages_ready{queue=~"judge\\.(run\\..+|submit\\..+|result)",queue!~".*\\.(retry|dlq)"} > 0
+          and on (vhost, queue, instance)
+          rabbitmq_detailed_queue_consumers == 0
+        for: 3m
+        labels:
+          severity: critical
+        annotations:
+          summary: "{{ $labels.queue }} has pending messages and no consumer"
+
+      - alert: SeeQLJudgeJobOverdue
+        expr: >
+          seeql_judge_oldest_pending_age_seconds{kind="run"} > 10
+          or seeql_judge_oldest_pending_age_seconds{kind="submit"} > 60
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $labels.kind }} / {{ $labels.dialect }} is overdue ({{ $labels.stage }})"
+
+      - alert: SeeQLJudgeDeadLetter
+        expr: rabbitmq_detailed_queue_messages{queue=~"judge\\..+\\.dlq"} > 0
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $labels.queue }} contains dead letters"

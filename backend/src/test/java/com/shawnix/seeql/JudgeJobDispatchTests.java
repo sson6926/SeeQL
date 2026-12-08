@@ -23,6 +23,7 @@ class JudgeJobDispatchTests {
     @Mock ConfirmedPublisher publisher;
     @Mock JudgeJobDispatchState state;
     @Mock SubmissionRepository submissions;
+    @Mock com.shawnix.seeql.judge.JudgeMetrics metrics;
     @InjectMocks JudgeJobDispatch dispatch;
 
     @Test

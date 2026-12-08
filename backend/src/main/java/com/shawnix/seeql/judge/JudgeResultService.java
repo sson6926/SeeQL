@@ -28,6 +28,7 @@ public class JudgeResultService {
     private final SubmissionRepository submissionRepository;
     private final SubmissionResultCache submissionResultCache;
     private final ContestProblemResultRepository contestProblemResultRepository;
+    private final JudgeMetrics metrics;
 
     @Transactional
     public void apply(JudgeMessages.Result result) {
@@ -54,6 +55,7 @@ public class JudgeResultService {
         submission.setPassedCount(result.passedCount());
         submission.setErrorMessage(truncate(result.errorMessage()));
         submission.setFinishedAt(LocalDateTime.now(ZoneOffset.UTC));
+        metrics.completedAfterCommit(submission);
         updateContestProblemResult(submission);
         submissionResultCache.putAfterCommit(SubmissionResponse.from(submission, result.cases()));
     }

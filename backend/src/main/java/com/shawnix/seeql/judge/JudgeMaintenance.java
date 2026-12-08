@@ -25,6 +25,7 @@ public class JudgeMaintenance {
     private final JudgeStorage judgeStorage;
     private final SubmissionResultCache submissionResultCache;
     private final org.springframework.transaction.PlatformTransactionManager transactionManager;
+    private final JudgeMetrics metrics;
 
     @Value("${app.judge.stale-minutes:15}")
     private long staleMinutes;
@@ -48,6 +49,7 @@ public class JudgeMaintenance {
                 submission.setVerdict(null);
                 submission.setErrorMessage("Judge did not finish before the timeout");
                 submission.setFinishedAt(LocalDateTime.now(ZoneOffset.UTC));
+                metrics.completedAfterCommit(submission);
                 submissionResultCache.putAfterCommit(SubmissionResponse.from(submission, null));
             }
         });

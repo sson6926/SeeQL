@@ -18,6 +18,7 @@ public class JudgeResultListener {
     private final JudgeResultService judgeResultService;
     private final AiJudgeRequests aiJudgeRequests;
     private final ConfirmedPublisher confirmedPublisher;
+    private final JudgeMetrics metrics;
 
     @RabbitListener(queues = "judge.result", ackMode = "MANUAL",
             autoStartup = "${app.judge.enabled:true}")
@@ -32,10 +33,12 @@ public class JudgeResultListener {
                 judgeResultService.apply(judgeResult); // Transaction commits before ACK.
             }
         } catch (tools.jackson.core.JacksonException | IllegalArgumentException exception) {
+            metrics.resultFailure("invalid");
             log.warn("Rejecting invalid judging result", exception);
             rabbitChannel.basicReject(deliveryTag, false);
             return;
         } catch (Exception exception) {
+            metrics.resultFailure("processing");
             int deliveryAttempt = ((Number) resultMessage.getMessageProperties()
                     .getHeaders()
                     .getOrDefault("judge-attempt", 0))

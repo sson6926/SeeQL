@@ -1,6 +1,8 @@
 import logging
 from typing import Protocol
 
+from prometheus_client import Counter
+
 from domain.comparator import ResultComparator
 from domain.enums import JobKind, JudgeStatus, Verdict
 from domain.errors import (
@@ -8,6 +10,7 @@ from domain.errors import (
     QuerySyntaxError,
     QueryTimeoutError,
     ResultLimitError,
+    SandboxError,
 )
 from domain.models import (
     CaseResult,
@@ -19,6 +22,10 @@ from domain.models import (
 from infrastructure.database.mysql_sandbox import Sandbox
 
 logger = logging.getLogger(__name__)
+
+JUDGE_OUTCOMES = Counter(
+    "seeql_worker_judge_outcomes", "Outcomes per judge attempt", ("kind", "dialect", "outcome")
+)
 
 
 class TextStore(Protocol):
@@ -57,13 +64,18 @@ class JudgeService:
         self._max_run_result_bytes = max_run_result_bytes
 
     def judge(self, job: JudgeJob) -> JudgeResult:
+        labels = (job.kind.value.lower(), job.dialect.value.lower())
         try:
-            return self._judge(job, job.test_cases)
-        except Exception:
+            result = self._judge(job, job.test_cases)
+        except Exception as error:
+            outcome = "sandbox_error" if isinstance(error, SandboxError) else "system_error"
+            JUDGE_OUTCOMES.labels(*labels, outcome).inc()
             logger.exception(
                 "Judge job failed submissionId=%s", job.submission_id
             )
             return self._error_result(job, len(job.test_cases))
+        JUDGE_OUTCOMES.labels(*labels, result.verdict.value.lower() if result.verdict else "none").inc()
+        return result
 
     def _judge(self, job: JudgeJob, test_cases: list[JudgeTestCase]) -> JudgeResult:
         user_sql = self._storage.get_text(job.sql_query_key)

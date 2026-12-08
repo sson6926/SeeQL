@@ -18,10 +18,12 @@ public class JudgeJobDispatch {
     private final ConfirmedPublisher publisher;
     private final JudgeJobDispatchState state;
     private final com.shawnix.seeql.repository.SubmissionRepository submissions;
+    private final JudgeMetrics metrics;
 
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     @Async("rabbitPublishExecutor")
     public void afterCommit(JudgeJobDispatchEvent event) {
+        metrics.received(event.routingKey());
         dispatch(event);
     }
 
@@ -42,6 +44,7 @@ public class JudgeJobDispatch {
                 return;
             } catch (Exception exception) {
                 if (exception instanceof InterruptedException) Thread.currentThread().interrupt();
+                metrics.publishFailure(event.routingKey());
                 log.warn("Judge job publish attempt {} failed for submission {}", attempt, event.submissionId(), exception);
             }
         }

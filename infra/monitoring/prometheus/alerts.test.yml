@@ -1,0 +1,51 @@
+rule_files:
+  - alerts.yml
+
+evaluation_interval: 15s
+
+tests:
+  - interval: 15s
+    input_series:
+      - series: 'rabbitmq_detailed_queue_messages_ready{instance="rabbitmq:15692",vhost="/",queue="judge.run.mssql"}'
+        values: '1+0x13 0+0x2'
+      - series: 'rabbitmq_detailed_queue_consumers{instance="rabbitmq:15692",vhost="/",queue="judge.run.mssql"}'
+        values: '0+0x13 1+0x2'
+      - series: 'rabbitmq_detailed_queue_messages_ready{instance="rabbitmq:15692",vhost="/",queue="judge.run.mysql"}'
+        values: '1+0x16'
+      - series: 'rabbitmq_detailed_queue_consumers{instance="rabbitmq:15692",vhost="/",queue="judge.run.mysql"}'
+        values: '1+0x16'
+    alert_rule_test:
+      - eval_time: 2m45s
+        alertname: SeeQLJudgeQueueWithoutConsumer
+        exp_alerts: []
+      - eval_time: 3m
+        alertname: SeeQLJudgeQueueWithoutConsumer
+        exp_alerts:
+          - exp_labels:
+              instance: rabbitmq:15692
+              vhost: /
+              queue: judge.run.mssql
+              severity: critical
+            exp_annotations:
+              summary: judge.run.mssql has pending messages and no consumer
+      - eval_time: 3m45s
+        alertname: SeeQLJudgeQueueWithoutConsumer
+        exp_alerts: []
+
+  - interval: 15s
+    input_series:
+      - series: 'rabbitmq_detailed_queue_messages{vhost="/",queue="judge.result.dlq"}'
+        values: '0 1 0'
+    alert_rule_test:
+      - eval_time: 15s
+        alertname: SeeQLJudgeDeadLetter
+        exp_alerts:
+          - exp_labels:
+              vhost: /
+              queue: judge.result.dlq
+              severity: warning
+            exp_annotations:
+              summary: judge.result.dlq contains dead letters
+      - eval_time: 30s
+        alertname: SeeQLJudgeDeadLetter
+        exp_alerts: []

@@ -15,6 +15,7 @@ import java.time.ZoneOffset;
 public class JudgeJobDispatchState {
     private final SubmissionRepository submissions;
     private final SubmissionResultCache resultCache;
+    private final JudgeMetrics metrics;
 
     @Transactional
     public void markPublished(Long id) {
@@ -32,6 +33,7 @@ public class JudgeJobDispatchState {
                 submission.setStatus(SubmissionStatus.INTERNAL_SERVER_ERROR);
                 submission.setFinishedAt(LocalDateTime.now(ZoneOffset.UTC));
                 submission.setErrorMessage("Unable to publish judge job after 3 attempts");
+                metrics.completedAfterCommit(submission);
                 resultCache.putAfterCommit(SubmissionResponse.from(submission, null));
             }
         });

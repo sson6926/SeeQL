@@ -20,7 +20,8 @@ import static org.mockito.Mockito.*;
 class JudgeJobDispatchStateTests {
     private final SubmissionRepository submissions = mock(SubmissionRepository.class);
     private final SubmissionResultCache cache = mock(SubmissionResultCache.class);
-    private final JudgeJobDispatchState state = new JudgeJobDispatchState(submissions, cache);
+    private final JudgeJobDispatchState state = new JudgeJobDispatchState(submissions, cache,
+            org.mockito.Mockito.mock(com.shawnix.seeql.judge.JudgeMetrics.class));
 
     @Test
     void marksPendingSubmissionAsPublished() {
