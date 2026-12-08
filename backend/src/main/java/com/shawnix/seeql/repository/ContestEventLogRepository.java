@@ -6,6 +6,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.repository.query.Param;
+import java.time.LocalDateTime;
 import java.util.List;
 
 public interface ContestEventLogRepository extends JpaRepository<ContestEventLog, Long> {
@@ -24,4 +25,6 @@ public interface ContestEventLogRepository extends JpaRepository<ContestEventLog
 
     @EntityGraph(attributePaths = "user")
     List<ContestEventLog> findByContest_IdAndUser_IdOrderByCreatedAtDescIdDesc(Long contestId, Long userId);
+
+    boolean existsByContest_IdAndUser_IdAndTypeAndCreatedAtAfter(Long contestId, Long userId, String type, LocalDateTime after);
 }
