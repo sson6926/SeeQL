@@ -11,6 +11,7 @@ Bộ script khởi tạo dữ liệu mẫu sạch 100%, chia tách theo từng m
 - `seed_problems.py`: Khởi tạo `topic`, 323 `problem`, `problem_topic`, `problem_dialect`, `test_case` + tệp trên MinIO.
 - `seed_contests.py`: Khởi tạo 6 kỳ thi từ tháng 10 đến tháng 11–12 (`ENDED`, `ONGOING`, `UPCOMING`, thể thức `IOI` & `ICPC`, `PUBLIC` & `PRIVATE`).
 - `seed_submissions.py`: Khởi tạo chuỗi hành vi `RUN` $\rightarrow$ `SUBMIT` đa dạng từ tháng 10 đến hiện tại, bảng điểm `contest_problem_result` và `notification`.
+- `seed_contest_activity.py`: Bổ sung lịch sử làm bài cho kỳ thi đã kết thúc mà chưa có lượt nộp nào, và nhật ký giám sát `contest_event_log` cho kỳ thi đã kết thúc hoặc đang diễn ra mà chưa có log. Chạy lại không sinh trùng.
 
 ---
 
@@ -24,6 +25,12 @@ docker run --rm --entrypoint python --network seeql_default -v "${PWD}:/workspac
 
 - Nạp giới hạn số đề để test nhanh (mặc định `0` = nạp hết 323 bài tập): `--problem-limit 60`
 - Xóa và sinh mới lại lịch sử nộp bài & thông báo của các tài khoản mẫu: `--reset-activity`
+
+Chỉ bổ sung lịch sử làm bài và nhật ký giám sát cho kỳ thi trên CSDL đã seed sẵn (không chạy lại các bước khác):
+
+```powershell
+docker run --rm --entrypoint python --network seeql_default -v "${PWD}:/workspace" seeql-judge-worker:latest /workspace/data/seeder/seed_contest_activity.py
+```
 
 ---
 

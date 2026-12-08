@@ -21,6 +21,7 @@ import pymysql
 
 from minio_helper import compute_season_start, utc_now
 from seed_config import DEFAULT_PASSWORD_PLAIN
+from seed_contest_activity import contest_now, seed_contest_activity
 from seed_contests import seed_contests
 from seed_problems import seed_problems_and_topics
 from seed_submissions import seed_submissions_and_notifications
@@ -45,6 +46,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--password", default=DEFAULT_PASSWORD_PLAIN, help="Mật khẩu chung cho các tài khoản mẫu (mặc định: 12345@Aa)")
     parser.add_argument("--reset-activity", action="store_true", help="Xóa và sinh lại lịch sử submission/notification của các user mẫu")
     parser.add_argument("--seed", type=int, default=42, help="Random seed cố định để dữ liệu tái lập đồng nhất")
+    parser.add_argument("--contest-utc-offset", type=int, default=7, help="Múi giờ giờ kỳ thi, khớp app.contest.time-zone (mặc định UTC+7)")
     return parser.parse_args()
 
 
@@ -105,6 +107,9 @@ def main() -> int:
             seed_submissions_and_notifications(
                 cur, minio_client, args.minio_bucket, users_ctx, catalog, contests, season_start, now, args.reset_activity
             )
+            conn.commit()
+
+            seed_contest_activity(cur, minio_client, args.minio_bucket, contest_now(args.contest_utc_offset))
             conn.commit()
 
         print("\n=== HOÀN TẤT SEED DỮ LIỆU MẪU SẠCH 100%! ===")
