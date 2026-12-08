@@ -152,3 +152,13 @@ export const restoreParticipant = async (contestId, participantId) => {
     return data;
 };
 
+export const logContestEvent = async (contestId, payload) => {
+    const {data} = await v1HttpClient.post(CONTEST_ENDPOINTS.EVENT_LOGS(contestId), payload);
+    return data;
+};
+
+export const getParticipantEventLogs = async (contestId, userId) => {
+    const {data} = await v1HttpClient.get(CONTEST_ENDPOINTS.ADMIN_PARTICIPANT_EVENT_LOGS(contestId, userId));
+    return data;
+};
+

@@ -37,6 +37,7 @@ export const ContestDetailPage = () => {
     );
     const {isFullscreen, tabSwitchCount, enterFullscreen, exitFullscreen} = useContestProctoring({
         enabled: isExamActive,
+        contestId: contest?.id,
         onViolation: showWarning
     });
 
@@ -290,6 +291,7 @@ export const ContestDetailPage = () => {
 
             {activeTab === "participants" && (
                 <ContestParticipants
+                    contestId={contest.id}
                     participants={participants}
                     totalCount={contest.totalParticipants ?? participants.length}
                     page={participantPage}

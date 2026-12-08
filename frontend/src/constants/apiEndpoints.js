@@ -85,6 +85,7 @@ export const CONTEST_ENDPOINTS = {
     SUBMIT: (slug, label) => `${CONTESTS_API_PATH}/${slug}/problems/${label}/submit`,
     LEADERBOARD: (slug) => `${CONTESTS_API_PATH}/${slug}/leaderboard`,
     PARTICIPANTS: (slug) => `${CONTESTS_API_PATH}/${slug}/participants`,
+    EVENT_LOGS: (contestId) => `${CONTESTS_API_PATH}/${contestId}/event-logs`,
     ADMIN_LIST: `${ADMIN_CONTESTS_API_PATH}`,
     ADMIN_CREATE: `${ADMIN_CONTESTS_API_PATH}`,
     ADMIN_DETAIL: (id) => `${ADMIN_CONTESTS_API_PATH}/${id}`,
@@ -100,6 +101,7 @@ export const CONTEST_ENDPOINTS = {
     ADMIN_ADD_PARTICIPANTS: (contestId) => `${ADMIN_CONTESTS_API_PATH}/${contestId}/participants`,
     ADMIN_DISQUALIFY_PARTICIPANT: (contestId, participantId) => `${ADMIN_CONTESTS_API_PATH}/${contestId}/participants/${participantId}/disqualify`,
     ADMIN_RESTORE_PARTICIPANT: (contestId, participantId) => `${ADMIN_CONTESTS_API_PATH}/${contestId}/participants/${participantId}/restore`,
+    ADMIN_PARTICIPANT_EVENT_LOGS: (contestId, userId) => `${ADMIN_CONTESTS_API_PATH}/${contestId}/event-logs/participants/${userId}`,
 };
 
 const NOTIFICATIONS_API_PATH = "/v1/notifications";
