@@ -1,7 +1,13 @@
 # HƯỚNG DẪN CHI TIẾT TỪNG BLOCK CODE TRONG FILE SQL_RECOMMENDATION_PIPELINE.IPYNB
 
-Tài liệu này được biên soạn dành riêng cho người mới bắt đầu học máy và khoa học dữ liệu.
-Toàn bộ 26 khối mã (Code Block) trong sổ tay được trình bày nguyên văn kèm giải thích cặn kẽ từng dòng lệnh, ý nghĩa biến số và mục đích thực tế.
+Tài liệu giải thích notebook `sql_recommendation_pipeline.ipynb` sau khi module gợi ý bài được tích hợp vào ai-service (08/12). Notebook không còn tự viết lại các hàm học máy mà gọi đúng mã nguồn của ai-service, nên mọi số liệu ở đây là của mô hình đang chạy thật.
+
+Bố cục:
+* PHẦN 1: công thức độ phức tạp câu lệnh SQL (giữ nguyên).
+* PHẦN 2: 18 đặc trưng và cách tính từ submission thật.
+* PHẦN 3: notebook mới khác notebook cũ ở đâu.
+* PHẦN 4: giải thích 15 block code trong notebook.
+* PHẦN 5: train lại hằng đêm bằng dữ liệu thật.
 
 ---
 
@@ -33,236 +39,208 @@ Các hệ số này dựa trên lý thuyết sư phạm về **Tải nhận th�
 
 ---
 
-## PHẦN 2: CHI TIẾT 18 ĐẶC TRƯNG HỌC MÁY LÀ GÌ?
+## PHẦN 2: CHI TIẾT 18 ĐẶC TRƯNG HỌC MÁY
 
-Mỗi lần học viên mở hệ thống gợi ý, mô hình AI dựa trên đúng **18 con số định lượng** sau để quyết định có nên đề xuất bài tập hay không.
-18 đặc trưng được chia thành **5 nhóm sư phạm cân bằng**:
+Mỗi lần học viên mở trang gợi ý, ai-service dựng hồ sơ của học viên từ toàn bộ submission luyện tập (lấy từ backend), rồi tính **18 con số** cho từng bài chưa AC. Tất cả nằm trong một hàm duy nhất `feature_row` (tệp `app/features/recommendations/features.py`), dùng chung cho dữ liệu khởi tạo, train lại hằng đêm và lúc gợi ý.
 
-### NHÓM 1: TƯƠNG TÁC VỚI CHỦ ĐỀ HỌC TẬP (4 đặc trưng)
+Quy ước chung:
+* **Nhóm chủ đề của bài**: các topic của bài sau khi gộp (xem Block 8). Bài có nhiều nhóm thì đặc trưng theo chủ đề lấy **trung bình** các nhóm, riêng số ngày chưa ôn lấy **nhỏ nhất**.
+* **Lần thử**: mọi lần chạy thử (RUN) và nộp chính thức (SUBMIT). **Lần nộp**: chỉ SUBMIT.
+* **Làm trơn Bayes**: `smooth(đếm, tổng, nền) = (đếm + 5 × nền) / (tổng + 5)` (xem Block 9).
+* **Tỷ lệ sai nền của học viên**: `smooth(số SUBMIT sai, số SUBMIT, 0.45)`.
 
-#### 1. student_topic_fail_rate (Tỷ lệ làm sai trong chủ đề)
-* **Ý nghĩa đời thực**: Tỷ lệ nộp bài bị sai của học viên trong các chủ đề mà bài tập này yêu cầu.
-* **Cách tính**: (Số lần nộp sai + 5 * Tỷ lệ sai nền tảng) / (Tổng số lần nộp + 5). Đã dùng làm trơn Bayes để tránh nhảy vọt lên 100% khi mới thử 1 lần.
-* **Dải giá trị**: `Từ 0.0 (chưa bao giờ làm sai) đến 1.0 (toàn làm sai).`
-* **Ví dụ cụ thể**: Học viên làm 10 bài về JOIN bị sai 7 bài thì con số này khoảng 0.65.
-* **Tại sao AI cần đặc trưng này**: Giúp AI nhận diện ngay học viên đang yếu ở mảng nào để ưu tiên đề xuất bài chữa cháy.
+### NHÓM 1: CHỦ ĐỀ (5 đặc trưng)
 
-#### 2. student_topic_coverage_ratio (Tỷ lệ bao phủ bài tập trong chủ đề)
-* **Ý nghĩa đời thực**: Học viên đã giải được bao nhiêu phần trăm tổng số bài của chủ đề này trong kho.
-* **Cách tính**: Số bài giải đúng trong chủ đề / Tổng số bài của chủ đề đó có trong hệ thống.
-* **Dải giá trị**: `Từ 0.0 (chưa giải được bài nào) đến 1.0 (đã giải sạch toàn bộ kho bài của chủ đề này).`
-* **Ví dụ cụ thể**: Chủ đề GROUP BY có 20 bài, học viên đã giải đúng 5 bài thì tỷ lệ này là 5 / 20 = 0.25 (25%).
-* **Tại sao AI cần đặc trưng này**: Nếu một chủ đề học viên đã giải hết 95% số bài rồi thì AI sẽ không gợi ý nữa mà chuyển sang chủ đề khác còn nhiều bài mới.
+#### 1. student_topic_fail_rate (Tỷ lệ nộp sai trong chủ đề)
+* **Ý nghĩa**: học viên hay sai ở các chủ đề của bài này đến mức nào.
+* **Cách tính**: `smooth(số SUBMIT sai trong nhóm, số SUBMIT trong nhóm, tỷ lệ sai nền của học viên)`, lấy trung bình các nhóm.
+* **Dải giá trị**: 0 đến 1.
 
-#### 3. weak_topic_overlap_ratio (Tỷ lệ trùng khớp chủ đề yếu)
-* **Ý nghĩa đời thực**: Bài tập này có bao nhiêu phần trăm chủ đề rơi đúng vào danh sách các chủ đề mà học viên đang bị hổng kiến thức.
-* **Cách tính**: Số chủ đề yếu có trong bài / Tổng số chủ đề của bài đó.
-* **Dải giá trị**: `Từ 0.0 (không liên quan điểm yếu) đến 1.0 (toàn bộ chủ đề của bài đều là điểm yếu của học viên).`
-* **Ví dụ cụ thể**: Bài tập yêu cầu cả JOIN và SUBQUERY. Học viên yếu cả 2 phần này thì tỷ lệ trùng khớp là 1.0 (100%).
-* **Tại sao AI cần đặc trưng này**: Giúp AI bốc đúng thuốc trị đúng bệnh, tập trung vào đúng bài rèn luyện điểm yếu trọng tâm.
+#### 2. student_topic_coverage_ratio (Tỷ lệ bao phủ chủ đề)
+* **Ý nghĩa**: học viên đã giải được bao nhiêu phần của chủ đề.
+* **Cách tính**: số bài đã AC trong nhóm / tổng số bài của nhóm, tối đa 1.
+* **Dải giá trị**: 0 đến 1.
 
-#### 4. days_since_last_practice_topic (Số ngày chưa ôn lại chủ đề)
-* **Ý nghĩa đời thực**: Đã bao nhiêu ngày trôi qua kể từ lần gần nhất học viên làm một bài tập thuộc chủ đề này.
-* **Cách tính**: Ngày hiện tại trừ đi ngày nộp bài gần nhất của học viên trong chủ đề đó.
-* **Dải giá trị**: `Từ 0 ngày (vừa mới làm hôm nay) đến 30 ngày hoặc hơn.`
-* **Ví dụ cụ thể**: Học viên từng làm bài về WINDOW FUNCTION rất tốt nhưng đã 18 ngày rồi không đụng lại.
-* **Tại sao AI cần đặc trưng này**: Dựa trên nguyên lý Lặp lại ngắt quãng (Spaced Repetition): Nếu một kiến thức đã 10 đến 20 ngày không dùng tới thì AI sẽ gợi ý ôn tập nhẹ để não bộ không bị quên.
+#### 3. weak_topic_overlap_ratio (Tỷ lệ chủ đề yếu)
+* **Ý nghĩa**: bài này chạm vào bao nhiêu chủ đề mà học viên đang yếu.
+* **Cách tính**: tỷ lệ số nhóm của bài có tỷ lệ sai (đặc trưng 1 tính riêng từng nhóm) từ 0.50 trở lên.
+* **Dải giá trị**: 0 đến 1.
 
-### NHÓM 2: ĐIỀU KIỆN TIÊN QUYẾT ĐỘNG (1 đặc trưng)
+#### 4. days_since_last_practice_topic (Số ngày chưa ôn chủ đề)
+* **Ý nghĩa**: lâu chưa luyện thì nên ôn lại (ôn cách quãng).
+* **Cách tính**: số ngày từ lần thử gần nhất trong nhóm đến hiện tại, lấy nhóm gần nhất. Nhóm chưa từng làm tính là 30 ngày, tối đa 60.
+* **Dải giá trị**: 0 đến 60.
 
-#### 5. prerequisites_met (Cờ đạt điều kiện kiến thức nền tảng)
-* **Ý nghĩa đời thực**: Học viên đã đủ trình độ để tiếp thu bài tập này hay chưa.
-* **Cách tính**: So sánh điểm năng lực học viên với điểm độ phức tạp câu lệnh của bài. Trả về 1 nếu học viên đủ sức tiếp thu, trả về 0 nếu bài quá khó so với trình độ hiện tại.
-* **Dải giá trị**: `Chỉ nhận 2 giá trị nhị phân: 1 (Đạt điều kiện) hoặc 0 (Chưa đạt).`
-* **Ví dụ cụ thể**: Một bạn mới học trình độ 1.1 mà gặp bài đệ quy lồng nhau độ phức tạp 9.0 thì biến này sẽ bằng 0.
-* **Tại sao AI cần đặc trưng này**: Làm chốt chặn an toàn: Ngăn AI không bao giờ gợi ý những bài vượt quá khả năng khiến học viên bị choáng ngợp và nản chí.
+#### 5. prerequisites_met (Đủ kiến thức nền)
+* **Ý nghĩa**: học viên có đủ năng lực để bắt đầu bài này không.
+* **Cách tính**: bằng 1 khi độ phức tạp của bài ≤ `năng lực × 2.85 + 1.15`; riêng bài HARD cần thêm năng lực từ 1.55. Ngược lại bằng 0.
+* **Dải giá trị**: 0 hoặc 1.
 
-### NHÓM 3: BÀI TẬP ĐANG LÀM DỞ VÀ TRẠNG THÁI NỘP BÀI (5 đặc trưng)
+### NHÓM 2: BÀI ĐANG LÀM DỞ (5 đặc trưng)
 
-#### 6. is_in_progress (Cờ bài tập đang làm dở)
-* **Ý nghĩa đời thực**: Bài tập này học viên đã từng bấm chạy thử hoặc nộp bài nhưng chưa vượt qua hoàn toàn hay chưa.
-* **Cách tính**: 1 nếu học viên đã có lịch sử nộp bài này nhưng chưa đúng hoàn toàn; 0 nếu là bài mới tinh chưa từng thử.
-* **Dải giá trị**: `Chỉ nhận 2 giá trị: 1 (Đang dở dang) hoặc 0 (Chưa thử).`
-* **Ví dụ cụ thể**: Hôm qua học viên vừa thử nộp bài này 2 lần mà bị sai thì biến này bằng 1.
-* **Tại sao AI cần đặc trưng này**: Giúp AI phân biệt bài học viên đang dang dở với hàng trăm bài tập mới tinh trong kho.
+Bài "đang làm dở" là bài học viên đã chạy thử hoặc nộp ít nhất một lần nhưng chưa AC. Với bài chưa đụng tới, các đặc trưng 6–9 bằng 0 và đặc trưng 10 bằng 168.
 
-#### 7. problem_failed_submit_count (Số lần nộp chính thức bị sai)
-* **Ý nghĩa đời thực**: Số lần học viên bấm Nộp bài chính thức (SUBMIT) trên chính bài này nhưng nhận kết quả sai.
-* **Cách tính**: Đếm tổng số lượt nộp SUBMIT không đạt trạng thái ACCEPTED trên bài này.
-* **Dải giá trị**: `Từ 0 lần đến 10 lần hoặc hơn.`
-* **Ví dụ cụ thể**: Học viên đã nộp 3 lần và đều bị sai.
-* **Tại sao AI cần đặc trưng này**: Phân biệt giữa bài mới thử 1 lần đang hào hứng với bài đã nộp sai 10 lần đang bế tắc tuyệt vọng. Nếu sai quá nhiều lần (> 4 lần), AI sẽ giảm ưu tiên để học viên đi làm bài dễ hơn trước.
+#### 6. is_in_progress (Bài đang làm dở)
+* **Cách tính**: 1 nếu đang làm dở, 0 nếu chưa đụng tới.
 
-#### 8. problem_best_pass_ratio (Tỷ lệ testcase cao nhất đã vượt qua)
-* **Ý nghĩa đời thực**: Trong các lần nộp bài này, thành tích tốt nhất của học viên là vượt qua được bao nhiêu phần trăm bộ kiểm thử.
-* **Cách tính**: Số testcase đúng cao nhất / Tổng số testcase của bài. Nếu chưa làm bài này bao giờ thì bằng 0.0.
-* **Dải giá trị**: `Từ 0.0 (chưa qua testcase nào) đến 1.0 (qua hết 100%).`
-* **Ví dụ cụ thể**: Bài có 10 testcase, học viên từng nộp được 8 testcase đúng (đạt 0.8) chỉ bị vướng 2 testcase ẩn.
-* **Tại sao AI cần đặc trưng này**: Nếu học viên đã giải được 80% đến 90% bài toán, đây là cơ hội vàng để AI gợi ý làm tiếp vì chỉ cần sửa một chút là xong, mang lại cảm giác giải phóng sự bế tắc.
+#### 7. problem_failed_submit_count (Số lần nộp sai ở bài này)
+* **Cách tính**: số SUBMIT không AC của bài.
+* **Dải giá trị**: từ 0 trở lên.
 
-#### 9. problem_run_to_submit_ratio (Tỷ lệ chạy thử trên nộp thật)
-* **Ý nghĩa đời thực**: Thói quen làm bài của học viên: bấm Chạy thử (RUN) bao nhiêu lần trước khi bấm Nộp chính thức (SUBMIT).
-* **Cách tính**: Số lần bấm RUN / max(1, Số lần bấm SUBMIT).
-* **Dải giá trị**: `Từ 0.0 đến 5.0 hoặc cao hơn.`
-* **Ví dụ cụ thể**: Học viên chạy thử 4 lần rồi mới nộp 1 lần thì tỷ lệ này là 4.0.
-* **Tại sao AI cần đặc trưng này**: Đo lường mức độ cẩn thận và quá trình thử nghiệm của học viên trên bài tập đó.
+#### 8. problem_best_pass_ratio (Tỷ lệ test qua cao nhất)
+* **Ý nghĩa**: học viên đã tiến gần lời giải đến đâu.
+* **Cách tính**: lớn nhất của `số test qua / tổng số test` qua các SUBMIT.
+* **Dải giá trị**: 0 đến 1.
+
+#### 9. problem_run_to_submit_ratio (Tỷ lệ chạy thử trên nộp)
+* **Ý nghĩa**: chạy thử nhiều trước khi nộp là dấu hiệu làm bài cẩn thận.
+* **Cách tính**: số lần RUN / max(1, số lần SUBMIT).
 
 #### 10. hours_since_last_attempt_problem (Số giờ từ lần thử gần nhất)
-* **Ý nghĩa đời thực**: Đã bao nhiêu giờ trôi qua kể từ lần gần nhất học viên đụng vào bài tập này.
-* **Cách tính**: Thời điểm hiện tại trừ đi thời điểm nộp bài gần nhất tính bằng giờ. Nếu bài chưa từng làm thì gán mặc định là 168 giờ (1 tuần).
-* **Dải giá trị**: `Từ 1 giờ đến 168 giờ.`
-* **Ví dụ cụ thể**: Học viên vừa thử làm bài này cách đây 4 giờ.
-* **Tại sao AI cần đặc trưng này**: Nếu vừa mới làm cách đây vài tiếng, đầu óc học viên vẫn còn nhớ đề và luồng tư duy, gợi ý lại lúc này là hiệu quả nhất.
+* **Ý nghĩa**: bài vừa làm hôm qua nên quay lại ngay, khi kiến thức còn mới.
+* **Cách tính**: số giờ từ lần thử gần nhất ở bài này, tối đa 720 (30 ngày). Bài chưa đụng tới là 168 (1 tuần).
 
-### NHÓM 4: NĂNG LỰC CÁ NHÂN VÀ PHÂN LOẠI LỖI (4 đặc trưng)
+### NHÓM 3: NĂNG LỰC VÀ LOẠI LỖI (4 đặc trưng)
 
-#### 11. student_skill_score (Điểm năng lực hiện tại của học viên)
-* **Ý nghĩa đời thực**: Trình độ thực tế hiện tại của học viên dựa trên các bài đã giải được.
-* **Cách tính**: Điểm số thực liên tục từ 1.0 (Mới bắt đầu), 2.0 (Khá) đến 3.0 (Thành thạo chuyên sâu).
-* **Dải giá trị**: `Thang điểm từ 1.0 đến 3.0.`
-* **Ví dụ cụ thể**: Một bạn học viên khá có điểm là 1.85.
-* **Tại sao AI cần đặc trưng này**: Thước đo căn bản nhất đại diện cho đẳng cấp của học viên để so sánh với độ khó bài tập.
+#### 11. student_skill_score (Điểm năng lực)
+* **Ý nghĩa**: trình độ cao nhất học viên đã chứng minh được, không phải trung bình mọi bài đã làm.
+* **Cách tính**: lấy **10 bài khó nhất** đã AC, tính trung bình cấp độ (1, 2, 3) cộng thêm 2 bài "ảo" cấp 1: `(tổng cấp 10 bài khó nhất + 2) / (số bài lấy được + 2)`.
+* **Ví dụ**: AC 8 EASY, 10 MEDIUM, 6 HARD → 10 bài khó nhất là 6 HARD + 4 MEDIUM → `(18 + 8 + 2) / 12 = 2.33`. Chỉ làm bài EASY → 1.0. Mới AC 2 bài HARD → `(6 + 2) / 4 = 2.0`.
+* **Vì sao không lấy trung bình mọi bài**: bản đầu (trước 08/12 chiều) lấy trung bình mọi bài đã AC, nên học viên giỏi càng làm thêm bài dễ thì năng lực càng giảm (ví dụ trên chỉ còn 1.81) và hầu như không bao giờ được gợi ý bài HARD.
+* **Dải giá trị**: 1 đến 3.
 
-#### 12. student_recent_form_rate (Phong độ 10 lần nộp gần nhất)
-* **Ý nghĩa đời thực**: Tỷ lệ nộp bài đúng trong 10 lần nộp bài gần đây nhất của học viên.
-* **Cách tính**: Số bài đúng trong 10 lần nộp gần nhất / 10.
-* **Dải giá trị**: `Từ 0.0 (10 lần gần nhất toàn sai) đến 1.0 (10 lần gần nhất toàn đúng).`
-* **Ví dụ cụ thể**: Học viên đúng 7 trong 10 bài vừa nộp -> phong độ đạt 0.7 (70%).
-* **Tại sao AI cần đặc trưng này**: Nếu học viên đang có phong độ cao (đang vào guồng), AI sẽ tự tin gợi ý bài khó hơn để thử thách. Nếu học viên đang làm sai liên tiếp (xuống tinh thần), AI sẽ giảm độ khó để lấy lại tự tin.
+#### 12. student_recent_form_rate (Phong độ gần đây)
+* **Cách tính**: tỷ lệ AC trong 10 SUBMIT gần nhất. Chưa nộp lần nào thì lấy `1 − tỷ lệ sai nền`.
+* **Dải giá trị**: 0 đến 1.
 
-#### 13. student_topic_syntax_error_rate (Tỷ lệ hay mắc lỗi cú pháp trong chủ đề)
-* **Ý nghĩa đời thực**: Học viên có hay bị lỗi cú pháp lệnh hoặc lỗi thực thi (Runtime Error) khi làm chủ đề này không.
-* **Cách tính**: Số lần bị lỗi cú pháp / Tổng số lần nộp bài trong chủ đề đó.
-* **Dải giá trị**: `Từ 0.0 đến 1.0.`
-* **Ví dụ cụ thể**: Học viên hay quên dấu ngoặc hoặc gõ sai tên cột trong câu lệnh JOIN (tỷ lệ 0.35).
-* **Tại sao AI cần đặc trưng này**: Giúp AI nhận diện học viên đang lúng túng về mặt ngữ pháp câu lệnh, từ đó ưu tiên gợi ý các bài có cấu trúc lệnh ngắn gọn để rèn cú pháp.
+#### 13. student_topic_syntax_error_rate (Tỷ lệ lỗi cú pháp trong chủ đề)
+* **Cách tính**: `smooth(số lần thử lỗi cú pháp, số lần thử, 0.10)`, trung bình các nhóm. Lỗi cú pháp nhận biết từ kết quả chấm: verdict RUNTIME_ERROR với thông báo lỗi MySQL 1064 hoặc có chữ "syntax".
+* **Dải giá trị**: 0 đến 1.
 
-#### 14. student_topic_timeout_rate (Tỷ lệ hay mắc lỗi chạy quá thời gian)
-* **Ý nghĩa đời thực**: Học viên có hay bị máy chấm báo lỗi quá thời gian (Time Limit Exceeded) trong chủ đề này không.
-* **Cách tính**: Số lần bị lỗi quá thời gian / Tổng số lần nộp bài trong chủ đề đó.
-* **Dải giá trị**: `Từ 0.0 đến 1.0.`
-* **Ví dụ cụ thể**: Học viên viết câu lệnh tích Descartes làm chậm đơ cơ sở dữ liệu khiến máy chấm ngắt kết nối.
-* **Tại sao AI cần đặc trưng này**: Giúp AI biết học viên đang gặp vấn đề về tối ưu hóa hiệu năng, từ đó gợi ý các bài rèn kỹ năng viết câu truy vấn chạy nhanh.
+#### 14. student_topic_timeout_rate (Tỷ lệ quá thời gian trong chủ đề)
+* **Cách tính**: `smooth(số lần thử TIME_LIMIT_EXCEEDED, số lần thử, 0.05)`, trung bình các nhóm.
+* **Dải giá trị**: 0 đến 1.
 
-### NHÓM 5: ĐẶC TRƯNG CẤU TRÚC VÀ ĐỘ KHÓ BÀI TẬP (4 đặc trưng)
+### NHÓM 4: ĐẶC ĐIỂM BÀI TẬP (4 đặc trưng)
 
-#### 15. problem_difficulty_level (Cấp độ khó của bài tập)
-* **Ý nghĩa đời thực**: Nhãn độ khó do người tạo bài tập gắn sẵn ban đầu.
-* **Cách tính**: Quy đổi: EASY = 1, MEDIUM = 2, HARD = 3.
-* **Dải giá trị**: `Chỉ nhận 3 giá trị nguyên: 1, 2 hoặc 3.`
-* **Ví dụ cụ thể**: Bài tập có nhãn MEDIUM thì con số này là 2.
-* **Tại sao AI cần đặc trưng này**: Làm khung định vị độ khó cơ bản của bài tập.
+#### 15. problem_difficulty_level (Cấp độ khó)
+* **Cách tính**: EASY = 1, MEDIUM = 2, HARD = 3.
 
-#### 16. difficulty_gap (Khoảng cách độ khó giữa bài tập và học viên)
-* **Ý nghĩa đời thực**: Độ chênh lệch giữa độ khó thực sự của bài tập và trình độ hiện tại của học viên.
-* **Cách tính**: Độ khó thực tế của bài trừ đi Điểm năng lực của học viên.
-* **Dải giá trị**: `Có thể âm (bài quá dễ) hoặc dương (bài khó hơn học viên). Mức đẹp nhất là quanh khoảng +0.10 đến +0.25 (hơi khó hơn một chút).`
-* **Ví dụ cụ thể**: Bài khó mức 2.0 mà học viên trình độ 1.85 thì khoảng cách là 2.0 - 1.85 = +0.15.
-* **Tại sao AI cần đặc trưng này**: Đặc trưng quan trọng nhất của mô hình (đóng góp tới 13.92%): Đảm bảo học viên luôn được học trong Vùng phát triển gần nhất, không quá dễ gây chán và không quá khó gây nản.
+#### 16. difficulty_gap (Khoảng cách độ khó)
+* **Ý nghĩa**: bài khó hơn hay dễ hơn năng lực của học viên bao nhiêu.
+* **Cách tính**: `độ khó hiệu dụng − năng lực`, với `độ khó hiệu dụng = 0.55 × cấp độ + 0.45 × (độ phức tạp / 3.33)`. Số dương là bài khó hơn năng lực, số âm là dễ hơn.
 
-#### 17. problem_query_complexity_score (Điểm độ phức tạp câu lệnh SQL)
-* **Ý nghĩa đời thực**: Điểm định lượng độ phức tạp cấu trúc thực sự của câu lệnh giải chuẩn trên thang điểm 10.
-* **Cách tính**: Tính từ số phép JOIN, Subquery, CTE, Window function, Group by, Case when, số lượng bảng theo công thức tải nhận thức.
-* **Dải giá trị**: `Từ 1.0 đến 10.0.`
-* **Ví dụ cụ thể**: Một bài dùng 2 phép JOIN và 1 câu SELECT lồng có điểm là 4.5.
-* **Tại sao AI cần đặc trưng này**: Phản ánh độ phức tạp kỹ thuật chính xác hơn rất nhiều so với nhãn độ khó tĩnh chỉ có 3 nấc.
+#### 17. problem_query_complexity_score (Độ phức tạp câu lệnh)
+* **Cách tính**: điểm 1–10 tính từ lời giải chuẩn (PHẦN 1, Block 3). Bài mới chưa có trong `problems_meta.json` dùng trung bình theo độ khó: 2.99 / 6.61 / 9.0.
 
-#### 18. problem_expected_fail_rate (Tỷ lệ làm sai kỳ vọng ban đầu của bài)
-* **Ý nghĩa đời thực**: Dự đoán trước xem bài này sẽ có khoảng bao nhiêu phần trăm học viên nộp bài bị sai.
-* **Cách tính**: Tính kết hợp từ điểm phức tạp câu lệnh, cấp độ khó, tỷ lệ testcase ẩn và bẫy giá trị rỗng.
-* **Dải giá trị**: `Từ 0.12 (12%) đến 0.88 (88%).`
-* **Ví dụ cụ thể**: Một bài có nhiều bẫy giá trị NULL và 90% testcase ẩn có tỷ lệ trượt kỳ vọng là 0.75 (75%).
-* **Tại sao AI cần đặc trưng này**: Giúp hệ thống biết trước bài này có hiểm hóc hay không ngay cả khi chưa có bất kỳ học viên nào nộp bài.
+#### 18. problem_expected_fail_rate (Tỷ lệ trượt kỳ vọng)
+* **Cách tính**: tính từ lời giải chuẩn ở Block 3, trong khoảng 0.12–0.88. Bài mới dùng 0.45 / 0.71 / 0.85 theo độ khó. Khi train lại hằng đêm, ai-service thay giá trị này bằng tỷ lệ sai thật của bài (làm trơn về giá trị ban đầu) nếu bài đã có người nộp.
 
 ---
 
-## PHẦN 3: GIẢI THÍCH CHI TIẾT TỪNG BLOCK (CELL) MÃ NGUỒN TRONG NOTEBOOK
+## PHẦN 3: NOTEBOOK MỚI KHÁC NOTEBOOK CŨ Ở ĐÂU?
 
-## BLOCK 1: Nạp các thư viện cần thiết
-**Mục đích**: Khai báo các bộ công cụ lập trình Python cần dùng cho toàn bộ chương trình.
+Thuật toán chính vẫn là GBDT (Gradient Boosting) với tham số gần như cũ. Khác biệt nằm ở dữ liệu vào và cách mô hình được dùng trong hệ thống.
+
+| Nội dung | Bản cũ | Bản mới |
+|---|---|---|
+| Nơi đặt code | Mọi hàm viết thẳng trong notebook | Notebook gọi code chung của ai-service (`app/features/recommendations`), số liệu chính là của mô hình đang chạy |
+| Bộ đặc trưng | Bộ ở mục 6 của bản v3 | Bộ 18 đặc trưng Random Forest ở đầu notebook cũ (quyết định 08/12) |
+| Chủ đề | 51 nhãn gốc | Gộp thành 14 nhóm |
+| Hồ sơ học viên giả lập | Sinh thẳng các tỷ lệ | Sinh dạng số đếm như submission thật, rồi đi qua cùng hàm `feature_row` |
+| Bài đang làm dở trong dữ liệu | Khoảng 2% | Khoảng 6% |
+| Năng lực học viên giả | Gán thẳng theo persona (giỏi 2.25–3.0) | Tính từ bài đã giải bằng cùng công thức với học viên thật (10 bài khó nhất) |
+| Mô hình | Random Forest (notebook), GBDT v3 (script riêng) | HistGradientBoosting là mô hình chính, Random Forest chỉ để đối chứng |
+| Xếp hạng | Theo xác suất, nhiều bài cùng gần 100% | Theo log-odds, tối đa 2 bài mỗi nhóm chủ đề |
+| Kiểm tra chéo 5 phần, đường cong theo độ sâu cây | Có | Bỏ, vì tham số đã chốt và dữ liệu khởi tạo chỉ là bước đầu |
+| Học từ dữ liệu thật | Không | Train lại hằng đêm bằng nhãn thật từ backend (PHẦN 5) |
+| Đầu ra | `rf_recommender_v2.joblib`, `gbdt_recommender_v3.joblib`, các tệp CSV | `ai-service/app/features/recommendations/assets/gbdt_bootstrap.joblib` và `problems_meta.json`, sinh bằng `train_bootstrap.py` |
+
+**Lưu ý khi trình bày kết quả**: nhãn của dữ liệu khởi tạo sinh từ luật sư phạm, nên AUC 0.998 nghĩa là GBDT tái hiện tốt luật của giáo viên, chưa phải chất lượng gợi ý thật. Chất lượng thật được đo khi train lại bằng dữ liệu thật.
+
+---
+
+## PHẦN 4: GIẢI THÍCH CHI TIẾT TỪNG BLOCK (CELL) MÃ NGUỒN TRONG NOTEBOOK
+
+Notebook có 6 mục. Mục 1–2 (Block 1–6) trích xuất đặc trưng từ 323 tệp bài, mục 3 (Block 7–9) định nghĩa đặc trưng, mục 4 (Block 10–11) sinh dữ liệu khởi tạo, mục 5 (Block 12–14) huấn luyện và đánh giá, mục 6 (Block 15) thử gợi ý.
+
+---
+
+## BLOCK 1: Nạp thư viện và mã nguồn của ai-service
+**Mục đích**: Khai báo thư viện Python và nạp trực tiếp các hàm của module gợi ý bài trong ai-service, để notebook chạy đúng code mà hệ thống dùng thật.
 
 ```python
+import glob
+import json
 import os
 import re
-import json
-import glob
-import random
-import joblib
-import warnings
+import sys
+from collections import Counter
+from datetime import timedelta
+
+import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
-import matplotlib
-import matplotlib.pyplot as plt
-from sklearn.model_selection import train_test_split, StratifiedKFold, cross_validate, validation_curve
 from sklearn.ensemble import RandomForestClassifier
-from sklearn.metrics import (
-    accuracy_score, precision_score, recall_score, f1_score,
-    roc_auc_score, roc_curve, confusion_matrix, classification_report
-)
+from sklearn.metrics import confusion_matrix, roc_curve
+from sklearn.model_selection import train_test_split
 
-warnings.filterwarnings("ignore")
-random.seed(42)
-np.random.seed(42)
-print("Đã nạp thành công toàn bộ thư viện cốt lõi.")
-```
+AI_SERVICE_DIR = os.path.abspath("..")
+sys.path.insert(0, AI_SERVICE_DIR)
 
-### Giải thích chi tiết từng câu lệnh:
-* **`import os, glob`**:
-  Thư viện có sẵn của Python để tương tác với hệ điều hành và quét danh sách các tệp tin trong thư mục.
-* **`import re`**:
-  Regular Expression (Biểu thức chính quy) dùng để tìm kiếm các từ khóa SQL và bóc tách văn bản trong tệp Markdown.
-* **`import json`**:
-  Dùng để đọc và ghi dữ liệu dạng JSON (tương tự như bảng từ điển lưu thông tin bài tập).
-* **`import random`**:
-  Thư viện sinh số ngẫu nhiên cơ bản của Python.
-* **`import joblib`**:
-  Công cụ đóng gói và nén mô hình học máy thành tệp tin nhị phân (.joblib) để nạp vào backend dùng lại.
-* **`import numpy as np`**:
-  Thư viện toán học xử lý mảng và ma trận số cực mạnh trong Python. Viết tắt là np để viết ngắn hơn.
-* **`import pandas as pd`**:
-  Thư viện quản lý dữ liệu dạng bảng (DataFrame) tương tự như trang tính Excel. Viết tắt là pd.
-* **`import matplotlib.pyplot as plt`**:
-  Thư viện vẽ biểu đồ và đồ thị trực quan số một của Python. Viết tắt là plt.
-* **`from sklearn.model_selection import ...`**:
-  Lấy các hàm chia tách dữ liệu (train_test_split), chia phần kiểm tra chéo (StratifiedKFold) và vẽ đường cong học tập (validation_curve).
-* **`from sklearn.ensemble import RandomForestClassifier`**:
-  Lấy thuật toán học máy Rừng ngẫu nhiên (Random Forest) chuyên dùng phân loại nhãn.
-* **`from sklearn.metrics import ...`**:
-  Lấy các hàm chấm điểm độ chính xác (accuracy, precision, recall, f1, roc_auc, ma trận nhầm lẫn confusion_matrix).
-* **`random.seed(42), np.random.seed(42)`**:
-  Cố định con số hạt giống ngẫu nhiên (42). Điều này cực kỳ quan trọng: nó giúp máy tính của bạn mỗi lần chạy lại đều ra cùng một kết quả giống hệt nhau, không bị ngẫu nhiên làm thay đổi số liệu.
+from app.features.recommendations import bootstrap
+from app.features.recommendations.catalog import make_problem, topic_counts
+from app.features.recommendations.features import FEATURES, smooth
+from app.features.recommendations.model import GBDT_PARAMS, ModelBundle, evaluate, train
+from app.features.recommendations.service import rank
+from app.features.recommendations.store import BOOTSTRAP_PATH
+from app.features.recommendations.topics import TOPIC_GROUPS
 
-> **Ý nghĩa thực tế**: Tóm lại: Khối này giống như việc bạn mở hộp đồ nghề, lấy ra kìm, búa, thước đo và cố định số đo ban đầu để bắt đầu làm việc.
-
----
-
-## BLOCK 2: Cài đặt hiển thị đồ thị
-**Mục đích**: Chỉnh sửa giao diện biểu đồ để khi vẽ ra trông đẹp mắt, rõ ràng và không bị lỗi phông chữ tiếng Việt.
-
-```python
+SEED = 42
 plt.rcParams["font.sans-serif"] = ["Segoe UI", "DejaVu Sans", "Arial"]
 plt.rcParams["axes.unicode_minus"] = False
-plt.rcParams["figure.figsize"] = (11, 5)
 plt.rcParams["figure.dpi"] = 110
-print("Đã thiết lập cấu hình đồ họa trực quan.")
+print("Đã nạp thư viện và mã nguồn module gợi ý bài của ai-service.")
+```
+
+**Kết quả khi chạy:**
+```text
+Đã nạp thư viện và mã nguồn module gợi ý bài của ai-service.
 ```
 
 ### Giải thích chi tiết từng câu lệnh:
-* **`plt.rcParams['font.sans-serif'] = ['Segoe UI', 'DejaVu Sans', 'Arial']`**:
-  Chọn các phông chữ phổ biến có sẵn trên Windows và Linux hỗ trợ tiếng Việt có dấu, tránh bị lỗi ô vuông.
-* **`plt.rcParams['axes.unicode_minus'] = False`**:
-  Đảm bảo dấu trừ (-) trên trục tọa độ không bị hiển thị thành ký tự lạ.
-* **`plt.rcParams['figure.figsize'] = (11, 5)`**:
-  Kích thước mặc định của mỗi bức hình là chiều rộng 11 inch và chiều cao 5 inch.
-* **`plt.rcParams['figure.dpi'] = 110`**:
-  Độ phân giải hiển thị (Dots Per Inch) đạt 110 điểm ảnh giúp hình ảnh sắc nét trên màn hình.
+* **`import glob, json, os, re, sys`**:
+  Thư viện có sẵn của Python: quét tệp trong thư mục, đọc ghi JSON, xử lý đường dẫn, biểu thức chính quy và chỉnh `sys.path`.
+* **`from collections import Counter`**:
+  Đếm số lần xuất hiện của từng nhãn topic gốc (dùng ở Block 8).
+* **`import matplotlib.pyplot as plt, numpy as np, pandas as pd`**:
+  Vẽ biểu đồ, tính toán mảng số và quản lý dữ liệu dạng bảng.
+* **`from sklearn.ensemble import RandomForestClassifier`**:
+  Chỉ dùng làm mô hình đối chứng. Mô hình chính là GBDT nằm trong `model.py` của ai-service.
+* **`from sklearn.metrics import confusion_matrix, roc_curve`** và **`train_test_split`**:
+  Vẽ ma trận nhầm lẫn, đường cong ROC và chia tập train/test.
+* **`AI_SERVICE_DIR = os.path.abspath(".."); sys.path.insert(0, AI_SERVICE_DIR)`**:
+  Notebook nằm trong `ai-service/problems-recommendation`, nên thư mục cha chính là `ai-service`. Thêm thư mục này vào đầu `sys.path` để Python tìm thấy package `app`.
+* **`from app.features.recommendations import ...`**:
+  Nạp các thành phần dùng chung với ai-service:
+  * `bootstrap`: sinh học viên giả lập và gán nhãn bằng luật sư phạm.
+  * `make_problem`, `topic_counts` (catalog.py): tạo đối tượng bài tập và đếm số bài theo nhóm chủ đề.
+  * `FEATURES`, `smooth` (features.py): danh sách 18 đặc trưng và hàm làm trơn Bayes.
+  * `GBDT_PARAMS`, `ModelBundle`, `evaluate`, `train` (model.py): tham số, đóng gói, đánh giá và huấn luyện mô hình.
+  * `rank` (service.py): hàm xếp hạng mà API `/recommendations` dùng.
+  * `BOOTSTRAP_PATH` (store.py): đường dẫn tệp mô hình khởi tạo `assets/gbdt_bootstrap.joblib`.
+  * `TOPIC_GROUPS` (topics.py): bảng gộp 51 nhãn topic thành 14 nhóm.
+* **`SEED = 42`**:
+  Hạt giống ngẫu nhiên cố định, mỗi lần chạy lại đều ra cùng số liệu.
+* **`plt.rcParams[...]`**:
+  Chọn phông chữ có dấu tiếng Việt, tránh lỗi dấu trừ trên trục và đặt độ phân giải hình 110 dpi. Bản cũ để phần này ở một block riêng.
 
-> **Ý nghĩa thực tế**: Tóm lại: Thiết lập bảng vẽ và bút vẽ chuẩn để đồ thị xuất ra rõ nét và đọc được chữ tiếng Việt.
+> **Ý nghĩa thực tế**: Mở hộp đồ nghề. Khác bản cũ ở chỗ đồ nghề chính (đặc trưng, sinh dữ liệu, huấn luyện, xếp hạng) không viết lại trong notebook mà lấy thẳng từ ai-service.
 
 ---
 
-## BLOCK 3: Hàm đọc và bóc tách từng tệp bài tập Markdown
-**Mục đích**: Tự động đọc nội dung văn bản của 1 bài tập SQL và tách ra thành các thông tin có cấu trúc.
+## BLOCK 2: Hàm đọc và bóc tách từng tệp bài tập Markdown
+**Mục đích**: Đọc một tệp bài tập Markdown, lấy siêu dữ liệu (tiêu đề, slug, độ khó, topic), câu lệnh SQL giải chuẩn, lệnh tạo bảng và số testcase. Block này giữ nguyên từ bản cũ.
 
 ```python
 def parse_problem_markdown_blocks(raw_content):
@@ -321,12 +299,12 @@ def parse_problem_markdown_blocks(raw_content):
 * **`return { ... }`**:
   Trả về một từ điển (dictionary) chứa tất cả các thông tin sạch sẽ đã được trích xuất.
 
-> **Ý nghĩa thực tế**: Tóm lại: Biến một bài tập dạng file chữ lộn xộn thành một gói dữ liệu gọn gàng gồm: tiêu đề, độ khó, câu lệnh giải, cấu trúc bảng và số testcase.
+> **Ý nghĩa thực tế**: Biến một bài tập dạng file chữ thành một gói dữ liệu gọn gàng gồm tiêu đề, độ khó, câu lệnh giải, cấu trúc bảng và số testcase.
 
 ---
 
-## BLOCK 4: Hàm đo độ phức tạp của câu lệnh SQL giải chuẩn
-**Mục đích**: Phân tích câu lệnh SQL giải chuẩn để tính ra điểm độ phức tạp (1.0 đến 10.0) và tỷ lệ trượt kỳ vọng ban đầu.
+## BLOCK 3: Hàm đo độ phức tạp của câu lệnh SQL giải chuẩn
+**Mục đích**: Phân tích câu lệnh SQL giải chuẩn để tính điểm độ phức tạp (1.0 đến 10.0) và tỷ lệ trượt kỳ vọng ban đầu. Block này giữ nguyên từ bản cũ.
 
 ```python
 DIFFICULTY_MAP = {"EASY": 1, "MEDIUM": 2, "HARD": 3}
@@ -380,7 +358,7 @@ def compute_solution_structural_features(parsed_info):
 * **`DIFFICULTY_MAP = {'EASY': 1, 'MEDIUM': 2, 'HARD': 3}`**:
   Quy đổi chữ Dễ, Trung bình, Khó thành số nguyên 1, 2, 3 để máy tính làm toán.
 * **`def compute_solution_structural_features(parsed_info):`**:
-  Định nghĩa hàm nhận vào thông tin đã bóc tách từ Block 3.
+  Định nghĩa hàm nhận vào thông tin đã bóc tách từ Block 2.
 * **`sql_upper = parsed_info['sql_solution'].upper()`**:
   Chuyển toàn bộ câu lệnh giải sang chữ hoa để tìm từ khóa không phân biệt hoa thường.
 * **`table_count = max(1, len(re.findall(r'\bCREATE\s+TABLE\b', schema_upper)))`**:
@@ -402,16 +380,16 @@ def compute_solution_structural_features(parsed_info):
 * **`return { ... }`**:
   Trả về gói 6 đặc trưng kỹ thuật thực tế của bài tập.
 
-> **Ý nghĩa thực tế**: Tóm lại: Đóng vai trò như một chuyên gia soi câu lệnh: đếm xem có bao nhiêu Join, Subquery, Window function để chấm điểm bài này phức tạp bao nhiêu điểm trên thang 10.
+> **Ý nghĩa thực tế**: Đóng vai trò chuyên gia soi câu lệnh: đếm số Join, Subquery, Window function để chấm bài này phức tạp bao nhiêu điểm trên thang 10.
 
 ---
 
-## BLOCK 5: Quét 323 bài tập và lưu vào tệp JSON
-**Mục đích**: Chạy hàm ở Block 3 và Block 4 cho toàn bộ 323 tệp bài tập và lưu lại thành 1 tệp dữ liệu duy nhất.
+## BLOCK 4: Quét 323 bài tập và lưu vào tệp JSON
+**Mục đích**: Chạy Block 2 và Block 3 cho toàn bộ tệp bài tập và lưu thành một tệp danh mục duy nhất.
 
 ```python
-PROBLEMS_DIR = r"d:\PROJECT\SHAWNIX-SEEQL\.vscode\generated_problems_vn"
-EXTRACTED_JSON_PATH = r"d:\PROJECT\SHAWNIX-SEEQL\.vscode\recommendation_ml\extracted_problems_vn.json"
+PROBLEMS_DIR = os.path.join(AI_SERVICE_DIR, "..", "data", "problems")
+EXTRACTED_JSON_PATH = "extracted_problems_vn.json"
 
 md_files = sorted(glob.glob(os.path.join(PROBLEMS_DIR, "*.md")))
 catalog = []
@@ -441,30 +419,32 @@ print(f"Đã trích xuất thành công {len(catalog)} tệp bài tập thực t
 print(f"Đã cập nhật tệp danh mục tại: {EXTRACTED_JSON_PATH}")
 ```
 
-### Giải thích chi tiết từng câu lệnh:
-* **`PROBLEMS_DIR = ...`**:
-  Đường dẫn tới thư mục chứa 323 tệp bài tập markdown.
-* **`EXTRACTED_JSON_PATH = ...`**:
-  Đường dẫn tệp JSON đầu ra để lưu kết quả.
-* **`md_files = sorted(glob.glob(os.path.join(PROBLEMS_DIR, '*.md')))`**:
-  Lấy danh sách tất cả các tệp có đuôi .md và sắp xếp theo thứ tự chữ cái.
-* **`catalog = []`**:
-  Tạo một danh sách rỗng để chứa thông tin của tất cả bài tập.
-* **`for idx, file_path in enumerate(md_files, start=1):`**:
-  Duyệt qua từng tệp một: mở tệp ra đọc, gọi 2 hàm ở Block 3 và 4, gom thành 1 bản ghi bài tập hoàn chỉnh.
-* **`catalog.append(problem_record)`**:
-  Thêm bài tập vừa phân tích xong vào danh sách catalog.
-* **`with open(EXTRACTED_JSON_PATH, 'w', encoding='utf-8') as f: json.dump(catalog, f, ...)`**:
-  Lưu toàn bộ danh mục 323 bài vào tệp JSON với định dạng tiếng Việt rõ đẹp.
-* **`print(...)`**:
-  In thông báo đã trích xuất thành công 323 tệp bài tập.
+**Kết quả khi chạy:**
+```text
+Đã trích xuất thành công 323 tệp bài tập thực tế.
+Đã cập nhật tệp danh mục tại: extracted_problems_vn.json
+```
 
-> **Ý nghĩa thực tế**: Tóm lại: Chấm điểm toàn bộ 323 bài tập trong kho và cất vào một tệp sổ cái (JSON) để dùng dần, từ nay không phải đọc lại từng file chữ nữa.
+### Giải thích chi tiết từng câu lệnh:
+* **`PROBLEMS_DIR = os.path.join(AI_SERVICE_DIR, "..", "data", "problems")`**:
+  Thư mục bài tập `data/problems` ở gốc repo. Bản cũ trỏ tới đường dẫn tuyệt đối trên máy (`d:\PROJECT\...\.vscode\generated_problems_vn`), nay dùng đường dẫn tương đối nên chạy được trên máy khác.
+* **`EXTRACTED_JSON_PATH = "extracted_problems_vn.json"`**:
+  Tệp JSON đầu ra, nằm ngay cạnh notebook.
+* **`md_files = sorted(glob.glob(...))`**:
+  Lấy mọi tệp `.md` và sắp theo tên, để `problem_id` (1, 2, 3, ...) ổn định giữa các lần chạy.
+* **`for idx, file_path in enumerate(md_files, start=1):`**:
+  Với từng tệp: đọc nội dung, gọi `parse_problem_markdown_blocks` và `compute_solution_structural_features`, gộp thành một bản ghi.
+* **`json.dump(catalog, f, ensure_ascii=False, indent=2)`**:
+  Lưu danh mục, giữ nguyên chữ tiếng Việt.
+
+**Lưu ý**: `problem_id` ở đây chỉ là số thứ tự trong notebook. Khi chạy thật, ai-service lấy bài từ backend (id thật trong MySQL) và ghép độ phức tạp, tỷ lệ trượt kỳ vọng theo **slug** từ tệp `app/features/recommendations/assets/problems_meta.json` (do `train_bootstrap.py` sinh ra). Bài mới chưa có trong tệp này dùng giá trị trung bình theo độ khó: phức tạp 2.99 / 6.61 / 9.0 và tỷ lệ trượt 0.45 / 0.71 / 0.85 cho EASY / MEDIUM / HARD (đúng bảng thống kê ở Block 5).
+
+> **Ý nghĩa thực tế**: Chấm điểm toàn bộ kho bài một lần và cất vào sổ cái JSON để dùng dần.
 
 ---
 
-## BLOCK 6: Bảng thống kê đặc trưng theo độ khó
-**Mục đích**: Kiểm tra xem kết quả vừa trích xuất có đúng thực tế hay không bằng cách tính trung bình theo từng cấp độ.
+## BLOCK 5: Bảng thống kê đặc trưng theo độ khó
+**Mục đích**: Kiểm tra kết quả trích xuất có hợp lý không bằng cách tính trung bình theo từng cấp độ khó.
 
 ```python
 catalog_df = pd.DataFrame(catalog)
@@ -485,22 +465,34 @@ print("Thống kê trung bình các đặc trưng trích xuất theo cấp độ
 print(catalog_df.groupby("difficulty")[summary_cols].mean().round(2).to_string())
 ```
 
+**Kết quả khi chạy:**
+```text
+Thống kê trung bình các đặc trưng trích xuất theo cấp độ khó:
+            problem_table_count  problem_join_subquery_count  problem_query_complexity_score  problem_hidden_test_ratio  problem_edge_trap_score  problem_expected_fail_rate
+difficulty                                                                                                                                                                  
+EASY                       1.37                         0.61                            2.99                       0.90                     0.16                        0.45
+HARD                       1.48                         3.39                            9.00                       0.91                     0.33                        0.85
+MEDIUM                     1.46                         1.86                            6.61                       0.91                     0.19                        0.71
+```
+
 ### Giải thích chi tiết từng câu lệnh:
 * **`catalog_df = pd.DataFrame(catalog)`**:
-  Chuyển danh sách bài tập thành bảng dữ liệu DataFrame của Pandas để dễ thao tác tính toán.
-* **`topic_problem_counts = {}`**:
-  Đếm xem mỗi chủ đề (ví dụ JOIN, BASIC, WINDOW FUNCTION) có tổng cộng bao nhiêu bài trong kho.
-* **`summary_cols = ['problem_table_count', 'problem_join_subquery_count', ...]`**:
-  Chọn các cột đặc trưng quan trọng cần xem thống kê.
-* **`print(catalog_df.groupby('difficulty')[summary_cols].mean().round(2).to_string())`**:
-  Gom nhóm theo độ khó EASY, MEDIUM, HARD và tính giá trị trung bình làm tròn 2 chữ số thập phân.
+  Chuyển danh mục bài thành bảng Pandas.
+* **`topic_problem_counts`**:
+  Đếm số bài của từng nhãn topic gốc, dùng để vẽ biểu đồ ở Block 6.
+* **`summary_cols = [...]`**:
+  Sáu cột đặc trưng cấu trúc cần xem.
+* **`catalog_df.groupby("difficulty")[summary_cols].mean().round(2)`**:
+  Gom theo EASY / MEDIUM / HARD rồi lấy trung bình.
 
-> **Ý nghĩa thực tế**: Tóm lại: In bảng nghiệm thu: xem trung bình bài Dễ phức tạp bao nhiêu điểm, bài Khó phức tạp bao nhiêu điểm để chắc chắn dữ liệu phân hóa hợp lý.
+Kết quả cho thấy dữ liệu phân hóa đúng chiều: điểm phức tạp tăng 2.99 → 6.61 → 9.00 và tỷ lệ trượt kỳ vọng tăng 0.45 → 0.71 → 0.85 từ dễ đến khó.
+
+> **Ý nghĩa thực tế**: Bảng nghiệm thu: bài khó phải phức tạp hơn và dễ trượt hơn bài dễ.
 
 ---
 
-## BLOCK 7: Vẽ 3 biểu đồ trực quan hóa kho bài tập
-**Mục đích**: Vẽ hình ảnh minh họa về kho bài tập để báo cáo và kiểm tra độ cân bằng dữ liệu.
+## BLOCK 6: Vẽ 3 biểu đồ trực quan hóa kho bài tập
+**Mục đích**: Vẽ cơ cấu độ khó, các topic phổ biến nhất và phân phối điểm phức tạp. Block này giữ nguyên từ bản cũ.
 
 ```python
 fig, axes = plt.subplots(1, 3, figsize=(15, 4.5))
@@ -542,923 +534,430 @@ plt.show()
 * **`plt.tight_layout(); plt.show()`**:
   Tự động căn chỉnh khoảng cách và xuất hình ảnh ra màn hình.
 
-> **Ý nghĩa thực tế**: Tóm lại: Xuất 3 bức tranh trực quan về kho bài tập: biểu đồ tròn độ khó, biểu đồ các chủ đề phổ biến nhất và biểu đồ phân phối điểm phức tạp.
+> **Ý nghĩa thực tế**: Ba bức tranh tổng quan về kho bài để đưa vào báo cáo.
 
 ---
 
-## BLOCK 8: Định nghĩa danh sách 18 đặc trưng
-**Mục đích**: Khai báo tên của 18 tiêu chí (Features) mà mô hình AI sẽ dùng để ra quyết định.
+## BLOCK 7: Danh sách 18 đặc trưng
+**Mục đích**: In bảng 18 đặc trưng theo đúng thứ tự mô hình nhận, kèm nhóm sư phạm của từng đặc trưng.
 
 ```python
-FEATURES_18 = [
-    "student_topic_fail_rate",
-    "student_topic_coverage_ratio",
-    "weak_topic_overlap_ratio",
-    "days_since_last_practice_topic",
-    "prerequisites_met",
-    "is_in_progress",
-    "problem_failed_submit_count",
-    "problem_best_pass_ratio",
-    "problem_run_to_submit_ratio",
-    "hours_since_last_attempt_problem",
-    "student_skill_score",
-    "student_recent_form_rate",
-    "student_topic_syntax_error_rate",
-    "student_topic_timeout_rate",
-    "problem_difficulty_level",
-    "difficulty_gap",
-    "problem_query_complexity_score",
-    "problem_expected_fail_rate"
-]
-print(f"Tổng số đặc trưng đầu vào của mô hình: {len(FEATURES_18)} đặc trưng.")
-```
-
-### Giải thích chi tiết từng câu lệnh:
-* **`FEATURES_18 = [ ... ]`**:
-  Khai báo danh sách gồm đúng 18 chuỗi ký tự tên các cột:
-* **`student_topic_fail_rate, student_topic_coverage_ratio, ...`**:
-  4 chỉ số về chủ đề của học viên.
-* **`prerequisites_met`**:
-  1 chỉ số kiểm tra đã đủ kiến thức nền tảng chưa (1 là đạt, 0 là chưa).
-* **`is_in_progress, problem_failed_submit_count, ...`**:
-  5 chỉ số theo dõi bài tập học viên đang làm dở.
-* **`student_skill_score, student_recent_form_rate, ...`**:
-  4 chỉ số về năng lực cá nhân và loại lỗi hay gặp (cú pháp, quá thời gian).
-* **`problem_difficulty_level, difficulty_gap, ...`**:
-  4 chỉ số về độ khó bài tập, khoảng cách độ khó và độ phức tạp câu lệnh.
-
-> **Ý nghĩa thực tế**: Tóm lại: Liệt kê 18 tiêu chí chấm điểm như một bản tiêu chuẩn đánh giá: xem học viên có hợp với bài tập này hay không.
-
----
-
-## BLOCK 9: Hàm làm trơn Bayes và kiểm tra điều kiện tiên quyết động
-**Mục đích**: Giải quyết bài toán chủ đề mới/ít dữ liệu và kiểm tra xem học viên có đủ sức làm bài khó hay không.
-
-```python
-def bayesian_smooth_rate(fail_count, total_attempts, prior_rate, m=5.0):
-    return round(float((fail_count + m * prior_rate) / (total_attempts + m)), 3)
-
-def check_dynamic_prerequisites(student_skill_score, query_complexity_score, difficulty_level):
-    max_allowed_complexity = student_skill_score * 2.85 + 1.15
-    if difficulty_level == 3 and student_skill_score < 1.55:
-        return 0
-    return 1 if query_complexity_score <= max_allowed_complexity else 0
-
-print("Ví dụ làm trơn Bayes khi nộp sai 1 trên 1 lần đầu với tỷ lệ nền 0.35:", bayesian_smooth_rate(1, 1, 0.35))
-print("Ví dụ làm trơn Bayes khi chưa từng gặp chủ đề mới với 0 trên 0 lần:", bayesian_smooth_rate(0, 0, 0.35))
-```
-
-### Giải thích chi tiết từng câu lệnh:
-* **`def bayesian_smooth_rate(fail_count, total_attempts, prior_rate, m=5.0):`**:
-  Hàm làm trơn Bayes: nhận số lần sai, tổng số lần làm, tỷ lệ sai nền tảng và hệ số quán tính m=5.0.
-* **`return round(float((fail_count + m * prior_rate) / (total_attempts + m)), 3)`**:
-  Công thức Bayes: Nếu mới nộp 1 lần bị sai, tỷ lệ không bị nhảy lên 100% mà được kéo về gần mức sai trung bình của học viên. Tránh bị sốc dữ liệu.
-* **`def check_dynamic_prerequisites(student_skill_score, query_complexity_score, difficulty_level):`**:
-  Hàm kiểm tra điều kiện tiên quyết động.
-* **`max_allowed_complexity = student_skill_score * 2.85 + 1.15`**:
-  Tính mức độ phức tạp tối đa mà học viên có thể tiếp thu được dựa trên điểm năng lực hiện tại.
-* **`if difficulty_level == 3 and student_skill_score < 1.55: return 0`**:
-  Nếu bài là HARD mà học viên vẫn còn ở mức mới bắt đầu (< 1.55) thì chặn lại ngay (trả về 0).
-* **`return 1 if query_complexity_score <= max_allowed_complexity else 0`**:
-  Nếu câu lệnh vừa sức thì trả về 1 (đủ điều kiện), nếu quá sức thì trả về 0.
-
-> **Ý nghĩa thực tế**: Tóm lại: Cung cấp 2 công cụ thông minh: một công cụ giúp làm mượt tỷ lệ sai khi gặp chủ đề mới, và một công cụ làm 'bảo vệ' ngăn học viên mới bị đẩy vào bài quá khó.
-
----
-
-## BLOCK 10: Hàm sinh hồ sơ học viên giả lập đa dạng
-**Mục đích**: Tạo ra một học viên ảo với đầy đủ lịch sử làm bài để phục vụ sinh dữ liệu huấn luyện mô hình.
-
-```python
-ALL_TOPICS = sorted(list(topic_problem_counts.keys()))
-
-def generate_simulated_student(student_id):
-    skill_score = round(float(np.random.choice(
-        [np.random.uniform(1.0, 1.65), np.random.uniform(1.65, 2.35), np.random.uniform(2.35, 3.0)],
-        p=[0.40, 0.38, 0.22]
-    )), 2)
-    base_fail_prior = round(float(np.clip(0.78 - 0.21 * skill_score + np.random.normal(0, 0.05), 0.12, 0.82)), 3)
-    recent_form_rate = round(float(np.clip(1.0 - base_fail_prior + np.random.normal(0, 0.12), 0.10, 0.96)), 2)
-
-    weak_topics = set(random.sample(ALL_TOPICS, k=random.randint(3, 6)))
-    topic_stats = {}
-    for t in ALL_TOPICS:
-        total_p = topic_problem_counts[t]
-        attempts = random.randint(0, 22) if random.random() > 0.10 else 0
-        true_fail_prob = np.clip(base_fail_prior + (0.25 if t in weak_topics else -0.10), 0.08, 0.92)
-        fails = np.random.binomial(attempts, true_fail_prob) if attempts > 0 else 0
-        smoothed_fail = bayesian_smooth_rate(fails, attempts, base_fail_prior, m=5.0)
-        coverage = round(float(np.random.uniform(0.05, 0.45) if t in weak_topics else np.random.uniform(0.35, 0.95)), 3)
-        syntax_rate = round(float(np.random.uniform(0.25, 0.65) if random.random() < 0.45 else np.random.uniform(0.02, 0.24)), 3)
-        timeout_rate = round(float(np.random.uniform(0.22, 0.58) if random.random() < 0.40 else np.random.uniform(0.01, 0.20)), 3)
-        topic_stats[t] = {
-            "fail_rate": smoothed_fail,
-            "coverage": coverage,
-            "days_Idle": random.randint(1, 35),
-            "syntax_rate": syntax_rate,
-            "timeout_rate": timeout_rate,
-            "is_weak": smoothed_fail >= 0.48 or (t in weak_topics)
-        }
-    return {
-        "student_id": student_id,
-        "student_skill_score": skill_score,
-        "base_fail_prior": base_fail_prior,
-        "student_recent_form_rate": recent_form_rate,
-        "topic_stats": topic_stats
-    }
-```
-
-### Giải thích chi tiết từng câu lệnh:
-* **`ALL_TOPICS = sorted(list(topic_problem_counts.keys()))`**:
-  Lấy toàn bộ danh sách các chủ đề có trong hệ thống.
-* **`def generate_simulated_student(student_id):`**:
-  Hàm tạo một học viên giả lập theo mã định danh student_id.
-* **`skill_score = np.random.choice([1.0-1.65, 1.65-2.35, 2.35-3.0], p=[0.40, 0.38, 0.22])`**:
-  Sinh điểm năng lực ngẫu nhiên với tỷ lệ thực tế: 40% người mới, 38% người khá, 22% người giỏi.
-* **`base_fail_prior = ...`**:
-  Tính tỷ lệ nộp bài sai nền tảng: người càng giỏi thì tỷ lệ sai trung bình càng thấp.
-* **`recent_form_rate = ...`**:
-  Sinh phong độ làm bài trong 10 bài gần nhất.
-* **`weak_topics = set(random.sample(ALL_TOPICS, k=random.randint(3, 6)))`**:
-  Chọn ngẫu nhiên 3 đến 6 chủ đề mà học viên này bị yếu.
-* **`for t in ALL_TOPICS: ... topic_stats[t] = { ... }`**:
-  Duyệt qua từng chủ đề, giả lập số lần làm bài, số lần sai (dùng làm trơn Bayes), số bài giải được, tỷ lệ gặp lỗi cú pháp, tỷ lệ quá thời gian và số ngày chưa ôn lại.
-* **`return { ... }`**:
-  Trả về một hồ sơ học viên hoàn chỉnh.
-
-> **Ý nghĩa thực tế**: Tóm lại: Đóng vai trò 'máy tạo người ảo': mỗi lần gọi sẽ sinh ra một bạn học viên với trình độ, điểm yếu, lịch sử làm bài và phong độ khác nhau.
-
----
-
-## BLOCK 11: Hàm chấm điểm lợi ích sư phạm đa nhân tố
-**Mục đích**: Đóng vai trò chuyên gia sư phạm: quyết định xem cặp (Học viên này, Bài tập này) có NÊN GỢI Ý hay không (nhãn 1 hoặc 0).
-
-```python
-def compute_pedagogical_utility(feat_row):
-    u_topic = (
-        1.05 * feat_row["weak_topic_overlap_ratio"]
-        + 1.15 * feat_row["student_topic_fail_rate"]
-        + 2.15 * (1.0 - feat_row["student_topic_coverage_ratio"])
-    )
-    days_idle = feat_row["days_since_last_practice_topic"]
-    u_spaced = 0.85 if 7 <= days_idle <= 25 else (-0.30 if days_idle < 4 else 0.20)
-    u_prereq = 0.75 if feat_row["prerequisites_met"] == 1 else -0.95
-
-    recent_form = feat_row["student_recent_form_rate"]
-    diff_gap = feat_row["difficulty_gap"]
-    optimal_gap = 0.10 + 0.65 * (recent_form - 0.50)
-    u_zpd = 1.10 - 1.20 * abs(diff_gap - optimal_gap) + 1.35 * (recent_form if diff_gap >= 0 else (1.0 - recent_form))
-
-    if feat_row["is_in_progress"] == 1:
-        u_prog = (
-            0.65
-            + 1.10 * feat_row["problem_best_pass_ratio"]
-            + 0.25 * min(feat_row["problem_run_to_submit_ratio"], 3.5)
-            - 0.25 * max(0, feat_row["problem_failed_submit_count"] - 3)
-            + (0.45 if feat_row["hours_since_last_attempt_problem"] <= 36 else -0.20)
-        )
-    else:
-        u_prog = -0.15
-
-    comp_score = feat_row["problem_query_complexity_score"]
-    skill = feat_row["student_skill_score"]
-    u_error_fit = (
-        2.10 * feat_row["student_topic_syntax_error_rate"] * (1.0 if comp_score <= 4.5 else -0.65)
-        + 2.20 * feat_row["student_topic_timeout_rate"] * (1.0 if comp_score >= 3.5 else -0.60)
-        - 0.80 * abs(feat_row["problem_expected_fail_rate"] - (0.72 - 0.12 * skill))
-    )
-    latent_score = u_topic + u_spaced + u_prereq + u_zpd + u_prog + u_error_fit + np.random.normal(0, 0.25)
-    return 1 if latent_score >= 4.25 else 0
-```
-
-### Giải thích chi tiết từng câu lệnh:
-* **`def compute_pedagogical_utility(feat_row):`**:
-  Hàm nhận vào một dòng chứa đủ 18 chỉ số đo lường.
-* **`u_topic = 1.05*weak + 1.15*fail + 2.15*(1 - cov)`**:
-  Điểm ưu tiên chủ đề: Bài tập trúng chủ đề yếu, tỷ lệ sai cao và chưa giải được nhiều bài sẽ được cộng điểm rất cao.
-* **`u_spaced = 0.85 if 7 <= days_idle <= 25 else ...`**:
-  Điểm lặp lại ngắt quãng: Nếu đã 7 đến 25 ngày chưa ôn lại chủ đề này thì cộng điểm thưởng để chống quên kiến thức.
-* **`u_prereq = 0.75 if prereq == 1 else -0.95`**:
-  Điểm điều kiện tiên quyết: Nếu đủ kiến thức nền thì cộng điểm, nếu chưa đủ thì phạt nặng (-0.95) để tránh gây nản.
-* **`u_zpd = 1.10 - 1.20 * abs(diff_gap - optimal_gap) ...`**:
-  Điểm vùng phát triển gần nhất: Bài hơi khó hơn trình độ học viên một chút sẽ đạt điểm tối đa.
-* **`u_prog = 0.65 + 1.10*best_pass ... if is_in_progress == 1 else -0.15`**:
-  Điểm bài đang làm dở: Nếu học viên đang làm dở mà qua được nhiều testcase và mới thử gần đây thì cộng điểm ưu tiên để làm dứt điểm.
-* **`u_error_fit = 2.10*syntax + 2.20*timeout - 0.80*abs(...)`**:
-  Điểm phù hợp loại lỗi: Ghép bài phù hợp với kiểu lỗi cú pháp hoặc lỗi quá thời gian mà học viên hay mắc.
-* **`latent_score = u_topic + u_spaced + u_prereq + u_zpd + u_prog + u_error_fit + nhiễu_ngẫu_nhiên`**:
-  Cộng tổng tất cả các điểm thành phần cộng thêm chút dao động tự nhiên mô phỏng sai số thực tế.
-* **`return 1 if latent_score >= 4.25 else 0`**:
-  Nếu tổng điểm đạt từ 4.25 trở lên thì gán nhãn 1 (Nên gợi ý), ngược lại gán nhãn 0 (Không gợi ý).
-
-> **Ý nghĩa thực tế**: Tóm lại: Đóng vai 'thầy giáo chấm điểm': cân đo đong đếm xem bài tập này có đúng lúc, đúng chỗ, vừa sức và giúp ích cho học viên hay không để quyết định Có (1) hoặc Không (0).
-
----
-
-## BLOCK 12: Hàm tổng hợp mẫu tương tác 18 đặc trưng
-**Mục đích**: Ghép 1 học viên cụ thể với 1 bài tập cụ thể để tính ra dòng dữ liệu 18 cột và nhãn mục tiêu.
-
-```python
-def build_interaction_sample(student, problem):
-    t_Data = [student["topic_stats"][t] for t in problem["topics"]]
-    skill = student["student_skill_score"]
-    comp_score = problem["problem_query_complexity_score"]
-    diff_lvl = problem["difficulty_level"]
-    effective_diff = round(0.55 * diff_lvl + 0.45 * (comp_score / 3.33), 2)
-
-    is_in_prog = 1 if random.random() < 0.35 else 0
-    feat_row = {
-        "student_topic_fail_rate": round(float(np.mean([d["fail_rate"] for d in t_Data])), 3),
-        "student_topic_coverage_ratio": round(float(np.mean([d["coverage"] for d in t_Data])), 3),
-        "weak_topic_overlap_ratio": round(float(np.mean([1.0 if d["is_weak"] else 0.0 for d in t_Data])), 3),
-        "days_since_last_practice_topic": int(np.min([d["days_Idle"] for d in t_Data])),
-        "prerequisites_met": check_dynamic_prerequisites(skill, comp_score, diff_lvl),
-        "is_in_progress": is_in_prog,
-        "problem_failed_submit_count": random.randint(1, 8) if is_in_prog else 0,
-        "problem_best_pass_ratio": round(random.uniform(0.15, 0.95), 2) if is_in_prog else 0.0,
-        "problem_run_to_submit_ratio": round(random.uniform(0.4, 4.5), 2) if is_in_prog else 0.0,
-        "hours_since_last_attempt_problem": random.randint(1, 96) if is_in_prog else 168,
-        "student_skill_score": skill,
-        "student_recent_form_rate": student["student_recent_form_rate"],
-        "student_topic_syntax_error_rate": round(float(np.mean([d["syntax_rate"] for d in t_Data])), 3),
-        "student_topic_timeout_rate": round(float(np.mean([d["timeout_rate"] for d in t_Data])), 3),
-        "problem_difficulty_level": diff_lvl,
-        "difficulty_gap": round(effective_diff - skill, 2),
-        "problem_query_complexity_score": comp_score,
-        "problem_expected_fail_rate": problem["problem_expected_fail_rate"]
-    }
-    feat_row["recommended"] = compute_pedagogical_utility(feat_row)
-    return feat_row
-```
-
-### Giải thích chi tiết từng câu lệnh:
-* **`def build_interaction_sample(student, problem):`**:
-  Hàm nhận vào thông tin của 1 học viên và 1 bài tập.
-* **`t_Data = [student['topic_stats'][t] for t in problem['topics']]`**:
-  Lấy lịch sử học tập của học viên trên tất cả các chủ đề mà bài tập này yêu cầu.
-* **`feat_row = { ... }`**:
-  Tính toán 18 con số định lượng: tỷ lệ sai, độ phủ, tỷ lệ trùng chủ đề yếu, số ngày nghỉ, điều kiện tiên quyết, trạng thái làm dở, điểm năng lực, độ lệch độ khó...
-* **`feat_row['recommended'] = compute_pedagogical_utility(feat_row)`**:
-  Gọi hàm ở Block 11 để gắn nhãn mục tiêu 1 hoặc 0 cho dòng dữ liệu này.
-* **`return feat_row`**:
-  Trả về dòng dữ liệu hoàn chỉnh.
-
-> **Ý nghĩa thực tế**: Tóm lại: Lắp ráp thông tin của học viên và bài tập lại với nhau thành một dòng gồm 18 chỉ số kèm kết quả Nên gợi ý hay không.
-
----
-
-## BLOCK 13: Sinh tập dữ liệu 31,200 mẫu tương tác
-**Mục đích**: Tạo ra một tập dữ liệu lớn mô phỏng quá trình hàng trăm học viên tương tác với kho bài tập để đưa vào huấn luyện AI.
-
-```python
-records = []
-num_students = 260
-samples_per_student = 120
-
-for s_id in range(1, num_students + 1):
-    student_obj = generate_simulated_student(s_id)
-    sampled_problems = random.sample(catalog, k=min(samples_per_student, len(catalog)))
-    for prob in sampled_problems:
-        records.append(build_interaction_sample(student_obj, prob))
-
-df = pd.DataFrame(records)
-print(f"Tổng số mẫu tương tác đã sinh: {len(df):,} bản ghi.")
-label_dist = df["recommended"].value_counts(normalize=True).round(4)
-print("Tỷ lệ phân phối nhãn mục tiêu:")
-print(f"Nhãn 0 Không gợi ý chiếm: {label_dist.get(0, 0)*100:.2f}%")
-print(f"Nhãn 1 Gợi ý phù hợp chiếm: {label_dist.get(1, 0)*100:.2f}%")
-```
-
-### Giải thích chi tiết từng câu lệnh:
-* **`records = []; num_students = 260; samples_per_student = 120`**:
-  Thiết lập quy mô: khảo sát 260 học viên, mỗi bạn được ghép với 120 bài tập ngẫu nhiên trong kho.
-* **`for s_id in range(1, num_students + 1): ...`**:
-  Vòng lặp sinh từng học viên và ghép với bài tập, gọi Block 12 để tạo dữ liệu và nạp vào danh sách records.
-* **`df = pd.DataFrame(records)`**:
-  Chuyển toàn bộ danh sách thành bảng dữ liệu DataFrame.
-* **`print(f'Tổng số mẫu tương tác đã sinh: {len(df):,} bản ghi.')`**:
-  In ra tổng số dòng dữ liệu: 31,200 dòng.
-* **`label_dist = df['recommended'].value_counts(normalize=True).round(4)`**:
-  Tính tỷ lệ phân phối nhãn mục tiêu.
-* **`print(...)`**:
-  In ra: Nhãn 0 chiếm 74.10% (Không gợi ý), Nhãn 1 chiếm 25.90% (Gợi ý phù hợp).
-
-> **Ý nghĩa thực tế**: Tóm lại: Nhân bản ra 31,200 tình huống học tập thực tế để làm bài tập cho AI học.
-
----
-
-## BLOCK 14: Chia dữ liệu thành tập Học (80%) và tập Thi (20%)
-**Mục đích**: Chia dữ liệu thành 2 phần độc lập để đảm bảo AI học xong phải được kiểm tra trên dữ liệu hoàn toàn mới.
-
-```python
-X = df[FEATURES_18]
-y = df["recommended"]
-
-X_train, X_test, y_train, y_test = train_test_split(
-    X, y, test_size=0.20, random_state=42, stratify=y
-)
-print(f"Kích thước tập huấn luyện: {X_train.shape[0]:,} mẫu x {X_train.shape[1]} đặc trưng.")
-print(f"Kích thước tập kiểm thử: {X_test.shape[0]:,} mẫu x {X_test.shape[1]} đặc trưng.")
-```
-
-### Giải thích chi tiết từng câu lệnh:
-* **`X = df[FEATURES_18]`**:
-  Lấy 18 cột đặc trưng làm dữ liệu đầu vào (Input).
-* **`y = df['recommended']`**:
-  Lấy cột nhãn recommended làm kết quả đầu ra cần dự đoán (Target).
-* **`X_train, X_test, y_train, y_test = train_test_split(..., test_size=0.20, random_state=42, stratify=y)`**:
-  Chia tách 80% để học (Train: 24,960 dòng) và 20% cất riêng để thi (Test: 6,240 dòng).
-* **`stratify=y`**:
-  Giữ nguyên tỷ lệ 25.9% bài nên gợi ý ở cả hai tập, tránh việc một tập toàn nhãn 0 còn tập kia toàn nhãn 1.
-
-> **Ý nghĩa thực tế**: Tóm lại: Cất 20% dữ liệu vào két sắt làm đề thi, chỉ dùng 80% dữ liệu còn lại để dạy học cho AI.
-
----
-
-## BLOCK 15: Khảo sát đường cong xác thực theo độ sâu cây
-**Mục đích**: Tìm ra độ sâu tối ưu của cây quyết định để tránh bị học vẹt (Overfitting) hoặc học chưa tới (Underfitting).
-
-```python
-depth_range = [2, 4, 6, 8, 10, 12, 15, 18]
-train_scores, val_scores = validation_curve(
-    RandomForestClassifier(
-        n_estimators=70,
-        min_samples_split=20,
-        min_samples_leaf=8,
-        max_features="sqrt",
-        class_weight="balanced_subsample",
-        random_state=42,
-        n_jobs=-1
-    ),
-    X_train, y_train,
-    param_name="max_depth",
-    param_range=depth_range,
-    cv=3,
-    scoring="f1",
-    n_jobs=-1
-)
-
-train_mean = train_scores.mean(axis=1)
-val_mean = val_scores.mean(axis=1)
-gap_series = train_mean - val_mean
-
-for d, tr, va, gp in zip(depth_range, train_mean, val_mean, gap_series):
-    print(f"Độ sâu {d:2d} | F1 Huấn luyện: {tr:.4f} | F1 Kiểm định: {va:.4f} | Độ lệch: {gp:.4f}")
-```
-
-### Giải thích chi tiết từng câu lệnh:
-* **`depth_range = [2, 4, 6, 8, 10, 12, 15, 18]`**:
-  Thử nghiệm 8 mức độ sâu của cây từ nông (2) đến rất sâu (18).
-* **`train_scores, val_scores = validation_curve(..., param_name='max_depth', cv=3, scoring='f1')`**:
-  Chạy thuật toán kiểm tra chéo 3 phần với từng mức độ sâu, tính điểm F1 trên tập học và tập kiểm định.
-* **`train_mean = train_scores.mean(axis=1); val_mean = val_scores.mean(axis=1)`**:
-  Tính điểm trung bình của các lần chạy.
-* **`for d, tr, va, gp in zip(...): print(...)`**:
-  In ra bảng đối chiếu: Độ sâu, F1 tập học, F1 tập kiểm định và độ chênh lệch giữa hai tập.
-
-> **Ý nghĩa thực tế**: Tóm lại: Cho AI thử làm bài thi với các mức độ phức tạp của não bộ khác nhau để tìm xem mức nào là vừa vặn nhất.
-
----
-
-## BLOCK 16: Vẽ biểu đồ đường cong xác thực
-**Mục đích**: Vẽ hình ảnh minh họa để nhìn thấy trực quan vùng Underfitting, vùng tối ưu và vùng Overfitting.
-
-```python
-plt.figure(figsize=(10, 4.5))
-plt.plot(depth_range, train_mean, marker="o", linewidth=2, color="#2563eb", label="Điểm F1 tập huấn luyện")
-plt.plot(depth_range, val_mean, marker="s", linewidth=2, color="#10b981", label="Điểm F1 kiểm định chéo")
-plt.axvline(x=10, color="#ef4444", linestyle="--", linewidth=1.8, label="Độ sâu tối ưu được chọn là 10")
-plt.axvspan(2, 4.5, color="#fef3c7", alpha=0.5, label="Vùng dưới khớp")
-plt.axvspan(14, 18, color="#fee2e2", alpha=0.45, label="Vùng bắt đầu quá khớp")
-plt.title("Đường cong xác thực kiểm soát dưới khớp và quá khớp theo độ sâu cây", fontsize=12, fontweight="bold")
-plt.xlabel("Độ sâu tối đa của cây quyết định")
-plt.ylabel("Điểm số F1")
-plt.legend(loc="lower right")
-plt.grid(True, linestyle=":", alpha=0.6)
-plt.tight_layout()
-plt.show()
-```
-
-### Giải thích chi tiết từng câu lệnh:
-* **`plt.figure(figsize=(10, 4.5))`**:
-  Khởi tạo khung vẽ kích thước 10 x 4.5 inch.
-* **`plt.plot(depth_range, train_mean, ..., label='Điểm F1 tập huấn luyện')`**:
-  Vẽ đường màu xanh dương biểu thị điểm bài tập về nhà (Train).
-* **`plt.plot(depth_range, val_mean, ..., label='Điểm F1 kiểm định chéo')`**:
-  Vẽ đường màu xanh lá biểu thị điểm bài thi thử (Validation).
-* **`plt.axvline(x=10, color='#ef4444', linestyle='--', ...)`**:
-  Vạch một đường đứt nét màu đỏ tại độ sâu = 10, đây là điểm dừng tối ưu.
-* **`plt.axvspan(2, 4.5, color='#fef3c7', ...)`**:
-  Tô màu vàng nhạt cho vùng độ sâu 2 đến 4 (Vùng Underfitting: học chưa tới).
-* **`plt.axvspan(14, 18, color='#fee2e2', ...)`**:
-  Tô màu đỏ nhạt cho vùng độ sâu trên 14 (Vùng Overfitting: học vẹt).
-* **`plt.show()`**:
-  Hiển thị đồ thị.
-
-> **Ý nghĩa thực tế**: Tóm lại: Vẽ đồ thị chỉ ra rõ ràng: không nên để cây quá nông (học dốt) và cũng không để cây quá sâu (học vẹt), mức 10 là đỉnh cao nhất.
-
----
-
-## BLOCK 17: Huấn luyện mô hình Rừng ngẫu nhiên chính thức
-**Mục đích**: Tạo ra và huấn luyện mô hình hoàn chỉnh với các thông số bảo vệ chống học vẹt tốt nhất.
-
-```python
-model = RandomForestClassifier(
-    n_estimators=220,
-    max_depth=10,
-    min_samples_split=20,
-    min_samples_leaf=8,
-    max_features="sqrt",
-    ccp_alpha=0.00015,
-    oob_score=True,
-    class_weight="balanced_subsample",
-    random_state=42,
-    n_jobs=-1
-)
-model.fit(X_train, y_train)
-print("Đã huấn luyện hoàn tất mô hình rừng ngẫu nhiên 18 đặc trưng.")
-print(f"Điểm chính xác nội tại ngoài túi đạt: {model.oob_score_:.4f}")
-```
-
-### Giải thích chi tiết từng câu lệnh:
-* **`model = RandomForestClassifier(...)`**:
-  Khởi tạo mô hình gồm 220 cây quyết định hợp lực bỏ phiếu.
-* **`max_depth=10`**:
-  Khóa độ sâu tối đa ở mức 10 như đã tìm ra ở Block 16.
-* **`min_samples_split=20, min_samples_leaf=8`**:
-  Một nút phải có ít nhất 20 mẫu mới được tách đôi, và lá cuối cùng phải có ít nhất 8 mẫu.
-* **`max_features='sqrt'`**:
-  Mỗi lần chia nhánh chỉ nhìn vào căn bậc hai của 18 đặc trưng (~4 đặc trưng ngẫu nhiên) để các cây không bị giống hệt nhau.
-* **`ccp_alpha=0.00015`**:
-  Hệ số cắt tỉa cành thừa (Cost-Complexity Pruning) để loại bỏ những quy tắc râu ria vô ích.
-* **`oob_score=True`**:
-  Bật tính năng tự chấm điểm nội tại bằng những mẫu nằm ngoài túi (Out-of-Bag).
-* **`class_weight='balanced_subsample'`**:
-  Tự động tăng sức nặng cho nhãn 1 (chiếm 25.9%) để mô hình không thiên vị nhãn 0.
-* **`model.fit(X_train, y_train)`**:
-  Bắt đầu quá trình huấn luyện AI trên tập 24,960 mẫu.
-* **`print(f'Điểm chính xác nội tại ngoài túi đạt: {model.oob_score_:.4f}')`**:
-  In ra kết quả chấm điểm khách quan ngoài túi: đạt 90.49%.
-
-> **Ý nghĩa thực tế**: Tóm lại: Đưa AI vào lò luyện với 220 cây quyết định, có đủ luật lệ chống học vẹt và bắt đầu học từ 24,960 ví dụ.
-
----
-
-## BLOCK 18: Kiểm tra chéo 5 phần và lập bảng đối chiếu Train vs Test
-**Mục đích**: Đánh giá toàn diện trên cả tập học, 5 phần thi thử và tập thi độc lập để kiểm chứng độ bền vững của mô hình.
-
-```python
-skf = StratifiedKFold(n_splits=5, shuffle=True, random_state=42)
-cv_results = cross_validate(
-    model, X_train, y_train, cv=skf,
-    scoring=["accuracy", "precision", "recall", "f1", "roc_auc"],
-    n_jobs=-1
-)
-
-y_train_pred = model.predict(X_train)
-y_train_prob = model.predict_proba(X_train)[:, 1]
-y_test_pred = model.predict(X_test)
-y_test_prob = model.predict_proba(X_test)[:, 1]
-
-comparison_df = pd.DataFrame({
-    "Tập huấn luyện": [
-        accuracy_score(y_train, y_train_pred),
-        precision_score(y_train, y_train_pred),
-        recall_score(y_train, y_train_pred),
-        f1_score(y_train, y_train_pred),
-        roc_auc_score(y_train, y_train_prob)
-    ],
-    "Trung bình 5 phần kiểm định": [
-        cv_results["test_accuracy"].mean(),
-        cv_results["test_precision"].mean(),
-        cv_results["test_recall"].mean(),
-        cv_results["test_f1"].mean(),
-        cv_results["test_roc_auc"].mean()
-    ],
-    "Tập kiểm thử độc lập": [
-        accuracy_score(y_test, y_test_pred),
-        precision_score(y_test, y_test_pred),
-        recall_score(y_test, y_test_pred),
-        f1_score(y_test, y_test_pred),
-        roc_auc_score(y_test, y_test_prob)
-    ]
-}, index=["Độ chính xác tổng thể", "Độ chuẩn xác dương", "Độ phủ phát hiện", "Điểm cân bằng F1", "Diện tích dưới đường cong ROC"])
-
-comparison_df["Độ lệch Huấn luyện và Kiểm thử"] = (
-    comparison_df["Tập huấn luyện"] - comparison_df["Tập kiểm thử độc lập"]
-)
-print("Bảng đối chiếu hiệu năng kiểm soát quá khớp:")
-print(comparison_df.round(4).to_string())
-```
-
-### Giải thích chi tiết từng câu lệnh:
-* **`skf = StratifiedKFold(n_splits=5, shuffle=True, random_state=42)`**:
-  Chia tập huấn luyện làm 5 phần độc lập để thi chéo.
-* **`cv_results = cross_validate(..., cv=skf, scoring=...)`**:
-  Đo đạc 5 chỉ số trên cả 5 phần thi chéo.
-* **`y_train_pred = model.predict(X_train); y_test_pred = model.predict(X_test)`**:
-  Cho mô hình dự đoán nhãn trên cả tập học và tập thi độc lập.
-* **`comparison_df = pd.DataFrame({ ... })`**:
-  Lập bảng so sánh gồm 3 cột: Tập học, Trung bình 5 phần thi chéo, và Tập thi độc lập 6,240 mẫu.
-* **`comparison_df['Độ lệch Huấn luyện và Kiểm thử'] = ...`**:
-  Tính độ lệch: Nếu độ lệch nhỏ hơn 3% thì mô hình cực kỳ hoàn hảo, không bị quá khớp.
-* **`print(comparison_df.round(4).to_string())`**:
-  In ra bảng đối chiếu: Độ chính xác đạt 90.72%, điểm F1 đạt 83.75%, độ lệch chỉ quanh mức 1% đến 2%.
-
-> **Ý nghĩa thực tế**: Tóm lại: Cho AI làm bài thi thật trên 6,240 bài toán chưa từng thấy và in ra bảng điểm tổng kết để chứng minh AI hiểu bài thật chứ không học vẹt.
-
----
-
-## BLOCK 19: Vẽ đường cong ROC và Ma trận nhầm lẫn
-**Mục đích**: Trực quan hóa năng lực phân loại của mô hình trên tập kiểm thử độc lập.
-
-```python
-fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12, 4.6))
-
-fpr, tpr, _ = roc_curve(y_test, y_test_prob)
-auc_val = roc_auc_score(y_test, y_test_prob)
-ax1.plot(fpr, tpr, color="#2563eb", lw=2.5, label=f"Diện tích ROC đạt {auc_val:.4f}")
-ax1.plot([0, 1], [0, 1], color="#9ca3af", linestyle="--")
-ax1.set_title("Đường cong ROC trên tập kiểm thử", fontsize=11, fontweight="bold")
-ax1.set_xlabel("Tỷ lệ dương tính giả")
-ax1.set_ylabel("Tỷ lệ dương tính thật")
-ax1.legend(loc="lower right")
-ax1.grid(True, linestyle=":", alpha=0.6)
-
-cm = confusion_matrix(y_test, y_test_pred)
-im = ax2.imshow(cm, cmap="Blues")
-ax2.set_xticks([0, 1])
-ax2.set_yticks([0, 1])
-ax2.set_xticklabels(["Dự đoán Không gợi ý", "Dự đoán Nên gợi ý"])
-ax2.set_yticklabels(["Thực tế Không gợi ý", "Thực tế Nên gợi ý"])
-ax2.set_title("Ma trận nhầm lẫn tập kiểm thử", fontsize=11, fontweight="bold")
-
-for i in range(2):
-    for j in range(2):
-        ax2.text(j, i, f"{cm[i, j]:,}", ha="center", va="center", color="black", fontsize=12, fontweight="bold")
-
-plt.tight_layout()
-plt.show()
-```
-
-### Giải thích chi tiết từng câu lệnh:
-* **`fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12, 4.6))`**:
-  Tạo 2 ô đồ thị nằm ngang.
-* **`fpr, tpr, _ = roc_curve(y_test, y_test_prob); auc_val = roc_auc_score(...)`**:
-  Tính tỷ lệ đoán trúng (TPR) và đoán nhầm (FPR) ở các ngưỡng xác suất khác nhau.
-* **`ax1.plot(fpr, tpr, ..., label=f'Diện tích ROC đạt {auc_val:.4f}')`**:
-  Ô 1: Vẽ đường cong ROC. Diện tích đạt 0.9730 (gần mức tuyệt đối 1.0), chứng minh khả năng phân tách bài nên gợi ý và không nên gợi ý là xuất sắc.
-* **`cm = confusion_matrix(y_test, y_test_pred)`**:
-  Tính ma trận nhầm lẫn gồm 4 ô: Đoán Đúng là Đúng, Đoán Sai là Sai, Đoán Nhầm Đúng thành Sai, Đoán Nhầm Sai thành Đúng.
-* **`im = ax2.imshow(cm, cmap='Blues')`**:
-  Ô 2: Hiển thị ma trận nhầm lẫn dạng bản đồ nhiệt màu xanh lam.
-* **`for i in range(2): for j in range(2): ax2.text(...)`**:
-  In con số cụ thể vào từng ô trong ma trận nhầm lẫn để người xem dễ nhìn.
-
-> **Ý nghĩa thực tế**: Tóm lại: Xuất 2 biểu đồ chứng minh AI thông minh: một đồ thị đo độ tinh mắt (ROC đạt 97.3%) và một bảng thống kê số câu đoán trúng và đoán trượt.
-
----
-
-## BLOCK 20: Phân tích mức độ đóng góp của 18 đặc trưng
-**Mục đích**: Xem mô hình coi trọng yếu tố nào nhất khi quyết định gợi ý bài tập.
-
-```python
-importances = pd.Series(model.feature_importances_ * 100, index=FEATURES_18).sort_values(ascending=True)
-print("Tỷ trọng đóng góp của 18 đặc trưng theo phần trăm:")
-for feat_name, val in importances.sort_values(ascending=False).items():
-    print(f"{feat_name:34s}: {val:.2f}%")
-
-plt.figure(figsize=(10.5, 6.2))
-bars = plt.barh(importances.index, importances.values, color="#10b981", edgecolor="#047857")
-plt.title("Mức độ đóng góp cân bằng của 18 đặc trưng trong mô hình mới", fontsize=12, fontweight="bold")
-plt.xlabel("Tỷ trọng đóng góp phần trăm")
-for bar in bars:
-    w = bar.get_width()
-    plt.text(w + 0.15, bar.get_y() + bar.get_height()/2, f"{w:.2f}%", va="center", fontsize=9)
-plt.xlim(0, max(importances.values) * 1.15)
-plt.grid(axis="x", linestyle=":", alpha=0.6)
-plt.tight_layout()
-plt.show()
-```
-
-### Giải thích chi tiết từng câu lệnh:
-* **`importances = pd.Series(model.feature_importances_ * 100, index=FEATURES_18)...`**:
-  Lấy tỷ lệ phần trăm đóng góp của từng đặc trưng trong 220 cây quyết định.
-* **`for feat_name, val in importances.sort_values(ascending=False).items(): print(...)`**:
-  In danh sách tỷ trọng đóng góp từ cao xuống thấp.
-* **`bars = plt.barh(importances.index, importances.values, ...)`**:
-  Vẽ biểu đồ thanh ngang biểu diễn mức đóng góp: Dẫn đầu là độ lệch độ khó (13.92%) và điều kiện tiên quyết (11.07%), tiếp theo là độ phức tạp câu lệnh, tỷ lệ trượt, các bài đang làm dở...
-* **`plt.show()`**:
-  Hiển thị biểu đồ.
-
-> **Ý nghĩa thực tế**: Tóm lại: Mở bộ não của AI ra xem: nó quan tâm nhất đến việc bài tập có vừa sức học viên không, sau đó mới xét đến độ khó câu lệnh và bài đang làm dở.
-
----
-
-## BLOCK 21: Hàm tổng hợp chỉ số chủ đề khi suy diễn
-**Mục đích**: Xử lý tình huống thực tế khi học viên mở trang gợi ý: tra cứu xem học viên đã làm những gì trong các chủ đề của bài tập ứng viên.
-
-```python
-def aggregate_inference_topic_metrics(p_topics, t_history, prior_fail):
-    fail_rates, cov_ratios, weak_flags, days_list, syn_rates, tim_rates = [], [], [], [], [], []
-    for t in p_topics:
-        if t in t_history:
-            st = t_history[t]
-            sm_fail = bayesian_smooth_rate(st["fails"], st["attempts"], prior_fail, m=5.0)
-            cov = round(st["solved"] / max(1, topic_problem_counts.get(t, 10)), 3)
-            fail_rates.append(sm_fail)
-            cov_ratios.append(cov)
-            weak_flags.append(1.0 if sm_fail >= 0.50 else 0.0)
-            days_list.append(st["days_idle"])
-            syn_rates.append(st["syntax_rate"])
-            tim_rates.append(st["timeout_rate"])
-        else:
-            sm_fail = bayesian_smooth_rate(0, 0, prior_fail, m=5.0)
-            fail_rates.append(sm_fail)
-            cov_ratios.append(0.0)
-            weak_flags.append(1.0 if sm_fail >= 0.50 else 0.0)
-            days_list.append(14)
-            syn_rates.append(round(prior_fail * 0.25, 3))
-            tim_rates.append(round(prior_fail * 0.15, 3))
-    return {
-        "student_topic_fail_rate": round(float(np.mean(fail_rates)), 3),
-        "student_topic_coverage_ratio": round(float(np.mean(cov_ratios)), 3),
-        "weak_topic_overlap_ratio": round(float(np.mean(weak_flags)), 3),
-        "days_since_last_practice_topic": int(np.min(days_list)),
-        "student_topic_syntax_error_rate": round(float(np.mean(syn_rates)), 3),
-        "student_topic_timeout_rate": round(float(np.mean(tim_rates)), 3)
-    }
-```
-
-### Giải thích chi tiết từng câu lệnh:
-* **`def aggregate_inference_topic_metrics(p_topics, t_history, prior_fail):`**:
-  Nhận danh sách chủ đề của bài, lịch sử làm bài của học viên và tỷ lệ sai nền tảng.
-* **`for t in p_topics:`**:
-  Duyệt qua từng chủ đề của bài:
-* **`if t in t_history:`**:
-  Nếu học viên đã từng làm chủ đề này: lấy số lần làm, số lần sai để tính tỷ lệ làm trơn Bayes, tính độ phủ, cờ chủ đề yếu, số ngày nghỉ, lỗi cú pháp, lỗi quá thời gian.
-* **`else:`**:
-  Nếu đây là CHỦ ĐỀ MỚI TINH chưa từng làm: tự động áp dụng công thức Bayes gán tỷ lệ sai bằng đúng mức sai nền tảng prior_fail, độ phủ = 0, số ngày nghỉ mặc định 14 ngày.
-* **`return { ... }`**:
-  Trả về trung bình các chỉ số chủ đề của bài tập đó.
-
-> **Ý nghĩa thực tế**: Tóm lại: Đóng vai trò thư ký tra cứu: tra xem học viên này đối với các chủ đề của bài tập ứng viên thì học hành ra sao, nếu gặp chủ đề mới thì xử lý khéo léo để không bị lỗi.
-
----
-
-## BLOCK 22: Hàm xây dựng 18 đặc trưng cho toàn bộ bài tập ứng viên
-**Mục đích**: Chuẩn bị sẵn ma trận 18 cột cho toàn bộ các bài tập trong kho để chuẩn bị đưa vào mô hình chấm điểm.
-
-```python
-def build_inference_features(student_profile, candidate_problems):
-    rows = []
-    skill = student_profile["student_skill_score"]
-    prior_fail = student_profile["base_fail_prior"]
-    recent_form = student_profile["student_recent_form_rate"]
-    t_history = student_profile["topic_stats"]
-    p_attempts = student_profile.get("problem_attempts", {})
-
-    for p in candidate_problems:
-        pid = p["problem_id"]
-        if pid in student_profile.get("solved_problem_ids", set()):
-            continue
-        t_metrics = aggregate_inference_topic_metrics(p["topics"], t_history, prior_fail)
-        comp_score = p["problem_query_complexity_score"]
-        diff_lvl = p["difficulty_level"]
-        effective_diff = round(0.55 * diff_lvl + 0.45 * (comp_score / 3.33), 2)
-        p_state = p_attempts.get(pid, None)
-
-        rows.append({
-            "problem_meta": p,
-            **t_metrics,
-            "prerequisites_met": check_dynamic_prerequisites(skill, comp_score, diff_lvl),
-            "is_in_progress": 1 if p_state else 0,
-            "problem_failed_submit_count": p_state["failed_submits"] if p_state else 0,
-            "problem_best_pass_ratio": p_state["best_pass_ratio"] if p_state else 0.0,
-            "problem_run_to_submit_ratio": p_state["run_to_submit_ratio"] if p_state else 0.0,
-            "hours_since_last_attempt_problem": p_state["hours_ago"] if p_state else 168,
-            "student_skill_score": skill,
-            "student_recent_form_rate": recent_form,
-            "problem_difficulty_level": diff_lvl,
-            "difficulty_gap": round(effective_diff - skill, 2),
-            "problem_query_complexity_score": comp_score,
-            "problem_expected_fail_rate": p["problem_expected_fail_rate"]
-        })
-    return pd.DataFrame(rows)
-```
-
-### Giải thích chi tiết từng câu lệnh:
-* **`def build_inference_features(student_profile, candidate_problems):`**:
-  Nhận hồ sơ học viên và danh sách tất cả bài tập trong kho.
-* **`for p in candidate_problems:`**:
-  Duyệt qua từng bài tập:
-* **`if pid in student_profile.get('solved_problem_ids', set()): continue`**:
-  NẾU HỌC VIÊN ĐÃ GIẢI ĐÚNG BÀI NÀY RỒI: Bỏ qua ngay lập tức! (Không bao giờ gợi ý bài đã giải xong).
-* **`t_metrics = aggregate_inference_topic_metrics(...)`**:
-  Gọi hàm ở Block 21 để lấy chỉ số chủ đề.
-* **`p_state = p_attempts.get(pid, None)`**:
-  Kiểm tra xem học viên có đang làm dở bài này không: nếu có thì lấy số lần nộp sai, tỷ lệ testcase đã qua, nếu không thì gán mặc định.
-* **`rows.append({ ... })`**:
-  Gom đủ 18 giá trị đặc trưng cho bài tập này vào danh sách.
-* **`return pd.DataFrame(rows)`**:
-  Trả về bảng dữ liệu gồm tất cả các bài tập chưa giải sẵn sàng để AI chấm điểm.
-
-> **Ý nghĩa thực tế**: Tóm lại: Lọc bỏ những bài đã làm xong, sau đó tính toán đầy đủ 18 chỉ số cho từng bài tập còn lại trong kho.
-
----
-
-## BLOCK 23: Thuật toán chọn 5 bài tập cân bằng đa mục tiêu
-**Mục đích**: Chấm điểm toàn bộ bài tập và chọn ra đúng 5 bài đóng 5 vai trò sư phạm bổ trợ nhau.
-
-```python
-def recommend_top5_balanced(student_profile, candidate_problems, rf_model):
-    inf_df = build_inference_features(student_profile, candidate_problems)
-    probs = rf_model.predict_proba(inf_df[FEATURES_18])[:, 1]
-    inf_df["match_score"] = (probs * 100).round(1)
-    inf_df = inf_df.sort_values("match_score", ascending=False).reset_index(drop=True)
-
-    selected = []
-    used_ids = set()
-
-    role_rules = [
-        ("Khắc phục điểm yếu trọng tâm", lambda r: r["is_in_progress"] == 0 and r["weak_topic_overlap_ratio"] >= 0.5 and r["prerequisites_met"] == 1),
-        ("Bổ trợ kỹ năng chủ đề yếu", lambda r: r["is_in_progress"] == 0 and r["student_topic_fail_rate"] >= 0.45 and r["difficulty_gap"] <= 0.4),
-        ("Hoàn thành bài tập đang làm dở", lambda r: r["is_in_progress"] == 1),
-        ("Ôn tập ngắt quãng chống quên", lambda r: r["is_in_progress"] == 0 and r["days_since_last_practice_topic"] >= 10 and r["weak_topic_overlap_ratio"] < 0.5),
-        ("Thử thách nâng tầm năng lực", lambda r: r["is_in_progress"] == 0 and 0.1 <= r["difficulty_gap"] <= 0.65 and r["prerequisites_met"] == 1)
-    ]
-
-    for role_label, cond_fn in role_rules:
-        for _, row in inf_df.iterrows():
-            pid = row["problem_meta"]["problem_id"]
-            if pid not in used_ids and cond_fn(row):
-                used_ids.add(pid)
-                selected.append((role_label, row))
-                break
-
-    for _, row in inf_df.iterrows():
-        if len(selected) >= 5:
-            break
-        pid = row["problem_meta"]["problem_id"]
-        if pid not in used_ids:
-            used_ids.add(pid)
-            selected.append(("Gợi ý tối ưu bổ sung", row))
-
-    return selected
-```
-
-### Giải thích chi tiết từng câu lệnh:
-* **`def recommend_top5_balanced(student_profile, candidate_problems, rf_model):`**:
-  Hàm gợi ý chính nhận hồ sơ học viên, kho bài tập và mô hình AI.
-* **`inf_df = build_inference_features(...)`**:
-  Lấy bảng 18 đặc trưng từ Block 22.
-* **`probs = rf_model.predict_proba(inf_df[FEATURES_18])[:, 1]`**:
-  Cho mô hình AI dự đoán xác suất phù hợp cho từng bài.
-* **`inf_df['match_score'] = (probs * 100).round(1)`**:
-  Quy đổi xác suất thành điểm số phù hợp trên thang 100 điểm và sắp xếp giảm dần.
-* **`role_rules = [ ... ]`**:
-  Định nghĩa 5 vai trò sư phạm tương ứng với 5 mục tiêu học tập:
-* **`1. Khắc phục điểm yếu trọng tâm`**:
-  Ưu tiên bài thuộc chủ đề yếu mà học viên có đủ kiến thức nền tảng để sửa sai.
-* **`2. Bổ trợ kỹ năng chủ đề yếu`**:
-  Chọn bài cùng chủ đề yếu nhưng có độ khó vừa sức hơn để luyện tập lại kỹ năng.
-* **`3. Hoàn thành bài đang làm dở`**:
-  Chọn bài học viên đã từng thử sức nhưng chưa hoàn thành dứt điểm.
-* **`4. Ôn tập ngắt quãng chống quên`**:
-  Chọn bài thuộc chủ đề học viên đã làm tốt nhưng đã lâu (> 10 ngày) chưa đụng lại.
-* **`5. Thử thách nâng tầm năng lực`**:
-  Chọn bài hơi khó hơn một chút (độ lệch 0.1 đến 0.65) để bứt phá giới hạn.
-* **`for role_label, cond_fn in role_rules: ...`**:
-  Duyệt tìm bài có điểm phù hợp cao nhất thỏa mãn từng vai trò và thêm vào danh sách kết quả.
-* **`return selected`**:
-  Trả về đúng 5 bài tập tối ưu.
-
-> **Ý nghĩa thực tế**: Tóm lại: Chấm điểm tất cả các bài, sau đó chọn ra 5 bài ứng với 5 nhiệm vụ khác nhau: trị điểm yếu, rèn kỹ năng, giải quyết bài bế tắc, ôn bài cũ và bài thử thách.
-
----
-
-## BLOCK 24: Chạy thử nghiệm gợi ý cho học viên Nguyễn Minh Khoa
-**Mục đích**: Giả lập một học viên thực tế để chạy thử toàn bộ quy trình từ đầu đến cuối.
-
-```python
-medium_candidates = [
-    p["problem_id"] for p in catalog
-    if p["problem_id"] > 10 and p["difficulty"] == "MEDIUM" and 3.0 <= p["problem_query_complexity_score"] <= 4.6
-]
-in_prog_id_1 = medium_candidates[0]
-in_prog_id_2 = medium_candidates[1]
-
-mock_student = {
-    "name": "Nguyễn Minh Khoa",
-    "student_skill_score": 1.85,
-    "base_fail_prior": 0.38,
-    "student_recent_form_rate": 0.65,
-    "solved_problem_ids": {1, 2, 3},
-    "topic_stats": {
-        "JOIN": {"fails": 9, "attempts": 12, "solved": 2, "days_idle": 6, "syntax_rate": 0.32, "timeout_rate": 0.25},
-        "GROUP BY": {"fails": 6, "attempts": 10, "solved": 3, "days_idle": 15, "syntax_rate": 0.28, "timeout_rate": 0.15},
-        "BASIC": {"fails": 1, "attempts": 10, "solved": 8, "days_idle": 18, "syntax_rate": 0.08, "timeout_rate": 0.02},
-        "FILTERING": {"fails": 2, "attempts": 9, "solved": 6, "days_idle": 12, "syntax_rate": 0.10, "timeout_rate": 0.04}
-    },
-    "problem_attempts": {
-        in_prog_id_1: {"failed_submits": 2, "best_pass_ratio": 0.85, "run_to_submit_ratio": 2.5, "hours_ago": 12},
-        in_prog_id_2: {"failed_submits": 3, "best_pass_ratio": 0.70, "run_to_submit_ratio": 1.8, "hours_ago": 24}
-    }
+GROUP_OF = {
+    "student_topic_fail_rate": "Chủ đề", "student_topic_coverage_ratio": "Chủ đề",
+    "weak_topic_overlap_ratio": "Chủ đề", "days_since_last_practice_topic": "Chủ đề",
+    "prerequisites_met": "Chủ đề", "is_in_progress": "Bài đang làm",
+    "problem_failed_submit_count": "Bài đang làm", "problem_best_pass_ratio": "Bài đang làm",
+    "problem_run_to_submit_ratio": "Bài đang làm", "hours_since_last_attempt_problem": "Bài đang làm",
+    "student_skill_score": "Năng lực", "student_recent_form_rate": "Năng lực",
+    "student_topic_syntax_error_rate": "Năng lực", "student_topic_timeout_rate": "Năng lực",
+    "problem_difficulty_level": "Bài tập", "difficulty_gap": "Bài tập",
+    "problem_query_complexity_score": "Bài tập", "problem_expected_fail_rate": "Bài tập",
 }
+pd.DataFrame({"Đặc trưng": FEATURES, "Nhóm": [GROUP_OF[f] for f in FEATURES]}, index=range(1, 19))
+```
 
-top5_recs = recommend_top5_balanced(mock_student, catalog, model)
-print(f"Danh sách 5 bài tập gợi ý cho học viên {mock_student['name']}:")
-for idx, (role_name, row_data) in enumerate(top5_recs, start=1):
-    p_meta = row_data["problem_meta"]
-    print(f"{idx}. Vai trò {role_name}: {p_meta['title']} | Độ khó: {p_meta['difficulty']} | Độ phức tạp SQL: {p_meta['problem_query_complexity_score']} | Điểm phù hợp: {row_data['match_score']} trên 100")
+**Kết quả khi chạy:**
+```text
+Đặc trưng          Nhóm
+1            student_topic_fail_rate        Chủ đề
+2       student_topic_coverage_ratio        Chủ đề
+3           weak_topic_overlap_ratio        Chủ đề
+4     days_since_last_practice_topic        Chủ đề
+5                  prerequisites_met        Chủ đề
+6                     is_in_progress  Bài đang làm
+7        problem_failed_submit_count  Bài đang làm
+8            problem_best_pass_ratio  Bài đang làm
+9        problem_run_to_submit_ratio  Bài đang làm
+10  hours_since_last_attempt_problem  Bài đang làm
+11               student_skill_score      Năng lực
+12          student_recent_form_rate      Năng lực
+13   student_topic_syntax_error_rate      Năng lực
+14        student_topic_timeout_rate      Năng lực
+15          problem_difficulty_level       Bài tập
+16                    difficulty_gap       Bài tập
+17    problem_query_complexity_score       Bài tập
+18        problem_expected_fail_rate       Bài tập
 ```
 
 ### Giải thích chi tiết từng câu lệnh:
-* **`medium_candidates = [ ... ]`**:
-  Tìm các bài tập mức Trung bình trong kho để gán làm bài đang làm dở cho học viên.
-* **`mock_student = { ... }`**:
-  Tạo hồ sơ học viên Nguyễn Minh Khoa: năng lực 1.85, đang yếu phần JOIN và GROUP BY, đã giải đúng bài 1, 2, 3 và đang làm dở 2 bài tập.
-* **`top5_recs = recommend_top5_balanced(mock_student, catalog, model)`**:
-  Gọi hàm gợi ý ở Block 23.
-* **`for idx, (role_name, row_data) in enumerate(top5_recs, start=1): print(...)`**:
-  In ra màn hình kết quả 5 bài tập kèm vai trò sư phạm, độ khó và điểm số phù hợp trên 100.
+* **`GROUP_OF = {...}`**:
+  Từ điển chỉ dùng để hiển thị, cho biết mỗi đặc trưng thuộc nhóm nào: Chủ đề, Bài đang làm, Năng lực, Bài tập.
+* **`pd.DataFrame({"Đặc trưng": FEATURES, ...}, index=range(1, 19))`**:
+  `FEATURES` lấy từ `features.py` chứ không khai báo lại trong notebook. Thứ tự trong tuple này chính là thứ tự cột khi train và khi gợi ý; tệp mô hình lưu kèm danh sách này và ai-service từ chối nạp tệp có danh sách khác.
 
-> **Ý nghĩa thực tế**: Tóm lại: Bấm nút chạy thử cho một học viên thật xem hệ thống chọn ra 5 bài gì.
+Ý nghĩa và cách tính từng đặc trưng xem PHẦN 2.
+
+> **Ý nghĩa thực tế**: Một danh sách duy nhất cho cả notebook, train đêm và API gợi ý, nên không thể lệch nhau.
 
 ---
 
-## BLOCK 25: Vẽ biểu đồ xếp hạng 5 bài tập gợi ý
-**Mục đích**: Vẽ biểu đồ trực quan kết quả 5 bài tập gợi ý cho học viên nhìn thấy trên màn hình.
+## BLOCK 8: Gộp topic trùng nghĩa
+**Mục đích**: Tạo danh sách bài cho mô hình và gộp 51 nhãn topic gốc thành 14 nhóm.
 
 ```python
-labels = [f"{r[0]}: {r[1]['problem_meta']['title'][:28]}" for r in top5_recs]
-scores = [r[1]["match_score"] for r in top5_recs]
-colors = ["#ef4444", "#f59e0b", "#8b5cf6", "#3b82f6", "#10b981"]
+problems = [
+    make_problem(id=p["problem_id"], slug=p["slug"], title=p["title"], difficulty=p["difficulty"],
+                 topics=p["topics"], meta={"complexity": p["problem_query_complexity_score"],
+                                           "expected_fail_rate": p["problem_expected_fail_rate"]})
+    for p in catalog
+]
+counts = topic_counts(problems)
+raw_topics = Counter(t for p in catalog for t in p["topics"])
+print(f"{len(raw_topics)} nhãn topic gốc -> {len(counts)} nhóm")
+pd.DataFrame(
+    [(g, counts.get(g, 0), ", ".join(t for t in raws if t in raw_topics)) for g, raws in TOPIC_GROUPS.items()],
+    columns=["Nhóm", "Số bài", "Nhãn gốc"],
+).sort_values("Số bài", ascending=False).reset_index(drop=True)
+```
 
-plt.figure(figsize=(10.5, 4.5))
-bars = plt.barh(labels[::-1], scores[::-1], color=colors[::-1], edgecolor="black", height=0.58)
-plt.xlim(0, 110)
-plt.xlabel("Điểm số phù hợp trên thang 100")
-plt.title(f"Bảng xếp hạng 5 bài tập gợi ý cho học viên {mock_student['name']}", fontsize=12, fontweight="bold")
-for bar in bars:
-    w = bar.get_width()
-    plt.text(w + 1.2, bar.get_y() + bar.get_height()/2, f"{w:.1f} điểm", va="center", fontweight="bold")
-plt.grid(axis="x", linestyle=":", alpha=0.6)
+**Kết quả khi chạy:**
+```text
+51 nhãn topic gốc -> 14 nhóm
+               Nhóm  Số bài                                           Nhãn gốc
+0       AGGREGATION     196                      AGGREGATION, GROUP BY, HAVING
+1              JOIN     143             JOIN, LEFT JOIN, SELF JOIN, CROSS JOIN
+2   WINDOW FUNCTION     101  WINDOW FUNCTION, RANK, RANKING, DENSE RANK, LE...
+3       CONDITIONAL      51  CASE WHEN, CONDITIONAL, CONDITIONAL LOGIC, CON...
+4             BASIC      45  BASIC, ORDER BY, MATH, ROUND, BITWISE, COALESC...
+5          SUBQUERY      37                                           SUBQUERY
+6         DATE TIME      36                           DATE TIME, DATE FUNCTION
+7         FILTERING      29       FILTERING, FILTER, WHERE, WHERE CLAUSE, LIKE
+8            STRING      23  STRING, STRING FUNCTION, STRING MANIPULATION, ...
+9     SET OPERATION      19                                   UNION, UNION ALL
+10              CTE      17                                                CTE
+11    RECURSIVE CTE      16                           RECURSIVE, RECURSIVE CTE
+12            PIVOT       5                                     PIVOT, UNPIVOT
+13       PROCEDURAL       5  STORED PROCEDURE, DYNAMIC SQL, FUNCTION, DELET...
+```
+
+### Giải thích chi tiết từng câu lệnh:
+* **`problems = [make_problem(...) for p in catalog]`**:
+  Chuyển từng bản ghi JSON thành đối tượng `ProblemMeta` của ai-service: quy đổi độ khó ra cấp 1/2/3, gắn độ phức tạp, tỷ lệ trượt kỳ vọng và tính sẵn các nhóm chủ đề của bài (`groups`).
+* **`counts = topic_counts(problems)`**:
+  Đếm số bài trong mỗi nhóm, dùng làm mẫu số cho đặc trưng bao phủ chủ đề.
+* **`raw_topics = Counter(...)`**:
+  Đếm nhãn topic gốc để so với số nhóm sau khi gộp.
+* **`pd.DataFrame([(g, counts.get(g, 0), ...) for g, raws in TOPIC_GROUPS.items()])`**:
+  In bảng từng nhóm, số bài và các nhãn gốc được gộp vào.
+
+**Vì sao phải gộp**: kho có 51 nhãn, nhiều nhãn cùng nghĩa (ví dụ GROUP BY, HAVING, AGGREGATION) và 30 nhãn có từ 5 bài trở xuống. Tính tỷ lệ sai hay độ bao phủ trên nhãn chỉ có 2–3 bài thì số liệu dao động mạnh và gần như vô nghĩa. Sau khi gộp còn 14 nhóm, nhóm nhỏ nhất có 5 bài. Topic mới do quản trị viên tạo mà chưa có trong bảng gộp sẽ được giữ nguyên làm nhóm riêng.
+
+> **Ý nghĩa thực tế**: Gom các nhãn cùng nghĩa về một nhóm để thống kê theo chủ đề đủ dày, đủ tin cậy.
+
+---
+
+## BLOCK 9: Làm trơn Bayes cho mẫu nhỏ
+**Mục đích**: Minh họa hàm `smooth` dùng khi tính các tỷ lệ theo chủ đề.
+
+```python
+print("Sai 1/1 lần, nền 0,35  ->", round(smooth(1, 1, 0.35), 3))
+print("Chưa làm 0/0 lần, nền 0,35 ->", round(smooth(0, 0, 0.35), 3))
+print("Sai 12/20 lần, nền 0,35 ->", round(smooth(12, 20, 0.35), 3))
+```
+
+**Kết quả khi chạy:**
+```text
+Sai 1/1 lần, nền 0,35  -> 0.458
+Chưa làm 0/0 lần, nền 0,35 -> 0.35
+Sai 12/20 lần, nền 0,35 -> 0.55
+```
+
+### Giải thích chi tiết từng câu lệnh:
+* **`smooth(count, total, prior, m=5)`** = `(count + 5 × prior) / (total + 5)`:
+  Cộng thêm 5 lần nộp "ảo" có tỷ lệ bằng `prior` vào số liệu thật.
+* **Sai 1/1 lần, nền 0,35 → 0.458**:
+  Tỷ lệ thô là 100%, nhưng mới có 1 lần nên kết quả chỉ nhích từ 0.35 lên 0.458.
+* **Chưa làm 0/0 lần → 0.35**:
+  Chưa có dữ liệu thì dùng đúng tỷ lệ nền.
+* **Sai 12/20 lần → 0.55**:
+  Có nhiều dữ liệu thì kết quả tiến gần tỷ lệ thật (0.60).
+
+Trong ai-service, `prior` của tỷ lệ sai theo chủ đề là tỷ lệ sai chung của chính học viên đó (bản thân tỷ lệ chung cũng được làm trơn về 0.45). Tỷ lệ lỗi cú pháp dùng nền 0.10, tỷ lệ quá thời gian dùng nền 0.05.
+
+> **Ý nghĩa thực tế**: Không để một lần sai đầu tiên biến chủ đề thành "rất yếu".
+
+---
+
+## BLOCK 10: Sinh dữ liệu khởi tạo
+**Mục đích**: Sinh 1.000 học viên giả lập, mỗi người 100 cặp (học viên, bài), gán nhãn bằng luật sư phạm.
+
+```python
+X, y, personas = bootstrap.build_bootstrap_dataset(problems, counts, students=1000, samples_per_student=100, seed=SEED)
+df = pd.DataFrame(X, columns=FEATURES)
+df["recommended"] = y
+df["persona"] = personas
+print(f"Tổng số mẫu: {len(df):,} | Nhãn 1 (nên gợi ý): {y.mean() * 100:.2f}%")
+df.groupby("persona")["recommended"].agg(["count", "mean"]).rename(columns={"count": "Số mẫu", "mean": "Tỉ lệ nhãn 1"}).round(3)
+```
+
+**Kết quả khi chạy:**
+```text
+Tổng số mẫu: 100,000 | Nhãn 1 (nên gợi ý): 31.19%
+                    Số mẫu  Tỉ lệ nhãn 1
+persona                                 
+advanced             17600         0.058
+fluctuating          14700         0.363
+newbie               30100         0.347
+returning             9200         0.450
+stuck_intermediate   28400         0.361
+```
+
+### Giải thích chi tiết từng câu lệnh:
+* **`bootstrap.build_bootstrap_dataset(problems, counts, students=1000, samples_per_student=100, seed=SEED)`**:
+  Với mỗi học viên giả lập:
+  1. Chọn persona theo tỷ lệ: mới học 30%, trung bình bị kẹt 30%, dao động 15%, giỏi 15%, quay lại sau thời gian nghỉ 10%. Mỗi persona có tỷ lệ sai nền, phong độ, các chủ đề yếu, mức hay lỗi cú pháp và **tỷ trọng bài EASY/MEDIUM/HARD đã giải** riêng (ví dụ người mới gần như chỉ giải bài EASY, người giỏi giải nhiều bài HARD).
+  2. Năng lực **không gán thẳng** mà tính lại từ chính các bài học viên giả đã giải, bằng đúng hàm `skill_score` dùng cho học viên thật. Nhờ vậy thang năng lực lúc train và lúc chạy thật giống nhau (trung bình: mới học 1.12, bị kẹt 1.68, quay lại 1.76, dao động 1.92, giỏi 2.48).
+  3. Sinh lịch sử ở dạng **số đếm** giống hệt hồ sơ dựng từ submission thật: bài đã AC, bài đang làm dở (số lần sai, tỷ lệ test qua cao nhất, số lần chạy thử, giờ thử gần nhất), số lần nộp, sai, lỗi cú pháp, quá thời gian và ngày luyện gần nhất của từng nhóm chủ đề.
+  4. Lấy **toàn bộ** bài đang làm dở cộng thêm bài ngẫu nhiên chưa AC cho đủ 100 mẫu. Bản cũ chọn ngẫu nhiên nên bài đang dở chỉ chiếm khoảng 2% mẫu; bản mới khoảng 5.9%.
+  5. Tính 18 đặc trưng bằng `feature_row`, rồi gán nhãn bằng `pedagogical_label` cộng nhiễu ngẫu nhiên (độ lệch chuẩn 0.20) để mô hình không học thuộc một ngưỡng cứng.
+* **`df.groupby("persona")["recommended"].agg(["count", "mean"])`**:
+  Kiểm tra tỷ lệ nhãn 1 theo persona. Học viên giỏi chỉ khoảng 6% vì phần lớn bài chưa làm đều quá dễ so với họ.
+
+**Luật sư phạm (`pedagogical_label`)** gồm hai bước:
+* **4 bẫy loại trừ** (gặp là nhãn 0):
+  1. Thiếu nền tảng: `prerequisites_met = 0`, hoặc bài HARD mà năng lực dưới 1.60, hoặc độ phức tạp từ 5.5 mà năng lực dưới 1.45.
+  2. Bài đang làm dở đã nộp sai từ 5 lần mà tỷ lệ test qua cao nhất dưới 28% (đang bế tắc).
+  3. Phong độ dưới 0.35 mà bài khó hơn năng lực (`difficulty_gap > 0.15`).
+  4. Tỷ lệ lỗi cú pháp trên 0.40 mà độ phức tạp từ 4.2.
+* **Điểm tiện ích**: cộng 6 thành phần, từ 4.20 trở lên là nhãn 1:
+  * Chủ đề: ưu tiên chủ đề yếu, sai nhiều, còn ít bài đã làm.
+  * Ôn cách quãng: cộng 0.85 nếu chủ đề nghỉ 7–28 ngày, trừ 0.25 nếu vừa luyện dưới 4 ngày.
+  * Đủ nền tảng: cộng 0.80.
+  * Vùng phát triển gần (ZPD): khoảng cách độ khó lý tưởng là `0.10 + 0.65 × (phong độ − 0.5)`, tức phong độ tốt thì đẩy bài khó hơn một chút; càng xa khoảng cách này càng bị trừ.
+  * Bài đang làm dở: cộng theo tỷ lệ test đã qua và việc có chạy thử, trừ khi sai quá 2 lần, cộng thêm nếu vừa thử trong 36 giờ.
+  * Khớp lỗi: hay lỗi cú pháp thì ưu tiên bài đơn giản, hay quá thời gian thì ưu tiên bài đủ phức tạp để luyện tối ưu, và tỷ lệ trượt kỳ vọng nên gần mức hợp với năng lực.
+
+> **Ý nghĩa thực tế**: Khi hệ thống chưa có dữ liệu thật, "dạy" mô hình bằng kinh nghiệm của giáo viên được viết thành luật.
+
+---
+
+## BLOCK 11: Thống kê mô tả 18 đặc trưng
+**Mục đích**: Kiểm tra dải giá trị của từng đặc trưng trong dữ liệu khởi tạo.
+
+```python
+df[list(FEATURES)].describe().T[["mean", "std", "min", "max"]].round(3)
+```
+
+**Kết quả khi chạy:**
+```text
+mean     std    min      max
+student_topic_fail_rate             0.449   0.222  0.020    0.958
+student_topic_coverage_ratio        0.068   0.059  0.000    0.600
+weak_topic_overlap_ratio            0.412   0.423  0.000    1.000
+days_since_last_practice_topic     10.355   8.710  1.000   50.000
+prerequisites_met                   0.521   0.500  0.000    1.000
+is_in_progress                      0.060   0.237  0.000    1.000
+problem_failed_submit_count         0.271   1.215  0.000    8.000
+problem_best_pass_ratio             0.031   0.138  0.000    0.950
+problem_run_to_submit_ratio         0.136   0.616  0.000    4.429
+hours_since_last_attempt_problem  160.864  29.082  1.000  168.000
+student_skill_score                 1.693   0.493  1.000    2.667
+student_recent_form_rate            0.554   0.195  0.150    0.960
+student_topic_syntax_error_rate     0.219   0.145  0.010    0.613
+student_topic_timeout_rate          0.140   0.089  0.003    0.514
+problem_difficulty_level            1.872   0.735  1.000    3.000
+difficulty_gap                      0.134   0.928 -1.982    2.001
+problem_query_complexity_score      5.899   3.255  1.000   10.000
+problem_expected_fail_rate          0.654   0.197  0.328    0.880
+```
+
+### Giải thích chi tiết từng câu lệnh:
+* **`df[list(FEATURES)].describe().T[["mean", "std", "min", "max"]]`**:
+  Trung bình, độ lệch chuẩn, nhỏ nhất, lớn nhất của từng đặc trưng.
+
+Một số điểm đáng chú ý trong kết quả:
+* `hours_since_last_attempt_problem` trung bình khoảng 161 vì bài chưa thử nhận giá trị mặc định 168 giờ (1 tuần).
+* `days_since_last_practice_topic` nhỏ nhất là 1 và lớn nhất 50, đúng khoảng ngày nghỉ của các persona (persona quay lại nghỉ tới 50 ngày).
+* `student_skill_score` nằm trong [1, 2.67]: tối đa là 10 bài HARD, `(30 + 2) / 12 = 2.67`.
+
+> **Ý nghĩa thực tế**: Nhìn nhanh để chắc chắn không có đặc trưng nào bị hằng số hoặc vượt khoảng.
+
+---
+
+## BLOCK 12: Chia tập 80/20, huấn luyện GBDT và Random Forest đối chứng
+**Mục đích**: Huấn luyện mô hình chính và mô hình đối chứng, so sánh trên tập kiểm thử.
+
+```python
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.20, random_state=SEED, stratify=y)
+print(f"Train: {len(y_train):,} mẫu | Test: {len(y_test):,} mẫu")
+print("Tham số GBDT:", GBDT_PARAMS)
+
+gbdt = train(X_train, y_train)
+rf = RandomForestClassifier(n_estimators=180, max_depth=11, min_samples_split=20, min_samples_leaf=8,
+                            class_weight="balanced_subsample", random_state=SEED, n_jobs=-1).fit(X_train, y_train)
+compare = pd.DataFrame(
+    [{"Mô hình": "Random Forest (đối chứng)", **evaluate(rf, X_test, y_test)},
+     {"Mô hình": "HistGradientBoosting", **evaluate(gbdt, X_test, y_test)},
+     {"Mô hình": "HistGradientBoosting (trên tập train)", **evaluate(gbdt, X_train, y_train)}]
+).set_index("Mô hình").drop(columns=["samples", "positive_rate"])
+compare
+```
+
+**Kết quả khi chạy:**
+```text
+Train: 80,000 mẫu | Test: 20,000 mẫu
+Tham số GBDT: {'max_iter': 260, 'learning_rate': 0.07, 'max_depth': 6, 'min_samples_leaf': 35, 'l2_regularization': 0.15, 'class_weight': 'balanced', 'random_state': 42}
+                                       accuracy      f1     auc  \
+Mô hình                                                           
+Random Forest (đối chứng)                0.9597  0.9386  0.9960   
+HistGradientBoosting                     0.9789  0.9668  0.9987   
+HistGradientBoosting (trên tập train)    0.9857  0.9774  0.9995   
+
+                                       average_precision  
+Mô hình                                                   
+Random Forest (đối chứng)                         0.9911  
+HistGradientBoosting                              0.9971  
+HistGradientBoosting (trên tập train)             0.9988
+```
+
+### Giải thích chi tiết từng câu lệnh:
+* **`train_test_split(X, y, test_size=0.20, random_state=SEED, stratify=y)`**:
+  Chia 80% học, 20% kiểm thử, giữ nguyên tỷ lệ nhãn 1 ở hai phần.
+* **`gbdt = train(X_train, y_train)`**:
+  Gọi hàm `train` của ai-service: `HistGradientBoostingClassifier` với `GBDT_PARAMS`:
+  * `max_iter=260`: 260 cây nối tiếp, mỗi cây sửa lỗi của các cây trước.
+  * `learning_rate=0.07`: mỗi cây chỉ đóng góp một phần nhỏ, học chậm mà chắc.
+  * `max_depth=6`, `min_samples_leaf=35`: giới hạn độ sâu và số mẫu tối thiểu mỗi lá để chống học vẹt.
+  * `l2_regularization=0.15`: phạt trọng số lớn, cũng để chống học vẹt.
+  * `class_weight="balanced"`: cân bằng hai nhãn vì nhãn 1 chỉ khoảng 31%.
+* **`rf = RandomForestClassifier(...)`**:
+  Random Forest 180 cây với cấu hình như bản cũ, chỉ để đối chứng.
+* **`evaluate(model, X, y)`**:
+  Trả về accuracy, F1, AUC và average precision.
+
+**Kết quả**: GBDT đạt AUC 0.9987, F1 0.9668 trên tập test, cao hơn Random Forest (AUC 0.9960, F1 0.9386). Điểm trên tập train (AUC 0.9995) chỉ nhỉnh hơn tập test một chút, nên mô hình không học vẹt.
+
+> **Ý nghĩa thực tế**: Chọn GBDT vì tốt hơn Random Forest trên cùng dữ liệu và cùng bộ đặc trưng.
+
+---
+
+## BLOCK 13: Đường cong ROC và ma trận nhầm lẫn
+**Mục đích**: Trực quan hóa chất lượng phân loại của GBDT trên tập test.
+
+```python
+prob = gbdt.predict_proba(X_test)[:, 1]
+fpr, tpr, _ = roc_curve(y_test, prob)
+fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12, 4.6))
+ax1.plot(fpr, tpr, lw=2.5, color="#2563eb", label=f"AUC = {compare.loc['HistGradientBoosting', 'auc']:.4f}")
+ax1.plot([0, 1], [0, 1], "--", color="#9ca3af")
+ax1.set(title="Đường cong ROC (tập test)", xlabel="Tỉ lệ dương tính giả", ylabel="Tỉ lệ dương tính thật")
+ax1.legend(loc="lower right")
+cm = confusion_matrix(y_test, prob >= 0.5)
+ax2.imshow(cm, cmap="Blues")
+for (i, j), v in np.ndenumerate(cm):
+    ax2.text(j, i, f"{v:,}", ha="center", va="center", color="white" if v > cm.max() / 2 else "black", fontsize=12)
+ax2.set(title="Ma trận nhầm lẫn (ngưỡng 0,5)", xticks=[0, 1], yticks=[0, 1],
+        xticklabels=["Dự đoán 0", "Dự đoán 1"], yticklabels=["Thực tế 0", "Thực tế 1"])
 plt.tight_layout()
 plt.show()
 ```
 
 ### Giải thích chi tiết từng câu lệnh:
-* **`labels = [f'{r[0]}: {r[1]["problem_meta"]["title"][:28]}' for r in top5_recs]`**:
-  Tạo nhãn gồm vai trò sư phạm và tên bài tập rút gọn.
-* **`scores = [r[1]['match_score'] for r in top5_recs]`**:
-  Lấy điểm số phù hợp của 5 bài (từ 88 đến 98 điểm).
-* **`colors = ['#ef4444', '#f59e0b', '#8b5cf6', '#3b82f6', '#10b981']`**:
-  Gán 5 màu sắc khác nhau cho 5 vai trò sư phạm.
-* **`bars = plt.barh(labels[::-1], scores[::-1], ...)`**:
-  Vẽ biểu đồ thanh ngang từ dưới lên trên.
-* **`for bar in bars: plt.text(...)`**:
-  Ghi rõ con số điểm lên từng thanh biểu đồ.
-* **`plt.show()`**:
-  Hiển thị biểu đồ xếp hạng.
+* **`prob = gbdt.predict_proba(X_test)[:, 1]`**:
+  Xác suất "nên gợi ý" cho từng mẫu test.
+* **`roc_curve(y_test, prob)`**:
+  Tính tỷ lệ dương tính giả và dương tính thật ở mọi ngưỡng. Đường càng ôm sát góc trên bên trái thì mô hình phân biệt càng tốt; đường chéo nét đứt là đoán ngẫu nhiên.
+* **`confusion_matrix(y_test, prob >= 0.5)`**:
+  Đếm số mẫu đoán đúng và sai ở ngưỡng 0.5.
 
-> **Ý nghĩa thực tế**: Tóm lại: Vẽ bảng xếp hạng 5 thanh màu đẹp mắt thể hiện 5 bài tập được đề xuất.
+**Lưu ý**: khi gợi ý thật, ai-service không dùng ngưỡng 0.5 mà xếp hạng mọi bài và lấy những bài đứng đầu (Block 15). Ma trận nhầm lẫn chỉ để minh họa.
+
+> **Ý nghĩa thực tế**: Hình ảnh hóa con số AUC để đưa vào báo cáo.
 
 ---
 
-## BLOCK 26: Đóng gói và lưu trữ mô hình ra tệp tin
-**Mục đích**: Lưu toàn bộ sản phẩm hoàn thiện thành tệp nhị phân để Backend nạp vào phục vụ người dùng thực tế.
+## BLOCK 14: Ảnh hưởng của từng đặc trưng (permutation importance)
+**Mục đích**: Đo mỗi đặc trưng quan trọng đến đâu với mô hình.
 
 ```python
-MODEL_PATH = r"d:\PROJECT\SHAWNIX-SEEQL\.vscode\recommendation_ml\rf_recommender_v2.joblib"
-DATASET_PATH = r"d:\PROJECT\SHAWNIX-SEEQL\.vscode\recommendation_ml\dataset_recommendation_v2.csv"
+from sklearn.inspection import permutation_importance
 
-joblib.dump({
-    "model": model,
-    "features": FEATURES_18,
-    "bayesian_m": 5.0,
-    "topic_problem_counts": topic_problem_counts
-}, MODEL_PATH)
-df.to_csv(DATASET_PATH, index=False, encoding="utf-8")
-
-print("Đã hoàn tất toàn bộ quy trình xây dựng và huấn luyện lại mô hình.")
-print(f"Đã lưu tệp mô hình tại: {MODEL_PATH}")
-print(f"Đã lưu tập dữ liệu tương tác tại: {DATASET_PATH}")
+sample = np.random.default_rng(SEED).choice(len(y_test), size=5000, replace=False)
+imp = permutation_importance(gbdt, X_test[sample], y_test[sample], scoring="roc_auc", n_repeats=3, random_state=SEED)
+order = np.argsort(imp.importances_mean)
+plt.figure(figsize=(9, 6))
+plt.barh(np.array(FEATURES)[order], imp.importances_mean[order], color="#3b82f6")
+plt.title("Mức giảm AUC khi xáo trộn từng đặc trưng")
+plt.tight_layout()
+plt.show()
 ```
 
 ### Giải thích chi tiết từng câu lệnh:
-* **`MODEL_PATH = ...`**:
-  Đường dẫn lưu tệp mô hình rf_recommender_v2.joblib.
-* **`DATASET_PATH = ...`**:
-  Đường dẫn lưu tập dữ liệu tương tác dataset_recommendation_v2.csv.
-* **`joblib.dump({ ... }, MODEL_PATH)`**:
-  Đóng gói mô hình Rừng ngẫu nhiên, danh sách 18 đặc trưng, hệ số m=5.0 và số lượng bài theo chủ đề thành 1 tệp tin duy nhất.
-* **`df.to_csv(DATASET_PATH, index=False, encoding='utf-8')`**:
-  Lưu 31,200 dòng dữ liệu vào tệp CSV để tiện tra cứu hoặc phân tích sau này.
-* **`print('Đã hoàn tất toàn bộ quy trình xây dựng và huấn luyện lại mô hình.')`**:
-  In thông báo kết thúc thành công tốt đẹp.
+* **`sample = ...choice(len(y_test), size=5000, replace=False)`**:
+  Lấy ngẫu nhiên 5.000 mẫu test cho nhanh.
+* **`permutation_importance(gbdt, ..., scoring="roc_auc", n_repeats=3)`**:
+  Lần lượt xáo trộn một cột đặc trưng, đo AUC giảm bao nhiêu, lặp 3 lần lấy trung bình. Đặc trưng làm AUC giảm nhiều là đặc trưng mô hình dựa vào nhiều.
+* **`plt.barh(...)`**:
+  Vẽ biểu đồ thanh ngang, sắp từ thấp đến cao.
 
-> **Ý nghĩa thực tế**: Tóm lại: Đóng gói toàn bộ bộ não của AI vào một chiếc USB ảo (tệp .joblib) để cắm vào máy chủ backend là chạy được ngay.
+Bản cũ dùng `feature_importances_` của Random Forest (đếm mức giảm độ không thuần khiết khi tách nút). Cách đó thường thổi phồng đặc trưng có nhiều giá trị khác nhau. Permutation importance đo thẳng trên tập test nên đáng tin hơn, và dùng được với GBDT.
+
+> **Ý nghĩa thực tế**: Giải thích được mô hình đang dựa vào điều gì khi ra quyết định.
 
 ---
 
+## BLOCK 15: Thử gợi ý cho một học viên giả lập
+**Mục đích**: Gọi đúng mô hình và hàm xếp hạng mà API `/recommendations` của ai-service dùng.
+
+```python
+import random
+
+bundle = ModelBundle.load(BOOTSTRAP_PATH)
+rng, nrng = random.Random(7), np.random.default_rng(7)
+kind, profile = bootstrap.generate_student(problems, counts, rng, nrng)
+print(f"Persona: {kind} | năng lực {profile.skill} | phong độ {profile.recent_form} | đã AC {len(profile.solved)} bài")
+picks = rank(profile, problems, bundle, bootstrap.BOOTSTRAP_NOW, limit=5)
+pd.DataFrame(picks)[["title", "difficulty", "topics", "score", "reason"]]
+```
+
+**Kết quả khi chạy:**
+```text
+Persona: stuck_intermediate | năng lực 1.667 | phong độ 0.58 | đã AC 19 bài
+                                               title difficulty  \
+0                                   Các số liên tiếp     MEDIUM   
+1                   Phân tích hoạt động trò chơi III     MEDIUM   
+2  Số tài khoản không phát trực tuyến trong năm 2021     MEDIUM   
+3                               Lượt xem bài viết II     MEDIUM   
+4           Quản lý có ít nhất 5 nhân viên trực tiếp     MEDIUM   
+
+                    topics  score                      reason  
+0  [WINDOW FUNCTION, JOIN]     96        Khắc phục chủ đề yếu  
+1        [WINDOW FUNCTION]     95        Khắc phục chủ đề yếu  
+2        [JOIN, FILTERING]     93  Ôn lại chủ đề lâu chưa làm  
+3    [GROUP BY, FILTERING]     92  Ôn lại chủ đề lâu chưa làm  
+4         [JOIN, GROUP BY]     92  Ôn lại chủ đề lâu chưa làm
+```
+
+### Giải thích chi tiết từng câu lệnh:
+* **`bundle = ModelBundle.load(BOOTSTRAP_PATH)`**:
+  Nạp mô hình khởi tạo đang đóng gói trong ai-service. ai-service dùng tệp này khi chưa có phiên bản nào được train từ dữ liệu thật.
+* **`bootstrap.generate_student(problems, counts, rng, nrng)`**:
+  Sinh một học viên giả lập. Ví dụ in ra là persona "trung bình bị kẹt", năng lực 1.667, phong độ 0.58, đã AC 19 bài.
+* **`rank(profile, problems, bundle, bootstrap.BOOTSTRAP_NOW, limit=5)`**:
+  Hàm xếp hạng của ai-service:
+  1. Bỏ các bài học viên đã AC.
+  2. Tính 18 đặc trưng cho mọi bài còn lại.
+  3. Xếp theo **log-odds** (giá trị thô của mô hình trước khi đổi ra xác suất). Bản cũ xếp theo xác suất, nhưng nhiều bài cùng đạt xác suất gần 100% nên không phân biệt được bài nào hơn; log-odds không bị chặn trên nên vẫn tách được.
+  4. Mỗi nhóm chủ đề (theo nhóm đầu tiên của bài) lấy tối đa 2 bài để danh sách đa dạng.
+  5. Gắn lý do sư phạm (`reasons.py`) theo thứ tự ưu tiên: hoàn thành bài đang làm dở, khắc phục chủ đề yếu, củng cố kỹ năng nền, ôn lại chủ đề lâu chưa làm, thử thách nâng trình độ, phù hợp với năng lực hiện tại.
+* **Cột `score`**:
+  Score = `100 × σ(log-odds)`, tức xác suất (%) mô hình dự đoán học viên sẽ làm và AC bài này trong 7 ngày tới. Mô hình khởi tạo học từ dữ liệu giả lập nên các bài top thường gần 100%; mô hình train từ dữ liệu thật cho con số thực tế hơn.
+
+> **Ý nghĩa thực tế**: Đây là đúng thứ học viên sẽ thấy trên dashboard, chỉ khác là hồ sơ ở đây là giả lập.
+
+---
+
+## PHẦN 5: TRAIN LẠI HẰNG ĐÊM BẰNG DỮ LIỆU THẬT (MỤC 6.2 TRONG NOTEBOOK)
+
+Phần này không chạy trong notebook mà chạy trong ai-service (tệp `training.py`), lúc 2:00 sáng giờ Việt Nam mỗi ngày hoặc khi quản trị viên gọi `POST /admin/recommendations/train`.
+
+1. **Lấy dữ liệu**: gọi API nội bộ của backend để lấy danh sách bài công khai (`/api/internal/ai/recommendation/problems`) và toàn bộ submission luyện tập đã chấm (`/api/internal/ai/recommendation/submissions`, lấy theo từng trang). ai-service không lưu bản sao submission.
+2. **Dựng mẫu thật**, đặc trưng tại thời điểm t chỉ tính từ submission **trước** t để mô hình không "nhìn trước tương lai":
+   * Mỗi lần học viên bắt đầu một bài mới ở thời điểm t: nhãn 1 nếu AC trong 7 ngày, ngược lại là 0.
+   * Thêm 3 bài học viên chưa đụng tới ở cùng thời điểm, nhãn 0.
+   * Bài hệ thống đã gợi ý (lưu trong bảng `rec_impressions`) mà học viên AC trong 7 ngày: nhãn 1.
+3. **Trộn với dữ liệu khởi tạo**: phần giả lập có trọng số 1 khi chưa có dữ liệu thật, giảm dần còn 0.2 khi số mẫu thật đạt 5.000. Dưới 200 mẫu thật thì bỏ qua lần train (biến `REC_MIN_REAL_SAMPLES`).
+4. **Đánh giá theo thời gian**: 80% mẫu cũ nhất để train, 20% mới nhất để kiểm tra. So AUC của mô hình mới với mô hình đang chạy trên cùng tập kiểm tra; chỉ kích hoạt khi mô hình mới không kém hơn quá 0.005.
+5. **Lưu phiên bản** vào `REC_MODEL_DIR`, giữ 5 bản gần nhất. Quản trị viên xem danh sách ở `GET /admin/recommendations/models` và quay lại bản cũ bằng `POST /admin/recommendations/models/{version}/activate`.
+
+**Tạo lại mô hình khởi tạo**: từ thư mục `ai-service`, chạy `python problems-recommendation/train_bootstrap.py`. Script đọc `extracted_problems_vn.json`, sinh dữ liệu khởi tạo như Block 10, train như Block 12 rồi ghi lại hai tệp trong `assets`.
