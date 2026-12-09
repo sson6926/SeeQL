@@ -277,6 +277,7 @@ services:
         required: false
     environment:
       DATABASE_PATH: /app/data/seeql-ai-v2.db
+      REC_MODEL_DIR: /app/data/rec-models
       FIXTURES_PATH: /app/fixtures/problems.json
       BACKEND_BASE_URL: http://backend:8080
       LLM_BASE_URL: ${LLM_BASE_URL:-https://api.openai.com/v1}
