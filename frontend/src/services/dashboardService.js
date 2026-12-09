@@ -1,4 +1,7 @@
 import {DASHBOARD_ENDPOINTS} from "@constants/apiEndpoints.js";
+import {DASHBOARD_LIST_LIMITS} from "@constants/dashboardConstants.js";
+import {getRecommendations} from "@services/aiService.js";
+import {toRecommendedProblem} from "@utils/dashboard/dashboardHelpers.js";
 import {v1HttpClient} from "@utils/http/httpClient.js";
 
 const readData = (result) => (result.status === "fulfilled" ? result.value.data.data : null);
@@ -47,20 +50,25 @@ export const getTeacherDashboardData = async () => {
     return {recentProblems, contests, difficultyStats, submissionErrors, strugglingProblems, submissionTrends};
 };
 
+const getRecommendedProblems = async () => {
+    const result = await getRecommendations(DASHBOARD_LIST_LIMITS.PROBLEMS).catch(() => null);
+    if (result && !result.coldStart && result.items.length > 0) {
+        return result.items.map(toRecommendedProblem);
+    }
+    const {data} = await v1HttpClient.get(DASHBOARD_ENDPOINTS.STUDENT.RECOMMENDATIONS);
+    return data.data;
+};
+
 export const getStudentDashboardData = async () => {
     const {STUDENT} = DASHBOARD_ENDPOINTS;
-    const [
-        streak,
-        recommendedProblems,
-        difficultyStats,
-        topicProgress,
-        upcomingContests
-    ] = await settleAll([
-        v1HttpClient.get(STUDENT.STREAK),
-        v1HttpClient.get(STUDENT.RECOMMENDATIONS),
-        v1HttpClient.get(STUDENT.DIFFICULTY_PROGRESS),
-        v1HttpClient.get(STUDENT.TOPIC_PROGRESS),
-        v1HttpClient.get(STUDENT.UPCOMING_CONTESTS)
+    const [[streak, difficultyStats, topicProgress, upcomingContests], recommendedProblems] = await Promise.all([
+        settleAll([
+            v1HttpClient.get(STUDENT.STREAK),
+            v1HttpClient.get(STUDENT.DIFFICULTY_PROGRESS),
+            v1HttpClient.get(STUDENT.TOPIC_PROGRESS),
+            v1HttpClient.get(STUDENT.UPCOMING_CONTESTS)
+        ]),
+        getRecommendedProblems().catch(() => null)
     ]);
 
     return {streak, recommendedProblems, difficultyStats, topicProgress, upcomingContests};

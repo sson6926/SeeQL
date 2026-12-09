@@ -25,6 +25,12 @@ class Settings(BaseSettings):
     max_output_chars: int = Field(64000, ge=100, le=500000)
     database_path: str = "data/seeql-ai-v2.db"
     cors_origins: list[str] = ["http://localhost:5173", "http://127.0.0.1:5173"]
+    rec_model_dir: str = "data/rec-models"
+    rec_scheduler_enabled: bool = True
+    rec_train_hour: int = Field(2, ge=0, le=23)
+    rec_min_real_samples: int = Field(200, ge=1)
+    rec_min_history: int = Field(3, ge=0)
+    rec_catalog_ttl_seconds: float = Field(300, gt=0)
 
     @field_validator("llm_base_url", "backend_base_url")
     @classmethod

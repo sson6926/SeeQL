@@ -2,7 +2,67 @@ export const AI_QUERY_KEYS = {
     CONVERSATIONS: "aiConversations",
     CONVERSATION_DETAIL: "aiConversationDetail",
     MODELS: "aiModels",
-    ADMIN_MODELS: "aiAdminModels"
+    ADMIN_MODELS: "aiAdminModels",
+    REC_STATUS: "aiRecStatus",
+    REC_MODELS: "aiRecModels"
+};
+
+export const AI_REC_POLL_INTERVAL_MS = 3000;
+
+export const AI_REC_BOOTSTRAP_VERSION = "bootstrap";
+
+export const AI_REC_EMPTY_VALUE = "—";
+
+export const AI_REC_TRAINING_STATE = {
+    RUNNING: "running",
+    IDLE: "idle"
+};
+
+export const AI_REC_RESULT_STATUS = {
+    TRAINED: "trained",
+    SKIPPED: "skipped",
+    ERROR: "error"
+};
+
+export const AI_REC_TRIGGER_LABELS = {
+    manual: "Quản trị viên bấm train",
+    schedule: "Theo lịch hằng đêm"
+};
+
+export const AI_REC_RANKING_METHODS = [
+    {key: "model", label: "Mô hình mới"},
+    {key: "popularity", label: "Bài nhiều người giải nhất"},
+    {key: "difficulty", label: "Bài vừa sức theo luật"},
+    {key: "random", label: "Chọn ngẫu nhiên"}
+];
+
+export const AI_REC_TOP_K = 5;
+
+export const AI_REC_METRIC_FORMAT = {
+    SCORE: "score",
+    PERCENT: "percent"
+};
+
+export const AI_REC_CLASSIFICATION_METRICS = [
+    {key: "auc", label: "AUC", format: AI_REC_METRIC_FORMAT.SCORE},
+    {key: "average_precision", label: "PR-AUC", format: AI_REC_METRIC_FORMAT.SCORE},
+    {key: "accuracy", label: "Accuracy", format: AI_REC_METRIC_FORMAT.PERCENT},
+    {key: "f1", label: "F1", format: AI_REC_METRIC_FORMAT.SCORE},
+    {key: "precision", label: "Precision", format: AI_REC_METRIC_FORMAT.PERCENT},
+    {key: "recall", label: "Recall", format: AI_REC_METRIC_FORMAT.PERCENT}
+];
+
+export const AI_REC_TOP_K_METRICS = [
+    {key: "precision", label: `Precision@${AI_REC_TOP_K}`},
+    {key: "hit_rate", label: `Hit rate@${AI_REC_TOP_K}`}
+];
+
+export const AI_REC_MESSAGES = {
+    LOAD_ERROR: "Không tải được thông tin mô hình gợi ý bài.",
+    TRAIN_STARTED: "Đã bắt đầu train, kết quả sẽ hiện khi xong.",
+    TRAIN_ERROR: "Không bắt đầu train được.",
+    ACTIVATE_SUCCESS: "Đã kích hoạt phiên bản mô hình.",
+    ACTIVATE_ERROR: "Không kích hoạt được phiên bản mô hình."
 };
 
 export const AI_STREAM_EVENTS = {

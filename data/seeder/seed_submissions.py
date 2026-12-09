@@ -13,6 +13,7 @@ Anti-dirty-data invariants enforced on every single row:
 from __future__ import annotations
 
 from datetime import datetime, timedelta
+import math
 import random
 from typing import Any
 import uuid
@@ -189,37 +190,59 @@ def seed_submissions_and_notifications(
         add_submission(u1, j_prob, "SUBMIT", "MYSQL", "WRONG_ANSWER", base_dt - timedelta(minutes=3), forced_pass_ratio=0.82 if j_idx < 2 else 0.68)
 
     # B) Remaining 49 pure USER accounts across October -> Now
+    level_of = {"EASY": 1, "MEDIUM": 2, "HARD": 3}
+    weak_topic_sets = [
+        {"JOIN", "LEFT JOIN", "SELF JOIN"},
+        {"GROUP BY", "AGGREGATION", "HAVING"},
+        {"WINDOW FUNCTION", "RANK", "DENSE RANK"},
+        {"SUBQUERY"},
+        {"CASE WHEN", "CONDITIONAL"},
+    ]
     persona_cfg = {
-        "newbie": {"probs": easy_probs[:35], "ac_prob": 0.38, "sessions": (8, 16)},
-        "stuck_intermediate": {"probs": easy_probs[:30] + med_probs[:40], "ac_prob": 0.56, "sessions": (14, 24)},
-        "fluctuating": {"probs": easy_probs[:25] + med_probs[:35] + hard_probs[:12], "ac_prob": 0.50, "sessions": (12, 22)},
-        "advanced": {"probs": easy_probs[:25] + med_probs[:50] + hard_probs[:35], "ac_prob": 0.80, "sessions": (20, 32)},
-        "returning": {"probs": easy_probs[:25] + med_probs[:25], "ac_prob": 0.52, "sessions": (10, 18)},
+        "newbie": {"probs": easy_probs[:35] + med_probs[:10], "skill": 1.0, "sessions": (32, 64)},
+        "stuck_intermediate": {"probs": easy_probs[:30] + med_probs[:40], "skill": 1.7, "sessions": (56, 96)},
+        "fluctuating": {"probs": easy_probs[:25] + med_probs[:35] + hard_probs[:12], "skill": 1.8, "sessions": (48, 88)},
+        "advanced": {"probs": easy_probs[:25] + med_probs[:50] + hard_probs[:35], "skill": 2.6, "sessions": (80, 128)},
+        "returning": {"probs": easy_probs[:25] + med_probs[:25], "skill": 1.6, "sessions": (40, 72)},
     }
+    failure_verdicts = ["WRONG_ANSWER", "RUNTIME_ERROR", "TIME_LIMIT_EXCEEDED", "OUTPUT_LIMIT_EXCEEDED"]
+    failure_weights = [0.50, 0.28, 0.14, 0.08]
+    max_skill = 3.2
 
     for stu in pure_users[1:]:
         cfg = persona_cfg[stu["persona"]]
         pool = cfg["probs"] if cfg["probs"] else public_probs
+        weak_topics = set().union(*random.sample(weak_topic_sets, k=random.randint(1, 2)))
         earliest = max(stu["created_at"] + timedelta(hours=2), season_start + timedelta(days=5))
         latest = (now - timedelta(days=12)) if stu["persona"] == "returning" else (now - timedelta(minutes=15))
         if earliest >= latest:
             latest = now - timedelta(minutes=10)
 
-        for _ in range(random.randint(*cfg["sessions"])):
-            prob = random.choice(pool)
-            p_earliest = max(earliest, prob["created_at"] + timedelta(hours=2))
-            sess_dt = sample_session_time(p_earliest, latest, bias_recent=(stu["persona"] != "returning"))
+        session_times = sorted(
+            sample_session_time(earliest, latest, bias_recent=(stu["persona"] != "returning"))
+            for _ in range(random.randint(*cfg["sessions"]))
+        )
+        solved_ids: set[int] = set()
+        for n_done, sess_dt in enumerate(session_times):
+            skill = min(max_skill, cfg["skill"] + 0.04 * n_done)
+            available = [p for p in pool if p["created_at"] + timedelta(hours=2) <= sess_dt]
+            if not available:
+                continue
+            candidates = [p for p in available if p["id"] not in solved_ids] or available
+            weights = [math.exp(-2.5 * abs(level_of[p["difficulty"]] - skill - 0.3)) for p in candidates]
+            prob = random.choices(candidates, weights=weights, k=1)[0]
             dialect = "MSSQL" if ("MSSQL" in prob["dialects"] and random.random() < 0.32) else "MYSQL"
 
-            roll = random.random()
+            weak_penalty = 0.8 if weak_topics & {t.upper() for t in prob["topics"]} else 0.0
+            margin = 2.2 * (skill - level_of[prob["difficulty"]]) + 0.6 - weak_penalty
+            p_accept = 1 / (1 + math.exp(-margin))
             verdict = (
-                "ACCEPTED" if roll < cfg["ac_prob"]
-                else "WRONG_ANSWER" if roll < cfg["ac_prob"] + 0.25
-                else "RUNTIME_ERROR" if roll < cfg["ac_prob"] + 0.39
-                else "TIME_LIMIT_EXCEEDED" if roll < cfg["ac_prob"] + 0.46
-                else "OUTPUT_LIMIT_EXCEEDED"
+                "ACCEPTED" if random.random() < p_accept
+                else random.choices(failure_verdicts, weights=failure_weights, k=1)[0]
             )
             simulate_realistic_attempt_chain(stu, prob, sess_dt, dialect, verdict)
+            if verdict == "ACCEPTED":
+                solved_ids.add(prob["id"])
 
     # C) Contest submissions & synchronized ContestProblemResult (ENDED + ONGOING contests)
     cpr_records: dict[tuple[int, int], dict[str, Any]] = {}

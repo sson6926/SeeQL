@@ -13,7 +13,7 @@ export const AiModelSelect = ({modelPicker, disabled}) => {
             onChange={(e) => onModelChange(e.target.value)}
             disabled={disabled}
             disableUnderline
-            aria-label="Chọn mô hình AI"
+            aria-label="Chọn mô hình LLM"
             sx={{
                 maxWidth: 200,
                 fontSize: "0.75rem",

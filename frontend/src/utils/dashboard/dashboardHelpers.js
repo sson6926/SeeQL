@@ -1,3 +1,13 @@
+export const toRecommendedProblem = (item) => ({
+    id: item.problemId,
+    slug: item.slug,
+    title: item.title,
+    difficulty: item.difficulty,
+    topic: item.topics[0] || "",
+    reason: item.reason,
+    reasonDetail: item.reasonDetail
+});
+
 export const toPercent = (value, total) => (total > 0 ? Math.round((value / total) * 100) : 0);
 
 export const summarizeTrend = (items) => {
