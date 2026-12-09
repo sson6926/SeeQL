@@ -23,3 +23,11 @@ def get_models(request: Request):
 
 def get_diagnose(request: Request):
     return request.app.state.diagnose
+
+
+def get_recommendations(request: Request):
+    return request.app.state.recommendations
+
+
+def get_rec_trainer(request: Request):
+    return request.app.state.rec_trainer

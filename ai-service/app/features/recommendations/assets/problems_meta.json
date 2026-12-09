@@ -1,0 +1,1294 @@
+{
+ "ba-don-hang-gan-nhat": {
+  "complexity": 9.1,
+  "expected_fail_rate": 0.833
+ },
+ "ban-be-khong-co-ban-chung": {
+  "complexity": 9.25,
+  "expected_fail_rate": 0.844
+ },
+ "bang-xep-hang-giai-ngoai-hang-anh": {
+  "complexity": 4.5,
+  "expected_fail_rate": 0.523
+ },
+ "bang-xep-hang-giai-ngoai-hang-anh-ii": {
+  "complexity": 10.0,
+  "expected_fail_rate": 0.88
+ },
+ "bang-xep-hang-giai-ngoai-hang-anh-iii": {
+  "complexity": 9.05,
+  "expected_fail_rate": 0.833
+ },
+ "bao-cao-cac-ngay-lien-tiep": {
+  "complexity": 10.0,
+  "expected_fail_rate": 0.88
+ },
+ "bao-cao-sinh-vien-theo-dia-ly": {
+  "complexity": 10.0,
+  "expected_fail_rate": 0.88
+ },
+ "benh-nhan-mac-benh-tieu-duong": {
+  "complexity": 1.0,
+  "expected_fail_rate": 0.328
+ },
+ "bo-don-hang-loai-1-cho-khach-hang-co-don-hang-loai-0": {
+  "complexity": 2.45,
+  "expected_fail_rate": 0.47
+ },
+ "cac-bai-toan-chat-luong-thap": {
+  "complexity": 1.0,
+  "expected_fail_rate": 0.33
+ },
+ "cac-bai-viet-bi-bao-cao": {
+  "complexity": 2.3,
+  "expected_fail_rate": 0.422
+ },
+ "cac-bai-viet-bi-bao-cao-ii": {
+  "complexity": 7.45,
+  "expected_fail_rate": 0.825
+ },
+ "cac-bai-viet-khong-hop-le-ii": {
+  "complexity": 1.0,
+  "expected_fail_rate": 0.33
+ },
+ "cac-bo-ba-hop-le-dai-dien-cho-quoc-gia": {
+  "complexity": 4.0,
+  "expected_fail_rate": 0.493
+ },
+ "cac-bo-phim-khong-nham-chan": {
+  "complexity": 1.0,
+  "expected_fail_rate": 0.33
+ },
+ "cac-cap-khoa-hoc-pho-bien-nhat": {
+  "complexity": 10.0,
+  "expected_fail_rate": 0.88
+ },
+ "cac-cap-toa-do-doi-xung": {
+  "complexity": 9.3,
+  "expected_fail_rate": 0.867
+ },
+ "cac-don-hang-gan-nhat-cho-tung-san-pham": {
+  "complexity": 9.45,
+  "expected_fail_rate": 0.853
+ },
+ "cac-email-trung-lap": {
+  "complexity": 2.5,
+  "expected_fail_rate": 0.43
+ },
+ "cac-ghe-trong-lien-tiep": {
+  "complexity": 2.7,
+  "expected_fail_rate": 0.444
+ },
+ "cac-ghe-trong-lien-tiep-ii": {
+  "complexity": 10.0,
+  "expected_fail_rate": 0.88
+ },
+ "cac-giao-dich-lien-tiep-co-so-tien-tang-dan": {
+  "complexity": 9.6,
+  "expected_fail_rate": 0.88
+ },
+ "cac-loai-khoan-vay": {
+  "complexity": 4.7,
+  "expected_fail_rate": 0.554
+ },
+ "cac-lop-co-it-nhat-5-hoc-sinh": {
+  "complexity": 2.5,
+  "expected_fail_rate": 0.433
+ },
+ "cac-nut-trong-cay-nhi-phan": {
+  "complexity": 4.65,
+  "expected_fail_rate": 0.611
+ },
+ "cac-quoc-gia-an-toan-de-dau-tu": {
+  "complexity": 6.95,
+  "expected_fail_rate": 0.735
+ },
+ "cac-quoc-gia-lon": {
+  "complexity": 1.0,
+  "expected_fail_rate": 0.33
+ },
+ "cac-so-lien-tiep": {
+  "complexity": 3.85,
+  "expected_fail_rate": 0.565
+ },
+ "cac-tweet-khong-hop-le": {
+  "complexity": 1.0,
+  "expected_fail_rate": 0.328
+ },
+ "cap-bac-phan-cap-duoi-quyen-giam-doc-dieu-hanh": {
+  "complexity": 10.0,
+  "expected_fail_rate": 0.88
+ },
+ "cau-hoi-co-ty-le-tra-loi-cao-nhat": {
+  "complexity": 4.5,
+  "expected_fail_rate": 0.583
+ },
+ "chat-luong-va-ty-le-truy-van": {
+  "complexity": 2.85,
+  "expected_fail_rate": 0.492
+ },
+ "chenh-lech-giua-muc-luong-cao-nhat-cua-cac-phong-ban": {
+  "complexity": 3.2,
+  "expected_fail_rate": 0.451
+ },
+ "chenh-lech-so-luong-tao-va-cam": {
+  "complexity": 2.85,
+  "expected_fail_rate": 0.49
+ },
+ "chuan-hoa-dinh-dang-ten-san-pham": {
+  "complexity": 1.75,
+  "expected_fail_rate": 0.369
+ },
+ "chuan-hoa-ten-trong-bang": {
+  "complexity": 1.0,
+  "expected_fail_rate": 0.328
+ },
+ "chuoi-duong-chuyen-lien-tiep-dai-nhat": {
+  "complexity": 10.0,
+  "expected_fail_rate": 0.88
+ },
+ "chuoi-tran-thang-lien-tiep-dai-nhat": {
+  "complexity": 10.0,
+  "expected_fail_rate": 0.88
+ },
+ "chuyen-di-va-nguoi-dung": {
+  "complexity": 5.5,
+  "expected_fail_rate": 0.715
+ },
+ "chuyen-doi-bang-dong-theo-cot": {
+  "complexity": 4.85,
+  "expected_fail_rate": 0.682
+ },
+ "chuyen-doi-bang-dong-tu-cot-sang-dong": {
+  "complexity": 6.1,
+  "expected_fail_rate": 0.751
+ },
+ "chuyen-doi-dinh-dang-ngay": {
+  "complexity": 1.0,
+  "expected_fail_rate": 0.328
+ },
+ "cuoc-goi-dau-tien-va-cuoi-cung-trong-cung-mot-ngay": {
+  "complexity": 10.0,
+  "expected_fail_rate": 0.88
+ },
+ "danh-gia-bieu-thuc-logic": {
+  "complexity": 5.85,
+  "expected_fail_rate": 0.655
+ },
+ "danh-gia-phim": {
+  "complexity": 7.5,
+  "expected_fail_rate": 0.745
+ },
+ "danh-hieu-grand-slam": {
+  "complexity": 10.0,
+  "expected_fail_rate": 0.88
+ },
+ "danh-sach-nguoi-dung-du-dieu-kien-nhan-giam-gia": {
+  "complexity": 1.55,
+  "expected_fail_rate": 0.38
+ },
+ "danh-sach-nhan-vien-senior-va-junior-duoc-tuyen-dung": {
+  "complexity": 10.0,
+  "expected_fail_rate": 0.88
+ },
+ "danh-sach-san-pham-duoc-dat-trong-khoang-thoi-gian": {
+  "complexity": 4.0,
+  "expected_fail_rate": 0.513
+ },
+ "danh-sach-thanh-pho-theo-tung-bang": {
+  "complexity": 1.75,
+  "expected_fail_rate": 0.371
+ },
+ "dem-so-lan-xuat-hien-cua-nghe-si-tren-bang-xep-hang-spotify": {
+  "complexity": 1.75,
+  "expected_fail_rate": 0.371
+ },
+ "dem-so-lan-xuat-hien-cua-tu-trong-van-ban": {
+  "complexity": 3.0,
+  "expected_fail_rate": 0.5
+ },
+ "dem-so-luong-sinh-vien-theo-khoa": {
+  "complexity": 3.25,
+  "expected_fail_rate": 0.534
+ },
+ "dem-so-luong-tai-khoan-theo-phan-khuc-thu-nhap": {
+  "complexity": 5.0,
+  "expected_fail_rate": 0.608
+ },
+ "dem-so-luong-thi-nghiem": {
+  "complexity": 10.0,
+  "expected_fail_rate": 0.88
+ },
+ "dem-so-nguoi-dung-moi-hang-ngay": {
+  "complexity": 5.6,
+  "expected_fail_rate": 0.663
+ },
+ "dem-so-nhiem-vu-vao-cuoi-tuan-va-ngay-thuong": {
+  "complexity": 4.3,
+  "expected_fail_rate": 0.612
+ },
+ "dem-so-tao-va-cam": {
+  "complexity": 3.6,
+  "expected_fail_rate": 0.591
+ },
+ "diem-cao-nhat-cho-moi-sinh-vien": {
+  "complexity": 7.6,
+  "expected_fail_rate": 0.753
+ },
+ "diem-so-doi-bong-trong-giai-dau": {
+  "complexity": 6.0,
+  "expected_fail_rate": 0.703
+ },
+ "dien-tich-hinh-chu-nhat": {
+  "complexity": 2.15,
+  "expected_fail_rate": 0.451
+ },
+ "dien-vien-va-dao-dien-hop-tac-it-nhat-ba-lan": {
+  "complexity": 2.5,
+  "expected_fail_rate": 0.433
+ },
+ "dinh-dang-lai-bang-phong-ban": {
+  "complexity": 10.0,
+  "expected_fail_rate": 0.825
+ },
+ "doanh-nghiep-hoat-dong-tich-cuc": {
+  "complexity": 7.5,
+  "expected_fail_rate": 0.768
+ },
+ "doanh-so-ban-hang-theo-ngay-trong-tuan": {
+  "complexity": 10.0,
+  "expected_fail_rate": 0.88
+ },
+ "doi-cho-ngoi": {
+  "complexity": 4.1,
+  "expected_fail_rate": 0.561
+ },
+ "don-hang-co-so-luong-toi-da-vuot-muc-trung-binh": {
+  "complexity": 6.3,
+  "expected_fail_rate": 0.679
+ },
+ "don-hang-va-khach-hang-duy-nhat-moi-thang": {
+  "complexity": 2.3,
+  "expected_fail_rate": 0.419
+ },
+ "ghep-ten-va-nghe-nghiep": {
+  "complexity": 1.0,
+  "expected_fail_rate": 0.33
+ },
+ "gia-ban-trung-binh": {
+  "complexity": 3.8,
+  "expected_fail_rate": 0.542
+ },
+ "gia-san-pham-o-tung-cua-hang": {
+  "complexity": 1.75,
+  "expected_fail_rate": 0.369
+ },
+ "gia-san-pham-tai-ngay-chi-dinh": {
+  "complexity": 10.0,
+  "expected_fail_rate": 0.88
+ },
+ "gia-tri-san-pham-qua-hoa-don": {
+  "complexity": 5.45,
+  "expected_fail_rate": 0.673
+ },
+ "gian-lan-phan-tram-cao-nhat": {
+  "complexity": 5.85,
+  "expected_fail_rate": 0.657
+ },
+ "giao-dich-hang-thang-i": {
+  "complexity": 3.95,
+  "expected_fail_rate": 0.552
+ },
+ "giao-dich-hang-thang-ii": {
+  "complexity": 10.0,
+  "expected_fail_rate": 0.88
+ },
+ "giao-dich-lon-nhat-moi-ngay": {
+  "complexity": 7.6,
+  "expected_fail_rate": 0.751
+ },
+ "giao-do-an-ngay-lap-tuc-i": {
+  "complexity": 2.1,
+  "expected_fail_rate": 0.411
+ },
+ "giao-do-an-ngay-lap-tuc-ii": {
+  "complexity": 8.7,
+  "expected_fail_rate": 0.834
+ },
+ "giao-do-an-ngay-lap-tuc-iii": {
+  "complexity": 2.85,
+  "expected_fail_rate": 0.512
+ },
+ "goi-y-ket-ban-tren-leetcodify": {
+  "complexity": 10.0,
+  "expected_fail_rate": 0.88
+ },
+ "goi-y-trang-fanpage": {
+  "complexity": 5.9,
+  "expected_fail_rate": 0.677
+ },
+ "goi-y-trang-nguoi-dung-quan-tam-phan-hai": {
+  "complexity": 10.0,
+  "expected_fail_rate": 0.88
+ },
+ "gom-nhom-nhan-vien-co-cung-muc-luong": {
+  "complexity": 10.0,
+  "expected_fail_rate": 0.88
+ },
+ "hieu-qua-quang-cao": {
+  "complexity": 5.05,
+  "expected_fail_rate": 0.591
+ },
+ "hieu-suat-lop-hoc": {
+  "complexity": 1.0,
+  "expected_fail_rate": 0.39
+ },
+ "hoan-doi-gioi-tinh-nhan-vien": {
+  "complexity": 2.1,
+  "expected_fail_rate": 0.391
+ },
+ "hoat-dong-nguoi-dung-trong-30-ngay-qua-i": {
+  "complexity": 2.3,
+  "expected_fail_rate": 0.422
+ },
+ "hoat-dong-nguoi-dung-trong-30-ngay-qua-ii": {
+  "complexity": 2.65,
+  "expected_fail_rate": 0.501
+ },
+ "hoat-dong-nguoi-dung-trong-khoang-thoi-gian": {
+  "complexity": 8.15,
+  "expected_fail_rate": 0.88
+ },
+ "hop-nhat-cac-su-kien-trung-lap-trong-cung-mot-hoi-truong": {
+  "complexity": 10.0,
+  "expected_fail_rate": 0.88
+ },
+ "ket-hop-hai-bang": {
+  "complexity": 2.5,
+  "expected_fail_rate": 0.43
+ },
+ "ket-qua-bau-cu": {
+  "complexity": 10.0,
+  "expected_fail_rate": 0.88
+ },
+ "khach-hang-co-so-giao-dich-vao-cac-ngay-lien-tiep-nhieu-nhat": {
+  "complexity": 10.0,
+  "expected_fail_rate": 0.88
+ },
+ "khach-hang-co-tong-chi-tieu-tang-lien-tuc-qua-cac-nam": {
+  "complexity": 8.75,
+  "expected_fail_rate": 0.88
+ },
+ "khach-hang-dat-nhieu-don-nhat": {
+  "complexity": 1.75,
+  "expected_fail_rate": 0.371
+ },
+ "khach-hang-ghe-tham-nhung-khong-giao-dich": {
+  "complexity": 3.25,
+  "expected_fail_rate": 0.492
+ },
+ "khach-hang-khong-bao-gio-dat-hang": {
+  "complexity": 2.5,
+  "expected_fail_rate": 0.45
+ },
+ "khach-hang-mua-san-pham-a-va-b-nhung-khong-mua-c": {
+  "complexity": 5.7,
+  "expected_fail_rate": 0.646
+ },
+ "khach-hang-mua-tat-ca-san-pham": {
+  "complexity": 4.85,
+  "expected_fail_rate": 0.642
+ },
+ "khach-hang-tiem-nang-va-doi-tac-hang-ngay": {
+  "complexity": 2.85,
+  "expected_fail_rate": 0.47
+ },
+ "khoan-dau-tu-nam-2016": {
+  "complexity": 6.9,
+  "expected_fail_rate": 0.775
+ },
+ "khoang-cach-ngan-nhat-tren-duong-thang": {
+  "complexity": 2.15,
+  "expected_fail_rate": 0.393
+ },
+ "khoang-cach-ngan-nhat-tren-mat-phang": {
+  "complexity": 2.15,
+  "expected_fail_rate": 0.473
+ },
+ "khoang-thoi-gian-lon-nhat-giua-cac-lan-ghe-tham": {
+  "complexity": 8.35,
+  "expected_fail_rate": 0.812
+ },
+ "kiem-tra-tam-giac": {
+  "complexity": 2.1,
+  "expected_fail_rate": 0.391
+ },
+ "kieu-thoi-tiet-tai-moi-quoc-gia": {
+  "complexity": 4.9,
+  "expected_fail_rate": 0.542
+ },
+ "lai-va-lo-tu-co-phieu": {
+  "complexity": 2.85,
+  "expected_fail_rate": 0.49
+ },
+ "lan-dang-nhap-gan-nhat-trong-nam-2020": {
+  "complexity": 1.75,
+  "expected_fail_rate": 0.369
+ },
+ "lay-hoat-dong-gan-nhat-thu-hai": {
+  "complexity": 9.35,
+  "expected_fail_rate": 0.88
+ },
+ "loi-moi-ket-ban-i-ty-le-chap-nhan-chung": {
+  "complexity": 9.35,
+  "expected_fail_rate": 0.869
+ },
+ "loi-moi-ket-ban-ii-ai-co-nhieu-ban-nhat": {
+  "complexity": 6.85,
+  "expected_fail_rate": 0.712
+ },
+ "luong-trung-binh-phong-ban-so-voi-cong-ty": {
+  "complexity": 10.0,
+  "expected_fail_rate": 0.88
+ },
+ "luot-xem-bai-viet-i": {
+  "complexity": 1.55,
+  "expected_fail_rate": 0.38
+ },
+ "luot-xem-bai-viet-ii": {
+  "complexity": 3.6,
+  "expected_fail_rate": 0.593
+ },
+ "luu-luong-nguoi-tai-san-van-dong": {
+  "complexity": 10.0,
+  "expected_fail_rate": 0.88
+ },
+ "mua-hang-ngay-thu-sau-i": {
+  "complexity": 1.75,
+  "expected_fail_rate": 0.431
+ },
+ "mua-hang-ngay-thu-sau-ii": {
+  "complexity": 10.0,
+  "expected_fail_rate": 0.88
+ },
+ "muc-luong-cao-nhat-theo-phong-ban": {
+  "complexity": 4.7,
+  "expected_fail_rate": 0.591
+ },
+ "muc-luong-cao-thu-hai": {
+  "complexity": 3.0,
+  "expected_fail_rate": 0.518
+ },
+ "muc-luong-cao-thu-hai-ii": {
+  "complexity": 7.6,
+  "expected_fail_rate": 0.753
+ },
+ "muc-luong-cao-thu-n": {
+  "complexity": 3.0,
+  "expected_fail_rate": 0.518
+ },
+ "muc-luong-trung-vi-cua-nhan-vien": {
+  "complexity": 9.35,
+  "expected_fail_rate": 0.88
+ },
+ "nen-tang-mua-hang-cua-nguoi-dung": {
+  "complexity": 10.0,
+  "expected_fail_rate": 0.88
+ },
+ "ngay-dau-tien-dat-nhiet-do-cao-nhat-o-moi-thanh-pho": {
+  "complexity": 7.6,
+  "expected_fail_rate": 0.753
+ },
+ "nguoi-ban-khong-co-doanh-so": {
+  "complexity": 3.15,
+  "expected_fail_rate": 0.446
+ },
+ "nguoi-chien-thang-giai-dau": {
+  "complexity": 10.0,
+  "expected_fail_rate": 0.88
+ },
+ "nguoi-cuoi-cung-du-cho-tren-xe-bus": {
+  "complexity": 5.85,
+  "expected_fail_rate": 0.657
+ },
+ "nguoi-dung-co-hai-lan-mua-hang-trong-vong-bay-ngay": {
+  "complexity": 8.15,
+  "expected_fail_rate": 0.843
+ },
+ "nguoi-dung-hoat-dong-lien-tiep": {
+  "complexity": 10.0,
+  "expected_fail_rate": 0.88
+ },
+ "nguoi-dung-tich-cuc-yeu-cau-gui-tin-nhan-xac-nhan": {
+  "complexity": 3.05,
+  "expected_fail_rate": 0.461
+ },
+ "nguoi-theo-doi-bac-hai": {
+  "complexity": 4.3,
+  "expected_fail_rate": 0.612
+ },
+ "nguoi-xem-chuyen-thanh-nguoi-phat-truc-tiep": {
+  "complexity": 9.5,
+  "expected_fail_rate": 0.88
+ },
+ "nhan-dien-mau-chuoi-dna": {
+  "complexity": 1.0,
+  "expected_fail_rate": 0.39
+ },
+ "nhan-vien-ban-hang": {
+  "complexity": 4.3,
+  "expected_fail_rate": 0.512
+ },
+ "nhan-vien-bi-thieu-thong-tin": {
+  "complexity": 6.25,
+  "expected_fail_rate": 0.617
+ },
+ "nhan-vien-bi-tru-luong": {
+  "complexity": 4.55,
+  "expected_fail_rate": 0.645
+ },
+ "nhan-vien-co-luong-cao-hon-quan-ly": {
+  "complexity": 2.15,
+  "expected_fail_rate": 0.391
+ },
+ "nhan-vien-co-quan-ly-da-roi-cong-ty": {
+  "complexity": 2.45,
+  "expected_fail_rate": 0.428
+ },
+ "nhan-vien-du-an-i": {
+  "complexity": 3.25,
+  "expected_fail_rate": 0.474
+ },
+ "nhan-vien-du-an-ii": {
+  "complexity": 5.05,
+  "expected_fail_rate": 0.573
+ },
+ "nhan-vien-du-an-iii": {
+  "complexity": 9.1,
+  "expected_fail_rate": 0.836
+ },
+ "nhiet-do-tang": {
+  "complexity": 2.15,
+  "expected_fail_rate": 0.411
+ },
+ "nhom-cac-san-pham-da-ban-theo-ngay": {
+  "complexity": 2.85,
+  "expected_fail_rate": 0.47
+ },
+ "nhung-cuon-sach-it-nguoi-mua": {
+  "complexity": 4.55,
+  "expected_fail_rate": 0.645
+ },
+ "nhung-nguoi-ban-co-cung-so-thich-tren-leetcodify": {
+  "complexity": 6.25,
+  "expected_fail_rate": 0.797
+ },
+ "nut-trong-cay": {
+  "complexity": 4.1,
+  "expected_fail_rate": 0.601
+ },
+ "phan-bo-du-an-nhan-vien": {
+  "complexity": 7.35,
+  "expected_fail_rate": 0.799
+ },
+ "phan-loai-tam-giac-theo-do-dai-canh": {
+  "complexity": 3.2,
+  "expected_fail_rate": 0.451
+ },
+ "phan-tich-ban-hang-i": {
+  "complexity": 5.05,
+  "expected_fail_rate": 0.573
+ },
+ "phan-tich-ban-hang-ii": {
+  "complexity": 6.2,
+  "expected_fail_rate": 0.636
+ },
+ "phan-tich-ban-hang-iii": {
+  "complexity": 4.0,
+  "expected_fail_rate": 0.515
+ },
+ "phan-tich-ban-san-pham-iv": {
+  "complexity": 9.85,
+  "expected_fail_rate": 0.877
+ },
+ "phan-tich-ban-san-pham-v": {
+  "complexity": 3.25,
+  "expected_fail_rate": 0.454
+ },
+ "phan-tich-cap-bac-to-chuc": {
+  "complexity": 10.0,
+  "expected_fail_rate": 0.88
+ },
+ "phan-tich-chi-phi-topping-pizza": {
+  "complexity": 3.3,
+  "expected_fail_rate": 0.537
+ },
+ "phan-tich-doanh-so-ban-hang-theo-mua": {
+  "complexity": 10.0,
+  "expected_fail_rate": 0.88
+ },
+ "phan-tich-doanh-so-san-pham-i": {
+  "complexity": 2.5,
+  "expected_fail_rate": 0.413
+ },
+ "phan-tich-doanh-so-san-pham-ii": {
+  "complexity": 2.1,
+  "expected_fail_rate": 0.391
+ },
+ "phan-tich-doanh-so-san-pham-iii": {
+  "complexity": 3.2,
+  "expected_fail_rate": 0.511
+ },
+ "phan-tich-hanh-vi-mua-sam-cua-khach-hang": {
+  "complexity": 10.0,
+  "expected_fail_rate": 0.88
+ },
+ "phan-tich-hoat-dong-snap": {
+  "complexity": 5.45,
+  "expected_fail_rate": 0.675
+ },
+ "phan-tich-hoat-dong-tro-choi-i": {
+  "complexity": 1.75,
+  "expected_fail_rate": 0.369
+ },
+ "phan-tich-hoat-dong-tro-choi-ii": {
+  "complexity": 7.6,
+  "expected_fail_rate": 0.691
+ },
+ "phan-tich-hoat-dong-tro-choi-iii": {
+  "complexity": 2.75,
+  "expected_fail_rate": 0.484
+ },
+ "phan-tich-hoat-dong-tro-choi-iv": {
+  "complexity": 6.0,
+  "expected_fail_rate": 0.723
+ },
+ "phan-tich-hoat-dong-tro-choi-v": {
+  "complexity": 6.75,
+  "expected_fail_rate": 0.826
+ },
+ "phan-tich-quyen-nguoi-dung-bang-phep-toan-bitwise": {
+  "complexity": 2.1,
+  "expected_fail_rate": 0.491
+ },
+ "phan-tich-so-cho-da-dat-va-danh-sach-cho-cua-chuyen-bay": {
+  "complexity": 5.45,
+  "expected_fail_rate": 0.655
+ },
+ "phan-tich-thi-truong-i": {
+  "complexity": 3.6,
+  "expected_fail_rate": 0.553
+ },
+ "phan-tich-thi-truong-ii": {
+  "complexity": 10.0,
+  "expected_fail_rate": 0.88
+ },
+ "phan-tich-thi-truong-iii": {
+  "complexity": 9.85,
+  "expected_fail_rate": 0.88
+ },
+ "phan-tich-ty-le-chuyen-doi-goi-dang-ky": {
+  "complexity": 3.95,
+  "expected_fail_rate": 0.552
+ },
+ "phat-hien-hanh-vi-dang-bai-bung-no": {
+  "complexity": 10.0,
+  "expected_fail_rate": 0.88
+ },
+ "phien-nguoi-dung-khong-co-quang-cao": {
+  "complexity": 3.95,
+  "expected_fail_rate": 0.49
+ },
+ "phim-than-thien-gia-dinh-duoc-phat-thang-truoc": {
+  "complexity": 3.05,
+  "expected_fail_rate": 0.461
+ },
+ "phong-ban-chinh-cua-tung-nhan-vien": {
+  "complexity": 5.95,
+  "expected_fail_rate": 0.62
+ },
+ "quan-ly-co-it-nhat-5-nhan-vien-truc-tiep": {
+  "complexity": 3.65,
+  "expected_fail_rate": 0.554
+ },
+ "quan-ly-kho-hang": {
+  "complexity": 3.25,
+  "expected_fail_rate": 0.452
+ },
+ "sach-chua-co-danh-gia": {
+  "complexity": 1.0,
+  "expected_fail_rate": 0.35
+ },
+ "san-bay-co-luu-luong-chuyen-bay-nhieu-nhat": {
+  "complexity": 10.0,
+  "expected_fail_rate": 0.88
+ },
+ "san-pham-co-tu-ba-don-hang-tro-len-trong-hai-nam-lien-tiep": {
+  "complexity": 7.3,
+  "expected_fail_rate": 0.777
+ },
+ "san-pham-duoc-dat-nhieu-nhat-cua-moi-khach-hang": {
+  "complexity": 10.0,
+  "expected_fail_rate": 0.88
+ },
+ "san-pham-tai-che-va-it-chat-beo": {
+  "complexity": 1.0,
+  "expected_fail_rate": 0.328
+ },
+ "sap-xep-bang-theo-gioi-tinh": {
+  "complexity": 9.8,
+  "expected_fail_rate": 0.874
+ },
+ "sap-xep-bang-tong-sap-huy-chuong-olympic": {
+  "complexity": 1.0,
+  "expected_fail_rate": 0.33
+ },
+ "sap-xep-doc-lap-hai-cot": {
+  "complexity": 10.0,
+  "expected_fail_rate": 0.88
+ },
+ "sap-xep-lai-bang-san-pham": {
+  "complexity": 5.0,
+  "expected_fail_rate": 0.608
+ },
+ "sinh-vien-co-khoa-khong-hop-le": {
+  "complexity": 2.8,
+  "expected_fail_rate": 0.427
+ },
+ "sinh-vien-va-cac-ky-thi": {
+  "complexity": 4.75,
+  "expected_fail_rate": 0.554
+ },
+ "so-buoc-chan-trung-binh-truot-ba-ngay": {
+  "complexity": 9.35,
+  "expected_fail_rate": 0.88
+ },
+ "so-cuoc-goi-giua-hai-nguoi": {
+  "complexity": 1.75,
+  "expected_fail_rate": 0.429
+ },
+ "so-du-tai-khoan": {
+  "complexity": 3.85,
+  "expected_fail_rate": 0.547
+ },
+ "so-duy-nhat-lon-nhat": {
+  "complexity": 3.95,
+  "expected_fail_rate": 0.512
+ },
+ "so-lan-tai-xe-lam-hanh-khach": {
+  "complexity": 6.55,
+  "expected_fail_rate": 0.735
+ },
+ "so-lien-he-tin-cay-cua-khach-hang": {
+  "complexity": 5.9,
+  "expected_fail_rate": 0.697
+ },
+ "so-luong-binh-luan-cho-moi-bai-viet": {
+  "complexity": 3.45,
+  "expected_fail_rate": 0.523
+ },
+ "so-luong-giao-dich-moi-luot-truy-cap": {
+  "complexity": 10.0,
+  "expected_fail_rate": 0.88
+ },
+ "so-luong-hanh-khach-tren-moi-chuyen-xe-buyt-i": {
+  "complexity": 9.85,
+  "expected_fail_rate": 0.88
+ },
+ "so-luong-hanh-khach-tren-moi-chuyen-xe-buyt-ii": {
+  "complexity": 10.0,
+  "expected_fail_rate": 0.88
+ },
+ "so-luong-khach-hang-giau-co": {
+  "complexity": 1.55,
+  "expected_fail_rate": 0.38
+ },
+ "so-luong-mon-hoc-duy-nhat-moi-giao-vien-giang-day": {
+  "complexity": 2.3,
+  "expected_fail_rate": 0.422
+ },
+ "so-luong-nguoi-dung-du-dieu-kien-nhan-giam-gia": {
+  "complexity": 1.55,
+  "expected_fail_rate": 0.38
+ },
+ "so-luong-nguoi-tham-gia-hoat-dong": {
+  "complexity": 8.1,
+  "expected_fail_rate": 0.778
+ },
+ "so-luong-nhan-vien-bao-cao-cho-tung-nhan-vien": {
+  "complexity": 2.9,
+  "expected_fail_rate": 0.452
+ },
+ "so-luong-nhan-vien-senior-va-junior-duoc-tuyen-dung": {
+  "complexity": 10.0,
+  "expected_fail_rate": 0.88
+ },
+ "so-tai-khoan-khong-phat-truc-tuyen": {
+  "complexity": 3.35,
+  "expected_fail_rate": 0.539
+ },
+ "su-tang-truong-cua-nha-hang": {
+  "complexity": 10.0,
+  "expected_fail_rate": 0.88
+ },
+ "su-thay-doi-tren-bang-xep-hang-toan-cau": {
+  "complexity": 10.0,
+  "expected_fail_rate": 0.88
+ },
+ "tai-khoan-leetflex-bi-khoa": {
+  "complexity": 2.7,
+  "expected_fail_rate": 0.501
+ },
+ "tai-khoan-ngan-hang-dang-ngo": {
+  "complexity": 8.8,
+  "expected_fail_rate": 0.857
+ },
+ "tan-suat-dat-hang-cua-khach-hang": {
+  "complexity": 7.7,
+  "expected_fail_rate": 0.716
+ },
+ "tao-bieu-do-cot-cho-phien-nguoi-dung": {
+  "complexity": 7.0,
+  "expected_fail_rate": 0.658
+ },
+ "tao-hoa-don-thanh-toan": {
+  "complexity": 8.65,
+  "expected_fail_rate": 0.871
+ },
+ "tao-lien-ket-hoa-hoc": {
+  "complexity": 2.15,
+  "expected_fail_rate": 0.393
+ },
+ "tat-ca-cac-cap-co-so-luong-nguoi-theo-doi-chung-nhieu-nhat": {
+  "complexity": 9.5,
+  "expected_fail_rate": 0.855
+ },
+ "tat-ca-cac-tran-dau-trong-giai-bong-da": {
+  "complexity": 2.15,
+  "expected_fail_rate": 0.393
+ },
+ "tat-ca-nhan-vien-bao-cao-cho-quan-ly": {
+  "complexity": 3.3,
+  "expected_fail_rate": 0.514
+ },
+ "thay-the-gia-tri-null-bang-gia-tri-lien-truoc": {
+  "complexity": 10.0,
+  "expected_fail_rate": 0.88
+ },
+ "thay-the-ma-dinh-danh-nhan-vien": {
+  "complexity": 2.5,
+  "expected_fail_rate": 0.43
+ },
+ "thoi-diem-su-dung-gan-nhat-cua-moi-xe-dap": {
+  "complexity": 1.75,
+  "expected_fail_rate": 0.371
+ },
+ "thoi-gian-hoat-dong-cua-may-chu": {
+  "complexity": 8.15,
+  "expected_fail_rate": 0.803
+ },
+ "thoi-gian-lam-viec-va-so-tac-vu-dong-thoi-cua-nhan-vien": {
+  "complexity": 10.0,
+  "expected_fail_rate": 0.88
+ },
+ "thoi-gian-xu-ly-trung-binh-moi-may": {
+  "complexity": 2.9,
+  "expected_fail_rate": 0.452
+ },
+ "thong-ke-chi-tieu-ngay-thu-sau-iii": {
+  "complexity": 10.0,
+  "expected_fail_rate": 0.88
+ },
+ "thong-ke-giai-bong-da": {
+  "complexity": 10.0,
+  "expected_fail_rate": 0.88
+ },
+ "tien-thuong-cua-nhan-vien": {
+  "complexity": 2.5,
+  "expected_fail_rate": 0.453
+ },
+ "tim-benh-nhan-hoi-phuc-sau-covid": {
+  "complexity": 10.0,
+  "expected_fail_rate": 0.88
+ },
+ "tim-cac-ca-lam-viec-chong-cheo": {
+  "complexity": 2.9,
+  "expected_fail_rate": 0.495
+ },
+ "tim-cac-ca-lam-viec-chong-cheo-ii": {
+  "complexity": 10.0,
+  "expected_fail_rate": 0.88
+ },
+ "tim-cac-cap-danh-muc-goi-y": {
+  "complexity": 10.0,
+  "expected_fail_rate": 0.88
+ },
+ "tim-cac-cap-san-pham-goi-y": {
+  "complexity": 6.85,
+  "expected_fail_rate": 0.752
+ },
+ "tim-cac-cong-viec-con-chua-duoc-thuc-hien": {
+  "complexity": 9.25,
+  "expected_fail_rate": 0.88
+ },
+ "tim-cac-cua-hang-mat-can-doi-ton-kho": {
+  "complexity": 10.0,
+  "expected_fail_rate": 0.88
+ },
+ "tim-cac-cuoc-goi-dai-nhat": {
+  "complexity": 9.1,
+  "expected_fail_rate": 0.836
+ },
+ "tim-cac-hashtag-thinh-hanh": {
+  "complexity": 1.75,
+  "expected_fail_rate": 0.431
+ },
+ "tim-cac-hashtag-thinh-hanh-ii": {
+  "complexity": 10.0,
+  "expected_fail_rate": 0.88
+ },
+ "tim-cac-id-bi-thieu": {
+  "complexity": 10.0,
+  "expected_fail_rate": 0.88
+ },
+ "tim-cac-phien-truy-cap-zombie": {
+  "complexity": 8.0,
+  "expected_fail_rate": 0.855
+ },
+ "tim-cac-sach-da-het-ban-sao-san-co": {
+  "complexity": 4.0,
+  "expected_fail_rate": 0.535
+ },
+ "tim-cac-san-pham-co-so-se-ri-hop-le": {
+  "complexity": 1.0,
+  "expected_fail_rate": 0.33
+ },
+ "tim-cac-sinh-vien-co-diem-so-trung-binh-trong-tat-ca-cac-ky-thi": {
+  "complexity": 10.0,
+  "expected_fail_rate": 0.88
+ },
+ "tim-cac-thanh-pho-dat-do": {
+  "complexity": 3.95,
+  "expected_fail_rate": 0.512
+ },
+ "tim-cac-thanh-pho-o-moi-bang-ii": {
+  "complexity": 4.7,
+  "expected_fail_rate": 0.614
+ },
+ "tim-chuoi-tang-qua-vong-tron": {
+  "complexity": 10.0,
+  "expected_fail_rate": 0.88
+ },
+ "tim-dia-chi-email-hop-le": {
+  "complexity": 1.0,
+  "expected_fail_rate": 0.33
+ },
+ "tim-dia-chi-ip-khong-hop-le": {
+  "complexity": 4.85,
+  "expected_fail_rate": 0.662
+ },
+ "tim-diem-chuan-cho-tung-truong-hoc": {
+  "complexity": 3.8,
+  "expected_fail_rate": 0.582
+ },
+ "tim-giao-dich-thu-ba": {
+  "complexity": 10.0,
+  "expected_fail_rate": 0.88
+ },
+ "tim-hoc-sinh-co-tien-bo": {
+  "complexity": 10.0,
+  "expected_fail_rate": 0.88
+ },
+ "tim-khach-hang-co-doanh-thu-duong-trong-nam-nay": {
+  "complexity": 1.0,
+  "expected_fail_rate": 0.328
+ },
+ "tim-khach-hang-co-nguy-co-roi-bo-dich-vu": {
+  "complexity": 10.0,
+  "expected_fail_rate": 0.88
+ },
+ "tim-khach-hang-trong-khung-gio-vang": {
+  "complexity": 4.7,
+  "expected_fail_rate": 0.654
+ },
+ "tim-khach-hang-trung-thanh": {
+  "complexity": 4.7,
+  "expected_fail_rate": 0.634
+ },
+ "tim-khung-gio-goi-dien-cao-diem-cho-tung-thanh-pho": {
+  "complexity": 9.8,
+  "expected_fail_rate": 0.874
+ },
+ "tim-muc-luong-moi-nhat-cua-moi-nhan-vien": {
+  "complexity": 5.95,
+  "expected_fail_rate": 0.602
+ },
+ "tim-nguoi-dung-co-dia-chi-email-hop-le": {
+  "complexity": 1.0,
+  "expected_fail_rate": 0.328
+ },
+ "tim-nguoi-dung-co-hanh-vi-tuong-tac-lien-tuc": {
+  "complexity": 10.0,
+  "expected_fail_rate": 0.88
+ },
+ "tim-nguoi-dung-co-muc-tieu-thu-token-cao": {
+  "complexity": 5.6,
+  "expected_fail_rate": 0.623
+ },
+ "tim-nguoi-dung-co-phan-ung-cam-xuc-nhat-quan": {
+  "complexity": 10.0,
+  "expected_fail_rate": 0.88
+ },
+ "tim-nguoi-dung-hoat-dong-tich-cuc": {
+  "complexity": 7.95,
+  "expected_fail_rate": 0.812
+ },
+ "tim-nguoi-gioi-thieu-khach-hang": {
+  "complexity": 1.0,
+  "expected_fail_rate": 0.35
+ },
+ "tim-nhan-vien-hop-qua-nhieu-thoi-gian": {
+  "complexity": 10.0,
+  "expected_fail_rate": 0.88
+ },
+ "tim-nhan-vien-lien-tuc-cai-thien-hieu-suat": {
+  "complexity": 10.0,
+  "expected_fail_rate": 0.88
+ },
+ "tim-nhung-cuon-sach-co-danh-gia-trai-chieu": {
+  "complexity": 6.2,
+  "expected_fail_rate": 0.716
+ },
+ "tim-quy-mo-doi-nhom": {
+  "complexity": 2.75,
+  "expected_fail_rate": 0.424
+ },
+ "tim-san-pham-co-ba-chu-so-lien-tiep": {
+  "complexity": 1.0,
+  "expected_fail_rate": 0.33
+ },
+ "tim-sinh-vien-co-mo-hinh-hoc-tap-xoan-oc": {
+  "complexity": 10.0,
+  "expected_fail_rate": 0.88
+ },
+ "tim-sinh-vien-dat-diem-xuat-sac": {
+  "complexity": 6.6,
+  "expected_fail_rate": 0.738
+ },
+ "tim-sinh-vien-dat-diem-xuat-sac-ii": {
+  "complexity": 10.0,
+  "expected_fail_rate": 0.88
+ },
+ "tim-so-bat-dau-va-ket-thuc-cua-khoang-lien-tuc": {
+  "complexity": 8.35,
+  "expected_fail_rate": 0.792
+ },
+ "tim-so-luong-nguoi-theo-doi": {
+  "complexity": 1.75,
+  "expected_fail_rate": 0.369
+ },
+ "tim-tai-xe-cai-thien-hieu-suat-tieu-thu-nhien-lieu": {
+  "complexity": 8.6,
+  "expected_fail_rate": 0.868
+ },
+ "tim-tai-xe-co-hieu-suat-cao-nhat": {
+  "complexity": 10.0,
+  "expected_fail_rate": 0.88
+ },
+ "tim-tat-ca-cac-ten-mien-email-duy-nhat": {
+  "complexity": 1.75,
+  "expected_fail_rate": 0.371
+ },
+ "tim-tong-thoi-gian-lam-viec-cua-tung-nhan-vien": {
+  "complexity": 1.75,
+  "expected_fail_rate": 0.369
+ },
+ "tim-trung-vi-dua-tren-tan-suat-xuat-hien": {
+  "complexity": 9.35,
+  "expected_fail_rate": 0.88
+ },
+ "tim-ung-vien-cho-vi-tri-nha-khoa-hoc-du-lieu": {
+  "complexity": 3.05,
+  "expected_fail_rate": 0.483
+ },
+ "tim-ung-vien-cho-vi-tri-nha-khoa-hoc-du-lieu-ii": {
+  "complexity": 10.0,
+  "expected_fail_rate": 0.88
+ },
+ "tim-ung-vien-phong-van": {
+  "complexity": 10.0,
+  "expected_fail_rate": 0.88
+ },
+ "tinh-ban-khang-khit": {
+  "complexity": 9.9,
+  "expected_fail_rate": 0.88
+ },
+ "tinh-gia-cuoi-cung-cua-san-pham": {
+  "complexity": 3.05,
+  "expected_fail_rate": 0.543
+ },
+ "tinh-gia-tri-trung-binh-tu-du-lieu-nen": {
+  "complexity": 1.0,
+  "expected_fail_rate": 0.35
+ },
+ "tinh-luong-nhan-vien-sau-thue": {
+  "complexity": 6.0,
+  "expected_fail_rate": 0.683
+ },
+ "tinh-luong-nuoc-mua-dong-lai": {
+  "complexity": 8.15,
+  "expected_fail_rate": 0.863
+ },
+ "tinh-luong-tich-luy-cua-nhan-vien": {
+  "complexity": 5.1,
+  "expected_fail_rate": 0.676
+ },
+ "tinh-muc-do-anh-huong-cua-tung-nhan-vien-ban-hang": {
+  "complexity": 5.3,
+  "expected_fail_rate": 0.687
+ },
+ "tinh-phi-do-xe-va-thoi-luong-do": {
+  "complexity": 10.0,
+  "expected_fail_rate": 0.88
+ },
+ "tinh-thu-hang-theo-phan-tram": {
+  "complexity": 9.35,
+  "expected_fail_rate": 0.869
+ },
+ "tinh-tien-thuong-dac-biet": {
+  "complexity": 2.1,
+  "expected_fail_rate": 0.388
+ },
+ "tinh-tong-so-don-hang-trong-moi-khoang-thoi-gian": {
+  "complexity": 1.75,
+  "expected_fail_rate": 0.431
+ },
+ "toc-do-tang-truong-chi-tieu-qua-cac-nam": {
+  "complexity": 7.45,
+  "expected_fail_rate": 0.845
+ },
+ "toi-da-hoa-so-luong-mat-hang": {
+  "complexity": 10.0,
+  "expected_fail_rate": 0.88
+ },
+ "tom-tat-tai-khoan-ngan-hang": {
+  "complexity": 10.0,
+  "expected_fail_rate": 0.88
+ },
+ "tom-tat-tai-khoan-ngan-hang-ii": {
+  "complexity": 4.0,
+  "expected_fail_rate": 0.513
+ },
+ "tong-doanh-so-ban-hang-theo-nam": {
+  "complexity": 9.1,
+  "expected_fail_rate": 0.88
+ },
+ "tong-giao-dich-chan-va-le": {
+  "complexity": 1.75,
+  "expected_fail_rate": 0.431
+ },
+ "tong-quang-duong-da-di-chuyen": {
+  "complexity": 3.8,
+  "expected_fail_rate": 0.524
+ },
+ "tong-tich-luy-theo-gioi-tinh": {
+  "complexity": 2.75,
+  "expected_fail_rate": 0.484
+ },
+ "top-ba-muc-luong-cao-nhat-theo-phong-ban": {
+  "complexity": 9.1,
+  "expected_fail_rate": 0.88
+ },
+ "top-ba-nha-may-ruou-vang": {
+  "complexity": 10.0,
+  "expected_fail_rate": 0.88
+ },
+ "trang-thai-ve-cua-hanh-khach-tren-chuyen-bay": {
+  "complexity": 7.1,
+  "expected_fail_rate": 0.786
+ },
+ "truong-dai-hoc-chien-thang": {
+  "complexity": 5.9,
+  "expected_fail_rate": 0.6
+ },
+ "truong-phong-cua-phong-ban-lon-nhat": {
+  "complexity": 7.45,
+  "expected_fail_rate": 0.745
+ },
+ "truy-van-cong-ty-hopper-i": {
+  "complexity": 10.0,
+  "expected_fail_rate": 0.88
+ },
+ "truy-van-cong-ty-hopper-ii": {
+  "complexity": 10.0,
+  "expected_fail_rate": 0.88
+ },
+ "truy-van-cong-ty-hopper-iii": {
+  "complexity": 10.0,
+  "expected_fail_rate": 0.88
+ },
+ "truy-van-gia-tri-hien-tai-rong": {
+  "complexity": 3.05,
+  "expected_fail_rate": 0.481
+ },
+ "ty-le-nguoi-dung-tham-gia-cuoc-thi": {
+  "complexity": 4.1,
+  "expected_fail_rate": 0.538
+ },
+ "ty-le-phan-tram-muc-do-noi-tieng": {
+  "complexity": 10.0,
+  "expected_fail_rate": 0.88
+ },
+ "ty-le-xac-nhan-tai-khoan": {
+  "complexity": 3.8,
+  "expected_fail_rate": 0.602
+ },
+ "ung-vien-chien-thang": {
+  "complexity": 3.25,
+  "expected_fail_rate": 0.514
+ },
+ "ung-vien-trung-tuyen-tu-cac-cuoc-phong-van": {
+  "complexity": 4.0,
+  "expected_fail_rate": 0.575
+ },
+ "uu-the-doi-bong-theo-duong-chuyen-thanh-cong": {
+  "complexity": 9.7,
+  "expected_fail_rate": 0.88
+ },
+ "viet-hoa-chu-cai-dau-tien": {
+  "complexity": 10.0,
+  "expected_fail_rate": 0.88
+ },
+ "viet-hoa-chu-cai-dau-tien-ii": {
+  "complexity": 10.0,
+  "expected_fail_rate": 0.88
+ },
+ "xac-dinh-chu-de-cua-moi-bai-viet": {
+  "complexity": 4.35,
+  "expected_fail_rate": 0.694
+ },
+ "xac-thuc-tai-khoan-vao-ngay-thu-hai": {
+  "complexity": 2.5,
+  "expected_fail_rate": 0.433
+ },
+ "xay-dung-phuong-trinh-dai-so": {
+  "complexity": 2.65,
+  "expected_fail_rate": 0.541
+ },
+ "xep-hang-diem-so": {
+  "complexity": 6.25,
+  "expected_fail_rate": 0.677
+ },
+ "xep-hang-nguoi-di-chuyen-nhieu-nhat": {
+  "complexity": 3.8,
+  "expected_fail_rate": 0.522
+ },
+ "xep-loai-tung-thanh-vien-trong-cua-hang": {
+  "complexity": 6.95,
+  "expected_fail_rate": 0.757
+ },
+ "xoa-cac-email-trung-lap": {
+  "complexity": 1.0,
+  "expected_fail_rate": 0.328
+ }
+}

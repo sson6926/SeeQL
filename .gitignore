@@ -44,3 +44,4 @@ __pycache__/
 compose.override.yml
 .idea/
 .agents/
+.env

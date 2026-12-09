@@ -18,7 +18,7 @@ const renderList = ({models, isLoading, isError}, renderItem) => {
 };
 
 export const AiModelListPage = () => {
-    useDocumentTitle("Mô hình AI");
+    useDocumentTitle("Mô hình LLM");
 
     const {data, dialogs, status, actions} = useAiModelList();
     const {formDialog, deleteDialog} = dialogs;
@@ -37,7 +37,7 @@ export const AiModelListPage = () => {
             >
                 <Box sx={{minWidth: 0}}>
                     <Typography variant="h5" sx={{fontWeight: 700, fontSize: {xs: "1.25rem", sm: "1.5rem"}}}>
-                        Mô hình AI
+                        Mô hình LLM
                     </Typography>
                     <Typography variant="body2" sx={{color: "text.secondary", mt: 0.5}}>
                         Quản lý các mô hình ngôn ngữ mà trợ lý AI dùng để trò chuyện và giải thích lỗi SQL.

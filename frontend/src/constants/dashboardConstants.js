@@ -19,7 +19,7 @@ export const DASHBOARD_PROBLEM_PATHS = {
 };
 
 export const DASHBOARD_LIST_LIMITS = {
-    PROBLEMS: 4,
+    PROBLEMS: 5,
     TOPICS: 8
 };
 

@@ -80,6 +80,24 @@ Backend client chỉ chuyển tiếp các trường đề bài công khai theo a
 
 Thêm provider khi có nhu cầu: triển khai stream trả các event trong infrastructure/llm/types.py, inject qua create_app hoặc bổ sung wiring. Chưa có provider factory dự phòng.
 
+## Gợi ý bài (học máy)
+
+Module `app/features/recommendations` chạy song song với phần LLM, dùng chung xác thực, backend client và SQLite.
+
+- Mô hình: HistGradientBoosting trên 18 đặc trưng (`features.py`). Mọi đường (dữ liệu khởi tạo, train đêm, gợi ý) đều tính đặc trưng bằng cùng hàm `feature_row`.
+- Dữ liệu: backend là nguồn duy nhất, ai-service không lưu bản sao submission. Gọi `GET /api/internal/ai/recommendation/problems` và `GET /api/internal/ai/recommendation/submissions?afterId=&limit=&userId=` với header `X-AI-Service-Key` (cùng `AI_SERVICE_API_KEY`).
+- Mô hình khởi tạo: `app/features/recommendations/assets/gbdt_bootstrap.joblib`, train bằng `python problems-recommendation/train_bootstrap.py` (dữ liệu giả lập 5 persona + luật sư phạm). `assets/problems_meta.json` giữ độ phức tạp lời giải chuẩn theo slug.
+- Train đêm: 2:00 giờ Việt Nam (`REC_TRAIN_HOUR`). Nhãn thật: học viên bắt đầu bài mới, AC trong 7 ngày là 1; bài chưa đụng tới làm nhãn 0; bài được gợi ý (bảng `rec_impressions`) AC trong 7 ngày là 1. Trộn với dữ liệu khởi tạo, trọng số giảm dần. Chia theo thời gian 80/20, chỉ kích hoạt khi AUC trên tập kiểm tra không kém mô hình đang chạy. Dưới `REC_MIN_REAL_SAMPLES` mẫu thật thì bỏ qua. Giữ 5 phiên bản gần nhất trong `REC_MODEL_DIR`.
+- Bảng SQLite thêm: `rec_model_versions`, `rec_impressions` (tự tạo khi khởi động DB cũ).
+
+| Endpoint (qua gateway thêm tiền tố /api/ai) | Quyền | Việc |
+| --- | --- | --- |
+| `GET /recommendations?limit=5` | Đăng nhập | Gợi ý bài chưa AC; `coldStart=true` khi học viên dưới `REC_MIN_HISTORY` lần nộp |
+| `GET /admin/recommendations/status` | ADMIN | Phiên bản đang chạy, số đo, trạng thái train |
+| `GET /admin/recommendations/models` | ADMIN | Danh sách phiên bản |
+| `POST /admin/recommendations/train` | ADMIN | Train ngay (chạy nền, 202) |
+| `POST /admin/recommendations/models/{version}/activate` | ADMIN | Quay lại phiên bản cũ |
+
 ## Kiểm thử
 
 ```powershell

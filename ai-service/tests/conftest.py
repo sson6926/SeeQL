@@ -48,6 +48,8 @@ def settings(tmp_path):
         database_path=str(tmp_path / "test.db"),
         llm_api_key="test-only-not-a-real-key",
         llm_model="test-model",
+        rec_model_dir=str(tmp_path / "rec-models"),
+        rec_scheduler_enabled=False,
     )
 
 
