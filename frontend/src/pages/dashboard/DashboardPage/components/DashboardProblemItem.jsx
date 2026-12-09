@@ -1,6 +1,6 @@
 import {Box, Button, Typography} from "@mui/material";
 
-export const DashboardProblemItem = ({badges, title, meta, actionLabel, actionIcon, onAction}) => (
+export const DashboardProblemItem = ({badges, title, meta, description, actionLabel, actionIcon, onAction}) => (
     <Box
         sx={{
             p: 1.5,
@@ -25,6 +25,11 @@ export const DashboardProblemItem = ({badges, title, meta, actionLabel, actionIc
             <Box sx={{display: "flex", alignItems: "center", gap: 1.25, flexWrap: "wrap"}}>
                 {meta}
             </Box>
+            {description && (
+                <Typography variant="caption" component="p" sx={{color: "text.secondary", mt: 0.5}}>
+                    {description}
+                </Typography>
+            )}
         </Box>
         <Button
             size="small"
