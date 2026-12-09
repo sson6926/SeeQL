@@ -124,6 +124,8 @@ async def test_business_tables(database):
         "llm_calls",
         "tool_executions",
         "llm_models",
+        "rec_model_versions",
+        "rec_impressions",
     }
 
 
@@ -162,12 +164,11 @@ async def test_existing_v2_database_is_compatible(tmp_path):
     finally:
         await database.close()
     with sqlite3.connect(path) as db:
-        assert (
-            db.execute(
-                "SELECT name,sql FROM sqlite_master WHERE sql IS NOT NULL ORDER BY name"
-            ).fetchall()
-            == before
-        )
+        after = db.execute(
+            "SELECT name,sql FROM sqlite_master WHERE sql IS NOT NULL ORDER BY name"
+        ).fetchall()
+    assert [row for row in after if not row[0].startswith(("rec_", "one_active_rec"))] == before
+    assert {row[0] for row in after} >= {"rec_model_versions", "rec_impressions"}
 
 
 async def test_concurrent_reservation_has_one_winner(conversations, repo):

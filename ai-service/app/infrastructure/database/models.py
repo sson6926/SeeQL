@@ -1,4 +1,4 @@
-from sqlalchemy import CheckConstraint, ForeignKey, Index, Integer, Text, text
+from sqlalchemy import CheckConstraint, Float, ForeignKey, Index, Integer, Text, text
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 NOW = text("(strftime('%Y-%m-%dT%H:%M:%fZ','now'))")
@@ -169,3 +169,42 @@ class LLMModel(Base):
     is_default: Mapped[int] = mapped_column(Integer, server_default="0")
     created_at: Mapped[str] = mapped_column(Text, server_default=NOW)
     updated_at: Mapped[str] = mapped_column(Text, server_default=NOW)
+
+class RecModelVersion(Base):
+    __tablename__ = "rec_model_versions"
+    __table_args__ = (
+        CheckConstraint("is_active IN (0, 1)"),
+        Index(
+            "one_active_rec_model",
+            "is_active",
+            unique=True,
+            sqlite_where=text("is_active=1"),
+        ),
+    )
+
+    version: Mapped[str] = mapped_column(Text, primary_key=True)
+    file_name: Mapped[str] = mapped_column(Text)
+    real_samples: Mapped[int] = mapped_column(Integer, server_default="0")
+    synthetic_samples: Mapped[int] = mapped_column(Integer, server_default="0")
+    metrics: Mapped[str] = mapped_column(Text, server_default="{}")
+    is_active: Mapped[int] = mapped_column(Integer, server_default="0")
+    note: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[str] = mapped_column(Text, server_default=NOW)
+
+
+class RecImpression(Base):
+    __tablename__ = "rec_impressions"
+    __table_args__ = (
+        CheckConstraint("rank >= 1"),
+        Index("rec_impressions_user", "user_id", "problem_id", "created_at"),
+        Index("rec_impressions_time", "created_at"),
+        {"sqlite_autoincrement": True},
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    user_id: Mapped[str] = mapped_column(Text)
+    problem_id: Mapped[int] = mapped_column(Integer)
+    model_version: Mapped[str] = mapped_column(Text)
+    rank: Mapped[int] = mapped_column(Integer)
+    score: Mapped[float] = mapped_column(Float)
+    created_at: Mapped[str] = mapped_column(Text, server_default=NOW)

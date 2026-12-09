@@ -167,13 +167,9 @@ class Database:
             existing = set(tables) - {"sqlite_sequence"}
             if not existing:
                 await connection.run_sync(Base.metadata.create_all)
-            elif "llm_models" not in existing and existing == set(
-                Base.metadata.tables
-            ) - {"llm_models"}:
+            elif existing < set(Base.metadata.tables):
                 await connection.run_sync(
-                    lambda c: Base.metadata.tables["llm_models"].create(
-                        c, checkfirst=True
-                    )
+                    lambda c: Base.metadata.create_all(c, checkfirst=True)
                 )
             await connection.run_sync(self._validate)
         # WAL must be configured outside a transaction.

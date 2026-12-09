@@ -1,4 +1,5 @@
-from contextlib import asynccontextmanager
+import asyncio
+from contextlib import asynccontextmanager, suppress
 
 import httpx
 from fastapi import FastAPI, HTTPException, Request
@@ -18,6 +19,11 @@ from app.features.diagnose.service import DiagnoseService
 from app.features.models.repository import ModelRepository
 from app.features.models.router import router as models_router
 from app.features.models.service import ModelService
+from app.features.recommendations.repository import RecommendationRepository
+from app.features.recommendations.router import router as recommendations_router
+from app.features.recommendations.service import CatalogService, RecommendationService
+from app.features.recommendations.store import ModelStore
+from app.features.recommendations.training import Trainer
 from app.features.tools.get_problem import GetProblemTool
 from app.features.tools.registry import ToolRegistry
 from app.features.tools.run_sql_preview import RunSqlPreviewTool
@@ -63,7 +69,32 @@ def create_app(settings=None, llm=None, backend=None):
                 app.state.diagnose = DiagnoseService(
                     llm_client, backend_client, model_repo
                 )
-                yield
+                rec_repo = RecommendationRepository(database.sessions)
+                rec_store = ModelStore(settings.rec_model_dir, rec_repo)
+                await rec_store.load()
+                rec_catalog = CatalogService(
+                    backend_client, settings.rec_catalog_ttl_seconds
+                )
+                app.state.recommendations = RecommendationService(
+                    settings, backend_client, rec_catalog, rec_store, rec_repo
+                )
+                trainer = Trainer(
+                    settings, backend_client, rec_catalog, rec_store, rec_repo
+                )
+                app.state.rec_trainer = trainer
+                scheduler = (
+                    asyncio.create_task(trainer.schedule_forever())
+                    if settings.rec_scheduler_enabled
+                    else None
+                )
+                try:
+                    yield
+                finally:
+                    for task in [scheduler, *trainer.tasks]:
+                        if task is not None:
+                            task.cancel()
+                            with suppress(asyncio.CancelledError):
+                                await task
         finally:
             await database.close()
 
@@ -102,6 +133,7 @@ def create_app(settings=None, llm=None, backend=None):
     app.include_router(chat_router)
     app.include_router(models_router)
     app.include_router(diagnose_router)
+    app.include_router(recommendations_router)
     return app
 
 
