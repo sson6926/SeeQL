@@ -1,5 +1,5 @@
 import {
-    AssignmentOutlined, CategoryOutlined, DashboardOutlined,
+    AssignmentOutlined, AutoGraphOutlined, CategoryOutlined, DashboardOutlined,
     EmojiEventsOutlined, HistoryOutlined, PeopleOutlined, SecurityOutlined, SettingsOutlined, SmartToyOutlined
 } from "@mui/icons-material";
 
@@ -54,8 +54,14 @@ export const NAVIGATION_FEATURES = {
     },
     AI_MODELS: {
         id: "aiModels",
-        label: "Mô hình AI",
+        label: "Mô hình LLM",
         icon: <SmartToyOutlined />,
         subPath: "/ai-models"
+    },
+    AI_RECOMMENDATION: {
+        id: "aiRecommendation",
+        label: "Mô hình gợi ý bài",
+        icon: <AutoGraphOutlined />,
+        subPath: "/ai-recommendation"
     }
 };

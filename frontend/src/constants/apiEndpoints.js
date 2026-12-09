@@ -146,9 +146,14 @@ export const AI_ENDPOINTS = {
     CONVERSATIONS: CONVERSATIONS_API_PATH,
     CONVERSATION_DETAIL: (id) => `${CONVERSATIONS_API_PATH}/${id}`,
     DIAGNOSE: `${AI_API_PATH}/diagnose`,
+    RECOMMENDATIONS: `${AI_API_PATH}/recommendations`,
     MODELS: `${AI_API_PATH}/models`,
     ADMIN_MODELS: `${AI_API_PATH}/admin/models`,
     ADMIN_MODEL_DETAIL: (id) => `${AI_API_PATH}/admin/models/${id}`,
     ADMIN_MODEL_TEST: `${AI_API_PATH}/admin/models/test`,
-    ADMIN_SAVED_MODEL_TEST: (id) => `${AI_API_PATH}/admin/models/${id}/test`
+    ADMIN_SAVED_MODEL_TEST: (id) => `${AI_API_PATH}/admin/models/${id}/test`,
+    ADMIN_REC_STATUS: `${AI_API_PATH}/admin/recommendations/status`,
+    ADMIN_REC_MODELS: `${AI_API_PATH}/admin/recommendations/models`,
+    ADMIN_REC_TRAIN: `${AI_API_PATH}/admin/recommendations/train`,
+    ADMIN_REC_ACTIVATE: (version) => `${AI_API_PATH}/admin/recommendations/models/${version}/activate`
 };

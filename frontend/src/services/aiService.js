@@ -33,6 +33,11 @@ export const diagnoseSql = async (payload) => {
     return data;
 };
 
+export const getRecommendations = async (limit) => {
+    const {data} = await v1HttpClient.get(AI_ENDPOINTS.RECOMMENDATIONS, {params: {limit}});
+    return data;
+};
+
 export const getModels = async () => {
     const {data} = await v1HttpClient.get(AI_ENDPOINTS.MODELS);
     return data.items;
@@ -64,6 +69,26 @@ export const testModelPayload = async (payload) => {
 
 export const testSavedModel = async (id) => {
     const {data} = await v1HttpClient.post(AI_ENDPOINTS.ADMIN_SAVED_MODEL_TEST(id));
+    return data;
+};
+
+export const getRecStatus = async () => {
+    const {data} = await v1HttpClient.get(AI_ENDPOINTS.ADMIN_REC_STATUS);
+    return data;
+};
+
+export const getRecModels = async () => {
+    const {data} = await v1HttpClient.get(AI_ENDPOINTS.ADMIN_REC_MODELS);
+    return data.items;
+};
+
+export const trainRecModel = async () => {
+    const {data} = await v1HttpClient.post(AI_ENDPOINTS.ADMIN_REC_TRAIN);
+    return data;
+};
+
+export const activateRecModel = async (version) => {
+    const {data} = await v1HttpClient.post(AI_ENDPOINTS.ADMIN_REC_ACTIVATE(version));
     return data;
 };
 
