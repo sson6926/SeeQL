@@ -45,6 +45,20 @@ export default defineConfig({
             }
         }
     },
+    build: {
+        rolldownOptions: {
+            output: {
+                codeSplitting: {
+                    groups: [
+                        {
+                            name: "vendor",
+                            test: /node_modules[\\/](react|react-dom|scheduler|react-router|react-router-dom|zustand|@mui|@emotion|notistack|@tanstack|axios)[\\/]/
+                        }
+                    ]
+                }
+            }
+        }
+    },
     resolve: {
         alias: {
             "@assets": path.resolve(__dirname, "./src/assets"),
