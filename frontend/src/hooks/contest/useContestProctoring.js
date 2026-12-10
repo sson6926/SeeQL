@@ -1,4 +1,6 @@
 import {useCallback, useEffect, useRef, useState} from "react";
+import {CONTEST_EVENT_LOG_THROTTLE_MS, CONTEST_EVENT_TYPES} from "@constants/contestConstants.js";
+import {logContestEvent} from "@services/contestService.js";
 
 const isBlockedShortcut = (event) => {
     const key = String(event.key || "").toUpperCase();
@@ -11,10 +13,26 @@ const isBlockedShortcut = (event) => {
     return false;
 };
 
-export const useContestProctoring = ({enabled = false, onViolation} = {}) => {
+const describeShortcut = (event) => {
+    const parts = [event.ctrlKey && "Ctrl", event.metaKey && "Meta", event.altKey && "Alt", event.shiftKey && "Shift"].filter(Boolean);
+    return [...parts, String(event.key || "").toUpperCase()].join("+");
+};
+
+export const useContestProctoring = ({enabled = false, contestId, onViolation} = {}) => {
     const [isFullscreen, setIsFullscreen] = useState(() => Boolean(document.fullscreenElement));
     const [tabSwitchCount, setTabSwitchCount] = useState(0);
     const wasEnabledRef = useRef(enabled);
+    const enabledRef = useRef(enabled);
+    const intentionalExitRef = useRef(false);
+    const lastLoggedAtRef = useRef({});
+
+    const reportViolation = useCallback((type, message, detail) => {
+        onViolation?.(message);
+        const now = Date.now();
+        if (!contestId || now - (lastLoggedAtRef.current[type] || 0) < CONTEST_EVENT_LOG_THROTTLE_MS) return;
+        lastLoggedAtRef.current[type] = now;
+        logContestEvent(contestId, {type, message: detail ? `${message} Phím: ${detail}` : message}).catch(() => {});
+    }, [contestId, onViolation]);
 
     const enterFullscreen = useCallback(async () => {
         try {
@@ -29,24 +47,36 @@ export const useContestProctoring = ({enabled = false, onViolation} = {}) => {
     const exitFullscreen = useCallback(async () => {
         try {
             if (document.fullscreenElement && document.exitFullscreen) {
+                intentionalExitRef.current = true;
                 await document.exitFullscreen();
             }
         } catch {
-            // Ignore browser exit errors when already outside fullscreen
+            intentionalExitRef.current = false;
         }
     }, []);
 
     useEffect(() => {
+        enabledRef.current = enabled;
+    }, [enabled]);
+
+    useEffect(() => {
         const handleFullscreenChange = () => {
-            setIsFullscreen(Boolean(document.fullscreenElement));
+            const nextFullscreen = Boolean(document.fullscreenElement);
+            setIsFullscreen(nextFullscreen);
+            if (nextFullscreen) return;
+            if (enabledRef.current && !intentionalExitRef.current) {
+                reportViolation(CONTEST_EVENT_TYPES.FULLSCREEN_EXIT, "Phát hiện bạn thoát chế độ toàn màn hình trong thời gian thi.");
+            }
+            intentionalExitRef.current = false;
         };
         document.addEventListener("fullscreenchange", handleFullscreenChange);
         return () => document.removeEventListener("fullscreenchange", handleFullscreenChange);
-    }, []);
+    }, [reportViolation]);
 
     useEffect(() => {
         if (!enabled) {
             if (wasEnabledRef.current && document.fullscreenElement && document.exitFullscreen) {
+                intentionalExitRef.current = true;
                 document.exitFullscreen().catch(() => {});
             }
             wasEnabledRef.current = false;
@@ -56,21 +86,21 @@ export const useContestProctoring = ({enabled = false, onViolation} = {}) => {
 
         const handleContextMenu = (event) => {
             event.preventDefault();
-            onViolation?.("Không được phép sử dụng chuột phải trong thời gian thi.");
+            reportViolation(CONTEST_EVENT_TYPES.CONTEXT_MENU, "Không được phép sử dụng chuột phải trong thời gian thi.");
         };
 
         const handleKeyDown = (event) => {
             if (isBlockedShortcut(event)) {
                 event.preventDefault();
                 event.stopPropagation();
-                onViolation?.("Tổ hợp phím này bị vô hiệu hóa trong thời gian thi.");
+                reportViolation(CONTEST_EVENT_TYPES.BLOCKED_SHORTCUT, "Tổ hợp phím này bị vô hiệu hóa trong thời gian thi.", describeShortcut(event));
             }
         };
 
         const handleVisibilityChange = () => {
             if (document.hidden) {
                 setTabSwitchCount((prev) => prev + 1);
-                onViolation?.("Phát hiện bạn rời khỏi màn hình làm bài. Vui lòng tập trung làm bài thi.");
+                reportViolation(CONTEST_EVENT_TYPES.TAB_HIDDEN, "Phát hiện bạn rời khỏi màn hình làm bài. Vui lòng tập trung làm bài thi.");
             }
         };
 
@@ -83,7 +113,7 @@ export const useContestProctoring = ({enabled = false, onViolation} = {}) => {
             window.removeEventListener("keydown", handleKeyDown, true);
             document.removeEventListener("visibilitychange", handleVisibilityChange);
         };
-    }, [enabled, onViolation]);
+    }, [enabled, reportViolation]);
 
     return {
         isFullscreen,

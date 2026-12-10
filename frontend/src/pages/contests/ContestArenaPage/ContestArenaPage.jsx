@@ -45,6 +45,7 @@ export const ContestArenaPage = () => {
     const isExamActive = Boolean(contest && !isContestEnded && !isDisqualified);
     const {isFullscreen, tabSwitchCount, enterFullscreen, exitFullscreen} = useContestProctoring({
         enabled: isExamActive,
+        contestId: contest?.id,
         onViolation: showWarning
     });
 

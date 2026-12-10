@@ -1,12 +1,17 @@
 package com.shawnix.seeql;
 
 import com.shawnix.seeql.dto.request.contest.CreateContestEventLogRequest;
+import com.shawnix.seeql.dto.request.contest.StudentContestEventLogRequest;
+import com.shawnix.seeql.enums.ContestStatus;
+import com.shawnix.seeql.enums.ParticipantStatus;
 import com.shawnix.seeql.entity.*;
 import com.shawnix.seeql.exception.AppException;
 import com.shawnix.seeql.exception.ErrorCode;
 import com.shawnix.seeql.repository.*;
 import com.shawnix.seeql.security.UserPrincipal;
+import com.shawnix.seeql.service.ContestClock;
 import com.shawnix.seeql.service.ContestEventLogService;
+import org.mockito.ArgumentCaptor;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import java.time.LocalDateTime;
@@ -20,7 +25,8 @@ class ContestEventLogServiceTests {
     private final ContestRepository contests = mock(ContestRepository.class);
     private final ContestParticipantRepository participants = mock(ContestParticipantRepository.class);
     private final ContestEventLogRepository logs = mock(ContestEventLogRepository.class);
-    private final ContestEventLogService service = new ContestEventLogService(logs, contests, participants);
+    private final ContestClock clock = new ContestClock("Asia/Ho_Chi_Minh");
+    private final ContestEventLogService service = new ContestEventLogService(logs, contests, participants, clock);
     private final UserPrincipal admin = new UserPrincipal(1L, "admin@test.com", "", List.of("ADMIN"));
     private final UserPrincipal teacher = new UserPrincipal(2L, "teacher@test.com", "", List.of("TEACHER"));
 
@@ -100,5 +106,67 @@ class ContestEventLogServiceTests {
         assertThatThrownBy(() -> service.getParticipants(999L, null, admin))
                 .isInstanceOf(AppException.class).extracting("errorCode").isEqualTo(ErrorCode.CONTEST_NOT_FOUND);
         verifyNoInteractions(logs);
+    }
+
+    private final UserPrincipal student = new UserPrincipal(7L, "student@test.com", "", List.of("USER"));
+    private final StudentContestEventLogRequest tabHidden = new StudentContestEventLogRequest(" TAB_HIDDEN ", " Left tab ");
+
+    private void stubContest(Long id, ContestStatus status, LocalDateTime start, LocalDateTime end) {
+        when(contests.findByIdAndDeletedAtIsNull(id)).thenReturn(Optional.of(
+                Contest.builder().id(id).status(status).startTime(start).endTime(end).build()));
+    }
+
+    private void stubOngoingContest() {
+        stubContest(20L, ContestStatus.ONGOING, clock.now().minusHours(1), clock.now().plusHours(1));
+    }
+
+    private void stubParticipant(ParticipantStatus status) {
+        when(participants.findByContestIdAndUserId(20L, 7L)).thenReturn(Optional.of(
+                ContestParticipant.builder().user(User.builder().id(7L).build()).status(status).build()));
+    }
+
+    @Test
+    void studentRecordsOwnEventWithServerTimeInContestZone() {
+        stubOngoingContest();
+        stubParticipant(ParticipantStatus.REGISTERED);
+        LocalDateTime before = clock.now();
+        assertThat(service.recordOwnEvent(20L, tabHidden, student)).isTrue();
+        ArgumentCaptor<ContestEventLog> saved = ArgumentCaptor.forClass(ContestEventLog.class);
+        verify(logs).save(saved.capture());
+        assertThat(saved.getValue().getUser().getId()).isEqualTo(7L);
+        assertThat(saved.getValue().getType()).isEqualTo("TAB_HIDDEN");
+        assertThat(saved.getValue().getMessage()).isEqualTo("Left tab");
+        assertThat(saved.getValue().getCreatedAt()).isBetween(before, clock.now());
+    }
+
+    @Test
+    void duplicateEventWithinWindowIsIgnored() {
+        stubOngoingContest();
+        stubParticipant(ParticipantStatus.REGISTERED);
+        when(logs.existsByContest_IdAndUser_IdAndTypeAndCreatedAtAfter(eq(20L), eq(7L), eq("TAB_HIDDEN"), any())).thenReturn(true);
+        assertThat(service.recordOwnEvent(20L, tabHidden, student)).isFalse();
+        verify(logs, never()).save(any());
+    }
+
+    @Test
+    void studentCannotLogOutsideRealContestWindowEvenIfStatusSaysOngoing() {
+        stubContest(20L, ContestStatus.ONGOING, clock.now().plusHours(1), clock.now().plusHours(2));
+        assertThatThrownBy(() -> service.recordOwnEvent(20L, tabHidden, student))
+                .isInstanceOf(AppException.class).extracting("errorCode").isEqualTo(ErrorCode.CONTEST_NOT_ONGOING);
+        stubContest(20L, ContestStatus.CANCELLED, clock.now().minusHours(1), clock.now().plusHours(1));
+        assertThatThrownBy(() -> service.recordOwnEvent(20L, tabHidden, student))
+                .isInstanceOf(AppException.class).extracting("errorCode").isEqualTo(ErrorCode.CONTEST_NOT_ONGOING);
+        verify(logs, never()).save(any());
+    }
+
+    @Test
+    void unregisteredOrDisqualifiedStudentCannotLog() {
+        stubOngoingContest();
+        assertThatThrownBy(() -> service.recordOwnEvent(20L, tabHidden, student))
+                .isInstanceOf(AppException.class).extracting("errorCode").isEqualTo(ErrorCode.NOT_REGISTERED_FOR_CONTEST);
+        stubParticipant(ParticipantStatus.DISQUALIFIED);
+        assertThatThrownBy(() -> service.recordOwnEvent(20L, tabHidden, student))
+                .isInstanceOf(AppException.class).extracting("errorCode").isEqualTo(ErrorCode.PARTICIPANT_ALREADY_DISQUALIFIED);
+        verify(logs, never()).save(any());
     }
 }
