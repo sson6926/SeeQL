@@ -410,6 +410,7 @@ class SeeQlApplicationTests {
     void problemCreationAndContentUpdatesUseTheSamePublicContract() {
         var request = new CreateProblemRequest();
         request.setTitle("New problem");
+        request.setSlug("new-problem");
         request.setContent("Initial content");
         request.setQuestionType(QuestionType.QUERY);
         request.setDifficulty(Difficulty.EASY);
@@ -433,10 +434,10 @@ class SeeQlApplicationTests {
     }
 
     @Test
-    void generatedSlugsNormalizeVietnameseAndRemainStableAfterRename() {
+    void suppliedSlugsNormalizeVietnameseAndRemainStableAfterRename() {
         var created = adminProblems.createProblem(
-                published(problemRequest("Đếm Đơn Hàng & Nhân Viên!", null)), creatorId);
-        assertThat(created.getSlug()).isEqualTo("dem-don-hang-nhan-vien-" + created.getId());
+                published(problemRequest("Counting orders", "Đếm Đơn Hàng & Nhân Viên!")), creatorId);
+        assertThat(created.getSlug()).isEqualTo("dem-don-hang-nhan-vien");
         var update = new UpdateProblemRequest();
         update.setTitle("A different title");
         adminProblems.updateProblem(created.getId(), update);
@@ -459,14 +460,9 @@ class SeeQlApplicationTests {
     }
 
     @Test
-    void automaticSlugsHandleDuplicateTitlesSymbolsAndLongInputs() {
-        var first = adminProblems.createProblem(problemRequest("Same title", null), creatorId);
-        var second = adminProblems.createProblem(problemRequest("Same title", "  "), creatorId);
-        assertThat(first.getSlug()).isNotEqualTo(second.getSlug());
-        var symbols = adminProblems.createProblem(problemRequest("!!!", null), creatorId);
-        assertThat(symbols.getSlug()).isEqualTo("problem-" + symbols.getId());
-        var longTitle = adminProblems.createProblem(problemRequest("a".repeat(255), null), creatorId);
-        assertThat(longTitle.getSlug()).hasSizeLessThanOrEqualTo(300).endsWith("-" + longTitle.getId());
+    void slugIsRequiredAndBounded() {
+        assertError(() -> adminProblems.createProblem(problemRequest("Missing slug", null), creatorId), ErrorCode.INVALID_SLUG);
+        assertError(() -> adminProblems.createProblem(problemRequest("Blank slug", "  "), creatorId), ErrorCode.INVALID_SLUG);
         var custom = adminProblems.createProblem(problemRequest("Long custom slug", "b".repeat(300)), creatorId);
         assertError(() -> adminProblems.createProblem(problemRequest("Long duplicate", custom.getSlug()), creatorId), ErrorCode.SLUG_CONFLICT);
         assertError(() -> adminProblems.createProblem(problemRequest("Invalid slug", "!!!"), creatorId), ErrorCode.INVALID_SLUG);

@@ -19,6 +19,7 @@ public class CreateProblemRequest {
     @NotBlank(message = "Title is required")
     private String title;
 
+    @NotBlank(message = "Slug is required")
     @Size(max = 300, message = "Slug must not exceed 300 characters")
     private String slug;
 
