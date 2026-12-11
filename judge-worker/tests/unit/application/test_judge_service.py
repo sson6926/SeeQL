@@ -6,8 +6,7 @@ from application.judge_service import JudgeService
 from domain.comparator import ResultComparator
 from domain.enums import JudgeStatus, Verdict
 from domain.errors import QuerySyntaxError, QueryTimeoutError, ResultLimitError
-from domain.models import ExecutionResult, JudgeJob, ResultSet
-from infrastructure.database.mysql_sandbox import Sandbox
+from domain.models import ExecutionResult, JudgeJob, ResultSet, Sandbox
 
 
 def make_job(kind: str = "RUN") -> JudgeJob:
@@ -40,7 +39,7 @@ def build_service(*executor_results: object) -> tuple[JudgeService, Mock, Mock, 
         "schema.sql": "CREATE TABLE data (n INT)", "seed-1.sql": "INSERT sample",
     }[key]
     sandbox = Mock()
-    sandbox.create.return_value = Sandbox("db", "runner", "password")
+    sandbox.create.return_value = Sandbox("db", "runner", "password", "loader", "password")
     executor = Mock()
     executor.execute.side_effect = list(executor_results)
     return JudgeService(storage, sandbox, executor, ResultComparator()), storage, sandbox, executor

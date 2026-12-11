@@ -18,20 +18,6 @@ pytestmark = [
 ]
 
 
-def e2e_settings() -> Settings:
-    return Settings(
-        _env_file=None,
-        rabbitmq_url="amqp://guest:guest@localhost:35672/",
-        minio_endpoint="localhost:39000",
-        minio_access_key="admin",
-        minio_secret_key="admin123",
-        mysql_host="localhost",
-        mysql_port=33307,
-        mysql_admin_user="root",
-        mysql_admin_password="root",
-    )
-
-
 def upload(client: Minio, bucket: str, key: str, text: str) -> None:
     data = text.encode()
     client.put_object(bucket, key, io.BytesIO(data), len(data), content_type="text/plain")
@@ -47,8 +33,15 @@ def wait_for_result(channel: object, queue: str, timeout_seconds: float = 20) ->
     raise TimeoutError("Timed out waiting for judge result")
 
 
-def test_worker_processes_run_and_submit_jobs() -> None:
-    settings = e2e_settings()
+def test_worker_processes_run_and_submit_jobs(sandbox_settings: Settings) -> None:
+    settings = sandbox_settings.model_copy(update={
+        "rabbitmq_url": "amqp://guest:guest@localhost:35672/",
+        "rabbitmq_run_queue": f"judge.run.{sandbox_settings.db_engine}",
+        "rabbitmq_submit_queue": f"judge.submit.{sandbox_settings.db_engine}",
+        "minio_endpoint": "localhost:39000",
+        "minio_access_key": "admin",
+        "minio_secret_key": "admin123",
+    })
     minio = Minio(
         settings.minio_endpoint,
         access_key=settings.minio_access_key,
@@ -84,8 +77,8 @@ def test_worker_processes_run_and_submit_jobs() -> None:
         routing_key=settings.rabbitmq_result_routing_key,
     )
     for queue, routing_key in (
-        (settings.rabbitmq_run_queue, "run"),
-        (settings.rabbitmq_submit_queue, "submit"),
+        (settings.rabbitmq_run_queue, f"run.{settings.db_engine}"),
+        (settings.rabbitmq_submit_queue, f"submit.{settings.db_engine}"),
     ):
         channel.queue_declare(queue=queue, durable=True)
         channel.queue_bind(queue=queue, exchange="judge.jobs", routing_key=routing_key)
@@ -114,7 +107,7 @@ def test_worker_processes_run_and_submit_jobs() -> None:
             payload = {
                 "submissionId": 8801,
                 "kind": kind,
-                "dialect": "MYSQL",
+                "dialect": settings.db_engine.upper(),
                 "questionType": "QUERY",
                 "sqlQueryKey": f"{prefix}/query.sql",
                 "solutionQueryKey": f"{prefix}/solution.sql",
@@ -124,7 +117,7 @@ def test_worker_processes_run_and_submit_jobs() -> None:
             }
             channel.basic_publish(
                 exchange="judge.jobs",
-                routing_key="run" if kind == "RUN" else "submit",
+                routing_key=f"{kind.lower()}.{settings.db_engine}",
                 body=json.dumps(payload).encode(),
                 properties=pika.BasicProperties(delivery_mode=2, content_type="application/json"),
                 mandatory=True,

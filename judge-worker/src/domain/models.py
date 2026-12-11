@@ -1,8 +1,18 @@
+from dataclasses import dataclass, field
 from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field, PositiveInt, model_validator
 
 from domain.enums import JobKind, JudgeStatus, QuestionType, SqlDialect, Verdict
+
+
+@dataclass(frozen=True, slots=True)
+class Sandbox:
+    database_name: str
+    runner_username: str
+    runner_password: str = field(repr=False)
+    loader_username: str
+    loader_password: str = field(repr=False)
 
 
 class DomainModel(BaseModel):

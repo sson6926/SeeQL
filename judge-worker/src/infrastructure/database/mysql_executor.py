@@ -10,8 +10,7 @@ from domain.errors import (
     QueryTimeoutError,
     ResultLimitError,
 )
-from domain.models import ExecutionResult, ResultSet
-from infrastructure.database.mysql_sandbox import Sandbox
+from domain.models import ExecutionResult, ResultSet, Sandbox
 from settings import Settings
 
 MYSQL_SYNTAX_ERROR = 1064

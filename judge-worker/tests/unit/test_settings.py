@@ -18,9 +18,6 @@ def test_connection_settings_are_required(monkeypatch: pytest.MonkeyPatch) -> No
         "MINIO_ENDPOINT",
         "MINIO_ACCESS_KEY",
         "MINIO_SECRET_KEY",
-        "MYSQL_HOST",
-        "MYSQL_ADMIN_USER",
-        "MYSQL_ADMIN_PASSWORD",
     ):
         monkeypatch.delenv(name, raising=False)
 
@@ -33,7 +30,4 @@ def test_connection_settings_are_required(monkeypatch: pytest.MonkeyPatch) -> No
         "minio_endpoint",
         "minio_access_key",
         "minio_secret_key",
-        "mysql_host",
-        "mysql_admin_user",
-        "mysql_admin_password",
     }

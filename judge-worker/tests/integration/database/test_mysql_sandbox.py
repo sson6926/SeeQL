@@ -9,9 +9,10 @@ from infrastructure.database.mysql_executor import MySQLExecutor
 from infrastructure.database.mysql_sandbox import MySQLSandbox
 from settings import Settings
 
-pytestmark = pytest.mark.skipif(
-    os.getenv("JUDGE_INTEGRATION") != "1", reason="set JUDGE_INTEGRATION=1"
-)
+pytestmark = [
+    pytest.mark.integration,
+    pytest.mark.skipif(os.getenv("JUDGE_INTEGRATION") != "1", reason="set JUDGE_INTEGRATION=1"),
+]
 
 
 @pytest.fixture
@@ -22,10 +23,10 @@ def settings() -> Settings:
         minio_endpoint="localhost:9000",
         minio_access_key="test-access-key",
         minio_secret_key="test-secret-key",
-        mysql_host=os.getenv("MYSQL_HOST", "localhost"),
-        mysql_port=int(os.getenv("MYSQL_PORT", "33307")),
-        mysql_admin_user="root",
-        mysql_admin_password="root",
+        sandbox_db_host=os.getenv("MYSQL_HOST", "127.0.0.1"),
+        sandbox_db_port=int(os.getenv("MYSQL_PORT", "33307")),
+        sandbox_db_admin_user="root",
+        sandbox_db_admin_password="root",
     )
 
 
@@ -37,8 +38,8 @@ def test_sandbox_resets_data_and_restricts_runner(settings: Settings) -> None:
         manager.apply_seed(sandbox, "INSERT INTO items VALUES (1, 'first');")
 
         connection = pymysql.connect(
-            host=settings.mysql_host,
-            port=settings.mysql_port,
+            host=settings.db_host,
+            port=settings.db_port,
             user=sandbox.runner_username,
             password=sandbox.runner_password,
             database=sandbox.database_name,
@@ -69,4 +70,4 @@ def test_executor_enforces_mysql_query_timeout(settings: Settings) -> None:
 
     with manager.lifecycle(8802) as sandbox:
         with pytest.raises(QueryTimeoutError):
-            executor.execute(sandbox, "SELECT SLEEP(1)", timeout_ms=50)
+            executor.execute(sandbox, "SELECT 1 WHERE SLEEP(1) = 0", timeout_ms=100)
