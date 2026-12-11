@@ -35,19 +35,20 @@ import com.shawnix.seeql.repository.UserRepository;
 import com.shawnix.seeql.util.ProblemSlug;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.sql.SQLIntegrityConstraintViolationException;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.UUID;
 import java.util.stream.Collectors;
 
 @Service
@@ -68,16 +69,18 @@ public class AdminProblemService {
     @Transactional
     public AdminProblemDetailResponse createProblem(CreateProblemRequest request, Long adminId) {
         String requestedSlug = ProblemSlug.normalize(request.getSlug());
-        if (request.getSlug() != null && !request.getSlug().isBlank()
-                && (requestedSlug.isEmpty() || requestedSlug.length() > 300)) {
+        if (requestedSlug.isEmpty() || requestedSlug.length() > 300) {
             throw new AppException(ErrorCode.INVALID_SLUG);
         }
         User createdBy = userRepository.findByIdAndDeletedAtIsNull(adminId)
                 .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));
+        if (problemRepository.existsBySlug(requestedSlug)) {
+            throw new AppException(ErrorCode.SLUG_CONFLICT);
+        }
 
         Problem problem = Problem.builder()
                 .title(request.getTitle())
-                .slug("__pending__" + UUID.randomUUID())
+                .slug(requestedSlug)
                 .questionType(request.getQuestionType())
                 .difficulty(request.getDifficulty())
                 .status(request.getStatus())
@@ -86,13 +89,17 @@ public class AdminProblemService {
                 .createdBy(createdBy)
                 .build();
 
-        Problem savedProblem = problemRepository.save(problem);
-        String slug = requestedSlug.isEmpty()
-                ? ProblemSlug.fromTitle(request.getTitle(), savedProblem.getId()) : requestedSlug;
-        if (problemRepository.existsBySlugAndDeletedAtIsNull(slug)) {
-            throw new AppException(ErrorCode.SLUG_CONFLICT);
+        Problem savedProblem;
+        try {
+            // Another request can claim the slug after the availability check.
+            savedProblem = problemRepository.saveAndFlush(problem);
+        } catch (DataIntegrityViolationException exception) {
+            if (exception.getMostSpecificCause() instanceof SQLIntegrityConstraintViolationException sql
+                    && sql.getErrorCode() == 1062) { // MySQL duplicate key
+                throw new AppException(ErrorCode.SLUG_CONFLICT);
+            }
+            throw exception;
         }
-        savedProblem.setSlug(slug);
         replaceTopics(savedProblem, request.getTopicIds() == null ? Set.of() : request.getTopicIds());
 
         String contentKey = "problems/" + savedProblem.getId() + "/content.txt";
