@@ -15,8 +15,8 @@ from domain.models import (
     JudgeJob,
     JudgeResult,
     JudgeTestCase,
+    Sandbox,
 )
-from infrastructure.database.mysql_sandbox import Sandbox
 
 logger = logging.getLogger(__name__)
 

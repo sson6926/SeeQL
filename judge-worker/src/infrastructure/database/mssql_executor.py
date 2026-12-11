@@ -1,5 +1,4 @@
 import time
-from typing import Any
 
 import pymssql
 import sqlparse
@@ -10,8 +9,7 @@ from domain.errors import (
     QueryTimeoutError,
     ResultLimitError,
 )
-from domain.models import ExecutionResult, ResultSet
-from infrastructure.database.mssql_sandbox import Sandbox
+from domain.models import ExecutionResult, ResultSet, Sandbox
 from settings import Settings
 
 
@@ -51,7 +49,7 @@ class MSSQLExecutor:
         timeout_seconds = max(1, round(timeout_ms / 1000))
         with pymssql.connect(
             server=self._settings.db_host,
-            port=self._settings.db_port,
+            port=str(self._settings.db_port),
             user=sandbox.runner_username,
             password=sandbox.runner_password,
             database=sandbox.database_name,

@@ -2,23 +2,16 @@ import logging
 import secrets
 from collections.abc import Iterator
 from contextlib import contextmanager
-from dataclasses import dataclass
 
 import pymysql
 from pymysql.connections import Connection
 from pymysql.constants import CLIENT
 
 from domain.errors import SandboxError
+from domain.models import Sandbox
 from settings import Settings
 
 logger = logging.getLogger(__name__)
-
-
-@dataclass(frozen=True, slots=True)
-class Sandbox:
-    database_name: str
-    runner_username: str
-    runner_password: str
 
 
 class MySQLSandbox:
@@ -34,15 +27,17 @@ class MySQLSandbox:
             database=database,
             autocommit=True,
             connect_timeout=10,
-            client_flag=CLIENT.MULTI_STATEMENTS,
         )
 
     def create(self, submission_id: int) -> Sandbox:
         suffix = secrets.token_hex(6)
         sandbox = Sandbox(
-            database_name=f"judge_{str(submission_id)[-20:]}_{suffix}",
+            # MySQL database grants treat underscores as wildcards by default.
+            database_name=f"judge{str(submission_id)[-20:]}x{suffix}",
             runner_username=f"jr_{suffix}",
             runner_password=secrets.token_urlsafe(24),
+            loader_username=f"jl_{suffix}",
+            loader_password=secrets.token_urlsafe(24),
         )
         try:
             with self._admin_connection() as connection, connection.cursor() as cursor:
@@ -55,9 +50,18 @@ class MySQLSandbox:
                     f"GRANT SELECT ON `{sandbox.database_name}`.* TO %s@'%%'",
                     (sandbox.runner_username,),
                 )
+                cursor.execute(
+                    "CREATE USER %s@'%%' IDENTIFIED BY %s",
+                    (sandbox.loader_username, sandbox.loader_password),
+                )
+                cursor.execute(
+                    f"GRANT CREATE, REFERENCES, INSERT ON `{sandbox.database_name}`.* TO %s@'%%'",
+                    (sandbox.loader_username,),
+                )
             return sandbox
         except Exception as error:
-            self._best_effort_drop(sandbox)
+            if self._best_effort_drop(sandbox):
+                logger.error("Could not fully clean up MySQL sandbox %s", sandbox.database_name)
             raise SandboxError("Unable to create MySQL sandbox") from error
 
     def apply_schema(self, sandbox: Sandbox, sql: str) -> None:
@@ -68,7 +72,16 @@ class MySQLSandbox:
 
     def _execute_script(self, sandbox: Sandbox, sql: str, label: str) -> None:
         try:
-            with self._admin_connection(sandbox.database_name) as connection:
+            with pymysql.connect(
+                host=self._settings.db_host,
+                port=self._settings.db_port,
+                user=sandbox.loader_username,
+                password=sandbox.loader_password,
+                database=sandbox.database_name,
+                autocommit=True,
+                connect_timeout=10,
+                client_flag=CLIENT.MULTI_STATEMENTS,
+            ) as connection:
                 with connection.cursor() as cursor:
                     cursor.execute(sql)
                     while cursor.nextset():
@@ -116,10 +129,11 @@ class MySQLSandbox:
         errors: list[Exception] = []
         try:
             with self._admin_connection() as connection, connection.cursor() as cursor:
-                try:
-                    cursor.execute("DROP USER IF EXISTS %s@'%%'", (sandbox.runner_username,))
-                except Exception as error:
-                    errors.append(error)
+                for username in (sandbox.loader_username, sandbox.runner_username):
+                    try:
+                        cursor.execute("DROP USER IF EXISTS %s@'%%'", (username,))
+                    except Exception as error:
+                        errors.append(error)
                 try:
                     cursor.execute(f"DROP DATABASE IF EXISTS `{sandbox.database_name}`")
                 except Exception as error:

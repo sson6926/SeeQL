@@ -4,9 +4,8 @@ import pytest
 from pymysql import err
 
 from domain.errors import QueryRuntimeError, QuerySyntaxError, QueryTimeoutError
-from domain.models import ResultSet
+from domain.models import ResultSet, Sandbox
 from infrastructure.database.mysql_executor import MySQLExecutor
-from infrastructure.database.mysql_sandbox import Sandbox
 from settings import Settings
 
 
@@ -17,7 +16,7 @@ def executor(settings: Settings) -> MySQLExecutor:
 
 @pytest.fixture
 def sandbox() -> Sandbox:
-    return Sandbox("judge_db", "runner", "secret")
+    return Sandbox("judge_db", "runner", "secret", "loader", "secret")
 
 
 def test_execute_returns_domain_result(
