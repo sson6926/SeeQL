@@ -985,6 +985,47 @@
         }
       }
     },
+    "/api/v1/contests/{contestId}/event-logs": {
+      "post": {
+        "tags": [
+          "contest-event-log-controller"
+        ],
+        "operationId": "recordOwnEvent",
+        "parameters": [
+          {
+            "name": "contestId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StudentContestEventLogRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseVoid"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/comments/problems/{problemId}": {
       "get": {
         "tags": [
@@ -1136,6 +1177,15 @@
             "required": false,
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "mine",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false
             }
           },
           {
@@ -1385,6 +1435,15 @@
             "required": false,
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "mine",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false
             }
           },
           {
@@ -1697,6 +1756,47 @@
         }
       }
     },
+    "/api/v1/admin/contests/{contestId}/event-logs": {
+      "post": {
+        "tags": [
+          "admin-contest-event-log-controller"
+        ],
+        "operationId": "create_1",
+        "parameters": [
+          {
+            "name": "contestId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateContestEventLogRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseContestEventLogResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/users": {
       "get": {
         "tags": [
@@ -1782,7 +1882,7 @@
         "tags": [
           "user-controller"
         ],
-        "operationId": "create_1",
+        "operationId": "create_2",
         "requestBody": {
           "content": {
             "application/json": {
@@ -1878,7 +1978,7 @@
         "tags": [
           "role-controller"
         ],
-        "operationId": "create_2",
+        "operationId": "create_3",
         "requestBody": {
           "content": {
             "application/json": {
@@ -2399,6 +2499,46 @@
               "*/*": {
                 "schema": {
                   "$ref": "#/components/schemas/ApiResponseDialectInfoResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/contests/{id}/freeze": {
+      "patch": {
+        "tags": [
+          "admin-contest-controller"
+        ],
+        "operationId": "updateContestFreeze",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "frozen",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": true
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseAdminContestDetailResponse"
                 }
               }
             }
@@ -3699,6 +3839,15 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "includeUnfrozen",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
           }
         ],
         "responses": {
@@ -3745,6 +3894,132 @@
         }
       }
     },
+    "/api/v1/admin/contests/{contestId}/event-logs/participants": {
+      "get": {
+        "tags": [
+          "admin-contest-event-log-controller"
+        ],
+        "operationId": "getParticipants",
+        "parameters": [
+          {
+            "name": "contestId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "name",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseListContestParticipantViolationResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/contests/{contestId}/event-logs/participants/{userId}": {
+      "get": {
+        "tags": [
+          "admin-contest-event-log-controller"
+        ],
+        "operationId": "getDetails",
+        "parameters": [
+          {
+            "name": "contestId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseListContestEventLogResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/contests/{contestId}/candidates": {
+      "get": {
+        "tags": [
+          "admin-contest-controller"
+        ],
+        "operationId": "getContestCandidates",
+        "parameters": [
+          {
+            "name": "contestId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "name",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "pageable",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Pageable"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponsePaginationResponseContestParticipantAdminResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/users/me": {
       "get": {
         "tags": [
@@ -3758,6 +4033,95 @@
               "*/*": {
                 "schema": {
                   "$ref": "#/components/schemas/ApiResponseUserResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/internal/ai/recommendation/submissions": {
+      "get": {
+        "tags": [
+          "ai-recommendation-data-controller"
+        ],
+        "operationId": "submissions_1",
+        "parameters": [
+          {
+            "name": "X-AI-Service-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "userId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "afterId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "default": 0
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 1000
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/Submissions"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/internal/ai/recommendation/problems": {
+      "get": {
+        "tags": [
+          "ai-recommendation-data-controller"
+        ],
+        "operationId": "problems",
+        "parameters": [
+          {
+            "name": "X-AI-Service-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problems"
                 }
               }
             }
@@ -4370,6 +4734,9 @@
             "type": "integer",
             "format": "int64"
           },
+          "problemTitle": {
+            "type": "string"
+          },
           "contestProblemId": {
             "type": "integer",
             "format": "int64"
@@ -4450,6 +4817,25 @@
           }
         }
       },
+      "StudentContestEventLogRequest": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 0
+          },
+          "message": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 0
+          }
+        },
+        "required": [
+          "message",
+          "type"
+        ]
+      },
       "CreateProblemRequest": {
         "type": "object",
         "properties": {
@@ -4514,6 +4900,7 @@
           "content",
           "difficulty",
           "questionType",
+          "slug",
           "status",
           "timeLimit",
           "title"
@@ -4870,6 +5257,71 @@
           },
           "data": {
             "$ref": "#/components/schemas/ContestParticipantAdminResponse"
+          }
+        }
+      },
+      "CreateContestEventLogRequest": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "type": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 0
+          },
+          "message": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 0
+          }
+        },
+        "required": [
+          "message",
+          "type",
+          "userId"
+        ]
+      },
+      "ApiResponseContestEventLogResponse": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/ContestEventLogResponse"
+          }
+        }
+      },
+      "ContestEventLogResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "user": {
+            "$ref": "#/components/schemas/UserRefResponse"
+          },
+          "contestId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "type": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
           }
         }
       },
@@ -6509,6 +6961,9 @@
             "type": "string",
             "format": "date-time"
           },
+          "createdBy": {
+            "$ref": "#/components/schemas/UserRefResponse"
+          },
           "isRegistered": {
             "type": "boolean"
           }
@@ -6557,6 +7012,13 @@
           "label": {
             "type": "string"
           },
+          "dialect": {
+            "type": "string",
+            "enum": [
+              "MYSQL",
+              "MSSQL"
+            ]
+          },
           "status": {
             "type": "string",
             "enum": [
@@ -6580,6 +7042,18 @@
           "executionTimeMs": {
             "type": "integer",
             "format": "int64"
+          },
+          "score": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "passedCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalCount": {
+            "type": "integer",
+            "format": "int32"
           },
           "submittedAt": {
             "type": "string",
@@ -6652,6 +7126,13 @@
           "label": {
             "type": "string"
           },
+          "dialect": {
+            "type": "string",
+            "enum": [
+              "MYSQL",
+              "MSSQL"
+            ]
+          },
           "status": {
             "type": "string",
             "enum": [
@@ -6675,6 +7156,18 @@
           "executionTimeMs": {
             "type": "integer",
             "format": "int64"
+          },
+          "score": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "passedCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalCount": {
+            "type": "integer",
+            "format": "int32"
           },
           "submittedAt": {
             "type": "string",
@@ -7121,6 +7614,13 @@
             "type": "string",
             "format": "date-time"
           },
+          "createdBy": {
+            "$ref": "#/components/schemas/UserRefResponse"
+          },
+          "totalParticipants": {
+            "type": "integer",
+            "format": "int64"
+          },
           "createdAt": {
             "type": "string",
             "format": "date-time"
@@ -7190,6 +7690,102 @@
             "items": {
               "$ref": "#/components/schemas/ContestProblemAdminResponse"
             }
+          }
+        }
+      },
+      "ApiResponseListContestParticipantViolationResponse": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ContestParticipantViolationResponse"
+            }
+          }
+        }
+      },
+      "ContestParticipantViolationResponse": {
+        "type": "object",
+        "properties": {
+          "user": {
+            "$ref": "#/components/schemas/UserRefResponse"
+          },
+          "violationCount": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "ApiResponseListContestEventLogResponse": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ContestEventLogResponse"
+            }
+          }
+        }
+      },
+      "ApiResponsePaginationResponseContestParticipantAdminResponse": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/PaginationResponseContestParticipantAdminResponse"
+          }
+        }
+      },
+      "PaginationResponseContestParticipantAdminResponse": {
+        "type": "object",
+        "properties": {
+          "content": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ContestParticipantAdminResponse"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "size": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalElements": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "totalPages": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "first": {
+            "type": "boolean"
+          },
+          "last": {
+            "type": "boolean"
           }
         }
       },
@@ -7273,6 +7869,96 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/RoleResponse"
+            }
+          }
+        }
+      },
+      "Submission": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "userId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "problemId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "verdict": {
+            "type": "string"
+          },
+          "errorType": {
+            "type": "string"
+          },
+          "passedCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "submittedAt": {
+            "type": "string"
+          }
+        }
+      },
+      "Submissions": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Submission"
+            }
+          },
+          "nextAfterId": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "Problem": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "difficulty": {
+            "type": "string"
+          },
+          "topics": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "createdAt": {
+            "type": "string"
+          }
+        }
+      },
+      "Problems": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Problem"
             }
           }
         }

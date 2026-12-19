@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Script to fetch the latest OpenAPI/Swagger documentation from SeeQL Backend
-and update docs/api/seeql-backend-api.json (and docs/seeql-backend-api.json).
+and update seeql-backend-api.json in the same directory as this script.
 
 Usage:
     python docs/api/fetch_api_docs.py
@@ -66,8 +66,7 @@ def main() -> int:
 
     project_root = get_project_root()
     target_files = [
-        project_root / "docs" / "api" / "seeql-backend-api.json",
-        project_root / "docs" / "seeql-backend-api.json"
+        Path(__file__).resolve().parent / "seeql-backend-api.json"
     ]
 
     print(f"Fetching API documentation from: {args.url}")
