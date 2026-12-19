@@ -74,6 +74,24 @@ def problem_popularity(
     }
 
 
+def catalog_until(
+    submissions: list[Submission],
+    backend_problems: list[dict],
+    meta: dict[str, dict],
+    base: list[ProblemMeta],
+):
+    def at(cutoff: datetime) -> list[ProblemMeta]:
+        past = [s for s in submissions if s.submitted_at < cutoff]
+        return build_catalog(
+            backend_problems,
+            meta,
+            problem_fail_rates(past, base),
+            problem_popularity(past, base),
+        )
+
+    return at
+
+
 def build_real_dataset(
     submissions: list[Submission],
     catalog: list[ProblemMeta],
@@ -170,13 +188,8 @@ def fit_candidate(
     fail_rates = problem_fail_rates(submissions, base)
     popularity = problem_popularity(submissions, base)
     split_time = event_split_time(submissions, {p.id for p in base}, now) or now
-    past = [s for s in submissions if s.submitted_at < split_time]
-    catalog = build_catalog(
-        backend_problems,
-        meta,
-        problem_fail_rates(past, base),
-        problem_popularity(past, base),
-    )
+    catalog_at = catalog_until(submissions, backend_problems, meta, base)
+    catalog = catalog_at(split_time)
     counts = topic_counts(catalog)
     rows, labels, times = build_real_dataset(
         submissions, catalog, counts, impressions, now
@@ -224,8 +237,7 @@ def fit_candidate(
         promote, note = False, "AUC thấp hơn mô hình đang chạy."
     ranking = evaluate_ranking(
         submissions,
-        catalog,
-        counts,
+        catalog_at,
         {"model": model.decision_function, "active": active.predict},
         split_time,
         now,

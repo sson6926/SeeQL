@@ -3,7 +3,7 @@ from datetime import datetime, timedelta, timezone
 import pytest
 from fastapi.testclient import TestClient
 
-from app.features.recommendations import training
+from app.features.recommendations import evaluation, training
 from app.features.recommendations.catalog import (
     build_catalog,
     topic_counts,
@@ -325,7 +325,6 @@ async def test_trainer_keeps_next_run_after_run():
 
 def test_evaluate_ranking_counts_hits_in_top_k():
     catalog = build_catalog(problems(), {})
-    counts = topic_counts(catalog)
     cutoff = NOW - timedelta(days=3)
     history = [sub(i, 100, at=cutoff - timedelta(days=1, minutes=i)) for i in range(1, 4)]
     history.append(sub(9, 105, verdict="ACCEPTED", at=cutoff + timedelta(days=1)))
@@ -334,10 +333,62 @@ def test_evaluate_ranking_counts_hits_in_top_k():
     def oracle(rows):
         return [1.0 if i == target else 0.0 for i in range(len(rows))]
 
-    result = evaluate_ranking(history, catalog, counts, {"model": oracle}, cutoff, NOW)
+    result = evaluate_ranking(history, lambda _: catalog, {"model": oracle}, cutoff, NOW)
     assert result["cases"] == 1
     assert result["methods"]["model"] == {"precision": 0.2, "hit_rate": 1.0}
     assert 0 < result["methods"]["random"]["hit_rate"] < 1
+    assert result["bootstrap"]["users"] == 1
+    assert result["bootstrap"]["diff_vs_popularity"]["model"]["ci95"][0] <= 0.2
+    assert result["activity"]["problems_with_submissions"] == 2
+
+
+def test_evaluate_ranking_rebuilds_problem_stats_at_each_cutoff():
+    backend = problems()
+    base = build_catalog(backend, {})
+    start = NOW - timedelta(days=15)
+    history = []
+    for user in range(10, 16):
+        for i in range(3):
+            history.append(sub(user * 10 + i, 100, at=start - timedelta(days=2, minutes=i), user=user))
+        solved_at = start + timedelta(days=2 if user < 13 else 8)
+        history.append(sub(user * 10 + 5, 103, verdict="ACCEPTED", at=solved_at, user=user))
+    catalog_at = training.catalog_until(history, backend, {}, base)
+    second = start + timedelta(days=7)
+    index = [p.id for p in base].index(103)
+    popularity_index = FEATURES.index("problem_popularity")
+    seen = []
+
+    def spy(rows):
+        if len(rows) == len(base):
+            seen.append(round(rows[index][popularity_index], 4))
+        return [0.0] * len(rows)
+
+    result = evaluate_ranking(history, catalog_at, {"model": spy}, start, NOW)
+    pop_start = {p.id: p.popularity for p in catalog_at(start)}[103]
+    pop_second = {p.id: p.popularity for p in catalog_at(second)}[103]
+    assert result["cases"] == 6
+    assert pop_second > pop_start
+    assert seen == [round(pop_start, 4)] * 3 + [round(pop_second, 4)] * 3
+
+
+def test_catalog_until_ignores_future_submissions():
+    backend = problems()
+    base = build_catalog(backend, {})
+    cutoff = NOW - timedelta(days=5)
+    history = [sub(1, 104, verdict="ACCEPTED", at=cutoff + timedelta(hours=1), user=3)]
+    before = {p.id: p.popularity for p in training.catalog_until(history, backend, {}, base)(cutoff)}
+    after = {p.id: p.popularity for p in training.catalog_until(history, backend, {}, base)(NOW)}
+    assert before[104] == {p.id: p.popularity for p in base}[104]
+    assert after[104] > before[104]
+
+
+def test_bootstrap_resamples_whole_users():
+    per_case = {"model": [1.0, 1.0, 0.0], "popularity": [0.0, 0.0, 0.0]}
+    result = evaluation.bootstrap_by_user(per_case, [1, 1, 2], "popularity", rounds=200)
+    assert result["users"] == 2
+    low, high = result["diff_vs_popularity"]["model"]["ci95"]
+    assert low == 0.0 and high == 1.0
+    assert result["diff_vs_popularity"]["model"]["diff"] == round(2 / 3, 4)
 
 
 def test_display_scores_are_model_probabilities():
