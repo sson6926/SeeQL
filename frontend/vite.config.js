@@ -46,15 +46,18 @@ export default defineConfig({
         }
     },
     build: {
-        rolldownOptions: {
+        rollupOptions: {
             output: {
-                codeSplitting: {
-                    groups: [
-                        {
-                            name: "vendor",
-                            test: /node_modules[\\/](react|react-dom|scheduler|react-router|react-router-dom|zustand|@mui|@emotion|notistack|@tanstack|axios)[\\/]/
+                manualChunks(id) {
+                    if (id.includes("node_modules")) {
+                        if (id.includes("monaco-editor") || id.includes("@monaco-editor")) {
+                            return "monaco";
                         }
-                    ]
+                        if (id.includes("highlight.js") || id.includes("rehype") || id.includes("remark") || id.includes("react-markdown")) {
+                            return "markdown";
+                        }
+                        return "vendor";
+                    }
                 }
             }
         }
