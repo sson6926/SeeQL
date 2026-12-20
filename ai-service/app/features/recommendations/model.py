@@ -15,7 +15,13 @@ from sklearn.metrics import (
     roc_auc_score,
 )
 
-from app.features.recommendations.features import FEATURE_VERSION, FEATURES
+from app.features.recommendations.cosolve import CoSolveIndex
+from app.features.recommendations.features import (
+    ALL_FEATURES,
+    FEATURE_VERSION,
+    FEATURES,
+    column_indices,
+)
 
 GBDT_PARAMS = {
     "max_iter": 260,
@@ -34,6 +40,7 @@ REAL_GBDT_PARAMS = {
     "max_depth": 4,
     "min_samples_leaf": 60,
     "l2_regularization": 1.0,
+    "early_stopping": False,
 }
 
 
@@ -49,11 +56,17 @@ class ModelBundle:
     metrics: dict = field(default_factory=dict)
     problem_fail_rates: dict[int, float] = field(default_factory=dict)
     problem_popularity: dict[int, float] = field(default_factory=dict)
+    features: tuple[str, ...] = FEATURES
+    feature_version: int = FEATURE_VERSION
+    co_solve: CoSolveIndex | None = None
+
+    def columns(self, rows) -> np.ndarray:
+        return select_columns(rows, self.features)
 
     def predict(self, rows) -> np.ndarray:
         if len(rows) == 0:
             return np.empty(0)
-        return self.model.decision_function(np.asarray(rows, dtype=np.float64))
+        return self.model.decision_function(self.columns(rows))
 
     def save(self, path: Path) -> None:
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -61,14 +74,15 @@ class ModelBundle:
             {
                 "model": self.model,
                 "model_type": type(self.model).__name__,
-                "features": list(FEATURES),
-                "feature_version": FEATURE_VERSION,
+                "features": list(self.features),
+                "feature_version": self.feature_version,
                 "sklearn_version": sklearn.__version__,
                 "version": self.version,
                 "trained_at": self.trained_at,
                 "metrics": self.metrics,
                 "problem_fail_rates": self.problem_fail_rates,
                 "problem_popularity": self.problem_popularity,
+                "co_solve": self.co_solve.to_dict() if self.co_solve else None,
             },
             path,
         )
@@ -76,11 +90,8 @@ class ModelBundle:
     @classmethod
     def load(cls, path: Path) -> "ModelBundle":
         data = joblib.load(path)
-        if (
-            not isinstance(data, dict)
-            or tuple(data.get("features", ())) != FEATURES
-            or data.get("feature_version") != FEATURE_VERSION
-        ):
+        features = tuple(data.get("features", ())) if isinstance(data, dict) else ()
+        if not features or not set(features) <= set(ALL_FEATURES):
             raise IncompatibleModel(
                 f"{path.name}: bộ đặc trưng không khớp phiên bản hiện tại"
             )
@@ -97,7 +108,17 @@ class ModelBundle:
                 int(k): float(v)
                 for k, v in (data.get("problem_popularity") or {}).items()
             },
+            features=features,
+            feature_version=int(data.get("feature_version") or 0),
+            co_solve=CoSolveIndex.from_dict(data.get("co_solve")),
         )
+
+
+def select_columns(rows, names) -> np.ndarray:
+    values = np.asarray(rows, dtype=np.float64)
+    if values.size == 0:
+        values = values.reshape(0, len(ALL_FEATURES))
+    return values[:, column_indices(names)]
 
 
 def display_scores(logits) -> list[int]:

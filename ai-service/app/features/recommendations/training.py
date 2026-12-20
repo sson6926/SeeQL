@@ -9,10 +9,16 @@ import numpy as np
 
 from app.features.recommendations.bootstrap import build_bootstrap_dataset
 from app.features.recommendations.catalog import build_catalog, topic_counts
+from app.features.recommendations.cosolve import (
+    CoSolveHistory,
+    build_index,
+    first_accepts,
+)
 from app.features.recommendations.evaluation import evaluate_ranking
 from app.features.recommendations.features import (
     BAYES_M,
     DEFAULT_POPULARITY,
+    FEATURES,
     ProblemMeta,
     feature_row,
     smooth,
@@ -22,6 +28,7 @@ from app.features.recommendations.model import (
     ModelBundle,
     evaluate,
     new_version,
+    select_columns,
     train,
 )
 from app.features.recommendations.profile import Submission, build_profile
@@ -32,6 +39,7 @@ from app.infrastructure.backend.recommendation_data import (
 )
 
 LABEL_WINDOW = timedelta(days=7)
+IN_PROGRESS_LEAD = timedelta(seconds=1)
 NEGATIVES_PER_EVENT = 3
 SYNTHETIC_STUDENTS = 300
 SYNTHETIC_SAMPLES = 100
@@ -99,6 +107,8 @@ def build_real_dataset(
     impressions: list[dict],
     now: datetime,
     seed: int = 42,
+    co_solve: CoSolveHistory | None = None,
+    in_progress: bool = False,
 ):
     rng = random.Random(seed)
     by_id = {p.id: p for p in catalog}
@@ -125,7 +135,12 @@ def build_real_dataset(
                 first_ac.setdefault(sub.problem_id, sub.submitted_at)
 
         def add(problem: ProblemMeta, at: datetime, label: int, profile):
-            rows.append(feature_row(profile, problem, counts, at))
+            score = (
+                co_solve.score(user_id, profile.solved, problem.id, at)
+                if co_solve
+                else 0.0
+            )
+            rows.append(feature_row(profile, problem, counts, at, score))
             labels.append(label)
             times.append(at.timestamp())
 
@@ -157,6 +172,25 @@ def build_real_dataset(
             if pid in profile.solved:
                 continue
             add(by_id[pid], at, solved_in_window(pid, at), profile)
+
+        retried: set[int] = set()
+        for i, sub in enumerate(subs if in_progress else []):
+            pid = sub.problem_id
+            if pid in retried or sub.kind != "SUBMIT" or sub.accepted:
+                continue
+            following = next(
+                (s for s in subs[i + 1 :] if s.submitted_at > sub.submitted_at), None
+            )
+            if following is None:
+                continue
+            at = following.submitted_at - IN_PROGRESS_LEAD
+            ac = first_ac.get(pid)
+            if at <= sub.submitted_at or at > cutoff or (ac is not None and ac <= at):
+                continue
+            retried.add(pid)
+            profile = build_profile(subs, by_id, at)
+            if pid not in profile.solved:
+                add(by_id[pid], at, solved_in_window(pid, at), profile)
     return rows, labels, times
 
 
@@ -183,6 +217,7 @@ def fit_candidate(
     active: ModelBundle,
     min_real: int,
     now: datetime,
+    in_progress: bool = False,
 ) -> dict:
     base = build_catalog(backend_problems, meta)
     fail_rates = problem_fail_rates(submissions, base)
@@ -191,8 +226,16 @@ def fit_candidate(
     catalog_at = catalog_until(submissions, backend_problems, meta, base)
     catalog = catalog_at(split_time)
     counts = topic_counts(catalog)
+    problem_ids = [p.id for p in base]
+    history = CoSolveHistory(submissions, problem_ids, split_time)
     rows, labels, times = build_real_dataset(
-        submissions, catalog, counts, impressions, now
+        submissions,
+        catalog,
+        counts,
+        impressions,
+        now,
+        co_solve=history,
+        in_progress=in_progress,
     )
     summary = {
         "submissions": len(submissions),
@@ -200,6 +243,7 @@ def fit_candidate(
         "impressions": len(impressions),
         "real_samples": len(labels),
         "real_positive_rate": round(float(np.mean(labels)), 4) if labels else None,
+        "in_progress_samples": in_progress,
     }
     if len(labels) < min_real:
         return {
@@ -224,11 +268,16 @@ def fit_candidate(
     X_train = np.vstack([X_syn, X_real[:split]])
     y_train = np.concatenate([y_syn, y_real[:split]])
     weights = np.concatenate([np.full(len(y_syn), syn_weight), np.ones(split)])
-    model = train(X_train, y_train, sample_weight=weights, params=REAL_GBDT_PARAMS)
+    model = train(
+        select_columns(X_train, FEATURES),
+        y_train,
+        sample_weight=weights,
+        params=REAL_GBDT_PARAMS,
+    )
 
     X_test, y_test = X_real[split:], y_real[split:]
-    candidate_metrics = evaluate(model, X_test, y_test)
-    active_metrics = evaluate(active.model, X_test, y_test)
+    candidate_metrics = evaluate(model, select_columns(X_test, FEATURES), y_test)
+    active_metrics = evaluate(active.model, active.columns(X_test), y_test)
     if "auc" not in candidate_metrics:
         promote, note = False, "Tập kiểm tra chỉ có một loại nhãn, chưa so sánh được."
     elif candidate_metrics["auc"] + AUC_TOLERANCE >= active_metrics.get("auc", 0):
@@ -238,22 +287,31 @@ def fit_candidate(
     ranking = evaluate_ranking(
         submissions,
         catalog_at,
-        {"model": model.decision_function, "active": active.predict},
+        {
+            "model": lambda rows: model.decision_function(
+                select_columns(rows, FEATURES)
+            ),
+            "active": active.predict,
+        },
         split_time,
         now,
+        co_solve=history,
     )
     bundle = ModelBundle(
         model=model,
         version=new_version(now),
         trained_at=now.isoformat(),
         metrics={
-            "train": evaluate(model, X_real[:split], y_real[:split]),
+            "train": evaluate(
+                model, select_columns(X_real[:split], FEATURES), y_real[:split]
+            ),
             "test": candidate_metrics,
             "active_on_same_test": active_metrics,
             "ranking": ranking,
         },
         problem_fail_rates=fail_rates,
         problem_popularity=popularity,
+        co_solve=build_index(first_accepts(submissions), problem_ids, now),
     )
     return {
         **summary,
@@ -328,6 +386,7 @@ class Trainer:
             active,
             self.settings.rec_min_real_samples,
             now,
+            self.settings.rec_in_progress_samples,
         )
         bundle = result.pop("bundle", None)
         if bundle is None:

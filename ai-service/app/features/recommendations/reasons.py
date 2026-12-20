@@ -1,3 +1,6 @@
+CO_SOLVE_REASON_MIN = 0.65
+
+
 def pedagogical_reason(f: dict[str, float]) -> tuple[str, str]:
     if f["is_in_progress"] == 1:
         passed = round(f["problem_best_pass_ratio"] * 100)
@@ -14,6 +17,11 @@ def pedagogical_reason(f: dict[str, float]) -> tuple[str, str]:
         return (
             "Khắc phục chủ đề yếu",
             "Chủ đề bạn đang sai nhiều nhưng bài vẫn vừa sức.",
+        )
+    if f.get("co_solve_score", 0.0) >= CO_SOLVE_REASON_MIN:
+        return (
+            "Bước tiếp theo trên lộ trình",
+            "Nhiều bạn đã giải những bài giống bạn cũng làm tiếp bài này.",
         )
     if f["student_topic_fail_rate"] >= 0.45 and f["difficulty_gap"] <= 0.4:
         return (

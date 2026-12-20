@@ -1,8 +1,8 @@
 from dataclasses import dataclass, field
 from datetime import datetime
 
-FEATURE_VERSION = 4
-FEATURES = (
+FEATURE_VERSION = 5
+FEATURES_V4 = (
     "student_topic_fail_rate",
     "student_topic_coverage_ratio",
     "weak_topic_overlap_ratio",
@@ -23,6 +23,10 @@ FEATURES = (
     "problem_expected_fail_rate",
     "problem_popularity",
 )
+CO_SOLVE = "co_solve_score"
+ALL_FEATURES = (*FEATURES_V4, CO_SOLVE)
+DROPPED_IN_V5 = ("student_topic_syntax_error_rate", "student_topic_timeout_rate")
+FEATURES = tuple(name for name in ALL_FEATURES if name not in DROPPED_IN_V5)
 
 DIFFICULTY_LEVEL = {"EASY": 1, "MEDIUM": 2, "HARD": 3}
 DEFAULT_COMPLEXITY = {1: 2.99, 2: 6.61, 3: 9.0}
@@ -113,6 +117,7 @@ def feature_row(
     problem: ProblemMeta,
     topic_counts: dict[str, int],
     now: datetime,
+    co_solve: float = 0.0,
 ) -> list[float]:
     fail_rates, coverages, weak, days, syntax, timeout = [], [], [], [], [], []
     for group in problem.groups:
@@ -149,8 +154,13 @@ def feature_row(
         problem.complexity,
         problem.expected_fail_rate,
         problem.popularity,
+        co_solve,
     ]
 
 
 def as_dict(row: list[float]) -> dict[str, float]:
-    return dict(zip(FEATURES, row))
+    return dict(zip(ALL_FEATURES, row))
+
+
+def column_indices(names) -> list[int]:
+    return [ALL_FEATURES.index(name) for name in names]

@@ -124,6 +124,7 @@ def evaluate_ranking(
     start: datetime,
     now: datetime,
     k: int = TOP_K,
+    co_solve=None,
 ) -> dict:
     problem_ids = {p.id for p in catalog_at(start)}
     by_user: dict[int, list[Submission]] = defaultdict(list)
@@ -158,7 +159,16 @@ def evaluate_ranking(
                     for i, p in enumerate(candidates)
                 ],
             }
-            rows = [feature_row(profile, p, counts, cutoff) for p in candidates]
+            rows = [
+                feature_row(
+                    profile,
+                    p,
+                    counts,
+                    cutoff,
+                    co_solve.score(user_id, profile.solved, p.id, cutoff) if co_solve else 0.0,
+                )
+                for p in candidates
+            ]
             for name, predict in models.items():
                 scores[name] = list(predict(rows))
             for name, values in scores.items():
