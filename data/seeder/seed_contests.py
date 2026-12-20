@@ -27,6 +27,7 @@ def seed_contests(
     catalog: list[dict[str, Any]],
     season_start: datetime,
     now: datetime,
+    refresh: bool = False,
 ) -> list[dict[str, Any]]:
     print("3. Đang khởi tạo 20 Kỳ thi mẫu (đủ trạng thái, IOI & ICPC, PUBLIC & PRIVATE, nhiều giảng viên)...")
     published_probs = [p for p in catalog if p["status"] == "PUBLISHED"]
@@ -408,6 +409,32 @@ def seed_contests(
 
         if slug in existing_contests:
             c_id = existing_contests[slug]
+            if refresh:
+                cur.execute(
+                    """
+                    UPDATE contest
+                    SET status = %s, start_time = %s, end_time = %s, freeze_time = %s,
+                        created_at = %s, updated_at = %s
+                    WHERE id = %s
+                    """,
+                    (
+                        spec["status"], fmt_dt(spec["start_time"]), fmt_dt(spec["end_time"]),
+                        fmt_dt(spec["freeze_time"]) if spec["freeze_time"] else None,
+                        fmt_dt(created_at), fmt_dt(created_at), c_id,
+                    ),
+                )
+                cur.execute("SHOW TABLES LIKE 'contest_event_log'")
+                if cur.fetchone():
+                    cur.execute("DELETE FROM contest_event_log WHERE contest_id = %s", (c_id,))
+                cur.execute(
+                    "DELETE r FROM contest_problem_result r JOIN contest_problem cp ON cp.id = r.contest_problem_id WHERE cp.contest_id = %s",
+                    (c_id,),
+                )
+                cur.execute(
+                    "DELETE s FROM submission s JOIN contest_problem cp ON cp.id = s.contest_problem_id WHERE cp.contest_id = %s",
+                    (c_id,),
+                )
+                cur.execute("DELETE FROM contest_participant WHERE contest_id = %s", (c_id,))
         else:
             cur.execute(
                 """

@@ -41,6 +41,7 @@ def seed_submissions_and_notifications(
     cur.execute("SELECT COUNT(*) FROM submission WHERE user_id = %s", (flagship_id,))
     existing_sub_cnt = int(cur.fetchone()[0])
     pure_users = users_ctx["users"]
+    learners = users_ctx.get("learners", [])
 
     if existing_sub_cnt > 0 and not reset_activity:
         print(
@@ -51,7 +52,7 @@ def seed_submissions_and_notifications(
 
     if reset_activity:
         print("4. Đang làm mới dữ liệu hoạt động mẫu (--reset-activity)...")
-        sample_ids = [u["id"] for u in pure_users]
+        sample_ids = [u["id"] for u in pure_users + learners]
         placeholders = ",".join(["%s"] * len(sample_ids))
         cur.execute(f"DELETE FROM contest_problem_result WHERE user_id IN ({placeholders})", sample_ids)
         cur.execute(f"DELETE FROM submission WHERE user_id IN ({placeholders})", sample_ids)
@@ -209,7 +210,7 @@ def seed_submissions_and_notifications(
     failure_weights = [0.50, 0.28, 0.14, 0.08]
     max_skill = 3.2
 
-    for stu in pure_users[1:]:
+    for stu in pure_users[1:] + learners:
         cfg = persona_cfg[stu["persona"]]
         pool = cfg["probs"] if cfg["probs"] else public_probs
         weak_topics = set().union(*random.sample(weak_topic_sets, k=random.randint(1, 2)))
