@@ -1,8 +1,8 @@
 import {Box, Button, Card, Chip, LinearProgress, Typography} from "@mui/material";
-import {ArrowBack, BlockOutlined, EditOutlined, EmojiEvents, PeopleOutlined, SchoolOutlined, TimerOutlined} from "@mui/icons-material";
+import {ArrowBack, BlockOutlined, EditOutlined, PeopleOutlined, SchoolOutlined, TimerOutlined} from "@mui/icons-material";
 import {TagBadge} from "@ui/badge/TagBadge.jsx";
 import {TooltipButton} from "@ui/button/TooltipButton.jsx";
-import {CONTEST_STATUS_META, getContestModeLabel} from "@constants/contestConstants.js";
+import {CONTEST_STATUS_META} from "@constants/contestConstants.js";
 import {getEffectiveContestStatus} from "@hooks/contest/useContestTimer.js";
 
 export const ContestHeader = ({contest, formattedTime, progressPercent, isDisqualified = false, canEdit = false, onEditClick, onBackClick}) => {
@@ -57,13 +57,6 @@ export const ContestHeader = ({contest, formattedTime, progressPercent, isDisqua
 
                 <Box sx={{minWidth: 0, flex: 1}}>
                     <Box sx={{display: "flex", alignItems: "center", gap: 1, flexWrap: "wrap", mb: 0.75}}>
-                        <Chip
-                            icon={<EmojiEvents sx={{fontSize: 16}} />}
-                            label={getContestModeLabel(contest.mode || contest.scoringType)}
-                            variant="outlined"
-                            size="small"
-                            sx={{borderRadius: 1, fontSize: "0.75rem", textTransform: "uppercase"}}
-                        />
                         <TagBadge color={isAssigned ? "warning" : "success"} size="small">
                             {isAssigned ? "Nội bộ" : "Công khai"}
                         </TagBadge>

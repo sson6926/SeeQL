@@ -1,8 +1,9 @@
 """
 Bổ sung lịch sử làm bài và nhật ký giám sát cho các kỳ thi đã có trong CSDL.
 
-- Kỳ thi đã kết thúc (theo giờ kỳ thi, mặc định UTC+7 như app.contest.time-zone) mà chưa có lượt nộp nào:
-  sinh chuỗi RUN -> SUBMIT nằm trọn trong giờ thi cho các thí sinh, kèm contest_problem_result.
+- Kỳ thi đã kết thúc hoặc đang diễn ra (theo giờ kỳ thi, mặc định UTC+7 như app.contest.time-zone) mà chưa có lượt nộp nào:
+  sinh chuỗi RUN -> SUBMIT trong giờ thi (đến thời điểm hiện tại) cho các thí sinh, kèm contest_problem_result.
+  Mọi mốc thời gian ghi theo giờ Việt Nam như backend (app.time-zone).
 - Kỳ thi đã kết thúc hoặc đang diễn ra mà chưa có nhật ký giám sát nào: sinh vi phạm
   (TAB_HIDDEN, FULLSCREEN_EXIT, BLOCKED_SHORTCUT, CONTEXT_MENU) giống hệt dữ liệu FE gửi lên.
 Chạy lại nhiều lần không sinh trùng vì kỳ thi nào đã có dữ liệu thì bỏ qua.
@@ -211,7 +212,12 @@ def seed_contest_activity(cur: pymysql.cursors.Cursor, minio_client: Minio, buck
         )
         participants = [{"id": int(r[0]), "persona": persona_of(str(r[1])), "status": str(r[2])} for r in cur.fetchall()]
         ended = contest["end_time"] <= now
-        n_sub = _seed_contest_submissions(cur, minio_client, bucket, contest, participants, problem_cache, sub_rows, cpr_rows, uploads) if ended else 0
+        window = contest if ended else {**contest, "end_time": now - timedelta(minutes=2)}
+        n_sub = (
+            _seed_contest_submissions(cur, minio_client, bucket, window, participants, problem_cache, sub_rows, cpr_rows, uploads)
+            if window["end_time"] - window["start_time"] >= timedelta(minutes=10)
+            else 0
+        )
         n_log = _seed_contest_event_logs(cur, contest, participants, min(contest["end_time"], now - timedelta(minutes=1)), log_rows) if has_event_log else 0
         if n_sub or n_log:
             state = "đã kết thúc" if ended else "đang diễn ra"

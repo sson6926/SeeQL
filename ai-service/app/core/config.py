@@ -30,6 +30,7 @@ class Settings(BaseSettings):
     rec_train_hour: int = Field(2, ge=0, le=23)
     rec_min_real_samples: int = Field(200, ge=1)
     rec_min_history: int = Field(3, ge=0)
+    rec_in_progress_samples: bool = False
     rec_catalog_ttl_seconds: float = Field(300, gt=0)
 
     @field_validator("llm_base_url", "backend_base_url")

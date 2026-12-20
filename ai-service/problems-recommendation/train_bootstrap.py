@@ -17,8 +17,13 @@ from app.features.recommendations.catalog import (  # noqa: E402
     make_problem,
     topic_counts,
 )
-from app.features.recommendations.features import FEATURES  # noqa: E402
-from app.features.recommendations.model import ModelBundle, evaluate, train  # noqa: E402
+from app.features.recommendations.features import ALL_FEATURES, FEATURES  # noqa: E402
+from app.features.recommendations.model import (  # noqa: E402
+    ModelBundle,
+    evaluate,
+    select_columns,
+    train,
+)
 
 CATALOG_PATH = Path(__file__).parent / "extracted_problems_vn.json"
 BOOTSTRAP_PATH = ASSETS / "gbdt_bootstrap.joblib"
@@ -66,7 +71,7 @@ def main():
     print(f"{len(y):,} mẫu, tỉ lệ nhãn 1 = {y.mean() * 100:.2f}%")
     if args.csv:
         out = Path(__file__).parent / "dataset_bootstrap.csv"
-        header = ",".join((*FEATURES, "recommended"))
+        header = ",".join((*ALL_FEATURES, "recommended"))
         np.savetxt(
             out,
             np.column_stack([X, y]),
@@ -77,6 +82,7 @@ def main():
         )
         print(f"Đã ghi {out.name}")
 
+    X = select_columns(X, FEATURES)
     X_train, X_test, y_train, y_test = train_test_split(
         X, y, test_size=0.20, random_state=SEED, stratify=y
     )

@@ -2,7 +2,7 @@ import {useCallback, useMemo, useState} from "react";
 import {Box, Button, Card, IconButton, Tab, Tabs, Typography} from "@mui/material";
 import {Add, CheckCircleOutlined, HowToRegOutlined, MoreVert, PlayArrow, RotateLeftOutlined} from "@mui/icons-material";
 import {TagBadge} from "@ui/badge/TagBadge.jsx";
-import {CONTEST_STATUS_META, getContestModeLabel} from "@constants/contestConstants.js";
+import {CONTEST_STATUS_META} from "@constants/contestConstants.js";
 import {FormSelect} from "@ui/form/FormSelect.jsx";
 import {SearchBarInput} from "@ui/inputs/SearchBarInput.jsx";
 import {ResponsiveDataTable, ViewModeToggle} from "@ui/table/ResponsiveDataTable.jsx";
@@ -25,8 +25,6 @@ export const ContestListPage = () => {
         isManagementRoute,
         statusFilter,
         setStatusFilter,
-        modeFilter,
-        setModeFilter,
         visibilityFilter,
         setVisibilityFilter,
         onlyMine,
@@ -74,7 +72,6 @@ export const ContestListPage = () => {
     const isFiltered = Boolean(
         searchTerm?.trim() ||
         statusFilter !== "ALL" ||
-        modeFilter !== "ALL" ||
         visibilityFilter !== "ALL"
     );
 
@@ -82,15 +79,8 @@ export const ContestListPage = () => {
         setInputValue("");
         setSearchTerm("");
         setStatusFilter("ALL");
-        setModeFilter("ALL");
         setVisibilityFilter("ALL");
     };
-
-    const modeOptions = useMemo(() => [
-        {value: "ALL", label: "Tất cả thể thức"},
-        {value: "ICPC", label: "ICPC"},
-        {value: "IOI", label: "Thông thường"}
-    ], []);
 
     const visibilityOptions = useMemo(() => [
         {value: "ALL", label: "Tất cả chế độ"},
@@ -123,7 +113,7 @@ export const ContestListPage = () => {
                 </Box>
             )
         },
-        {
+        ...(!isStudent ? [{
             id: "creator",
             label: "Người tạo",
             minWidth: 115,
@@ -133,7 +123,7 @@ export const ContestListPage = () => {
                     {row.creatorDisplayName || row.createdBy?.name || row.author?.name || "Ban tổ chức"}
                 </Typography>
             )
-        },
+        }] : []),
         ...(isAdmin ? [{
             id: "createdAt",
             label: "Thời gian tạo",
@@ -145,17 +135,6 @@ export const ContestListPage = () => {
                 </Typography>
             )
         }] : []),
-        {
-            id: "mode",
-            label: "Thể thức",
-            minWidth: 105,
-            whiteSpace: "nowrap",
-            render: (row) => (
-                <Typography variant="body2" sx={{fontWeight: 600, whiteSpace: "nowrap"}}>
-                    {getContestModeLabel(row.mode)}
-                </Typography>
-            )
-        },
         {
             id: "visibility",
             label: "Chế độ",
@@ -170,7 +149,7 @@ export const ContestListPage = () => {
                 );
             }
         },
-        {
+        ...(!isStudent ? [{
             id: "participants",
             label: "Thí sinh",
             minWidth: 90,
@@ -180,7 +159,7 @@ export const ContestListPage = () => {
                     {row.totalParticipants} thí sinh
                 </Typography>
             )
-        },
+        }] : []),
         {
             id: "status",
             label: "Trạng thái",
@@ -382,14 +361,6 @@ export const ContestListPage = () => {
                                 value={statusFilter}
                                 onChange={(e) => setStatusFilter(e.target.value)}
                                 options={statusOptions}
-                            />
-                        </Box>
-
-                        <Box sx={{width: {xs: "100%", sm: 170}, minWidth: 0}}>
-                            <FormSelect
-                                value={modeFilter}
-                                onChange={(e) => setModeFilter(e.target.value)}
-                                options={modeOptions}
                             />
                         </Box>
 

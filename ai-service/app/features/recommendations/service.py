@@ -7,6 +7,7 @@ from app.features.recommendations.catalog import (
     load_problem_meta,
     topic_counts,
 )
+from app.features.recommendations.cosolve import solved_before
 from app.features.recommendations.features import as_dict, feature_row
 from app.features.recommendations.model import display_scores
 from app.features.recommendations.profile import build_profile
@@ -61,10 +62,20 @@ def diverse_top(candidates, scores, limit: int) -> list[int]:
     return picked
 
 
-def rank(profile, catalog, bundle, now, limit):
+def rank(profile, catalog, bundle, now, limit, own=frozenset()):
     counts = topic_counts(catalog)
     candidates = [p for p in catalog if p.id not in profile.solved]
-    rows = [feature_row(profile, p, counts, now) for p in candidates]
+    index = bundle.co_solve
+    rows = [
+        feature_row(
+            profile,
+            p,
+            counts,
+            now,
+            index.score(profile.solved, p.id, own) if index else 0.0,
+        )
+        for p in candidates
+    ]
     probs = bundle.predict(rows)
     scores = display_scores(probs)
     picked = []
@@ -111,7 +122,9 @@ class RecommendationService:
             profile = build_profile(submissions, by_id, now)
             if profile.submit_count < self.settings.rec_min_history:
                 return None
-            return rank(profile, catalog, bundle, now, limit)
+            index = bundle.co_solve
+            own = solved_before(submissions, index.cutoff) if index else frozenset()
+            return rank(profile, catalog, bundle, now, limit, own)
 
         items = await anyio.to_thread.run_sync(compute)
         response = {

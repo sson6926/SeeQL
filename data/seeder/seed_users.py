@@ -19,6 +19,7 @@ from minio_helper import fmt_dt
 from seed_config import (
     ADMIN_ACCOUNTS,
     DEFAULT_PASSWORD_PLAIN,
+    EXTRA_LEARNERS_AND_PERSONAS,
     TEACHER_ACCOUNTS,
     USER_NAMES_AND_PERSONAS,
 )
@@ -30,9 +31,7 @@ def make_unique_bcrypt_hash(password: str, account_index: int) -> str:
         return bcrypt.hashpw(password.encode("utf-8"), bcrypt.gensalt(rounds=10, prefix=b"2a")).decode("utf-8")
     except ImportError:
         if password == DEFAULT_PASSWORD_PLAIN:
-            if account_index >= len(VERIFIED_BCRYPT_HASHES_100):
-                raise RuntimeError("Số tài khoản vượt quá kho BCrypt hash có sẵn, hãy cài gói 'bcrypt'.")
-            h = VERIFIED_BCRYPT_HASHES_100[account_index]
+            h = VERIFIED_BCRYPT_HASHES_100[account_index % len(VERIFIED_BCRYPT_HASHES_100)]
             assert h.startswith("$2a$10$") and len(h) == 60
             return h
         raise RuntimeError(
@@ -46,7 +45,8 @@ def ensure_roles_and_users(
     now: datetime,
     password: str,
 ) -> dict[str, Any]:
-    print("1. Đang khởi tạo Role và 80 Tài khoản chuẩn (5 ADMIN, 25 TEACHER, 50 USER) từ tháng 10...")
+    user_total = len(USER_NAMES_AND_PERSONAS) + len(EXTRA_LEARNERS_AND_PERSONAS)
+    print(f"1. Đang khởi tạo Role và tài khoản chuẩn (5 ADMIN, 25 TEACHER, {user_total} USER) từ tháng 10...")
     cur.execute("INSERT IGNORE INTO role (name) VALUES ('ADMIN'), ('TEACHER'), ('USER')")
     cur.execute("SELECT id, name FROM role")
     role_map = {str(row[1]): int(row[0]) for row in cur.fetchall()}
@@ -86,6 +86,19 @@ def ensure_roles_and_users(
             "created_at": min(created_dt, now - timedelta(hours=2)),
         })
 
+    base_count = len(USER_NAMES_AND_PERSONAS)
+    learner_span = max(1, total_span_days - 16)
+    for idx, (u_name, persona) in enumerate(EXTRA_LEARNERS_AND_PERSONAS):
+        day_offset = 3 + int(idx / max(1, len(EXTRA_LEARNERS_AND_PERSONAS)) * learner_span)
+        created_dt = season_start + timedelta(days=day_offset, hours=random.randint(7, 22), minutes=random.randint(0, 59))
+        all_specs.append({
+            "name": u_name,
+            "email": f"user{base_count + idx + 1}@seeql.local",
+            "role": "USER",
+            "persona": persona,
+            "created_at": min(created_dt, now - timedelta(hours=2)),
+        })
+
     email_to_id: dict[str, int] = {}
     email_to_created: dict[str, datetime] = {}
     created_count = 0
@@ -120,7 +133,7 @@ def ensure_roles_and_users(
 
     print(
         f"   -> Hoàn tất người dùng: tạo mới {created_count} tài khoản "
-        f"(5 ADMIN, 25 TEACHER, 50 USER — mỗi tài khoản 1 BCrypt salt riêng)."
+        f"(5 ADMIN, 25 TEACHER, {user_total} USER)."
     )
     return {
         "role_map": role_map,
@@ -137,5 +150,15 @@ def ensure_roles_and_users(
                 "created_at": email_to_created[f"user{i + 1}@seeql.local"],
             }
             for i, (name, persona) in enumerate(USER_NAMES_AND_PERSONAS)
+        ],
+        "learners": [
+            {
+                "email": f"user{base_count + i + 1}@seeql.local",
+                "name": name,
+                "persona": persona,
+                "id": email_to_id[f"user{base_count + i + 1}@seeql.local"],
+                "created_at": email_to_created[f"user{base_count + i + 1}@seeql.local"],
+            }
+            for i, (name, persona) in enumerate(EXTRA_LEARNERS_AND_PERSONAS)
         ],
     }

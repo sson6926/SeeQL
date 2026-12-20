@@ -31,12 +31,23 @@ export const AI_REC_TRIGGER_LABELS = {
 
 export const AI_REC_RANKING_METHODS = [
     {key: "model", label: "Mô hình mới"},
+    {key: "active", label: "Mô hình đang chạy lúc train"},
     {key: "popularity", label: "Bài nhiều người giải nhất"},
     {key: "difficulty", label: "Bài vừa sức theo luật"},
     {key: "random", label: "Chọn ngẫu nhiên"}
 ];
 
 export const AI_REC_TOP_K = 5;
+
+export const AI_REC_VERSION_VIEW = {
+    RANKING: "ranking",
+    CLASSIFICATION: "classification"
+};
+
+export const AI_REC_VERSION_VIEW_OPTIONS = [
+    {value: AI_REC_VERSION_VIEW.RANKING, label: "Gợi ý top 5"},
+    {value: AI_REC_VERSION_VIEW.CLASSIFICATION, label: "Phân loại"}
+];
 
 export const AI_REC_METRIC_FORMAT = {
     SCORE: "score",

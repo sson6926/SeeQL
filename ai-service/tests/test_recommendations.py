@@ -3,13 +3,24 @@ from datetime import datetime, timedelta, timezone
 import pytest
 from fastapi.testclient import TestClient
 
-from app.features.recommendations import training
+from app.features.recommendations import evaluation, training
 from app.features.recommendations.catalog import (
     build_catalog,
     topic_counts,
 )
+from app.features.recommendations.cosolve import (
+    CoSolveHistory,
+    build_index,
+    first_accepts,
+)
 from app.features.recommendations.evaluation import evaluate_ranking
-from app.features.recommendations.features import FEATURES, feature_row
+from app.features.recommendations.features import (
+    ALL_FEATURES,
+    FEATURES,
+    FEATURES_V4,
+    as_dict,
+    feature_row,
+)
 from app.features.recommendations.model import ModelBundle, display_scores
 from app.features.recommendations.profile import Submission, build_profile, skill_score
 from app.features.recommendations.reasons import pedagogical_reason
@@ -141,12 +152,7 @@ def test_profile_counts_and_point_in_time():
     ) == (3, 2, 1, 1, 1)
 
     p101 = catalog[101]
-    row = dict(
-        zip(
-            FEATURES,
-            feature_row(profile, p101, topic_counts(list(catalog.values())), NOW),
-        )
-    )
+    row = as_dict(feature_row(profile, p101, topic_counts(list(catalog.values())), NOW))
     assert row["is_in_progress"] == 1
     assert row["problem_failed_submit_count"] == 1
     assert row["problem_best_pass_ratio"] == 0.25
@@ -165,7 +171,8 @@ async def test_fetch_submissions_pages_by_cursor():
 def test_bootstrap_model_matches_features():
     bundle = ModelBundle.load(BOOTSTRAP_PATH)
     assert bundle.version == "bootstrap"
-    assert bundle.model.n_features_in_ == len(FEATURES)
+    assert set(bundle.features) <= set(ALL_FEATURES)
+    assert bundle.model.n_features_in_ == len(bundle.features)
 
 
 def history_for_user(user=7):
@@ -261,13 +268,18 @@ def test_real_dataset_labels():
     impressions = [
         {"user_id": "7", "problem_id": 104, "created_at": "2026-11-10T00:00:00Z"}
     ]
+    _, plain, _ = training.build_real_dataset(subs, catalog, counts, impressions, NOW)
     rows, labels, _ = training.build_real_dataset(
-        subs, catalog, counts, impressions, NOW
+        subs, catalog, counts, impressions, NOW, in_progress=True
     )
     per_event = 1 + training.NEGATIVES_PER_EVENT
-    assert len(labels) == 2 * per_event + 1
+    assert len(plain) == 2 * per_event + 1
+    assert len(labels) == 2 * per_event + 2
     assert labels[0] == 1 and labels[per_event] == 0
-    assert sum(labels) == 1
+    assert sum(labels) == 2
+    retry = as_dict(rows[-1])
+    assert labels[-1] == 1
+    assert retry["is_in_progress"] == 1 and retry["problem_failed_submit_count"] == 1
 
 
 def test_trainer_skips_then_trains_and_promotes(settings, monkeypatch, tmp_path):
@@ -325,7 +337,6 @@ async def test_trainer_keeps_next_run_after_run():
 
 def test_evaluate_ranking_counts_hits_in_top_k():
     catalog = build_catalog(problems(), {})
-    counts = topic_counts(catalog)
     cutoff = NOW - timedelta(days=3)
     history = [sub(i, 100, at=cutoff - timedelta(days=1, minutes=i)) for i in range(1, 4)]
     history.append(sub(9, 105, verdict="ACCEPTED", at=cutoff + timedelta(days=1)))
@@ -334,10 +345,71 @@ def test_evaluate_ranking_counts_hits_in_top_k():
     def oracle(rows):
         return [1.0 if i == target else 0.0 for i in range(len(rows))]
 
-    result = evaluate_ranking(history, catalog, counts, {"model": oracle}, cutoff, NOW)
+    result = evaluate_ranking(history, lambda _: catalog, {"model": oracle}, cutoff, NOW)
     assert result["cases"] == 1
     assert result["methods"]["model"] == {"precision": 0.2, "hit_rate": 1.0}
     assert 0 < result["methods"]["random"]["hit_rate"] < 1
+    assert result["bootstrap"]["users"] == 1
+    assert result["bootstrap"]["diff_vs_popularity"]["model"]["ci95"][0] <= 0.2
+    assert result["activity"]["problems_with_submissions"] == 2
+
+
+def test_evaluate_ranking_rebuilds_problem_stats_at_each_cutoff():
+    backend = problems()
+    base = build_catalog(backend, {})
+    start = NOW - timedelta(days=15)
+    history = []
+    for user in range(10, 16):
+        for i in range(3):
+            history.append(sub(user * 10 + i, 100, at=start - timedelta(days=2, minutes=i), user=user))
+        solved_at = start + timedelta(days=2 if user < 13 else 8)
+        history.append(sub(user * 10 + 5, 103, verdict="ACCEPTED", at=solved_at, user=user))
+    catalog_at = training.catalog_until(history, backend, {}, base)
+    second = start + timedelta(days=7)
+    index = [p.id for p in base].index(103)
+    popularity_index = ALL_FEATURES.index("problem_popularity")
+    seen = []
+
+    def spy(rows):
+        if len(rows) == len(base):
+            seen.append(round(rows[index][popularity_index], 4))
+        return [0.0] * len(rows)
+
+    evaluate_ranking(history, catalog_at, {"model": spy}, start, NOW)
+    pop_start = {p.id: p.popularity for p in catalog_at(start)}[103]
+    pop_second = {p.id: p.popularity for p in catalog_at(second)}[103]
+    assert pop_second > pop_start
+    assert seen[0] == round(pop_start, 4)
+    assert round(pop_second, 4) in seen
+
+
+def test_cutoffs_are_daily_with_full_window():
+    start = NOW - timedelta(days=10)
+    points = evaluation.cutoffs_between(start, NOW)
+    assert points[0] == start
+    assert points[-1] == NOW - evaluation.WINDOW
+    assert len(points) == 4
+    assert evaluation.cutoffs_between(NOW - timedelta(days=3), NOW) == [NOW - timedelta(days=3)]
+
+
+def test_catalog_until_ignores_future_submissions():
+    backend = problems()
+    base = build_catalog(backend, {})
+    cutoff = NOW - timedelta(days=5)
+    history = [sub(1, 104, verdict="ACCEPTED", at=cutoff + timedelta(hours=1), user=3)]
+    before = {p.id: p.popularity for p in training.catalog_until(history, backend, {}, base)(cutoff)}
+    after = {p.id: p.popularity for p in training.catalog_until(history, backend, {}, base)(NOW)}
+    assert before[104] == {p.id: p.popularity for p in base}[104]
+    assert after[104] > before[104]
+
+
+def test_bootstrap_resamples_whole_users():
+    per_case = {"model": [1.0, 1.0, 0.0], "popularity": [0.0, 0.0, 0.0]}
+    result = evaluation.bootstrap_by_user(per_case, [1, 1, 2], "popularity", rounds=200)
+    assert result["users"] == 2
+    low, high = result["diff_vs_popularity"]["model"]["ci95"]
+    assert low == 0.0 and high == 1.0
+    assert result["diff_vs_popularity"]["model"]["diff"] == round(2 / 3, 4)
 
 
 def test_display_scores_are_model_probabilities():
@@ -367,3 +439,61 @@ def test_problem_popularity_counts_distinct_solvers():
     popularity = training.problem_popularity(subs, catalog)
     assert popularity[100] == round((2 + 0.5) / 8, 4)
     assert popularity[101] == round(0.5 / 8, 4)
+
+
+def test_feature_sets():
+    assert len(FEATURES) == 18
+    assert "co_solve_score" in FEATURES
+    assert "problem_query_complexity_score" in FEATURES
+    assert not {"student_topic_syntax_error_rate", "student_topic_timeout_rate"} & set(FEATURES)
+    assert ALL_FEATURES[: len(FEATURES_V4)] == FEATURES_V4
+
+
+def test_co_solve_uses_only_past_accepts_of_other_users():
+    day = datetime(2026, 12, 1, tzinfo=timezone.utc)
+    subs = [
+        sub(1, 100, verdict="ACCEPTED", at=day - timedelta(days=3), user=1),
+        sub(2, 101, verdict="ACCEPTED", at=day - timedelta(days=2), user=1),
+        sub(3, 100, verdict="ACCEPTED", at=day - timedelta(days=3), user=2),
+        sub(4, 101, verdict="ACCEPTED", at=day + timedelta(hours=5), user=2),
+        sub(5, 100, verdict="ACCEPTED", at=day - timedelta(days=1), user=9),
+    ]
+    history = CoSolveHistory(subs, [100, 101, 102], NOW)
+    morning = day + timedelta(hours=10)
+    assert history.score(9, {100}, 101, morning) == round(1 / (2 + 5), 4)
+    assert history.score(9, {100}, 101, morning + timedelta(days=1)) == round(2 / (2 + 5), 4)
+    assert history.score(1, {100}, 101, morning) == round(0 / (1 + 5), 4)
+    assert history.score(9, set(), 101, morning) == 0.0
+    assert history.score(9, {100}, 999, morning) == 0.0
+
+
+def test_bundle_keeps_old_feature_set_and_co_solve(tmp_path):
+    import numpy as np
+    from sklearn.ensemble import HistGradientBoostingClassifier
+
+    X = np.random.default_rng(0).random((40, len(ALL_FEATURES)))
+    y = (X[:, 0] > 0.5).astype(int)
+    old = HistGradientBoostingClassifier(max_iter=5).fit(X[:, : len(FEATURES_V4)], y)
+    bundle = ModelBundle(old, "v4", "t", features=FEATURES_V4, feature_version=4)
+    bundle.save(tmp_path / "old.joblib")
+    loaded = ModelBundle.load(tmp_path / "old.joblib")
+    assert loaded.features == FEATURES_V4 and loaded.co_solve is None
+    assert len(loaded.predict(X.tolist())) == 40
+    assert len(loaded.predict([])) == 0
+
+    accepts = first_accepts([sub(1, 100, verdict="ACCEPTED", user=1), sub(2, 101, verdict="ACCEPTED", user=1)])
+    index = build_index(accepts, [100, 101], NOW + timedelta(days=1))
+    new = HistGradientBoostingClassifier(max_iter=5).fit(X[:, : len(FEATURES)], y)
+    ModelBundle(new, "v5", "t", co_solve=index).save(tmp_path / "new.joblib")
+    loaded = ModelBundle.load(tmp_path / "new.joblib")
+    assert loaded.features == FEATURES
+    assert loaded.co_solve.score({100}, 101) == round(1 / 6, 4)
+    assert loaded.co_solve.score({100}, 101, {100, 101}) == 0.0
+
+
+def test_co_solve_reason_after_in_progress():
+    row = {name: 0.0 for name in ALL_FEATURES}
+    row.update(student_topic_fail_rate=0.2, difficulty_gap=0.0, co_solve_score=0.8)
+    assert pedagogical_reason(row)[0] == "Bước tiếp theo trên lộ trình"
+    row["is_in_progress"] = 1
+    assert pedagogical_reason(row)[0] == "Hoàn thành bài đang làm dở"

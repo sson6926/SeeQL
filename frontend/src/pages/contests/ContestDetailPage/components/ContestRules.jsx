@@ -1,10 +1,8 @@
 import {Box, Card, Grid, Typography} from "@mui/material";
 import {CheckCircleOutlined, WarningAmberOutlined} from "@mui/icons-material";
 
-import {CONTEST_MODE} from "@constants/contestConstants.js";
-
-export const ContestRules = ({contest = {}}) => {
-    const isStandardMode = contest?.mode === CONTEST_MODE.IOI || contest?.scoringType === "FINAL_EXAM";
+export const ContestRules = () => {
+    const isStandardMode = true;
 
     return (
         <Card
