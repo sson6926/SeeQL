@@ -1,5 +1,7 @@
 package com.shawnix.seeql.service;
 
+import com.shawnix.seeql.util.ApplicationTime;
+
 import com.shawnix.seeql.dto.response.dashboard.StudentDashboardResponse;
 import com.shawnix.seeql.repository.StudentDashboardRepository;
 import lombok.RequiredArgsConstructor;
@@ -13,7 +15,6 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Map;
 import java.util.stream.Collectors;
-import java.time.ZoneOffset;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -25,7 +26,7 @@ public class StudentDashboardService {
     private final StudentDashboardRepository repository;
 
     public StudentDashboardResponse.Streak streak(Long userId) {
-        LocalDate today = LocalDate.now(ZoneOffset.UTC);
+        LocalDate today = LocalDate.now(ApplicationTime.ZONE);
         Set<LocalDate> days = new HashSet<>(repository.activeDates(userId, today.plusDays(1).atStartOfDay()));
         int current = 0;
         LocalDate cursor = days.contains(today) ? today : today.minusDays(1);
@@ -55,7 +56,7 @@ public class StudentDashboardService {
         Map<LocalDate, Long> counts = repository.activity(userId, first.atStartOfDay(), last.plusDays(1).atStartOfDay())
                 .stream().collect(Collectors.toMap(StudentDashboardRepository.ActivityRow::getDay,
                         StudentDashboardRepository.ActivityRow::getTotal));
-        LocalDate today = LocalDate.now(ZoneOffset.UTC);
+        LocalDate today = LocalDate.now(ApplicationTime.ZONE);
         LocalDate cursor = first.minusDays(first.getDayOfWeek().getValue() - 1);
         List<List<StudentDashboardResponse.ActivityDay>> weeks = new ArrayList<>();
         while (!cursor.isAfter(last)) {
@@ -98,7 +99,7 @@ public class StudentDashboardService {
     }
 
     public List<StudentDashboardResponse.UpcomingContest> upcomingContests(Long userId) {
-        LocalDateTime now = LocalDateTime.now(ZoneOffset.UTC);
+        LocalDateTime now = LocalDateTime.now(ApplicationTime.ZONE);
         return repository.upcomingContests(userId, now).stream().map(row -> {
             boolean ongoing = !row.getStartTime().isAfter(now);
             long minutes = Math.max(1, Duration.between(now, row.getEndTime()).toMinutes());

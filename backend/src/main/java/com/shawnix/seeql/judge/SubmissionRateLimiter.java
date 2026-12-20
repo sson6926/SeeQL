@@ -1,5 +1,7 @@
 package com.shawnix.seeql.judge;
 
+import com.shawnix.seeql.util.ApplicationTime;
+
 import com.shawnix.seeql.exception.AppException;
 import com.shawnix.seeql.exception.ErrorCode;
 import com.shawnix.seeql.repository.SubmissionRepository;
@@ -9,7 +11,6 @@ import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.script.DefaultRedisScript;
 import org.springframework.stereotype.Component;
 import java.time.LocalDateTime;
-import java.time.ZoneOffset;
 import java.util.List;
 
 @Component
@@ -35,7 +36,7 @@ public class SubmissionRateLimiter {
                  org.springframework.dao.QueryTimeoutException exception) {
             // Caller holds the user's DB row lock: fallback is safe across backend replicas.
             requestCount = submissionRepository.countByUser_IdAndSubmittedAtAfter(userId,
-                    LocalDateTime.now(ZoneOffset.UTC).minusMinutes(1)) + 1;
+                    LocalDateTime.now(ApplicationTime.ZONE).minusMinutes(1)) + 1;
         }
         if (requestCount == null || requestCount > requestsPerMinuteLimit) {
             throw new AppException(ErrorCode.SUBMISSION_RATE_LIMITED);

@@ -1,5 +1,7 @@
 package com.shawnix.seeql.service;
 
+import com.shawnix.seeql.util.ApplicationTime;
+
 import com.shawnix.seeql.dto.common.PaginationResponse;
 import com.shawnix.seeql.dto.request.user.*;
 import com.shawnix.seeql.dto.response.user.CreateUserResponse;
@@ -19,7 +21,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
 import java.time.LocalDateTime;
-import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -235,7 +236,7 @@ public class UserService {
 
     private void revokeRefreshTokens(Long userId) {
         refreshTokens.revokeAllForUser(userId,
-                LocalDateTime.ofInstant(clock.instant(), ZoneOffset.UTC));
+                LocalDateTime.ofInstant(clock.instant(), ApplicationTime.ZONE));
     }
 
     private User getActiveUser(Long id) {

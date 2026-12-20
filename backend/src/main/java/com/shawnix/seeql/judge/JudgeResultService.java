@@ -1,5 +1,7 @@
 package com.shawnix.seeql.judge;
 
+import com.shawnix.seeql.util.ApplicationTime;
+
 import com.shawnix.seeql.dto.response.submission.SubmissionResponse;
 import com.shawnix.seeql.entity.ContestProblem;
 import com.shawnix.seeql.entity.ContestProblemResult;
@@ -17,7 +19,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
-import java.time.ZoneOffset;
 import java.util.Objects;
 
 @Service
@@ -53,7 +54,7 @@ public class JudgeResultService {
         submission.setExecutionTimeMs(result.executionTimeMs());
         submission.setPassedCount(result.passedCount());
         submission.setErrorMessage(truncate(result.errorMessage()));
-        submission.setFinishedAt(LocalDateTime.now(ZoneOffset.UTC));
+        submission.setFinishedAt(LocalDateTime.now(ApplicationTime.ZONE));
         updateContestProblemResult(submission);
         submissionResultCache.putAfterCommit(SubmissionResponse.from(submission, result.cases()));
     }
@@ -77,7 +78,7 @@ public class JudgeResultService {
                         .build());
 
         cpr.setAttemptCount((cpr.getAttemptCount() == null ? 0 : cpr.getAttemptCount()) + 1);
-        cpr.setLastSubmitAt(submission.getFinishedAt() != null ? submission.getFinishedAt() : LocalDateTime.now(ZoneOffset.UTC));
+        cpr.setLastSubmitAt(submission.getFinishedAt() != null ? submission.getFinishedAt() : LocalDateTime.now(ApplicationTime.ZONE));
 
         boolean isAccepted = submission.getVerdict() == Verdict.ACCEPTED;
         int problemPoints = ContestScoring.resolveProblemPoints(cp);
