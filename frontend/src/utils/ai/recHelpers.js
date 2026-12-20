@@ -24,3 +24,39 @@ export const getTrainingResultBadge = (result) => {
     if (result.promote) return {color: "success", label: "Đã kích hoạt"};
     return {color: "warning", label: "Không kích hoạt"};
 };
+
+export const formatPointDiff = (value) => {
+    if (typeof value !== "number") return AI_REC_EMPTY_VALUE;
+    const points = value * 100;
+    return `${points >= 0 ? "+" : ""}${points.toFixed(1)} điểm`;
+};
+
+export const getPopularityDiff = (metrics) => {
+    const entry = metrics?.ranking?.bootstrap?.diff_vs_popularity?.model;
+    if (entry) return {diff: entry.diff, ci: entry.ci95};
+    const methods = metrics?.ranking?.methods;
+    const model = methods?.model?.precision;
+    const popularity = methods?.popularity?.precision;
+    return {diff: typeof model === "number" && typeof popularity === "number" ? model - popularity : null, ci: null};
+};
+
+export const getActiveDiff = (metrics) => {
+    const methods = metrics?.ranking?.methods;
+    const model = methods?.model?.precision;
+    const active = methods?.active?.precision;
+    return typeof model === "number" && typeof active === "number" ? model - active : null;
+};
+
+export const formatInterval = (ci) => (
+    Array.isArray(ci) ? `CI95 [${formatPointDiff(ci[0]).replace(" điểm", "")}; ${formatPointDiff(ci[1]).replace(" điểm", "")}]` : null
+);
+
+export const getDiffColor = (diff, ci) => {
+    if (Array.isArray(ci)) {
+        if (ci[0] > 0) return "success.main";
+        if (ci[1] < 0) return "error.main";
+        return "text.primary";
+    }
+    if (typeof diff !== "number") return "text.secondary";
+    return diff > 0 ? "success.main" : diff < 0 ? "error.main" : "text.primary";
+};
