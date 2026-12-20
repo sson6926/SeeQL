@@ -1,5 +1,7 @@
 package com.shawnix.seeql.configuration;
 
+import com.shawnix.seeql.util.ApplicationTime;
+
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.scheduling.annotation.EnableScheduling;
@@ -15,7 +17,7 @@ import java.time.Clock;
 public class AuthConfig {
     @Bean
     Clock authClock() {
-        return Clock.systemUTC();
+        return Clock.system(ApplicationTime.ZONE);
     }
 
     @Bean(name = "rabbitPublishExecutor")

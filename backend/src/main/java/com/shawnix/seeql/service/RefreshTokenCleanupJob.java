@@ -1,5 +1,7 @@
 package com.shawnix.seeql.service;
 
+import com.shawnix.seeql.util.ApplicationTime;
+
 import com.shawnix.seeql.repository.RefreshTokenRepository;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -24,7 +26,7 @@ public class RefreshTokenCleanupJob {
 
     @Scheduled(cron = "${app.auth.cleanup.cron:0 0 0 * * *}", zone = "${app.auth.cleanup.zone:Asia/Ho_Chi_Minh}")
     public void deleteExpiredTokens() {
-        LocalDateTime cutoff = LocalDateTime.ofInstant(clock.instant(), ZoneOffset.UTC);
+        LocalDateTime cutoff = LocalDateTime.ofInstant(clock.instant(), ApplicationTime.ZONE);
         long total = 0;
         int deleted;
         do {

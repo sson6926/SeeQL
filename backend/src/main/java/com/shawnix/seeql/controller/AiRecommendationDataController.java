@@ -1,5 +1,7 @@
 package com.shawnix.seeql.controller;
 
+import com.shawnix.seeql.util.ApplicationTime;
+
 import com.shawnix.seeql.dto.response.ai.AiRecommendationDataResponse;
 import com.shawnix.seeql.repository.AiRecommendationDataRepository;
 import org.springframework.beans.factory.annotation.Value;
@@ -69,6 +71,6 @@ public class AiRecommendationDataController {
     }
 
     private static String utc(LocalDateTime time) {
-        return time == null ? null : time.atOffset(ZoneOffset.UTC).toString();
+        return time == null ? null : time.atZone(ApplicationTime.ZONE).withZoneSameInstant(ZoneOffset.UTC).toOffsetDateTime().toString();
     }
 }
