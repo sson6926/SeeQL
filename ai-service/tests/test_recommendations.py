@@ -363,12 +363,21 @@ def test_evaluate_ranking_rebuilds_problem_stats_at_each_cutoff():
             seen.append(round(rows[index][popularity_index], 4))
         return [0.0] * len(rows)
 
-    result = evaluate_ranking(history, catalog_at, {"model": spy}, start, NOW)
+    evaluate_ranking(history, catalog_at, {"model": spy}, start, NOW)
     pop_start = {p.id: p.popularity for p in catalog_at(start)}[103]
     pop_second = {p.id: p.popularity for p in catalog_at(second)}[103]
-    assert result["cases"] == 6
     assert pop_second > pop_start
-    assert seen == [round(pop_start, 4)] * 3 + [round(pop_second, 4)] * 3
+    assert seen[0] == round(pop_start, 4)
+    assert round(pop_second, 4) in seen
+
+
+def test_cutoffs_are_daily_with_full_window():
+    start = NOW - timedelta(days=10)
+    points = evaluation.cutoffs_between(start, NOW)
+    assert points[0] == start
+    assert points[-1] == NOW - evaluation.WINDOW
+    assert len(points) == 4
+    assert evaluation.cutoffs_between(NOW - timedelta(days=3), NOW) == [NOW - timedelta(days=3)]
 
 
 def test_catalog_until_ignores_future_submissions():

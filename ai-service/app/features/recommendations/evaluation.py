@@ -11,6 +11,7 @@ from app.features.recommendations.service import diverse_top
 
 TOP_K = 5
 WINDOW = timedelta(days=7)
+CUTOFF_STEP = timedelta(days=1)
 MIN_HISTORY = 3
 TARGET_GAP = 0.2
 BOOTSTRAP_ROUNDS = 1000
@@ -20,9 +21,9 @@ TOP_SHARE = 0.2
 
 def cutoffs_between(start: datetime, now: datetime) -> list[datetime]:
     points, at = [], start
-    while at + timedelta(days=1) <= now:
+    while at + WINDOW <= now:
         points.append(at)
-        at += WINDOW
+        at += CUTOFF_STEP
     return points or [start]
 
 
