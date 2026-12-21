@@ -40,7 +40,7 @@ class ContestReadApiServiceTests {
 
     @Test
     void leaderboardSortsByScoreAndIncludesRegisteredUsersWithoutScore() {
-        Contest contest = Contest.builder().id(1L).build();
+        Contest contest = Contest.builder().id(1L).mode(ContestMode.IOI).build();
         User alice = User.builder().id(11L).name("Alice").build();
         User bob = User.builder().id(12L).name("Bob").build();
         when(contests.findBySlugAndDeletedAtIsNull("round")).thenReturn(Optional.of(contest));
@@ -54,6 +54,61 @@ class ContestReadApiServiceTests {
         assertThat(rows).extracting("userId").containsExactly(11L, 12L);
         assertThat(rows).extracting("score").containsExactly(100, 0);
         assertThat(rows).extracting("rank").containsExactly(1, 2);
+        assertThat(rows).allSatisfy(row -> assertThat(row.getPenaltyMinutes()).isNull());
+    }
+
+    @Test
+    void icpcRanksSolvedBeforePenaltyAndUsesFrozenResultsForPublicView() {
+        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime start = now.minusHours(2);
+        LocalDateTime freeze = now.minusMinutes(15);
+        LocalDateTime end = now.plusHours(1);
+        User an = User.builder().id(11L).name("An").build();
+        User binh = User.builder().id(12L).name("Binh").build();
+        User chi = User.builder().id(13L).name("Chi").build();
+        Contest contest = Contest.builder().id(1L).mode(ContestMode.ICPC)
+                .startTime(start).endTime(end).freezeTime(freeze).build();
+        when(contests.findBySlugAndDeletedAtIsNull("round")).thenReturn(Optional.of(contest));
+        when(participants.findRegisteredByContestId(1L)).thenReturn(List.of(an, binh, chi).stream()
+                .map(user -> ContestParticipant.builder().user(user).build()).toList());
+        var beforeFreeze = List.of(
+                icpcSubmission(11L, 1L, start.plusMinutes(10), Verdict.WRONG_ANSWER),
+                icpcSubmission(11L, 1L, start.plusMinutes(20), Verdict.RUNTIME_ERROR),
+                icpcSubmission(13L, 1L, start.plusMinutes(25), Verdict.WRONG_ANSWER),
+                icpcSubmission(11L, 1L, start.plusMinutes(30), Verdict.ACCEPTED),
+                icpcSubmission(12L, 1L, start.plusMinutes(40), Verdict.ACCEPTED),
+                icpcSubmission(11L, 1L, start.plusMinutes(50), Verdict.WRONG_ANSWER),
+                icpcSubmission(11L, 1L, start.plusMinutes(60), Verdict.ACCEPTED));
+        var all = new java.util.ArrayList<>(beforeFreeze);
+        all.add(icpcSubmission(11L, 2L, freeze.plusMinutes(1), Verdict.ACCEPTED));
+        when(submissions.findIcpcSubmissions(1L, start, end, freeze)).thenReturn(beforeFreeze);
+        when(submissions.findIcpcSubmissions(1L, start, end, null)).thenReturn(all);
+
+        var publicRows = service.getContestLeaderboard("round");
+        assertThat(publicRows).extracting("userId").containsExactly(12L, 11L, 13L);
+        assertThat(publicRows).extracting("penaltyMinutes").containsExactly(40L, 70L, 0L);
+        assertThat(publicRows).extracting("score").containsExactly(100, 100, 0);
+
+        var admin = new com.shawnix.seeql.security.UserPrincipal(99L, "admin", "", List.of("ADMIN"));
+        var liveRows = service.getContestLeaderboard("round", true, admin);
+        assertThat(liveRows).extracting("userId").containsExactly(11L, 12L, 13L);
+        assertThat(liveRows).extracting("solvedCount").containsExactly(2, 1, 0);
+        assertThat(liveRows).extracting("score").containsExactly(300, 100, 0);
+        assertThat(liveRows.get(0).getPenaltyMinutes()).isEqualTo(176L);
+        verifyNoInteractions(results);
+    }
+
+    private SubmissionRepository.IcpcSubmission icpcSubmission(
+            Long userId, Long problemId, LocalDateTime submittedAt, Verdict verdict) {
+        var row = mock(SubmissionRepository.IcpcSubmission.class);
+        when(row.getUserId()).thenReturn(userId);
+        when(row.getContestProblemId()).thenReturn(problemId);
+        when(row.getSubmittedAt()).thenReturn(submittedAt);
+        when(row.getVerdict()).thenReturn(verdict);
+        if (verdict == Verdict.ACCEPTED) {
+            lenient().when(row.getProblemPoints()).thenReturn(problemId == 1L ? 100 : 200);
+        }
+        return row;
     }
 
     @Test

@@ -4,6 +4,7 @@ import com.shawnix.seeql.entity.Submission;
 import com.shawnix.seeql.enums.SqlDialect;
 import com.shawnix.seeql.enums.SubmissionStatus;
 import com.shawnix.seeql.enums.Verdict;
+import com.shawnix.seeql.service.ContestScoring;
 import lombok.Builder;
 import lombok.Data;
 
@@ -31,6 +32,11 @@ public class ContestSubmissionResponse {
     public static Integer resolveScore(Submission submission) {
         if (submission == null || submission.getContestProblem() == null) {
             return null;
+        }
+        if (ContestScoring.isIcpc(submission.getContestProblem())) {
+            if (!submission.isTerminal()) return null;
+            return submission.getVerdict() == Verdict.ACCEPTED
+                    ? ContestScoring.resolveProblemPoints(submission.getContestProblem()) : 0;
         }
         int problemPoints = submission.getContestProblem().getPoint() != null
                 ? submission.getContestProblem().getPoint()
