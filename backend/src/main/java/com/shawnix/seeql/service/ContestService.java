@@ -16,6 +16,8 @@ import com.shawnix.seeql.entity.User;
 import com.shawnix.seeql.entity.Submission;
 import com.shawnix.seeql.entity.ContestProblemResult;
 import com.shawnix.seeql.enums.ContestStatus;
+import com.shawnix.seeql.enums.ContestMode;
+import com.shawnix.seeql.enums.Verdict;
 import com.shawnix.seeql.enums.ContestVisibility;
 import com.shawnix.seeql.enums.ParticipantStatus;
 import com.shawnix.seeql.enums.SqlDialect;
@@ -38,6 +40,10 @@ import com.shawnix.seeql.service.MinioService;
 import org.springframework.data.domain.Sort;
 
 import java.time.LocalDateTime;
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -86,11 +92,15 @@ public class ContestService {
         boolean isFrozen = !isContestEnded
                 && contest.getFreezeTime() != null
                 && !now.isBefore(contest.getFreezeTime());
+        boolean showFrozen = isFrozen && !(includeUnfrozen && (isAdmin || isCreator));
+        if (contest.getMode() == ContestMode.ICPC) {
+            return getIcpcLeaderboard(contest, registered, showFrozen ? contest.getFreezeTime() : null);
+        }
 
         var scores = new java.util.HashMap<Long, int[]>(); // Lưu kết quả thí sinh gồm tổng điểm và tổng bài làm được
         var lastTimes = new java.util.HashMap<Long, LocalDateTime>();
 
-        if (isFrozen && !(includeUnfrozen && (isAdmin || isCreator))) {
+        if (showFrozen) {
             List<Submission> frozenSubmissions = submissionRepository.findContestSubmissionsBefore(
                     contest.getId(), contest.getFreezeTime()
             );
@@ -163,6 +173,59 @@ public class ContestService {
                             .build()
             );
         return response;
+    }
+
+    private List<ContestLeaderboardEntryResponse> getIcpcLeaderboard(
+            Contest contest, List<ContestParticipant> registered, LocalDateTime freezeTime) {
+        Map<Long, IcpcStanding> standings = new HashMap<>();
+        for (ContestParticipant participant : registered) {
+            User user = participant.getUser();
+            standings.put(user.getId(), new IcpcStanding(user));
+        }
+        if (standings.isEmpty()) return List.of();
+
+        for (var submission : submissionRepository.findIcpcSubmissions(
+                contest.getId(), contest.getStartTime(), contest.getEndTime(), freezeTime)) {
+            IcpcStanding standing = standings.get(submission.getUserId());
+            if (standing == null) continue;
+            // A negative counter marks a problem that is already solved.
+            int wrongAttempts = standing.attempts.getOrDefault(submission.getContestProblemId(), 0);
+            if (wrongAttempts < 0) continue;
+            if (submission.getVerdict() == Verdict.ACCEPTED) {
+                standing.solved++;
+                Integer points = submission.getProblemPoints();
+                standing.score += points == null ? 0 : points;
+                standing.penaltyMinutes += Duration.between(contest.getStartTime(), submission.getSubmittedAt()).toMinutes()
+                        + 20L * wrongAttempts;
+                standing.attempts.put(submission.getContestProblemId(), -1);
+            } else {
+                standing.attempts.put(submission.getContestProblemId(), wrongAttempts + 1);
+            }
+        }
+
+        Comparator<IcpcStanding> ranking = Comparator.<IcpcStanding>comparingInt(row -> row.solved).reversed()
+                .thenComparingLong(row -> row.penaltyMinutes);
+        var ordered = standings.values().stream().sorted(ranking.thenComparing(row -> row.user.getId())).toList();
+        List<ContestLeaderboardEntryResponse> response = new ArrayList<>(ordered.size());
+        int rank = 0;
+        for (int i = 0; i < ordered.size(); i++) {
+            IcpcStanding row = ordered.get(i);
+            if (i == 0 || ranking.compare(row, ordered.get(i - 1)) != 0) rank = i + 1;
+            response.add(ContestLeaderboardEntryResponse.builder()
+                    .rank(rank).userId(row.user.getId()).name(row.user.getName())
+                    .score(row.score).solvedCount(row.solved).penaltyMinutes(row.penaltyMinutes).build());
+        }
+        return response;
+    }
+
+    private static final class IcpcStanding {
+        private final User user;
+        private final Map<Long, Integer> attempts = new HashMap<>();
+        private int solved;
+        private int score;
+        private long penaltyMinutes;
+
+        private IcpcStanding(User user) { this.user = user; }
     }
 
     @Transactional(readOnly = true)

@@ -23,6 +23,32 @@ public interface SubmissionRepository extends JpaRepository<Submission, Long> {
     @Query("select s from Submission s join fetch s.user u join fetch s.contestProblem cp where cp.contest.id = :contestId and s.kind = com.shawnix.seeql.enums.SubmissionKind.SUBMIT and s.submittedAt < :cutoff order by s.id asc")
     List<Submission> findContestSubmissionsBefore(@Param("contestId") Long contestId, @Param("cutoff") LocalDateTime cutoff);
 
+    interface IcpcSubmission {
+        Long getUserId();
+        Long getContestProblemId();
+        Integer getProblemPoints();
+        LocalDateTime getSubmittedAt();
+        com.shawnix.seeql.enums.Verdict getVerdict();
+    }
+
+    @Query("""
+            select s.user.id as userId, s.contestProblem.id as contestProblemId,
+                   s.contestProblem.point as problemPoints,
+                   s.submittedAt as submittedAt, s.verdict as verdict
+            from Submission s
+            where s.contestProblem.contest.id = :contestId
+              and s.kind = com.shawnix.seeql.enums.SubmissionKind.SUBMIT
+              and s.status = com.shawnix.seeql.enums.SubmissionStatus.COMPLETED
+              and s.verdict is not null
+              and s.submittedAt >= :startTime and s.submittedAt < :endTime
+              and (:freezeTime is null or s.submittedAt < :freezeTime)
+            order by s.submittedAt, s.id
+            """)
+    List<IcpcSubmission> findIcpcSubmissions(@Param("contestId") Long contestId,
+                                             @Param("startTime") LocalDateTime startTime,
+                                             @Param("endTime") LocalDateTime endTime,
+                                             @Param("freezeTime") LocalDateTime freezeTime);
+
     @EntityGraph(attributePaths = {"user", "problem"})
     Page<Submission> findByUser_IdAndKind(Long userId, SubmissionKind submissionKind, Pageable pageable);
     @EntityGraph(attributePaths = {"user", "problem"})
