@@ -134,6 +134,14 @@ public class AdminContestService {
         contestParticipantRepository.deleteAll(participants);
     }
 
+    @Transactional(readOnly = true)
+    public ContestParticipantAdminResponse getContestParticipant(Long contestId, Long participantId, UserPrincipal authenticatedUser) {
+        Contest contest = contestRepository.findByIdAndDeletedAtIsNull(contestId)
+                .orElseThrow(() -> new AppException(ErrorCode.CONTEST_NOT_FOUND));
+        checkContestOwnerOrAdmin(contest, authenticatedUser);
+        return toContestParticipantResponse(getParticipant(contestId, participantId));
+    }
+
     @Transactional
     public ContestParticipantAdminResponse disqualifyContestParticipant(Long contestId, Long participantId, UserPrincipal authenticatedUser) {
         Contest contest = contestRepository.findByIdAndDeletedAtIsNull(contestId)

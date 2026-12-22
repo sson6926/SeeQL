@@ -184,27 +184,31 @@ public class ContestService {
         }
         if (standings.isEmpty()) return List.of();
 
+        List<ContestProblem> problems = contestProblemRepository.findByContestIdOrderByLabelAsc(contest.getId());
+        java.util.Set<Long> solvedByAnyone = new java.util.HashSet<>();
         for (var submission : submissionRepository.findIcpcSubmissions(
                 contest.getId(), contest.getStartTime(), contest.getEndTime(), freezeTime)) {
             IcpcStanding standing = standings.get(submission.getUserId());
             if (standing == null) continue;
-            // A negative counter marks a problem that is already solved.
-            int wrongAttempts = standing.attempts.getOrDefault(submission.getContestProblemId(), 0);
-            if (wrongAttempts < 0) continue;
-            if (submission.getVerdict() == Verdict.ACCEPTED) {
-                standing.solved++;
-                Integer points = submission.getProblemPoints();
-                standing.score += points == null ? 0 : points;
-                standing.penaltyMinutes += Duration.between(contest.getStartTime(), submission.getSubmittedAt()).toMinutes()
-                        + 20L * wrongAttempts;
-                standing.attempts.put(submission.getContestProblemId(), -1);
-            } else {
-                standing.attempts.put(submission.getContestProblemId(), wrongAttempts + 1);
+            IcpcCell cell = standing.cells.computeIfAbsent(submission.getContestProblemId(), id -> new IcpcCell());
+            if (cell.acceptedMinute != null) continue;
+            if (submission.getVerdict() != Verdict.ACCEPTED) {
+                cell.wrongAttempts++;
+                continue;
             }
+            long minute = Duration.between(contest.getStartTime(), submission.getSubmittedAt()).toMinutes();
+            cell.acceptedMinute = minute;
+            cell.firstSolve = solvedByAnyone.add(submission.getContestProblemId());
+            standing.solved++;
+            Integer points = submission.getProblemPoints();
+            standing.score += points == null ? 0 : points;
+            standing.penaltyMinutes += minute + 20L * cell.wrongAttempts;
+            standing.lastAcceptedMinute = Math.max(standing.lastAcceptedMinute, minute);
         }
 
         Comparator<IcpcStanding> ranking = Comparator.<IcpcStanding>comparingInt(row -> row.solved).reversed()
-                .thenComparingLong(row -> row.penaltyMinutes);
+                .thenComparingLong(row -> row.penaltyMinutes)
+                .thenComparingLong(row -> row.lastAcceptedMinute);
         var ordered = standings.values().stream().sorted(ranking.thenComparing(row -> row.user.getId())).toList();
         List<ContestLeaderboardEntryResponse> response = new ArrayList<>(ordered.size());
         int rank = 0;
@@ -213,19 +217,34 @@ public class ContestService {
             if (i == 0 || ranking.compare(row, ordered.get(i - 1)) != 0) rank = i + 1;
             response.add(ContestLeaderboardEntryResponse.builder()
                     .rank(rank).userId(row.user.getId()).name(row.user.getName())
-                    .score(row.score).solvedCount(row.solved).penaltyMinutes(row.penaltyMinutes).build());
+                    .score(row.score).solvedCount(row.solved).penaltyMinutes(row.penaltyMinutes)
+                    .problems(problems.stream().map(row::toProblemCell).toList())
+                    .build());
         }
         return response;
     }
 
     private static final class IcpcStanding {
         private final User user;
-        private final Map<Long, Integer> attempts = new HashMap<>();
+        private final Map<Long, IcpcCell> cells = new HashMap<>();
         private int solved;
         private int score;
         private long penaltyMinutes;
+        private long lastAcceptedMinute;
 
         private IcpcStanding(User user) { this.user = user; }
+
+        private ContestLeaderboardEntryResponse.ProblemCell toProblemCell(ContestProblem problem) {
+            IcpcCell cell = cells.getOrDefault(problem.getId(), new IcpcCell());
+            return new ContestLeaderboardEntryResponse.ProblemCell(problem.getLabel(), cell.acceptedMinute != null,
+                    cell.wrongAttempts, cell.acceptedMinute, cell.firstSolve);
+        }
+    }
+
+    private static final class IcpcCell {
+        private int wrongAttempts;
+        private Long acceptedMinute;
+        private boolean firstSolve;
     }
 
     @Transactional(readOnly = true)

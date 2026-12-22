@@ -5,6 +5,7 @@ import com.shawnix.seeql.dto.common.PaginationResponse;
 import com.shawnix.seeql.dto.request.contest.RegisterContestRequest;
 import com.shawnix.seeql.dto.response.contest.ContestDetailResponse;
 import com.shawnix.seeql.dto.response.contest.ContestParticipantResponse;
+import com.shawnix.seeql.dto.response.contest.ContestParticipantStatusResponse;
 import com.shawnix.seeql.dto.response.contest.ContestSummaryResponse;
 import com.shawnix.seeql.dto.response.contest.ContestProblemResponse;
 import com.shawnix.seeql.dto.response.contest.ContestLeaderboardEntryResponse;
@@ -19,6 +20,7 @@ import com.shawnix.seeql.service.SubmissionService;
 import jakarta.servlet.http.HttpServletRequest;
 import com.shawnix.seeql.enums.ContestStatus;
 import com.shawnix.seeql.security.UserPrincipal;
+import com.shawnix.seeql.service.ContestParticipantStatusService;
 import com.shawnix.seeql.service.ContestService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -36,6 +38,16 @@ public class ContestController {
 
     private final ContestService contestService;
     private final SubmissionService submissionService;
+    private final ContestParticipantStatusService contestParticipantStatusService;
+
+    @GetMapping("/{slug}/participant-status/me")
+    public ApiResponse<ContestParticipantStatusResponse> getMyParticipantStatus(
+            @PathVariable String slug,
+            @AuthenticationPrincipal UserPrincipal authenticatedUser) {
+        return ApiResponse.<ContestParticipantStatusResponse>builder()
+                .code(HttpStatus.OK.value()).message("Contest participant status fetched successfully")
+                .data(contestParticipantStatusService.getMyStatus(slug, authenticatedUser)).build();
+    }
 
     @GetMapping("/{slug}/leaderboard")
     public ApiResponse<java.util.List<ContestLeaderboardEntryResponse>> getLeaderboard(

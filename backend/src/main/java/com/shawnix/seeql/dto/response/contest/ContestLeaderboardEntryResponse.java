@@ -14,6 +14,10 @@ public class ContestLeaderboardEntryResponse {
     private Integer solvedCount;
     @JsonInclude(JsonInclude.Include.NON_NULL)
     private Long penaltyMinutes;
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private java.util.List<ProblemCell> problems;
+
+    public record ProblemCell(String label, boolean accepted, int wrongAttempts, Long acceptedMinute, boolean firstSolve) {}
 
     public record Entry(Long userId, String name, Integer score, Integer solvedCount,
                         java.time.LocalDateTime lastSubmitAt) {}

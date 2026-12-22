@@ -181,6 +181,20 @@ public class AdminContestController {
                 .build();
     }
 
+    @GetMapping("/{contestId}/participants/{participantId}")
+    public ApiResponse<ContestParticipantAdminResponse> getContestParticipant(
+            @PathVariable Long contestId,
+            @PathVariable Long participantId,
+            @AuthenticationPrincipal UserPrincipal authenticatedUser
+    ) {
+        ContestParticipantAdminResponse response = adminContestService.getContestParticipant(contestId, participantId, authenticatedUser);
+        return ApiResponse.<ContestParticipantAdminResponse>builder()
+                .code(HttpStatus.OK.value())
+                .message("Contest participant fetched successfully")
+                .data(response)
+                .build();
+    }
+
     @GetMapping("/{contestId}/candidates")
     public ApiResponse<PaginationResponse<ContestParticipantAdminResponse>> getContestCandidates(
             @PathVariable Long contestId,
