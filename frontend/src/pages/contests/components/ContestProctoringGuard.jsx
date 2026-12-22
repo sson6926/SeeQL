@@ -1,14 +1,15 @@
-import {Alert} from "@mui/material";
+import {ContestTimedAlert} from "./ContestTimedAlert.jsx";
 
 export const ContestProctoringGuard = ({
     enabled = false,
-    tabSwitchCount = 0
+    tabSwitchCount = 0,
+    sx
 }) => {
-    if (!enabled || tabSwitchCount <= 0) return null;
+    if (!enabled) return null;
 
     return (
-        <Alert severity="warning" sx={{borderRadius: 1.5}}>
+        <ContestTimedAlert triggerKey={tabSwitchCount} severity="warning" sx={sx}>
             Cảnh báo: Đã ghi nhận {tabSwitchCount} lần rời khỏi màn hình làm bài. Vui lòng giữ nguyên cửa sổ thi.
-        </Alert>
+        </ContestTimedAlert>
     );
 };

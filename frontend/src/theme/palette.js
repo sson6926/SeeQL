@@ -133,7 +133,7 @@ export const darkPalette = {
         },
         info: {
             backgroundColor: "rgba(75, 137, 251, 0.16)",
-            color: "#e0f2fe",
+            color: "#93c5fd",
             iconColor: "#93c5fd"
         },
         success: {
@@ -152,9 +152,9 @@ export const darkPalette = {
             iconColor: "#f87171"
         },
         default: {
-            backgroundColor: "#334155",
-            color: "#e2e8f0",
-            iconColor: "#94a3b8"
+            backgroundColor: "#3a3a3a",
+            color: "#d4d4d8",
+            iconColor: "#a1a1aa"
         }
     }
 };

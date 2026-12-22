@@ -4,6 +4,7 @@ import {ProblemConsoleAccordion} from "@pages/problems/ProblemDetailPage/compone
 import {useAppSnackbar} from "@hooks/useAppSnackbar.js";
 import {useContestProctoring} from "@hooks/contest/useContestProctoring.js";
 import {ContestProctoringGuard} from "@pages/contests/components/ContestProctoringGuard.jsx";
+import {ContestTimedAlert} from "@pages/contests/components/ContestTimedAlert.jsx";
 import {ContestArenaHeader} from "./components/ContestArenaHeader.jsx";
 import {ContestArenaLeftPanel} from "./components/ContestArenaLeftPanel.jsx";
 import {useContestArena} from "./useContestArena.js";
@@ -29,6 +30,8 @@ export const ContestArenaPage = () => {
         isLoading,
         isDisqualified,
         isContestEnded,
+        isContestCancelled,
+        restoredCount,
         isReadOnly,
         points,
         dialect,
@@ -88,7 +91,19 @@ export const ContestArenaPage = () => {
                 </Alert>
             )}
 
-            {!isDisqualified && isContestEnded && (
+            {!isDisqualified && (
+                <ContestTimedAlert triggerKey={restoredCount} severity="success">
+                    Bạn đã được khôi phục quyền thi. Bạn có thể tiếp tục làm bài và nộp bài.
+                </ContestTimedAlert>
+            )}
+
+            {!isDisqualified && isContestCancelled && (
+                <Alert severity="warning" sx={{borderRadius: 1.5}}>
+                    Kỳ thi đã bị hủy. Bạn không thể chạy thử hoặc nộp bài, dữ liệu bài làm trước đó vẫn được giữ lại.
+                </Alert>
+            )}
+
+            {!isDisqualified && isContestEnded && !isContestCancelled && (
                 <Alert severity="info" sx={{borderRadius: 1.5}}>
                     Kỳ thi đã kết thúc. Bạn chỉ có thể xem lại đề bài và lịch sử nộp bài, không thể chạy thử hoặc nộp bài mới.
                 </Alert>

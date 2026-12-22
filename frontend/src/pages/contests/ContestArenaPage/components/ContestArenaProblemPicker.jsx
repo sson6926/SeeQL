@@ -2,6 +2,8 @@ import {Box, FormControl, MenuItem, Select, Typography} from "@mui/material";
 import {ChevronLeft, ChevronRight} from "@mui/icons-material";
 import {TooltipButton} from "@ui/button/TooltipButton.jsx";
 
+const getProblemLabel = (problem, index) => String(problem.label || problem.code || String.fromCharCode(65 + index));
+
 export const ContestArenaProblemPicker = ({
     problemList = [],
     currentLabel = "",
@@ -32,12 +34,12 @@ export const ContestArenaProblemPicker = ({
             {!isManyProblems && (
                 <Box sx={{display: {xs: "none", md: "flex"}, alignItems: "center", gap: 0.5}}>
                     {problemList.map((p, idx) => {
-                        const label = String(p.label || p.code || String.fromCharCode(65 + idx)).toUpperCase();
-                        const isCurrent = label === String(currentLabel).toUpperCase();
+                        const label = getProblemLabel(p, idx);
+                        const isCurrent = idx === currentIndex;
                         return (
                             <TooltipButton
                                 key={label}
-                                title={`Bài ${label} (${p.point ?? p.score ?? 100} điểm)`}
+                                title={`${label} (${p.point ?? p.score ?? 100} điểm)`}
                                 variant={isCurrent ? "contained" : "outlined"}
                                 size="small"
                                 onClick={() => onSelect?.(label)}
@@ -82,7 +84,7 @@ export const ContestArenaProblemPicker = ({
 
                 <FormControl size="small">
                     <Select
-                        value={String(currentLabel || "").toUpperCase()}
+                        value={currentIndex >= 0 ? getProblemLabel(problemList[currentIndex], currentIndex) : ""}
                         onChange={(e) => onSelect?.(e.target.value)}
                         sx={{
                             height: 32,
@@ -109,7 +111,7 @@ export const ContestArenaProblemPicker = ({
                         }}
                     >
                         {problemList.map((p, idx) => {
-                            const label = String(p.label || p.code || String.fromCharCode(65 + idx)).toUpperCase();
+                            const label = getProblemLabel(p, idx);
                             const score = p.point ?? p.score ?? 100;
                             return (
                                 <MenuItem
@@ -118,7 +120,7 @@ export const ContestArenaProblemPicker = ({
                                     sx={{fontSize: "0.8125rem", fontWeight: 600}}
                                 >
                                     <Typography variant="body2" sx={{fontWeight: 700}}>
-                                        Bài {label}
+                                        {label}
                                     </Typography>
                                     <Typography variant="caption" sx={{color: "text.secondary", ml: 1}}>
                                         ({score} điểm)

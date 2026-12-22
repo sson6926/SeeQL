@@ -216,23 +216,43 @@ export const CreateContestDialog = ({open = false, contest = null, onClose, onSu
                         placeholder="Mô tả tóm tắt nội dung và mục tiêu kỳ thi..."
                     />
 
-                    <Controller
-                        name="visibility"
-                        control={control}
-                        render={({field}) => (
-                            <FormInput
-                                select
-                                label="Hình thức"
-                                value={field.value}
-                                onChange={field.onChange}
-                                error={Boolean(errors.visibility)}
-                                helperText={errors.visibility?.message}
-                            >
-                                <MenuItem value={CONTEST_VISIBILITY.PUBLIC}>Công khai</MenuItem>
-                                <MenuItem value={CONTEST_VISIBILITY.PRIVATE}>Nội bộ</MenuItem>
-                            </FormInput>
-                        )}
-                    />
+                    <Box sx={{display: "flex", gap: 2}}>
+                        <Controller
+                            name="mode"
+                            control={control}
+                            render={({field}) => (
+                                <FormInput
+                                    select
+                                    label="Thể thức"
+                                    value={field.value}
+                                    onChange={field.onChange}
+                                    error={Boolean(errors.mode)}
+                                    helperText={errors.mode?.message}
+                                >
+                                    <MenuItem value={CONTEST_MODE.IOI}>Thông thường</MenuItem>
+                                    <MenuItem value={CONTEST_MODE.ICPC}>ICPC</MenuItem>
+                                </FormInput>
+                            )}
+                        />
+
+                        <Controller
+                            name="visibility"
+                            control={control}
+                            render={({field}) => (
+                                <FormInput
+                                    select
+                                    label="Hình thức"
+                                    value={field.value}
+                                    onChange={field.onChange}
+                                    error={Boolean(errors.visibility)}
+                                    helperText={errors.visibility?.message}
+                                >
+                                    <MenuItem value={CONTEST_VISIBILITY.PUBLIC}>Công khai</MenuItem>
+                                    <MenuItem value={CONTEST_VISIBILITY.PRIVATE}>Nội bộ</MenuItem>
+                                </FormInput>
+                            )}
+                        />
+                    </Box>
 
                     {visibility === CONTEST_VISIBILITY.PRIVATE && (
                         <FormInput

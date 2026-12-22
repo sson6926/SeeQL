@@ -1,7 +1,7 @@
 import {Box, Button, Card, Typography} from "@mui/material";
 import {BlockOutlined, CheckCircleOutlined, HowToRegOutlined, InfoOutlined, LockOutlined, PlayArrow} from "@mui/icons-material";
 import {TagBadge} from "@ui/badge/TagBadge.jsx";
-import {CONTEST_STATUS_META} from "@constants/contestConstants.js";
+import {CONTEST_STATUS_META, getContestModeLabel} from "@constants/contestConstants.js";
 import {getEffectiveContestStatus} from "@hooks/contest/useContestTimer.js";
 
 export const ContestCardItem = ({
@@ -75,18 +75,26 @@ export const ContestCardItem = ({
                 {contest.description}
             </Typography>
 
-            {!isStudent && (
-                <Box sx={{display: "flex", justifyContent: "space-between", alignItems: "center", mb: 2.5, p: 1.5, bgcolor: "action.hover", borderRadius: 1, gap: 1, flexWrap: "wrap"}}>
-                    <Box>
-                        <Typography variant="caption" sx={{color: "text.secondary", display: "block"}}>Người tạo</Typography>
-                        <Typography variant="body2" sx={{fontWeight: 700}}>{creatorName}</Typography>
-                    </Box>
-                    <Box sx={{textAlign: "right"}}>
-                        <Typography variant="caption" sx={{color: "text.secondary", display: "block"}}>Thí sinh</Typography>
-                        <Typography variant="body2" sx={{fontWeight: 700}}>{contest.totalParticipants} thí sinh</Typography>
-                    </Box>
+            <Box sx={{display: "flex", justifyContent: "space-between", alignItems: "center", mb: 2.5, p: 1.5, bgcolor: "action.hover", borderRadius: 1, gap: 1, flexWrap: "wrap"}}>
+                {!isStudent && (
+                    <>
+                        <Box>
+                            <Typography variant="caption" sx={{color: "text.secondary", display: "block"}}>Người tạo</Typography>
+                            <Typography variant="body2" sx={{fontWeight: 700}}>{creatorName}</Typography>
+                        </Box>
+                        <Box sx={{textAlign: "center"}}>
+                            <Typography variant="caption" sx={{color: "text.secondary", display: "block"}}>Thí sinh</Typography>
+                            <Typography variant="body2" sx={{fontWeight: 700}}>{contest.totalParticipants} thí sinh</Typography>
+                        </Box>
+                    </>
+                )}
+                <Box sx={{textAlign: isStudent ? "left" : "right"}}>
+                    <Typography variant="caption" sx={{color: "text.secondary", display: "block"}}>Thể thức</Typography>
+                    <Typography variant="body2" sx={{fontWeight: 700, color: "primary.main"}}>
+                        {getContestModeLabel(contest.mode)}
+                    </Typography>
                 </Box>
-            )}
+            </Box>
 
             <Box sx={{display: "flex", flexDirection: {xs: "column", sm: "row"}, gap: 1, mt: "auto"}}>
                 <Button

@@ -1,19 +1,19 @@
 import {useCallback, useEffect, useMemo, useState} from "react";
 import {useLocation, useNavigate, useParams} from "react-router-dom";
 import {useMutation, useQuery, useQueryClient} from "@tanstack/react-query";
-import {useAuth} from "@hooks/auth/useAuth.js";
 import {useAppSnackbar} from "@hooks/useAppSnackbar.js";
 import {useContestTimer} from "@hooks/contest/useContestTimer.js";
-import {getContestBySlug, getContestParticipants, getContestProblem, getContestProblems, getContestSubmissions, runContestProblem, submitContestProblem} from "@services/contestService.js";
+import {useMyParticipantStatus} from "@hooks/contest/useMyParticipantStatus.js";
+import {getContestBySlug, getContestProblem, getContestProblems, getContestSubmissions, runContestProblem, submitContestProblem} from "@services/contestService.js";
 import {getDifficultyTagProps, getProblemRoutePrefix} from "@utils/problem/problemHelpers.js";
 import {setDocumentTitle} from "@hooks/useDocumentTitle.js";
+import {CONTEST_STATUS} from "@constants/contestConstants.js";
 
 export const useContestArena = () => {
     const {contestSlug, problemLabel} = useParams();
     const navigate = useNavigate();
     const location = useLocation();
     const queryClient = useQueryClient();
-    const {user} = useAuth();
     const {showSuccess, showError} = useAppSnackbar();
     const prefix = getProblemRoutePrefix(location.pathname);
 
@@ -30,25 +30,15 @@ export const useContestArena = () => {
 
     const contest = contestData?.data || contestData;
     const {formattedTime, effectiveStatus} = useContestTimer(contest);
-    const isContestEnded = effectiveStatus === "ENDED" || effectiveStatus === "CANCELLED";
+    const isContestCancelled = effectiveStatus === CONTEST_STATUS.CANCELLED;
+    const isContestEnded = effectiveStatus === CONTEST_STATUS.ENDED || isContestCancelled;
 
-    const {data: apiParticipants} = useQuery({
-        queryKey: ["contestParticipants", contestSlug],
-        queryFn: () => getContestParticipants(contestSlug, {size: 100}),
-        enabled: Boolean(contestSlug)
+    const {isDisqualified, restoredCount, refreshStatus} = useMyParticipantStatus({
+        contestSlug,
+        enabled: true,
+        isOngoing: effectiveStatus === CONTEST_STATUS.ONGOING,
+        contestStatus: contest?.status
     });
-
-    const isDisqualified = useMemo(() => {
-        const raw = apiParticipants?.data?.content || apiParticipants?.data || apiParticipants?.content || [];
-        if (!user?.id || !Array.isArray(raw)) return false;
-        const found = raw.find((p) => {
-            const pUid = String(p.userId ?? p.user_id ?? "");
-            const myUid = String(user.id ?? user.userId ?? "");
-            return (pUid && myUid && pUid === myUid) ||
-                (user.name && p.name && user.name.trim().toLowerCase() === p.name.trim().toLowerCase());
-        });
-        return found?.status === "DISQUALIFIED";
-    }, [user, apiParticipants]);
 
     const {data: contestProblemsData} = useQuery({
         queryKey: ["contestProblems", contestSlug],
@@ -137,6 +127,7 @@ export const useContestArena = () => {
             setExecutionResult(data);
         },
         onError: (err) => {
+            refreshStatus();
             setExecutionResult({
                 kind: "RUN",
                 status: "FAILED",
@@ -164,6 +155,7 @@ export const useContestArena = () => {
             }
         },
         onError: (err) => {
+            refreshStatus();
             showError(err?.response?.data?.message || "Có lỗi xảy ra khi nộp bài!");
         }
     });
@@ -234,6 +226,8 @@ export const useContestArena = () => {
         isLoading: isContestLoading || isProblemLoading,
         isDisqualified,
         isContestEnded,
+        isContestCancelled,
+        restoredCount,
         isReadOnly: isDisqualified || isContestEnded,
         diffProps,
         points,

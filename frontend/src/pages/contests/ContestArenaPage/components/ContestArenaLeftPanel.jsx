@@ -39,7 +39,7 @@ export const ContestArenaLeftPanel = ({
             <Box sx={{px: 2, pt: 1.5, pb: 1, borderBottom: "1px solid", borderColor: "divider"}}>
                 <Box sx={{display: "flex", alignItems: "center", gap: 1, flexWrap: "wrap", mb: 1}}>
                     <Typography variant="h6" sx={{fontWeight: 800, lineHeight: 1.2}}>
-                        Bài {String(problemLabel).toUpperCase()}
+                        {problemLabel}
                     </Typography>
                     {diffProps && (
                         <TagBadge color={diffProps.color} size="small">

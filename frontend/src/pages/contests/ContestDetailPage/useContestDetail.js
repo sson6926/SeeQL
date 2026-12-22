@@ -4,8 +4,10 @@ import {useQuery, useQueryClient} from "@tanstack/react-query";
 import dayjs from "dayjs";
 import {useAuth} from "@hooks/auth/useAuth.js";
 import {useContestTimer} from "@hooks/contest/useContestTimer.js";
+import {useMyParticipantStatus} from "@hooks/contest/useMyParticipantStatus.js";
+import {getContestDetailPollInterval, isContestLeaderboardFrozen} from "@utils/contest/contestHelpers.js";
 import {USER_ROLES} from "@constants/userRoles.js";
-import {CONTEST_MODE, CONTEST_STATUS, CONTEST_TABS, CONTEST_VISIBILITY, DEFAULT_CONTEST_DURATION_MINUTES} from "@constants/contestConstants.js";
+import {CONTEST_LIVE_POLL_MS, CONTEST_MODE, CONTEST_STATUS, CONTEST_TABS, CONTEST_VISIBILITY, DEFAULT_CONTEST_DURATION_MINUTES} from "@constants/contestConstants.js";
 import {getProblemRoutePrefix} from "@utils/problem/problemHelpers.js";
 import {formatDuration} from "@utils/date/dateHelpers.js";
 import {getAdminContestById, getContestBySlug, getContestLeaderboard, getContestParticipants, getContestProblems, getContestSubmissions} from "@services/contestService.js";
@@ -38,7 +40,8 @@ export const useContestDetail = () => {
         queryKey: ["contest", id],
         queryFn: () => getContestBySlug(id),
         retry: false,
-        refetchOnMount: "always"
+        refetchOnMount: "always",
+        refetchInterval: (query) => getContestDetailPollInterval(query.state.data?.data)
     });
 
     const contestRawId = apiContest?.data?.id || apiContest?.id;
@@ -59,6 +62,10 @@ export const useContestDetail = () => {
     const contestSlug = apiContest?.data?.slug || apiContest?.slug || id;
     const contestRawStatus = apiContest?.data?.status || apiContest?.status;
     const isContestActive = contestRawStatus === CONTEST_STATUS.ONGOING || contestRawStatus === CONTEST_STATUS.UPCOMING;
+    const isProblemsTab = activeTab === CONTEST_TABS.PROBLEMS;
+    const isViewingLiveLeaderboard = canManage && showUnfrozenLeaderboard;
+    const shouldPollLeaderboard = isContestActive && activeTab === CONTEST_TABS.LEADERBOARD &&
+        (isViewingLiveLeaderboard || !isContestLeaderboardFrozen(apiContest?.data));
 
     const isContestUpcoming = !hasContestStarted &&
         contestRawStatus === CONTEST_STATUS.UPCOMING &&
@@ -70,20 +77,20 @@ export const useContestDetail = () => {
         enabled: Boolean(contestSlug && (canManage || apiContest?.data?.isRegistered || apiContest?.isRegistered) && !(isStudent && !canManage && isContestUpcoming)),
         retry: false,
         refetchOnMount: "always",
-        refetchInterval: (query) => (isContestActive && !query.state.error ? 5000 : false)
+        refetchInterval: (query) => (isContestActive && isProblemsTab && !query.state.error ? CONTEST_LIVE_POLL_MS : false)
     });
 
 
     const {data: apiLeaderboard} = useQuery({
-        queryKey: ["contestLeaderboard", contestSlug, canManage && showUnfrozenLeaderboard],
+        queryKey: ["contestLeaderboard", contestSlug, isViewingLiveLeaderboard],
         queryFn: () => getContestLeaderboard(
             contestSlug,
-            canManage && showUnfrozenLeaderboard ? {includeUnfrozen: true} : {}
+            isViewingLiveLeaderboard ? {includeUnfrozen: true} : {}
         ),
         enabled: Boolean(contestSlug),
         retry: false,
         refetchOnMount: "always",
-        refetchInterval: isContestActive ? 5000 : false
+        refetchInterval: shouldPollLeaderboard ? CONTEST_LIVE_POLL_MS : false
     });
 
     const participantKeyword = activeTab === CONTEST_TABS.PARTICIPANTS ? searchTerm.trim() : "";
@@ -98,7 +105,7 @@ export const useContestDetail = () => {
         enabled: Boolean(contestSlug),
         retry: false,
         refetchOnMount: "always",
-        refetchInterval: isContestActive ? 15000 : false
+        refetchInterval: isContestActive && activeTab === CONTEST_TABS.PARTICIPANTS ? 15000 : false
     });
 
     const {data: mySubmissionsData} = useQuery({
@@ -107,7 +114,7 @@ export const useContestDetail = () => {
         enabled: Boolean(contestSlug && isStudent && user?.id),
         retry: false,
         refetchOnMount: "always",
-        refetchInterval: isContestActive ? 5000 : false
+        refetchInterval: isContestActive && isProblemsTab ? CONTEST_LIVE_POLL_MS : false
     });
 
     const mySubmissionsMap = useMemo(() => {
@@ -136,18 +143,6 @@ export const useContestDetail = () => {
         if (Array.isArray(apiParticipants?.content)) return apiParticipants.content;
         return [];
     }, [apiParticipants]);
-
-    const myParticipant = useMemo(() => {
-        if (!user?.id || !participantsList.length) return null;
-        return participantsList.find((p) => {
-            const pUid = String(p.userId ?? p.user_id ?? "");
-            const myUid = String(user.id ?? user.userId ?? "");
-            return (pUid && myUid && pUid === myUid) ||
-                (user.name && p.name && user.name.trim().toLowerCase() === p.name.trim().toLowerCase());
-        });
-    }, [user, participantsList]);
-
-    const isDisqualified = myParticipant?.status === "DISQUALIFIED";
 
     const totalParticipants = useMemo(() => {
         if (apiParticipants?.data?.totalElements !== undefined) return apiParticipants.data.totalElements;
@@ -195,6 +190,12 @@ export const useContestDetail = () => {
     }, [apiAdminContest, apiContest, totalParticipants]);
 
     const {formattedTime, progressPercent, effectiveStatus} = useContestTimer(contest);
+    const {isDisqualified, restoredCount} = useMyParticipantStatus({
+        contestSlug,
+        enabled: Boolean(isStudent && user?.id && contest?.isRegistered),
+        isOngoing: effectiveStatus === CONTEST_STATUS.ONGOING,
+        contestStatus: contest?.status
+    });
     const prevEffectiveStatusRef = useRef(null);
 
     useEffect(() => {
@@ -292,6 +293,7 @@ export const useContestDetail = () => {
             isOwner,
             canEditContest,
             isDisqualified,
+            restoredCount,
             isUpcoming,
             effectiveStatus,
             formattedTime,

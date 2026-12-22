@@ -45,7 +45,7 @@ export const useContestProblemColumns = ({
             sortable: false,
             render: (p) => (
                 <Typography variant="body2" sx={{fontWeight: 600, color: "text.primary"}}>
-                    {canSeeOriginalTitle ? p.title : `Bài ${p.code || p.label}`}
+                    {canSeeOriginalTitle ? p.title : p.label}
                 </Typography>
             )
         });
