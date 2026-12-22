@@ -6,7 +6,7 @@ const RANK_BADGES = {
     3: {color: "#b45309", label: "Hạng ba", icon: "🥉"}
 };
 
-export const ContestLeaderboardPodium = ({podiumUsers = []}) => {
+export const ContestLeaderboardPodium = ({podiumUsers = [], isIcpc = false}) => {
     if (!podiumUsers || podiumUsers.length === 0) return null;
 
     return (
@@ -49,14 +49,22 @@ export const ContestLeaderboardPodium = ({podiumUsers = []}) => {
                                 {user.name || "Thí sinh"}
                             </Typography>
                             <Box sx={{display: "flex", justifyContent: "center", gap: 3, mt: 1.5}}>
-                                <Box>
-                                    <Typography variant="caption" sx={{color: "text.secondary"}}>Điểm số</Typography>
-                                    <Typography variant="subtitle2" sx={{fontWeight: 800, color: "primary.main"}}>{user.score}</Typography>
-                                </Box>
+                                {!isIcpc && (
+                                    <Box>
+                                        <Typography variant="caption" sx={{color: "text.secondary"}}>Điểm số</Typography>
+                                        <Typography variant="subtitle2" sx={{fontWeight: 800, color: "primary.main"}}>{user.score}</Typography>
+                                    </Box>
+                                )}
                                 <Box>
                                     <Typography variant="caption" sx={{color: "text.secondary"}}>Bài đã giải</Typography>
                                     <Typography variant="subtitle2" sx={{fontWeight: 800, color: "success.main"}}>{user.solvedCount}</Typography>
                                 </Box>
+                                {isIcpc && (
+                                    <Box>
+                                        <Typography variant="caption" sx={{color: "text.secondary"}}>Thời gian phạt</Typography>
+                                        <Typography variant="subtitle2" sx={{fontWeight: 800}}>{user.penaltyMinutes} phút</Typography>
+                                    </Box>
+                                )}
                             </Box>
                         </Card>
                     </Grid>

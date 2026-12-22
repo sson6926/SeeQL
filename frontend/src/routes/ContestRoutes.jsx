@@ -15,6 +15,7 @@ const ContestDetailPage = lazyNamed(() => import("@pages/contests/ContestDetailP
 const ContestLeaderboardPage = lazyNamed(() => import("@pages/contests/ContestLeaderboardPage/ContestLeaderboardPage.jsx"), "ContestLeaderboardPage");
 const ContestProblemsManagePage = lazyNamed(() => import("@pages/contests/ContestProblemsManagePage/ContestProblemsManagePage.jsx"), "ContestProblemsManagePage");
 const ContestParticipantsManagePage = lazyNamed(() => import("@pages/contests/ContestParticipantsManagePage/ContestParticipantsManagePage.jsx"), "ContestParticipantsManagePage");
+const ContestParticipantLogsPage = lazyNamed(() => import("@pages/contests/ContestParticipantLogsPage/ContestParticipantLogsPage.jsx"), "ContestParticipantLogsPage");
 const ContestProblemAdminViewPage = lazyNamed(() => import("@pages/contests/ContestProblemAdminViewPage/ContestProblemAdminViewPage.jsx"), "ContestProblemAdminViewPage");
 const ContestArenaPage = lazyNamed(() => import("@pages/contests/ContestArenaPage/ContestArenaPage.jsx"), "ContestArenaPage");
 
@@ -45,6 +46,7 @@ export const ContestRoutes = () => (
                 <Route path={ADMIN_PATHS.CONTESTS_DETAIL} element={<ContestDetailPage />} />
                 <Route path={ADMIN_PATHS.CONTESTS_PROBLEMS_MANAGE} element={<ContestProblemsManagePage />} />
                 <Route path={ADMIN_PATHS.CONTESTS_PARTICIPANTS_MANAGE} element={<ContestParticipantsManagePage />} />
+                <Route path={ADMIN_PATHS.CONTESTS_PARTICIPANT_LOGS} element={<ContestParticipantLogsPage />} />
                 <Route path={ADMIN_PATHS.CONTESTS_PROBLEMS_VIEW} element={<ContestProblemAdminViewPage />} />
             </Route>
         </Route>
@@ -74,6 +76,7 @@ export const ContestRoutes = () => (
                 <Route path={TEACHER_PATHS.CONTESTS_DETAIL} element={<ContestDetailPage />} />
                 <Route path={TEACHER_PATHS.CONTESTS_PROBLEMS_MANAGE} element={<ContestProblemsManagePage />} />
                 <Route path={TEACHER_PATHS.CONTESTS_PARTICIPANTS_MANAGE} element={<ContestParticipantsManagePage />} />
+                <Route path={TEACHER_PATHS.CONTESTS_PARTICIPANT_LOGS} element={<ContestParticipantLogsPage />} />
                 <Route path={TEACHER_PATHS.CONTESTS_PROBLEMS_VIEW} element={<ContestProblemAdminViewPage />} />
             </Route>
         </Route>

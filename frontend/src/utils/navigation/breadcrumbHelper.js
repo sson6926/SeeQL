@@ -22,6 +22,7 @@ const SEGMENT_TRANSLATIONS = {
     create: "Thêm mới",
     edit: "Chỉnh sửa",
     manage: "Cấu hình đề thi",
+    logs: "Nhật ký giám sát",
     arena: "Phòng thi",
     auth: "Xác thực",
     "sign-in": "Đăng nhập",
@@ -43,7 +44,7 @@ const resolveBreadcrumbLabel = (accumulatedPath, segment, prevSegment, fullSegme
     }
 
     if (idx >= 3 && fullSegments[idx - 1] === "problems" && fullSegments[idx - 3] === "contests") {
-        return `Bài ${segment.toUpperCase()}`;
+        return decodeURIComponent(segment);
     }
 
     if (RESOURCE_BREADCRUMB_LABELS[prevSegment]) {
@@ -83,6 +84,14 @@ export const getBreadcrumbsByPath = (pathname) => {
         }
 
         if (segment === "problems" && segments[idx + 1] === "manage") {
+            return;
+        }
+
+        if (segments[idx + 2] === "logs" && segment === "participants") {
+            return;
+        }
+
+        if (segments[idx + 1] === "logs" && segments[idx - 1] === "participants") {
             return;
         }
 

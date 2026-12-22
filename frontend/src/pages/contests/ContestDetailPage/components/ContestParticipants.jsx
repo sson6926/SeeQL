@@ -1,12 +1,10 @@
-import {useState} from "react";
 import {Box, Button, Card, InputAdornment, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography} from "@mui/material";
 import {Add, HowToRegOutlined, PeopleOutlined, Search} from "@mui/icons-material";
 import {ServerPagination} from "@ui/pagination/ServerPagination.jsx";
 import {ContestParticipantRow} from "./ContestParticipantRow.jsx";
-import {ContestParticipantLogsDialog} from "./ContestParticipantLogsDialog.jsx";
+
 
 export const ContestParticipants = ({
-    contestId,
     participants = [],
     totalCount,
     page = 0,
@@ -18,11 +16,12 @@ export const ContestParticipants = ({
     canManage = false,
     canEditContest = false,
     onAddParticipantsClick,
+    onOpenLogs,
     onDisqualify,
     onRestore,
     isPrivateContest = false
 }) => {
-    const [logTarget, setLogTarget] = useState(null);
+
     const resolvedTotalCount = totalCount ?? participants.length;
     const canModerate = canManage && canEditContest;
 
@@ -108,6 +107,9 @@ export const ContestParticipants = ({
                                 <TableCell sx={{fontWeight: 700, textAlign: "center"}}>Trạng thái</TableCell>
                                 <TableCell sx={{fontWeight: 700, textAlign: "right"}}>Thời gian đăng ký</TableCell>
                                 {canModerate && (
+                                    <TableCell sx={{fontWeight: 700, width: 150, textAlign: "center"}}>Nhật ký giám sát</TableCell>
+                                )}
+                                {canModerate && (
                                     <TableCell sx={{fontWeight: 700, width: 140, textAlign: "right"}}>Thao tác</TableCell>
                                 )}
                             </TableRow>
@@ -119,7 +121,7 @@ export const ContestParticipants = ({
                                     item={item}
                                     order={page * pageSize + index + 1}
                                     canModerate={canModerate}
-                                    onOpenLogs={setLogTarget}
+                                    onOpenLogs={onOpenLogs}
                                     onDisqualify={onDisqualify}
                                     onRestore={onRestore}
                                 />
@@ -142,7 +144,7 @@ export const ContestParticipants = ({
                 </Box>
             )}
 
-            <ContestParticipantLogsDialog contestId={contestId} participant={logTarget} onClose={() => setLogTarget(null)} />
+
         </Card>
     );
 };

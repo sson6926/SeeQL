@@ -6,9 +6,11 @@ import {useMutation, useQueryClient} from "@tanstack/react-query";
 import {useAppSnackbar} from "@hooks/useAppSnackbar.js";
 import {useContestProctoring} from "@hooks/contest/useContestProctoring.js";
 import {ContestProctoringGuard} from "@pages/contests/components/ContestProctoringGuard.jsx";
+import {ContestTimedAlert} from "@pages/contests/components/ContestTimedAlert.jsx";
 import {getProblemRoutePrefix} from "@utils/problem/problemHelpers.js";
 import {useContestDetail} from "./useContestDetail.js";
 import {ContestHeader} from "./components/ContestHeader.jsx";
+import {ContestManageActions} from "./components/ContestManageActions.jsx";
 import {ContestProblemList} from "./components/ContestProblemList.jsx";
 import {ContestLeaderboard} from "./components/ContestLeaderboard.jsx";
 import {ContestParticipants} from "./components/ContestParticipants.jsx";
@@ -23,7 +25,7 @@ export const ContestDetailPage = () => {
     const queryClient = useQueryClient();
     const {showSuccess, showError, showWarning} = useAppSnackbar();
     const {contest, isLoading, problems, leaderboard, participants, state, actions} = useContestDetail();
-    const {activeTab, canViewProblems, canManage, canEditContest, isStudent, isDisqualified, effectiveStatus, formattedTime, progressPercent, searchTerm, participantPage, participantPageSize, showUnfrozenLeaderboard} = state;
+    const {activeTab, canViewProblems, canManage, canEditContest, isStudent, isDisqualified, restoredCount, effectiveStatus, formattedTime, progressPercent, searchTerm, participantPage, participantPageSize, showUnfrozenLeaderboard} = state;
     const {setActiveTab, setSearchTerm, setParticipantPage, setParticipantPageSize, setShowUnfrozenLeaderboard, handleProblemClick, handleBackToContests} = actions;
 
     const currentStatus = effectiveStatus || contest?.status;
@@ -147,20 +149,26 @@ export const ContestDetailPage = () => {
                 formattedTime={formattedTime}
                 progressPercent={progressPercent}
                 isDisqualified={hasStudentDisqualified}
-                canEdit={canManage && canEditContest}
-                onEditClick={handleOpenEdit}
+                actions={canManage && canEditContest
+                    ? <ContestManageActions contest={contest} onEdit={handleOpenEdit} onDeleted={handleBackToContests} />
+                    : null}
                 onBackClick={handleExitContest}
             />
 
-            <Box sx={{mb: isExamActive && tabSwitchCount > 0 ? 2 : 0}}>
-                <ContestProctoringGuard
-                    enabled={isExamActive}
-                    isFullscreen={isFullscreen}
-                    tabSwitchCount={tabSwitchCount}
-                    onEnterFullscreen={enterFullscreen}
-                    onExitExam={handleExitContest}
-                />
-            </Box>
+            <ContestProctoringGuard
+                enabled={isExamActive}
+                isFullscreen={isFullscreen}
+                tabSwitchCount={tabSwitchCount}
+                onEnterFullscreen={enterFullscreen}
+                onExitExam={handleExitContest}
+                sx={{mb: 2}}
+            />
+
+            {isStudent && !isDisqualified && (
+                <ContestTimedAlert triggerKey={restoredCount} severity="success" sx={{mb: 2}}>
+                    Bạn đã được khôi phục quyền thi. Bạn có thể tiếp tục làm bài và nộp bài.
+                </ContestTimedAlert>
+            )}
 
             {hasStudentDisqualified && (
                 <Card
@@ -291,7 +299,6 @@ export const ContestDetailPage = () => {
 
             {activeTab === "participants" && (
                 <ContestParticipants
-                    contestId={contest.id}
                     participants={participants}
                     totalCount={contest.totalParticipants ?? participants.length}
                     page={participantPage}
@@ -303,6 +310,7 @@ export const ContestDetailPage = () => {
                     canManage={canManage}
                     canEditContest={canEditContest}
                     onAddParticipantsClick={() => navigate(`${prefix}/contests/${contest?.slug || contest?.id}/participants/manage`)}
+                    onOpenLogs={(item) => navigate(`${prefix}/contests/${contest?.slug || contest?.id}/participants/${item.id || item.participantId}/logs`)}
                     onDisqualify={(participantId) => disqualifyMutation.mutate(participantId)}
                     onRestore={(participantId) => restoreMutation.mutate(participantId)}
                     isPrivateContest={contest.visibility === "PRIVATE"}

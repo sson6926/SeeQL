@@ -9,6 +9,8 @@ import {TagBadge} from "@ui/badge/TagBadge.jsx";
 import {formatDateTime} from "@utils/date/dateHelpers.js";
 import {getVerdictTagProps} from "@utils/submission/submissionHelpers.js";
 import {getContestSubmission, getContestSubmissions} from "@services/contestService.js";
+import {getEffectiveContestStatus} from "@hooks/contest/useContestTimer.js";
+import {CONTEST_LIVE_POLL_MS, CONTEST_STATUS} from "@constants/contestConstants.js";
 import {ContestSubmissionDetailDialog} from "@pages/contests/ContestArenaPage/components/ContestSubmissionDetailDialog.jsx";
 
 export const ContestAllSubmissions = ({contest = {}, canViewSourceCode = true, isStudent = false}) => {
@@ -29,7 +31,7 @@ export const ContestAllSubmissions = ({contest = {}, canViewSourceCode = true, i
         queryKey: ["contestAllSubmissions", contestSlug, isStudent ? "me" : "all"],
         queryFn: () => getContestSubmissions(contestSlug, {page: 0, size: 500, me: isStudent}),
         enabled: Boolean(contestSlug),
-        refetchInterval: 5000
+        refetchInterval: getEffectiveContestStatus(contest) === CONTEST_STATUS.ONGOING ? CONTEST_LIVE_POLL_MS : false
     });
 
     const {data: detailData, isLoading: isDetailLoading} = useQuery({
@@ -49,7 +51,7 @@ export const ContestAllSubmissions = ({contest = {}, canViewSourceCode = true, i
     const problemLabels = useMemo(() => {
         const labels = new Set();
         allSubmissions.forEach((s) => {
-            if (s.label) labels.add(String(s.label).toUpperCase());
+            if (s.label) labels.add(String(s.label));
         });
         return Array.from(labels).sort();
     }, [allSubmissions]);
@@ -57,7 +59,7 @@ export const ContestAllSubmissions = ({contest = {}, canViewSourceCode = true, i
     const filteredSubmissions = useMemo(() => {
         let result = allSubmissions;
         if (selectedLabel !== "ALL") {
-            result = result.filter((s) => String(s.label || "").toUpperCase() === selectedLabel);
+            result = result.filter((s) => String(s.label || "") === selectedLabel);
         }
         if (searchTerm.trim()) {
             const q = searchTerm.trim().toLowerCase();
@@ -104,7 +106,7 @@ export const ContestAllSubmissions = ({contest = {}, canViewSourceCode = true, i
             minWidth: 100,
             render: (sub) => (
                 <Typography variant="body2" sx={{fontWeight: 600, textAlign: "center"}}>
-                    {sub.label ? `Bài ${String(sub.label).toUpperCase()}` : "—"}
+                    {sub.label ?? "—"}
                 </Typography>
             )
         },
@@ -203,7 +205,7 @@ export const ContestAllSubmissions = ({contest = {}, canViewSourceCode = true, i
                     >
                         <MenuItem value="ALL">Tất cả bài thi</MenuItem>
                         {problemLabels.map((lbl) => (
-                            <MenuItem key={lbl} value={lbl}>Bài {lbl}</MenuItem>
+                            <MenuItem key={lbl} value={lbl}>{lbl}</MenuItem>
                         ))}
                     </Select>
                 </Box>
@@ -282,7 +284,7 @@ export const ContestAllSubmissions = ({contest = {}, canViewSourceCode = true, i
                                 </Box>
 
                                 <Chip
-                                    label={`Bài ${String(sub.label || "").toUpperCase()}`}
+                                    label={sub.label}
                                     size="small"
                                     color="primary"
                                     variant="outlined"

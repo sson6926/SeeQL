@@ -1,11 +1,11 @@
-import {Box, Button, Card, Chip, LinearProgress, Typography} from "@mui/material";
-import {ArrowBack, BlockOutlined, EditOutlined, PeopleOutlined, SchoolOutlined, TimerOutlined} from "@mui/icons-material";
+import {Box, Card, Chip, LinearProgress, Typography} from "@mui/material";
+import {ArrowBack, BlockOutlined, EmojiEvents, PeopleOutlined, SchoolOutlined, TimerOutlined} from "@mui/icons-material";
 import {TagBadge} from "@ui/badge/TagBadge.jsx";
 import {TooltipButton} from "@ui/button/TooltipButton.jsx";
-import {CONTEST_STATUS_META} from "@constants/contestConstants.js";
+import {CONTEST_STATUS_META, getContestModeLabel} from "@constants/contestConstants.js";
 import {getEffectiveContestStatus} from "@hooks/contest/useContestTimer.js";
 
-export const ContestHeader = ({contest, formattedTime, progressPercent, isDisqualified = false, canEdit = false, onEditClick, onBackClick}) => {
+export const ContestHeader = ({contest, formattedTime, progressPercent, isDisqualified = false, actions, onBackClick}) => {
     const effectiveStatus = getEffectiveContestStatus(contest);
     const statusCfg = CONTEST_STATUS_META[effectiveStatus] || CONTEST_STATUS_META.ONGOING;
     const isCancelled = effectiveStatus === "CANCELLED";
@@ -57,6 +57,13 @@ export const ContestHeader = ({contest, formattedTime, progressPercent, isDisqua
 
                 <Box sx={{minWidth: 0, flex: 1}}>
                     <Box sx={{display: "flex", alignItems: "center", gap: 1, flexWrap: "wrap", mb: 0.75}}>
+                        <Chip
+                            icon={<EmojiEvents sx={{fontSize: 16}} />}
+                            label={getContestModeLabel(contest.mode || contest.scoringType)}
+                            variant="outlined"
+                            size="small"
+                            sx={{borderRadius: 1, fontSize: "0.75rem", textTransform: "uppercase"}}
+                        />
                         <TagBadge color={isAssigned ? "warning" : "success"} size="small">
                             {isAssigned ? "Nội bộ" : "Công khai"}
                         </TagBadge>
@@ -90,24 +97,9 @@ export const ContestHeader = ({contest, formattedTime, progressPercent, isDisqua
             </Box>
 
             <Box sx={{width: {xs: "100%", lg: 360}, flexShrink: 0, display: "flex", flexDirection: "column", gap: 1.25}}>
-                {canEdit && onEditClick && (
+                {actions && (
                     <Box sx={{display: "flex", justifyContent: "flex-end"}}>
-                        <Button
-                            variant="outlined"
-                            color="inherit"
-                            size="small"
-                            startIcon={<EditOutlined sx={{fontSize: 16}} />}
-                            onClick={onEditClick}
-                            sx={{
-                                textTransform: "none",
-                                fontWeight: 700,
-                                borderRadius: 1.5,
-                                borderColor: "divider",
-                                whiteSpace: "nowrap"
-                            }}
-                        >
-                            Chỉnh sửa
-                        </Button>
+                        {actions}
                     </Box>
                 )}
                 <Box

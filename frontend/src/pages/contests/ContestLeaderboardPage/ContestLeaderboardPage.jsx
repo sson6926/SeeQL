@@ -6,8 +6,9 @@ import {AccessTimeOutlined, EmojiEventsOutlined} from "@mui/icons-material";
 import dayjs from "dayjs";
 import {useContestTimer} from "@hooks/contest/useContestTimer.js";
 import {useDocumentTitle} from "@hooks/useDocumentTitle.js";
-import {CONTEST_STATUS, CONTEST_STATUS_META, getContestModeLabel} from "@constants/contestConstants.js";
+import {CONTEST_LIVE_POLL_MS, CONTEST_STATUS, CONTEST_STATUS_META, getContestModeLabel} from "@constants/contestConstants.js";
 import {getContestBySlug, getContestLeaderboard} from "@services/contestService.js";
+import {getContestDetailPollInterval, isContestLeaderboardFrozen} from "@utils/contest/contestHelpers.js";
 import {TagBadge} from "@ui/badge/TagBadge.jsx";
 import {ContestLeaderboard} from "@pages/contests/ContestDetailPage/components/ContestLeaderboard.jsx";
 
@@ -20,7 +21,8 @@ export const ContestLeaderboardPage = () => {
         queryFn: () => getContestBySlug(slug),
         enabled: Boolean(slug),
         retry: false,
-        refetchOnMount: "always"
+        refetchOnMount: "always",
+        refetchInterval: (query) => getContestDetailPollInterval(query.state.data?.data)
     });
 
     const contest = apiContest?.data || apiContest;
@@ -39,12 +41,12 @@ export const ContestLeaderboardPage = () => {
     const isEnded = currentStatus === CONTEST_STATUS.ENDED || currentStatus === CONTEST_STATUS.CANCELLED;
 
     const {data: apiLeaderboard} = useQuery({
-        queryKey: ["contestLeaderboard", contestSlug, "public-view"],
+        queryKey: ["contestLeaderboard", contestSlug, "public-view", isEnded],
         queryFn: () => getContestLeaderboard(contestSlug),
         enabled: Boolean(contestSlug && contest?.id),
         retry: false,
         refetchOnMount: "always",
-        refetchInterval: isContestActive ? 5000 : false
+        refetchInterval: isContestActive && !isEnded && !isContestLeaderboardFrozen(contest) ? CONTEST_LIVE_POLL_MS : false
     });
 
     const leaderboard = useMemo(() => {

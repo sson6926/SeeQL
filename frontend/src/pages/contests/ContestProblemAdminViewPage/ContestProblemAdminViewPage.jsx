@@ -49,7 +49,7 @@ export const ContestProblemAdminViewPage = () => {
 
     const displayedTitle = canSeeOriginalTitle && problem?.title
         ? problem.title
-        : (problemLabel ? `Bài thi ${String(problemLabel).toUpperCase()}` : "Chi tiết bài thi");
+        : (problem?.label ?? problemLabel ?? "Chi tiết bài thi");
 
     useDocumentTitle(displayedTitle);
 
@@ -97,7 +97,7 @@ export const ContestProblemAdminViewPage = () => {
                 <Box sx={{display: "flex", justifyContent: "space-between", alignItems: {xs: "flex-start", sm: "center"}, flexDirection: {xs: "column", sm: "row"}, gap: 1.5}}>
                     <Box>
                         <Box sx={{display: "flex", alignItems: "center", gap: 1.25, flexWrap: "wrap"}}>
-                            <Chip label={`Bài ${String(problemLabel).toUpperCase()}`} color="primary" size="small" sx={{fontWeight: 800, fontSize: "0.8125rem", borderRadius: 1}} />
+                            <Chip label={problem?.label ?? problemLabel} color="primary" size="small" sx={{fontWeight: 800, fontSize: "0.8125rem", borderRadius: 1}} />
                             <Typography variant="h5" sx={{fontWeight: 800, lineHeight: 1.2}}>
                                 {displayedTitle}
                             </Typography>

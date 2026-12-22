@@ -60,6 +60,11 @@ export const getContestParticipants = async (slug, params = {}) => {
     return data;
 };
 
+export const getMyParticipantStatus = async (slug) => {
+    const {data} = await v1HttpClient.get(CONTEST_ENDPOINTS.MY_PARTICIPANT_STATUS(slug));
+    return data;
+};
+
 export const getContestSubmissions = async (slug, params = {}) => {
     const {data} = await v1HttpClient.get(CONTEST_ENDPOINTS.SUBMISSIONS(slug), {params});
     return data;
@@ -139,6 +144,11 @@ export const removeContestParticipants = async (contestId, userIds) => {
     const {data} = await v1HttpClient.delete(CONTEST_ENDPOINTS.ADMIN_PARTICIPANTS(contestId), {
         data: {userIds}
     });
+    return data;
+};
+
+export const getAdminContestParticipant = async (contestId, participantId) => {
+    const {data} = await v1HttpClient.get(CONTEST_ENDPOINTS.ADMIN_PARTICIPANT_DETAIL(contestId, participantId));
     return data;
 };
 
