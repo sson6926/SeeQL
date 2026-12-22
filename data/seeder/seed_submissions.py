@@ -260,8 +260,8 @@ def seed_submissions_and_notifications(
                 if random.random() > (skill_f + 0.26 - 0.08 * cp_idx):
                     continue
                 attempts = random.randint(1, 3)
-                for att in range(attempts):
-                    sub_dt = c_start + timedelta(seconds=random.randint(60, span_sec))
+                moments = sorted(c_start + timedelta(seconds=random.randint(60, span_sec)) for _ in range(attempts))
+                for att, sub_dt in enumerate(moments):
                     dialect = "MSSQL" if ("MSSQL" in cp["problem"]["dialects"] and random.random() < 0.28) else "MYSQL"
                     if att == 0 and random.random() < 0.5:
                         add_submission(stu, cp["problem"], "RUN", dialect, "ACCEPTED", sub_dt - timedelta(seconds=45), contest_problem_id=cp["contest_problem_id"])
