@@ -76,15 +76,19 @@ export const ContestCardItem = ({
             </Typography>
 
             <Box sx={{display: "flex", justifyContent: "space-between", alignItems: "center", mb: 2.5, p: 1.5, bgcolor: "action.hover", borderRadius: 1, gap: 1, flexWrap: "wrap"}}>
-                <Box>
-                    <Typography variant="caption" sx={{color: "text.secondary", display: "block"}}>Người tạo</Typography>
-                    <Typography variant="body2" sx={{fontWeight: 700}}>{creatorName}</Typography>
-                </Box>
-                <Box sx={{textAlign: "center"}}>
-                    <Typography variant="caption" sx={{color: "text.secondary", display: "block"}}>Thí sinh</Typography>
-                    <Typography variant="body2" sx={{fontWeight: 700}}>{contest.totalParticipants} thí sinh</Typography>
-                </Box>
-                <Box sx={{textAlign: "right"}}>
+                {!isStudent && (
+                    <>
+                        <Box>
+                            <Typography variant="caption" sx={{color: "text.secondary", display: "block"}}>Người tạo</Typography>
+                            <Typography variant="body2" sx={{fontWeight: 700}}>{creatorName}</Typography>
+                        </Box>
+                        <Box sx={{textAlign: "center"}}>
+                            <Typography variant="caption" sx={{color: "text.secondary", display: "block"}}>Thí sinh</Typography>
+                            <Typography variant="body2" sx={{fontWeight: 700}}>{contest.totalParticipants} thí sinh</Typography>
+                        </Box>
+                    </>
+                )}
+                <Box sx={{textAlign: isStudent ? "left" : "right"}}>
                     <Typography variant="caption" sx={{color: "text.secondary", display: "block"}}>Thể thức</Typography>
                     <Typography variant="body2" sx={{fontWeight: 700, color: "primary.main"}}>
                         {getContestModeLabel(contest.mode)}

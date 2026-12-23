@@ -37,6 +37,7 @@ export const MonacoCodeEditor = forwardRef(({
     const isSql = language === "sql";
 
     const isProgrammaticUpdateRef = useRef(false);
+    const pendingLocalValuesRef = useRef([]);
     const onChangeRef = useRef(onChange);
 
     useEffect(() => {
@@ -45,13 +46,20 @@ export const MonacoCodeEditor = forwardRef(({
 
     useEffect(() => {
         const editor = editorInstanceRef.current;
-        if (editor) {
-            const currentValue = editor.getValue();
-            if (value !== currentValue) {
-                isProgrammaticUpdateRef.current = true;
-                editor.setValue(value ?? "");
-                isProgrammaticUpdateRef.current = false;
-            }
+        if (!editor) return;
+
+        const echoIdx = pendingLocalValuesRef.current.lastIndexOf(value);
+        if (echoIdx !== -1) {
+            pendingLocalValuesRef.current = pendingLocalValuesRef.current.slice(echoIdx + 1);
+            return;
+        }
+
+        pendingLocalValuesRef.current = [];
+        const currentValue = editor.getValue();
+        if (value !== currentValue) {
+            isProgrammaticUpdateRef.current = true;
+            editor.setValue(value ?? "");
+            isProgrammaticUpdateRef.current = false;
         }
     }, [value]);
 
@@ -215,7 +223,12 @@ export const MonacoCodeEditor = forwardRef(({
 
         editor.onDidChangeModelContent(() => {
             if (!readOnly && !isProgrammaticUpdateRef.current) {
-                onChangeRef.current?.(editor.getValue());
+                const nextValue = editor.getValue();
+                pendingLocalValuesRef.current.push(nextValue);
+                if (pendingLocalValuesRef.current.length > 30) {
+                    pendingLocalValuesRef.current.shift();
+                }
+                onChangeRef.current?.(nextValue);
             }
         });
 

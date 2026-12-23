@@ -1,6 +1,7 @@
 import {CONTEST_ENDPOINTS} from "@constants/apiEndpoints.js";
 import {v1HttpClient} from "@utils/http/httpClient.js";
 import {getSubmissionById, getSubmissionRunById} from "@services/submissionService.js";
+import {pollSubmission} from "@utils/submission/submissionHelpers.js";
 
 export const getPublicContests = async (params = {}) => {
     const {data} = await v1HttpClient.get(CONTEST_ENDPOINTS.PUBLIC_LIST, {params});
@@ -28,8 +29,10 @@ export const getContestProblems = async (slug) => {
     return data;
 };
 
-export const getContestProblem = async (slug, label) => {
-    const {data} = await v1HttpClient.get(CONTEST_ENDPOINTS.PROBLEM_DETAIL(slug, label));
+export const getContestProblem = async (slug, label, dialect) => {
+    const {data} = await v1HttpClient.get(CONTEST_ENDPOINTS.PROBLEM_DETAIL(slug, label), {
+        params: dialect ? {dialect} : undefined
+    });
     return data;
 };
 
@@ -37,69 +40,28 @@ export const submitContestProblem = async (slug, label, payload) => {
     const {data} = await v1HttpClient.post(CONTEST_ENDPOINTS.SUBMIT(slug, label), payload);
     const subResponse = data?.data || data;
     if (!subResponse?.id) return data;
-
-    for (let i = 0; i < 30; i++) {
-        await new Promise((resolve) => setTimeout(resolve, 500));
-        const res = await getSubmissionById(subResponse.id);
-        const pollData = res?.data || res;
-        if (pollData?.status === "COMPLETED" || pollData?.status === "FAILED") {
-            return {code: 200, message: "Success", data: pollData};
-        }
-    }
-    return data;
+    return pollSubmission(getSubmissionById, subResponse, "Máy chủ gặp sự cố trong quá trình chấm bài.");
 };
 
 export const runContestProblem = async (slug, label, payload) => {
     const {data} = await v1HttpClient.post(CONTEST_ENDPOINTS.RUN(slug, label), payload);
     const runResponse = data?.data || data;
     if (!runResponse?.id) return data;
-
-    let pollData = runResponse;
-    for (let i = 0; i < 30; i++) {
-        await new Promise((resolve) => setTimeout(resolve, 500));
-        const res = await getSubmissionRunById(runResponse.id);
-        pollData = res?.data || res;
-        if (pollData?.status === "COMPLETED" || pollData?.status === "FAILED") {
-            break;
-        }
-    }
-
-    if (pollData?.status === "FAILED") {
-        return {
-            code: 500,
-            message: "Lỗi máy chủ",
-            data: {
-                ...pollData,
-                status: "FAILED",
-                isServerError: true,
-                errorMessage: pollData?.errorMessage || "Máy chủ gặp sự cố trong quá trình thực thi."
-            }
-        };
-    }
-
-    if (pollData?.status === "PENDING") {
-        return {
-            code: 504,
-            message: "Quá thời gian chờ phản hồi",
-            data: {
-                ...pollData,
-                status: "FAILED",
-                isServerError: true,
-                errorMessage: "Quá thời gian phản hồi từ máy chủ. Vui lòng thử lại sau."
-            }
-        };
-    }
-
-    return {code: 200, message: "Success", data: pollData};
+    return pollSubmission(getSubmissionRunById, runResponse, "Máy chủ gặp sự cố trong quá trình thực thi.");
 };
 
-export const getContestLeaderboard = async (slug) => {
-    const {data} = await v1HttpClient.get(CONTEST_ENDPOINTS.LEADERBOARD(slug));
+export const getContestLeaderboard = async (slug, params = {}) => {
+    const {data} = await v1HttpClient.get(CONTEST_ENDPOINTS.LEADERBOARD(slug), {params});
     return data;
 };
 
 export const getContestParticipants = async (slug, params = {}) => {
     const {data} = await v1HttpClient.get(CONTEST_ENDPOINTS.PARTICIPANTS(slug), {params});
+    return data;
+};
+
+export const getMyParticipantStatus = async (slug) => {
+    const {data} = await v1HttpClient.get(CONTEST_ENDPOINTS.MY_PARTICIPANT_STATUS(slug));
     return data;
 };
 
@@ -133,6 +95,11 @@ export const updateContest = async (id, payload) => {
     return data;
 };
 
+export const freezeContest = async (id, frozen = true) => {
+    const {data} = await v1HttpClient.patch(CONTEST_ENDPOINTS.ADMIN_FREEZE(id), null, {params: {frozen}});
+    return data;
+};
+
 export const deleteContest = async (id) => {
     const {data} = await v1HttpClient.delete(CONTEST_ENDPOINTS.ADMIN_DELETE(id));
     return data;
@@ -163,6 +130,11 @@ export const getAdminContestParticipants = async (contestId) => {
     return data;
 };
 
+export const getAdminContestCandidates = async (contestId, params = {}) => {
+    const {data} = await v1HttpClient.get(CONTEST_ENDPOINTS.ADMIN_CANDIDATES(contestId), {params});
+    return data;
+};
+
 export const addContestParticipants = async (contestId, userIds) => {
     const {data} = await v1HttpClient.post(CONTEST_ENDPOINTS.ADMIN_ADD_PARTICIPANTS(contestId), {userIds});
     return data;
@@ -175,6 +147,11 @@ export const removeContestParticipants = async (contestId, userIds) => {
     return data;
 };
 
+export const getAdminContestParticipant = async (contestId, participantId) => {
+    const {data} = await v1HttpClient.get(CONTEST_ENDPOINTS.ADMIN_PARTICIPANT_DETAIL(contestId, participantId));
+    return data;
+};
+
 export const disqualifyParticipant = async (contestId, participantId) => {
     const {data} = await v1HttpClient.post(CONTEST_ENDPOINTS.ADMIN_DISQUALIFY_PARTICIPANT(contestId, participantId));
     return data;
@@ -182,6 +159,16 @@ export const disqualifyParticipant = async (contestId, participantId) => {
 
 export const restoreParticipant = async (contestId, participantId) => {
     const {data} = await v1HttpClient.post(CONTEST_ENDPOINTS.ADMIN_RESTORE_PARTICIPANT(contestId, participantId));
+    return data;
+};
+
+export const logContestEvent = async (contestId, payload) => {
+    const {data} = await v1HttpClient.post(CONTEST_ENDPOINTS.EVENT_LOGS(contestId), payload);
+    return data;
+};
+
+export const getParticipantEventLogs = async (contestId, userId) => {
+    const {data} = await v1HttpClient.get(CONTEST_ENDPOINTS.ADMIN_PARTICIPANT_EVENT_LOGS(contestId, userId));
     return data;
 };
 

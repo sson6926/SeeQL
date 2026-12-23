@@ -1,5 +1,5 @@
 import {useCallback, useMemo, useState} from "react";
-import {Box, Button, Card, IconButton, Typography} from "@mui/material";
+import {Box, Button, Card, IconButton, Tab, Tabs, Typography} from "@mui/material";
 import {Add, CheckCircleOutlined, HowToRegOutlined, MoreVert, PlayArrow, RotateLeftOutlined} from "@mui/icons-material";
 import {TagBadge} from "@ui/badge/TagBadge.jsx";
 import {CONTEST_STATUS_META, getContestModeLabel} from "@constants/contestConstants.js";
@@ -29,6 +29,8 @@ export const ContestListPage = () => {
         setModeFilter,
         visibilityFilter,
         setVisibilityFilter,
+        onlyMine,
+        setOnlyMine,
         searchTerm,
         setSearchTerm,
         createOpen,
@@ -100,7 +102,7 @@ export const ContestListPage = () => {
         {value: "ALL", label: "Tất cả trạng thái"},
         {value: "ONGOING", label: "Đang diễn ra"},
         {value: "UPCOMING", label: "Sắp diễn ra"},
-        {value: "FINISHED", label: "Đã kết thúc"},
+        {value: "ENDED", label: "Đã kết thúc"},
         {value: "CANCELLED", label: "Đã hủy"},
         ...(isStudent ? [{value: "DISQUALIFIED", label: "Mất quyền thi"}] : [])
     ], [isStudent]);
@@ -121,7 +123,7 @@ export const ContestListPage = () => {
                 </Box>
             )
         },
-        {
+        ...(!isStudent ? [{
             id: "creator",
             label: "Người tạo",
             minWidth: 115,
@@ -131,7 +133,7 @@ export const ContestListPage = () => {
                     {row.creatorDisplayName || row.createdBy?.name || row.author?.name || "Ban tổ chức"}
                 </Typography>
             )
-        },
+        }] : []),
         ...(isAdmin ? [{
             id: "createdAt",
             label: "Thời gian tạo",
@@ -149,7 +151,7 @@ export const ContestListPage = () => {
             minWidth: 105,
             whiteSpace: "nowrap",
             render: (row) => (
-                <Typography variant="body2" sx={{fontWeight: 600, color: "primary.main", whiteSpace: "nowrap"}}>
+                <Typography variant="body2" sx={{fontWeight: 600, whiteSpace: "nowrap"}}>
                     {getContestModeLabel(row.mode)}
                 </Typography>
             )
@@ -168,7 +170,7 @@ export const ContestListPage = () => {
                 );
             }
         },
-        {
+        ...(!isStudent ? [{
             id: "participants",
             label: "Thí sinh",
             minWidth: 90,
@@ -178,7 +180,7 @@ export const ContestListPage = () => {
                     {row.totalParticipants} thí sinh
                 </Typography>
             )
-        },
+        }] : []),
         {
             id: "status",
             label: "Trạng thái",
@@ -219,7 +221,7 @@ export const ContestListPage = () => {
                         </IconButton>
                     );
                 }
-                if (row.status === "FINISHED" || row.isDisqualified) {
+                if (row.status === "ENDED" || row.isDisqualified) {
                     return (
                         <Button
                             size="small"
@@ -322,6 +324,17 @@ export const ContestListPage = () => {
                     </Button>
                 )}
             </Box>
+
+            {isManagementRoute && (
+                <Tabs
+                    value={onlyMine}
+                    onChange={(_e, val) => setOnlyMine(val)}
+                    sx={{borderBottom: 1, borderColor: "divider", mb: 2.5}}
+                >
+                    <Tab value={false} label="Tất cả kỳ thi" sx={{textTransform: "none", fontWeight: 600}} />
+                    <Tab value={true} label="Kỳ thi của tôi" sx={{textTransform: "none", fontWeight: 600}} />
+                </Tabs>
+            )}
 
             <Card
                 elevation={0}

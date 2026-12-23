@@ -35,19 +35,20 @@ import com.shawnix.seeql.repository.UserRepository;
 import com.shawnix.seeql.util.ProblemSlug;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.sql.SQLIntegrityConstraintViolationException;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.UUID;
 import java.util.stream.Collectors;
 
 @Service
@@ -68,16 +69,18 @@ public class AdminProblemService {
     @Transactional
     public AdminProblemDetailResponse createProblem(CreateProblemRequest request, Long adminId) {
         String requestedSlug = ProblemSlug.normalize(request.getSlug());
-        if (request.getSlug() != null && !request.getSlug().isBlank()
-                && (requestedSlug.isEmpty() || requestedSlug.length() > 300)) {
+        if (requestedSlug.isEmpty() || requestedSlug.length() > 300) {
             throw new AppException(ErrorCode.INVALID_SLUG);
         }
         User createdBy = userRepository.findByIdAndDeletedAtIsNull(adminId)
                 .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));
+        if (problemRepository.existsBySlug(requestedSlug)) {
+            throw new AppException(ErrorCode.SLUG_CONFLICT);
+        }
 
         Problem problem = Problem.builder()
                 .title(request.getTitle())
-                .slug("__pending__" + UUID.randomUUID())
+                .slug(requestedSlug)
                 .questionType(request.getQuestionType())
                 .difficulty(request.getDifficulty())
                 .status(request.getStatus())
@@ -86,13 +89,17 @@ public class AdminProblemService {
                 .createdBy(createdBy)
                 .build();
 
-        Problem savedProblem = problemRepository.save(problem);
-        String slug = requestedSlug.isEmpty()
-                ? ProblemSlug.fromTitle(request.getTitle(), savedProblem.getId()) : requestedSlug;
-        if (problemRepository.existsBySlugAndDeletedAtIsNull(slug)) {
-            throw new AppException(ErrorCode.SLUG_CONFLICT);
+        Problem savedProblem;
+        try {
+            // Another request can claim the slug after the availability check.
+            savedProblem = problemRepository.saveAndFlush(problem);
+        } catch (DataIntegrityViolationException exception) {
+            if (exception.getMostSpecificCause() instanceof SQLIntegrityConstraintViolationException sql
+                    && sql.getErrorCode() == 1062) { // MySQL duplicate key
+                throw new AppException(ErrorCode.SLUG_CONFLICT);
+            }
+            throw exception;
         }
-        savedProblem.setSlug(slug);
         replaceTopics(savedProblem, request.getTopicIds() == null ? Set.of() : request.getTopicIds());
 
         String contentKey = "problems/" + savedProblem.getId() + "/content.txt";
@@ -110,17 +117,7 @@ public class AdminProblemService {
             String keyword,
             Pageable pageable
     ) {
-        if (topicId != null && !topicRepository.existsById(topicId)) {
-            throw new AppException(ErrorCode.TOPIC_NOT_FOUND);
-        }
-
-        String normalizedKeyword = (keyword == null || keyword.isBlank()) ? null : keyword.trim();
-        Page<Problem> page = problemRepository.searchAdmin(topicId, difficulty, status, visibility, normalizedKeyword, pageable);
-
-        List<Long> problemIds = page.getContent().stream().map(Problem::getId).toList();
-        Map<Long, List<TopicRefResponse>> topicsMap = getTopicSummaries(problemIds);
-
-        return PaginationResponse.from(page, problem -> toSummaryResponse(problem, topicsMap.getOrDefault(problem.getId(), List.of())));
+        return getProblems(topicId, difficulty, status, visibility, keyword, false, null, pageable);
     }
 
     public PaginationResponse<AdminProblemSummaryResponse> getProblems(
@@ -132,7 +129,35 @@ public class AdminProblemService {
             UserPrincipal authenticatedUser,
             Pageable pageable
     ) {
-        return getProblems(topicId, difficulty, status, visibility, keyword, pageable);
+        return getProblems(topicId, difficulty, status, visibility, keyword, false, authenticatedUser, pageable);
+    }
+
+    public PaginationResponse<AdminProblemSummaryResponse> getProblems(
+            Long topicId,
+            Difficulty difficulty,
+            QuestionStatus status,
+            ProblemVisibility visibility,
+            String keyword,
+            boolean mine,
+            UserPrincipal authenticatedUser,
+            Pageable pageable
+    ) {
+        if (topicId != null && !topicRepository.existsById(topicId)) {
+            throw new AppException(ErrorCode.TOPIC_NOT_FOUND);
+        }
+
+        String normalizedKeyword = (keyword == null || keyword.isBlank()) ? null : keyword.trim();
+        Long createdById = (mine && authenticatedUser != null) ? authenticatedUser.id() : null;
+        Long viewerId = isTeacherOnly(authenticatedUser) ? authenticatedUser.id() : null;
+
+        Page<Problem> page = problemRepository.searchAdmin(
+                topicId, difficulty, status, visibility, normalizedKeyword, createdById, viewerId, pageable
+        );
+
+        List<Long> problemIds = page.getContent().stream().map(Problem::getId).toList();
+        Map<Long, List<TopicRefResponse>> topicsMap = getTopicSummaries(problemIds);
+
+        return PaginationResponse.from(page, problem -> toSummaryResponse(problem, topicsMap.getOrDefault(problem.getId(), List.of())));
     }
 
     public AdminProblemDetailResponse getProblemById(Long problemId) {
@@ -426,14 +451,16 @@ public class AdminProblemService {
 
     // --- Helper Methods ---
 
-    private void checkProblemOwnerOrAdmin(Problem problem, UserPrincipal authenticatedUser) {
-        if (authenticatedUser == null) {
-            return;
+    private boolean isTeacherOnly(UserPrincipal authenticatedUser) {
+        if (authenticatedUser == null || authenticatedUser.roles() == null) {
+            return false;
         }
-        boolean isTeacher = authenticatedUser.roles() != null && authenticatedUser.roles().stream()
-                .anyMatch(r -> r.equalsIgnoreCase("TEACHER"))
+        return authenticatedUser.roles().stream().anyMatch(r -> r.equalsIgnoreCase("TEACHER"))
                 && authenticatedUser.roles().stream().noneMatch(r -> r.equalsIgnoreCase("ADMIN"));
-        if (isTeacher) {
+    }
+
+    private void checkProblemOwnerOrAdmin(Problem problem, UserPrincipal authenticatedUser) {
+        if (isTeacherOnly(authenticatedUser)) {
             if (problem.getCreatedBy() == null || !problem.getCreatedBy().getId().equals(authenticatedUser.id())) {
                 throw new AppException(ErrorCode.FORBIDDEN);
             }

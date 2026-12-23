@@ -9,6 +9,7 @@ export const ProblemCardItem = ({
     problem,
     pathname,
     onAction,
+    currentUserId = null,
     canViewInternalDetails = false,
     hideStatusBadge = false,
     hideTopic = false
@@ -16,6 +17,8 @@ export const ProblemCardItem = ({
     const diffProps = getDifficultyTagProps(problem.difficulty);
     const statusProps = getStatusTagProps(problem.status);
     const topicText = problem.topics?.map((t) => t.name).join(", ") || getTopicLabel(problem.topic);
+    const isMine = currentUserId != null && problem.author?.id != null && String(problem.author.id) === String(currentUserId);
+    const authorDisplay = problem.author?.name ? (isMine ? `${problem.author.name} (Bạn)` : problem.author.name) : null;
 
     return (
         <Card
@@ -94,7 +97,7 @@ export const ProblemCardItem = ({
                 )}
                 {canViewInternalDetails && (
                     <Typography variant="caption" noWrap sx={{color: "text.secondary", flexShrink: 0}}>
-                        {problem.author?.name ? `Tác giả: ${problem.author.name}` : `Cập nhật: ${formatDateTime(problem.updatedAt || problem.createdAt)}`}
+                        {authorDisplay ? `Tác giả: ${authorDisplay}` : `Cập nhật: ${formatDateTime(problem.updatedAt || problem.createdAt)}`}
                     </Typography>
                 )}
             </Box>

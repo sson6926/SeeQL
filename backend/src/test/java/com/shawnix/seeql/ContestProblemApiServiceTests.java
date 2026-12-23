@@ -18,6 +18,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import tools.jackson.databind.ObjectMapper;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
@@ -32,6 +33,7 @@ class ContestProblemApiServiceTests {
     private ContestService contestService;
     private SubmissionRepository submissions;
     private SubmissionService submissionService;
+    private final ContestClock contestClock = new ContestClock("Asia/Ho_Chi_Minh");
     private ProblemService problemService;
     private SubmissionResultCache resultCache;
     private EntityManager entityManager;
@@ -59,7 +61,7 @@ class ContestProblemApiServiceTests {
                 mock(JudgeStorage.class), mock(SubmissionRateLimiter.class), resultCache,
                 mock(ObjectMapper.class), entityManager, contestProblems, participants,
                 problemDialects = mock(com.shawnix.seeql.repository.ProblemDialectRepository.class),
-                mock(org.springframework.context.ApplicationEventPublisher.class));
+                mock(org.springframework.context.ApplicationEventPublisher.class), contestClock);
     }
 
     @Test
@@ -200,7 +202,10 @@ class ContestProblemApiServiceTests {
     }
 
     private ContestProblem contestProblem(ContestStatus status, ParticipantStatus participantStatus) {
-        Contest contest = Contest.builder().id(1L).slug("spring-open").status(status).build();
+        LocalDateTime now = contestClock.now();
+        LocalDateTime start = status == ContestStatus.UPCOMING ? now.plusHours(1) : now.minusHours(1);
+        Contest contest = Contest.builder().id(1L).slug("spring-open").status(status)
+                .startTime(start).endTime(start.plusHours(2)).build();
         Problem problem = Problem.builder().id(2L).status(QuestionStatus.PUBLISHED).questionType(QuestionType.QUERY)
                 .timeLimit(1000L).build();
         return ContestProblem.builder().id(3L).contest(contest).problem(problem).label("A").build();

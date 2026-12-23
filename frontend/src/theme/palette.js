@@ -1,5 +1,14 @@
 export const lightPalette = {
     mode: "light",
+    heatmap: ["#ebedf0", "#9be9a8", "#40c463", "#30a14e", "#216e39"],
+    errorTypes: {
+        wa: "#dc2626",
+        syntax: "#d97706",
+        tle: "#2563eb",
+        re: "#7c3aed",
+        ole: "#0d9488",
+        internal: "#64748b"
+    },
     primary: {
         main: "#0558f5",
     },
@@ -62,6 +71,15 @@ export const lightPalette = {
 
 export const darkPalette = {
     mode: "dark",
+    heatmap: ["#2d333b", "#0e4429", "#006d32", "#26a641", "#39d353"],
+    errorTypes: {
+        wa: "#f87171",
+        syntax: "#fbbf24",
+        tle: "#60a5fa",
+        re: "#a78bfa",
+        ole: "#2dd4bf",
+        internal: "#94a3b8"
+    },
     primary: {
         main: "#93c5fd",
         light: "#93c5fd",
@@ -115,7 +133,7 @@ export const darkPalette = {
         },
         info: {
             backgroundColor: "rgba(75, 137, 251, 0.16)",
-            color: "#e0f2fe",
+            color: "#93c5fd",
             iconColor: "#93c5fd"
         },
         success: {
@@ -134,9 +152,9 @@ export const darkPalette = {
             iconColor: "#f87171"
         },
         default: {
-            backgroundColor: "#334155",
-            color: "#e2e8f0",
-            iconColor: "#94a3b8"
+            backgroundColor: "#3a3a3a",
+            color: "#d4d4d8",
+            iconColor: "#a1a1aa"
         }
     }
 };

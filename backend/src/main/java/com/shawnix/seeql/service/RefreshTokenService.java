@@ -1,5 +1,7 @@
 package com.shawnix.seeql.service;
 
+import com.shawnix.seeql.util.ApplicationTime;
+
 import com.shawnix.seeql.entity.RefreshToken;
 import com.shawnix.seeql.entity.User;
 import com.shawnix.seeql.exception.AppException;
@@ -110,11 +112,11 @@ public class RefreshTokenService {
         token.setCreatedAt(now());
         token.setExpiresAt(expiresAt);
         tokens.save(token);
-        return new Grant(principal, raw, expiresAt.toInstant(ZoneOffset.UTC));
+        return new Grant(principal, raw, expiresAt.atZone(ApplicationTime.ZONE).toInstant());
     }
 
     private LocalDateTime now() {
-        return LocalDateTime.ofInstant(clock.instant(), ZoneOffset.UTC).truncatedTo(java.time.temporal.ChronoUnit.MICROS);
+        return LocalDateTime.ofInstant(clock.instant(), ApplicationTime.ZONE).truncatedTo(java.time.temporal.ChronoUnit.MICROS);
     }
 
     private boolean validFormat(String token) {

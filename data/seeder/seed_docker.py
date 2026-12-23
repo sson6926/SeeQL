@@ -19,8 +19,9 @@ import sys
 from minio import Minio
 import pymysql
 
-from minio_helper import compute_season_start, utc_now
+from minio_helper import compute_season_start
 from seed_config import DEFAULT_PASSWORD_PLAIN
+from seed_contest_activity import contest_now, seed_contest_activity
 from seed_contests import seed_contests
 from seed_problems import seed_problems_and_topics
 from seed_submissions import seed_submissions_and_notifications
@@ -44,7 +45,9 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--problem-limit", type=int, default=0, help="0 = đẩy toàn bộ 323 bài tập trong data/problems; >0 = giới hạn số đề")
     parser.add_argument("--password", default=DEFAULT_PASSWORD_PLAIN, help="Mật khẩu chung cho các tài khoản mẫu (mặc định: 12345@Aa)")
     parser.add_argument("--reset-activity", action="store_true", help="Xóa và sinh lại lịch sử submission/notification của các user mẫu")
+    parser.add_argument("--refresh-contests", action="store_true", help="Cập nhật lại giờ kỳ thi mẫu theo thời điểm chạy, sinh lại thí sinh, bài nộp và nhật ký kỳ thi; giữ nguyên dữ liệu luyện tập")
     parser.add_argument("--seed", type=int, default=42, help="Random seed cố định để dữ liệu tái lập đồng nhất")
+    parser.add_argument("--contest-utc-offset", type=int, default=7, help="Múi giờ giờ kỳ thi, khớp app.contest.time-zone (mặc định UTC+7)")
     return parser.parse_args()
 
 
@@ -56,13 +59,13 @@ def main() -> int:
         print(f"[LỖI] Không tìm thấy thư mục đề bài tại: {args.problems_dir}", file=sys.stderr)
         return 1
 
-    now = utc_now()
+    now = contest_now(args.contest_utc_offset)
     season_start = compute_season_start(now)
 
     print("=== BẮT ĐẦU KHỞI TẠO DỮ LIỆU MẪU TOÀN HỆ THỐNG SEEQL ===")
     print(f" - MySQL    : {args.db_user}@{args.db_host}:{args.db_port}/{args.db_name}")
     print(f" - MinIO    : {args.minio_endpoint} (bucket: {args.minio_bucket})")
-    print(f" - Mốc TG   : {season_start.strftime('%d/%m/%Y')} -> {now.strftime('%d/%m/%Y %H:%M UTC')}")
+    print(f" - Mốc TG   : {season_start.strftime('%d/%m/%Y')} -> {now.strftime('%d/%m/%Y %H:%M')} (UTC+{args.contest_utc_offset})")
 
     minio_client = Minio(
         args.minio_endpoint,
@@ -99,7 +102,10 @@ def main() -> int:
             )
             conn.commit()
 
-            contests = seed_contests(cur, users_ctx, catalog, season_start, now)
+            contests = seed_contests(
+                cur, users_ctx, catalog, season_start, now,
+                args.reset_activity or args.refresh_contests,
+            )
             conn.commit()
 
             seed_submissions_and_notifications(
@@ -107,11 +113,14 @@ def main() -> int:
             )
             conn.commit()
 
+            seed_contest_activity(cur, minio_client, args.minio_bucket, contest_now(args.contest_utc_offset))
+            conn.commit()
+
         print("\n=== HOÀN TẤT SEED DỮ LIỆU MẪU SẠCH 100%! ===")
-        print(f"Mật khẩu chung: {args.password} (80 tài khoản có 80 chuỗi BCrypt salt độc lập)")
+        print(f"Mật khẩu chung: {args.password}")
         print("  [ADMIN - 5 người]     admin1@seeql.local .. admin5@seeql.local")
         print("  [TEACHER - 25 người]  teacher1@seeql.local .. teacher25@seeql.local")
-        print("  [USER - 50 người]     user1@seeql.local (Nguyễn Minh Khoa) .. user50@seeql.local")
+        print("  [USER - 200 người]    user1@seeql.local (Nguyễn Minh Khoa) .. user200@seeql.local")
         print("  [ĐỀ BÀI - 323 bài]    Đầy đủ cả 2 phương ngữ MYSQL & MSSQL trên MinIO")
         print(f"  [MẬT KHẨU KỲ THI]     Các kỳ thi nội bộ (PRIVATE) dùng chung mật khẩu: {args.password}")
         return 0

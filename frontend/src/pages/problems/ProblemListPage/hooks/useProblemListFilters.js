@@ -7,6 +7,7 @@ export const useProblemListFilters = ({canViewInternalDetails, fixedStatus = ""}
         selectedDifficulty: "",
         selectedStatus: "",
         selectedVisibility: "",
+        onlyMine: false,
         orderBy: "createdAt",
         order: "desc",
         page: 0,
@@ -36,6 +37,10 @@ export const useProblemListFilters = ({canViewInternalDetails, fixedStatus = ""}
 
         if (canViewInternalDetails && queryParams.selectedVisibility) {
             params.visibility = queryParams.selectedVisibility;
+        }
+
+        if (canViewInternalDetails && queryParams.onlyMine) {
+            params.mine = true;
         }
 
         if (queryParams.selectedTopic) {
@@ -122,6 +127,8 @@ export const useProblemListFilters = ({canViewInternalDetails, fixedStatus = ""}
             onStatusChange: (val) => updateQueryParams({selectedStatus: val, page: 0}),
             selectedVisibility: queryParams.selectedVisibility,
             onVisibilityChange: (val) => updateQueryParams({selectedVisibility: val, page: 0}),
+            onlyMine: queryParams.onlyMine,
+            onMineChange: (val) => updateQueryParams({onlyMine: Boolean(val), selectedStatus: "", page: 0}),
             onResetFilters: handleResetFilters,
             isFiltered
         },

@@ -7,7 +7,7 @@ import {useProblemListFilters} from "./hooks/useProblemListFilters.js";
 import {useProblemListActions} from "./hooks/useProblemListActions.js";
 
 export const useProblemList = ({isArchivePage = false} = {}) => {
-    const {canCreate, canEdit, canDelete, canViewDraft, canViewInternalDetails} = useProblemPermission();
+    const {user, canCreate, canEdit, canDelete, canViewDraft, canViewInternalDetails} = useProblemPermission();
 
     const fixedStatus = isArchivePage ? PROBLEM_STATUS.ARCHIVED : "";
     const {apiParams, filters, pagination, sorting} = useProblemListFilters({canViewInternalDetails, fixedStatus});
@@ -45,6 +45,7 @@ export const useProblemList = ({isArchivePage = false} = {}) => {
         menus,
         dialogs,
         permissions: {
+            currentUserId: user?.id,
             canCreate,
             canEdit,
             canDelete,

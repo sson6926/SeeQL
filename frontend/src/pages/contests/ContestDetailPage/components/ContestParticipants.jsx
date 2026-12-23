@@ -1,23 +1,29 @@
-import {Avatar, Box, Button, Card, Chip, InputAdornment, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography} from "@mui/material";
-import {Add, CheckCircleOutlined, HowToRegOutlined, PeopleOutlined, RemoveCircleOutlineOutlined, Search} from "@mui/icons-material";
-import dayjs from "dayjs";
+import {Box, Button, Card, InputAdornment, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography} from "@mui/material";
+import {Add, HowToRegOutlined, PeopleOutlined, Search} from "@mui/icons-material";
+import {ServerPagination} from "@ui/pagination/ServerPagination.jsx";
+import {ContestParticipantRow} from "./ContestParticipantRow.jsx";
+
 
 export const ContestParticipants = ({
     participants = [],
+    totalCount,
+    page = 0,
+    pageSize = 20,
+    onPageChange,
+    onPageSizeChange,
     searchTerm = "",
     onSearchChange,
     canManage = false,
     canEditContest = false,
     onAddParticipantsClick,
+    onOpenLogs,
     onDisqualify,
     onRestore,
     isPrivateContest = false
 }) => {
-    const filtered = participants.filter((p) => {
-        if (!searchTerm.trim()) return true;
-        const term = searchTerm.toLowerCase();
-        return p.name && p.name.toLowerCase().includes(term);
-    });
+
+    const resolvedTotalCount = totalCount ?? participants.length;
+    const canModerate = canManage && canEditContest;
 
     return (
         <Card
@@ -63,7 +69,7 @@ export const ContestParticipants = ({
                     <Box sx={{display: "flex", alignItems: "center", gap: 1}}>
                         <PeopleOutlined sx={{fontSize: 20, color: "text.secondary"}} />
                         <Typography variant="body2" sx={{fontWeight: 700}}>
-                            Tổng cộng: {filtered.length} thí sinh
+                            Tổng cộng: {resolvedTotalCount} thí sinh
                         </Typography>
                     </Box>
 
@@ -81,7 +87,7 @@ export const ContestParticipants = ({
                 </Box>
             </Box>
 
-            {filtered.length === 0 ? (
+            {participants.length === 0 ? (
                 <Box sx={{p: 6, textAlign: "center"}}>
                     <HowToRegOutlined sx={{fontSize: 48, color: "text.disabled", mb: 1.5}} />
                     <Typography variant="subtitle1" sx={{fontWeight: 700, mb: 0.5}}>
@@ -100,87 +106,45 @@ export const ContestParticipants = ({
                                 <TableCell sx={{fontWeight: 700}}>Họ và tên</TableCell>
                                 <TableCell sx={{fontWeight: 700, textAlign: "center"}}>Trạng thái</TableCell>
                                 <TableCell sx={{fontWeight: 700, textAlign: "right"}}>Thời gian đăng ký</TableCell>
-                                {canManage && canEditContest && (
+                                {canModerate && (
+                                    <TableCell sx={{fontWeight: 700, width: 150, textAlign: "center"}}>Nhật ký giám sát</TableCell>
+                                )}
+                                {canModerate && (
                                     <TableCell sx={{fontWeight: 700, width: 140, textAlign: "right"}}>Thao tác</TableCell>
                                 )}
                             </TableRow>
                         </TableHead>
                         <TableBody>
-                            {filtered.map((item, index) => {
-                                const isDisqualified = item.status === "DISQUALIFIED";
-                                const formattedDate = item.registeredAt ? dayjs(item.registeredAt).format("DD/MM/YYYY HH:mm") : "—";
-                                const participantId = item.id || item.participantId;
-
-                                return (
-                                    <TableRow
-                                        key={item.id || item.userId || index}
-                                        hover
-                                        sx={{"&:last-child td, &:last-child th": {border: 0}}}
-                                    >
-                                        <TableCell sx={{textAlign: "center"}}>
-                                            <Typography variant="body2" sx={{fontWeight: 700, color: "text.secondary"}}>
-                                                #{index + 1}
-                                            </Typography>
-                                        </TableCell>
-                                        <TableCell>
-                                            <Box sx={{display: "flex", alignItems: "center", gap: 1.5}}>
-                                                <Avatar sx={{width: 32, height: 32, fontSize: 13, bgcolor: "divider", color: "text.primary"}}>
-                                                    {item.name ? item.name.charAt(0).toUpperCase() : "U"}
-                                                </Avatar>
-                                                <Typography variant="body2" sx={{fontWeight: 700}}>
-                                                    {item.name || "Thí sinh ẩn danh"}
-                                                </Typography>
-                                            </Box>
-                                        </TableCell>
-                                        <TableCell sx={{textAlign: "center"}}>
-                                            <Chip
-                                                icon={isDisqualified ? <RemoveCircleOutlineOutlined sx={{fontSize: 14}} /> : <CheckCircleOutlined sx={{fontSize: 14}} />}
-                                                label={isDisqualified ? "Mất quyền thi" : "Đã đăng ký"}
-                                                color={isDisqualified ? "error" : "success"}
-                                                size="small"
-                                                variant="outlined"
-                                                sx={{borderRadius: 1, fontWeight: 700, fontSize: "0.75rem"}}
-                                            />
-                                        </TableCell>
-                                        <TableCell sx={{textAlign: "right"}}>
-                                            <Typography variant="body2" sx={{color: "text.secondary"}}>
-                                                {formattedDate}
-                                            </Typography>
-                                        </TableCell>
-                                        {canManage && canEditContest && (
-                                            <TableCell sx={{textAlign: "right"}}>
-                                                {isDisqualified ? (
-                                                    <Button
-                                                        size="small"
-                                                        variant="outlined"
-                                                        color="success"
-                                                        startIcon={<CheckCircleOutlined sx={{fontSize: 16}} />}
-                                                        onClick={() => onRestore?.(participantId)}
-                                                        sx={{borderRadius: 1, textTransform: "none", fontWeight: 600, fontSize: "0.75rem", px: 1.5, py: 0.5, whiteSpace: "nowrap"}}
-                                                    >
-                                                        Khôi phục quyền
-                                                    </Button>
-                                                ) : (
-                                                    <Button
-                                                        size="small"
-                                                        variant="outlined"
-                                                        color="error"
-                                                        startIcon={<RemoveCircleOutlineOutlined sx={{fontSize: 16}} />}
-                                                        onClick={() => onDisqualify?.(participantId)}
-                                                        sx={{borderRadius: 1, textTransform: "none", fontWeight: 600, fontSize: "0.75rem", px: 1.5, py: 0.5, whiteSpace: "nowrap"}}
-                                                    >
-                                                        Hủy quyền thi
-                                                    </Button>
-                                                )}
-                                            </TableCell>
-                                        )}
-                                    </TableRow>
-                                );
-                            })}
+                            {participants.map((item, index) => (
+                                <ContestParticipantRow
+                                    key={item.id || item.userId || index}
+                                    item={item}
+                                    order={page * pageSize + index + 1}
+                                    canModerate={canModerate}
+                                    onOpenLogs={onOpenLogs}
+                                    onDisqualify={onDisqualify}
+                                    onRestore={onRestore}
+                                />
+                            ))}
                         </TableBody>
                     </Table>
                 </TableContainer>
             )}
+
+            {resolvedTotalCount > 0 && (
+                <Box sx={{px: 2, pb: 2}}>
+                    <ServerPagination
+                        page={page}
+                        pageSize={pageSize}
+                        rowCount={resolvedTotalCount}
+                        onPageChange={onPageChange}
+                        onPageSizeChange={onPageSizeChange}
+                        pageSizeOptions={[20, 50, 100]}
+                    />
+                </Box>
+            )}
+
+
         </Card>
     );
 };

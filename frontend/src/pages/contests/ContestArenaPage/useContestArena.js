@@ -1,19 +1,19 @@
 import {useCallback, useEffect, useMemo, useState} from "react";
 import {useLocation, useNavigate, useParams} from "react-router-dom";
 import {useMutation, useQuery, useQueryClient} from "@tanstack/react-query";
-import {useAuth} from "@hooks/auth/useAuth.js";
 import {useAppSnackbar} from "@hooks/useAppSnackbar.js";
 import {useContestTimer} from "@hooks/contest/useContestTimer.js";
-import {getContestBySlug, getContestParticipants, getContestProblem, getContestProblems, getContestSubmissions, runContestProblem, submitContestProblem} from "@services/contestService.js";
+import {useMyParticipantStatus} from "@hooks/contest/useMyParticipantStatus.js";
+import {getContestBySlug, getContestProblem, getContestProblems, getContestSubmissions, runContestProblem, submitContestProblem} from "@services/contestService.js";
 import {getDifficultyTagProps, getProblemRoutePrefix} from "@utils/problem/problemHelpers.js";
 import {setDocumentTitle} from "@hooks/useDocumentTitle.js";
+import {CONTEST_STATUS} from "@constants/contestConstants.js";
 
 export const useContestArena = () => {
     const {contestSlug, problemLabel} = useParams();
     const navigate = useNavigate();
     const location = useLocation();
     const queryClient = useQueryClient();
-    const {user} = useAuth();
     const {showSuccess, showError} = useAppSnackbar();
     const prefix = getProblemRoutePrefix(location.pathname);
 
@@ -29,25 +29,16 @@ export const useContestArena = () => {
     });
 
     const contest = contestData?.data || contestData;
-    const {formattedTime} = useContestTimer(contest);
+    const {formattedTime, effectiveStatus} = useContestTimer(contest);
+    const isContestCancelled = effectiveStatus === CONTEST_STATUS.CANCELLED;
+    const isContestEnded = effectiveStatus === CONTEST_STATUS.ENDED || isContestCancelled;
 
-    const {data: apiParticipants} = useQuery({
-        queryKey: ["contestParticipants", contestSlug],
-        queryFn: () => getContestParticipants(contestSlug, {size: 100}),
-        enabled: Boolean(contestSlug)
+    const {isDisqualified, restoredCount, refreshStatus} = useMyParticipantStatus({
+        contestSlug,
+        enabled: true,
+        isOngoing: effectiveStatus === CONTEST_STATUS.ONGOING,
+        contestStatus: contest?.status
     });
-
-    const isDisqualified = useMemo(() => {
-        const raw = apiParticipants?.data?.content || apiParticipants?.data || apiParticipants?.content || [];
-        if (!user?.id || !Array.isArray(raw)) return false;
-        const found = raw.find((p) => {
-            const pUid = String(p.userId ?? p.user_id ?? "");
-            const myUid = String(user.id ?? user.userId ?? "");
-            return (pUid && myUid && pUid === myUid) ||
-                (user.name && p.name && user.name.trim().toLowerCase() === p.name.trim().toLowerCase());
-        });
-        return found?.status === "DISQUALIFIED";
-    }, [user, apiParticipants]);
 
     const {data: contestProblemsData} = useQuery({
         queryKey: ["contestProblems", contestSlug],
@@ -67,13 +58,14 @@ export const useContestArena = () => {
         );
     }, [problemList, problemLabel]);
 
-    const {data: problemDetailData, isLoading: isProblemLoading} = useQuery({
-        queryKey: ["contestProblem", contestSlug, problemLabel],
-        queryFn: () => getContestProblem(contestSlug, problemLabel),
-        enabled: Boolean(contestSlug && problemLabel)
-    });
-
     const [selectedDialect, setSelectedDialect] = useState(null);
+
+    const {data: problemDetailData, isLoading: isProblemLoading} = useQuery({
+        queryKey: ["contestProblem", contestSlug, problemLabel, selectedDialect],
+        queryFn: () => getContestProblem(contestSlug, problemLabel, selectedDialect),
+        enabled: Boolean(contestSlug && problemLabel),
+        placeholderData: (prev) => prev
+    });
 
     const problem = problemDetailData?.data || problemDetailData;
     const userSql = customSql ?? (problem?.starterSql || "SELECT * FROM ");
@@ -97,7 +89,7 @@ export const useContestArena = () => {
             : ["MYSQL"];
     }, [problem]);
 
-    const activeDialect = selectedDialect || supportedDialects[0] || "MYSQL";
+    const activeDialect = selectedDialect || problem?.currentDialect || supportedDialects[0] || "MYSQL";
 
     const setUserSql = useCallback((newSql) => {
         setCustomSql(newSql);
@@ -119,7 +111,13 @@ export const useContestArena = () => {
     }, [mySubmissionsData, problemLabel]);
 
     const sampleTestCases = useMemo(() => {
-        return problem?.sampleTestCases || problem?.testCases?.filter((tc) => tc.isSample) || [];
+        const raw = problem?.sampleTestCases || problem?.testCases?.filter((tc) => tc.isSample) || [];
+        return raw.map((tc, idx) => ({
+            ...tc,
+            id: tc.id || idx + 1,
+            name: tc.name || `Testcase ${idx + 1}`,
+            sql: tc.seed || ""
+        }));
     }, [problem]);
 
     const runMutation = useMutation({
@@ -129,6 +127,7 @@ export const useContestArena = () => {
             setExecutionResult(data);
         },
         onError: (err) => {
+            refreshStatus();
             setExecutionResult({
                 kind: "RUN",
                 status: "FAILED",
@@ -156,6 +155,7 @@ export const useContestArena = () => {
             }
         },
         onError: (err) => {
+            refreshStatus();
             showError(err?.response?.data?.message || "Có lỗi xảy ra khi nộp bài!");
         }
     });
@@ -165,20 +165,28 @@ export const useContestArena = () => {
             showError("Bạn đã mất quyền thi trong kỳ thi này!");
             return;
         }
+        if (isContestEnded) {
+            showError("Kỳ thi đã kết thúc. Không thể chạy thử hoặc nộp bài!");
+            return;
+        }
         setIsConsoleExpanded(true);
         setConsoleTab(1);
         runMutation.mutate(code || userSql);
-    }, [isDisqualified, showError, runMutation, userSql]);
+    }, [isContestEnded, isDisqualified, showError, runMutation, userSql]);
 
     const handleSubmit = useCallback((code) => {
         if (isDisqualified) {
             showError("Bạn đã mất quyền thi trong kỳ thi này!");
             return;
         }
+        if (isContestEnded) {
+            showError("Kỳ thi đã kết thúc. Không thể chạy thử hoặc nộp bài!");
+            return;
+        }
         setIsConsoleExpanded(true);
         setConsoleTab(1);
         submitMutation.mutate(code || userSql);
-    }, [isDisqualified, showError, submitMutation, userSql]);
+    }, [isContestEnded, isDisqualified, showError, submitMutation, userSql]);
 
     const handleResetCode = useCallback(() => {
         setCustomSql(problem?.starterSql || "SELECT * FROM ");
@@ -217,6 +225,10 @@ export const useContestArena = () => {
         isSubmitting: submitMutation.isPending,
         isLoading: isContestLoading || isProblemLoading,
         isDisqualified,
+        isContestEnded,
+        isContestCancelled,
+        restoredCount,
+        isReadOnly: isDisqualified || isContestEnded,
         diffProps,
         points,
         dialect: activeDialect,

@@ -1,5 +1,7 @@
 package com.shawnix.seeql.controller;
 
+import com.shawnix.seeql.util.ApplicationTime;
+
 import com.shawnix.seeql.dto.common.ApiResponse;
 import com.shawnix.seeql.dto.response.dashboard.StudentDashboardResponse;
 import com.shawnix.seeql.security.UserPrincipal;
@@ -12,7 +14,6 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDate;
-import java.time.ZoneOffset;
 import java.util.List;
 
 @RestController
@@ -67,7 +68,7 @@ public class StudentDashboardController {
             @AuthenticationPrincipal UserPrincipal user,
             @RequestParam(required = false) Integer year
     ) {
-        int selectedYear = year == null ? LocalDate.now(ZoneOffset.UTC).getYear() : year;
+        int selectedYear = year == null ? LocalDate.now(ApplicationTime.ZONE).getYear() : year;
         if (selectedYear < 2000 || selectedYear > 2100) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "year must be between 2000 and 2100");
         }

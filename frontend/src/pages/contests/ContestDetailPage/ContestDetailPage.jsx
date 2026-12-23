@@ -1,26 +1,76 @@
+import {useState} from "react";
 import {useLocation, useNavigate} from "react-router-dom";
 import {Box, Button, Card, CircularProgress, Tab, Tabs, Typography} from "@mui/material";
 import {AssignmentOutlined, BlockOutlined, EmojiEventsOutlined, HistoryOutlined, InfoOutlined, PeopleOutlined} from "@mui/icons-material";
 import {useMutation, useQueryClient} from "@tanstack/react-query";
 import {useAppSnackbar} from "@hooks/useAppSnackbar.js";
+import {useContestProctoring} from "@hooks/contest/useContestProctoring.js";
+import {ContestProctoringGuard} from "@pages/contests/components/ContestProctoringGuard.jsx";
+import {ContestTimedAlert} from "@pages/contests/components/ContestTimedAlert.jsx";
 import {getProblemRoutePrefix} from "@utils/problem/problemHelpers.js";
 import {useContestDetail} from "./useContestDetail.js";
 import {ContestHeader} from "./components/ContestHeader.jsx";
+import {ContestManageActions} from "./components/ContestManageActions.jsx";
 import {ContestProblemList} from "./components/ContestProblemList.jsx";
 import {ContestLeaderboard} from "./components/ContestLeaderboard.jsx";
 import {ContestParticipants} from "./components/ContestParticipants.jsx";
 import {ContestAllSubmissions} from "./components/ContestAllSubmissions.jsx";
 import {ContestRules} from "./components/ContestRules.jsx";
-import {deleteContestProblem, disqualifyParticipant, restoreParticipant} from "@services/contestService.js";
+import {CreateContestDialog} from "@pages/contests/components/CreateContestDialog.jsx";
+import {deleteContestProblem, disqualifyParticipant, freezeContest, getAdminContestById, restoreParticipant} from "@services/contestService.js";
 
 export const ContestDetailPage = () => {
     const navigate = useNavigate();
     const location = useLocation();
     const queryClient = useQueryClient();
-    const {showSuccess, showError} = useAppSnackbar();
+    const {showSuccess, showError, showWarning} = useAppSnackbar();
     const {contest, isLoading, problems, leaderboard, participants, state, actions} = useContestDetail();
-    const {activeTab, canViewProblems, canManage, canEditContest, isStudent, isDisqualified, formattedTime, progressPercent, searchTerm} = state;
-    const {setActiveTab, setSearchTerm, handleProblemClick, handleBackToContests} = actions;
+    const {activeTab, canViewProblems, canManage, canEditContest, isStudent, isDisqualified, restoredCount, effectiveStatus, formattedTime, progressPercent, searchTerm, participantPage, participantPageSize, showUnfrozenLeaderboard} = state;
+    const {setActiveTab, setSearchTerm, setParticipantPage, setParticipantPageSize, setShowUnfrozenLeaderboard, handleProblemClick, handleBackToContests} = actions;
+
+    const currentStatus = effectiveStatus || contest?.status;
+    const isExamActive = Boolean(
+        isStudent &&
+        !isLoading &&
+        contest &&
+        currentStatus === "ONGOING" &&
+        contest.isRegistered &&
+        !isDisqualified
+    );
+    const {isFullscreen, tabSwitchCount, enterFullscreen, exitFullscreen} = useContestProctoring({
+        enabled: isExamActive,
+        contestId: contest?.id,
+        onViolation: showWarning
+    });
+
+    const [editTarget, setEditTarget] = useState(null);
+
+    const freezeMutation = useMutation({
+        mutationFn: (frozen) => freezeContest(contest.id, frozen),
+        onSuccess: (_res, frozen) => {
+            showSuccess(frozen ? "Đã đóng băng bảng xếp hạng!" : "Đã mở đóng băng bảng xếp hạng!");
+            queryClient.invalidateQueries({queryKey: ["contest"]});
+            queryClient.invalidateQueries({queryKey: ["adminContest"]});
+            queryClient.invalidateQueries({queryKey: ["contestLeaderboard"]});
+        },
+        onError: (err) => {
+            showError(err?.response?.data?.message || "Không thể cập nhật trạng thái đóng băng!");
+        }
+    });
+
+    const handleOpenEdit = async () => {
+        try {
+            const res = await getAdminContestById(contest.id);
+            setEditTarget(res?.data || contest);
+        } catch {
+            setEditTarget(contest);
+        }
+    };
+
+    const handleExitContest = () => {
+        exitFullscreen();
+        handleBackToContests();
+    };
 
     const prefix = getProblemRoutePrefix(location.pathname);
 
@@ -87,7 +137,8 @@ export const ContestDetailPage = () => {
         );
     }
 
-    const isUpcoming = contest.status === "UPCOMING";
+    const isUpcoming = currentStatus === "UPCOMING";
+    const isEnded = currentStatus === "ENDED" || currentStatus === "CANCELLED";
 
     const hasStudentDisqualified = Boolean(isStudent && isDisqualified);
 
@@ -98,8 +149,26 @@ export const ContestDetailPage = () => {
                 formattedTime={formattedTime}
                 progressPercent={progressPercent}
                 isDisqualified={hasStudentDisqualified}
-                onBackClick={handleBackToContests}
+                actions={canManage && canEditContest
+                    ? <ContestManageActions contest={contest} onEdit={handleOpenEdit} onDeleted={handleBackToContests} />
+                    : null}
+                onBackClick={handleExitContest}
             />
+
+            <ContestProctoringGuard
+                enabled={isExamActive}
+                isFullscreen={isFullscreen}
+                tabSwitchCount={tabSwitchCount}
+                onEnterFullscreen={enterFullscreen}
+                onExitExam={handleExitContest}
+                sx={{mb: 2}}
+            />
+
+            {isStudent && !isDisqualified && (
+                <ContestTimedAlert triggerKey={restoredCount} severity="success" sx={{mb: 2}}>
+                    Bạn đã được khôi phục quyền thi. Bạn có thể tiếp tục làm bài và nộp bài.
+                </ContestTimedAlert>
+            )}
 
             {hasStudentDisqualified && (
                 <Card
@@ -176,9 +245,9 @@ export const ContestDetailPage = () => {
                         value="participants"
                         icon={<PeopleOutlined sx={{fontSize: 18}} />}
                         iconPosition="start"
-                        label={`Danh sách thí sinh (${participants.length})`}
+                        label={`Danh sách thí sinh (${contest.totalParticipants ?? participants.length})`}
                     />
-                    {canManage && (
+                    {(canManage || (isStudent && contest?.isRegistered)) && (
                         <Tab
                             value="submissions"
                             icon={<HistoryOutlined sx={{fontSize: 18}} />}
@@ -200,6 +269,7 @@ export const ContestDetailPage = () => {
                     problems={problems}
                     onProblemClick={handleProblemClick}
                     isUpcoming={isUpcoming}
+                    isEnded={isEnded}
                     canManage={canManage}
                     canSeeOriginalTitle={canManage && canEditContest}
                     canEditContest={canEditContest}
@@ -218,29 +288,56 @@ export const ContestDetailPage = () => {
                     searchTerm={searchTerm}
                     onSearchChange={setSearchTerm}
                     isUpcoming={isUpcoming}
-                    canManage={canManage}
+                    isEnded={isEnded}
+                    canManage={canManage && canEditContest}
+                    showUnfrozen={showUnfrozenLeaderboard}
+                    onChangeUnfrozen={setShowUnfrozenLeaderboard}
+                    onToggleFreeze={(frozen) => freezeMutation.mutate(frozen)}
+                    isTogglingFreeze={freezeMutation.isPending}
                 />
             )}
 
             {activeTab === "participants" && (
                 <ContestParticipants
                     participants={participants}
+                    totalCount={contest.totalParticipants ?? participants.length}
+                    page={participantPage}
+                    pageSize={participantPageSize}
+                    onPageChange={setParticipantPage}
+                    onPageSizeChange={setParticipantPageSize}
                     searchTerm={searchTerm}
                     onSearchChange={setSearchTerm}
                     canManage={canManage}
                     canEditContest={canEditContest}
                     onAddParticipantsClick={() => navigate(`${prefix}/contests/${contest?.slug || contest?.id}/participants/manage`)}
+                    onOpenLogs={(item) => navigate(`${prefix}/contests/${contest?.slug || contest?.id}/participants/${item.id || item.participantId}/logs`)}
                     onDisqualify={(participantId) => disqualifyMutation.mutate(participantId)}
                     onRestore={(participantId) => restoreMutation.mutate(participantId)}
                     isPrivateContest={contest.visibility === "PRIVATE"}
                 />
             )}
 
-            {activeTab === "submissions" && canManage && (
-                <ContestAllSubmissions contest={contest} />
+            {activeTab === "submissions" && (canManage || (isStudent && contest?.isRegistered)) && (
+                <ContestAllSubmissions
+                    contest={contest}
+                    canViewSourceCode={isStudent || canEditContest}
+                    isStudent={isStudent}
+                />
             )}
 
             {activeTab === "rules" && <ContestRules contest={contest} />}
+
+            <CreateContestDialog
+                open={Boolean(editTarget)}
+                contest={editTarget}
+                onClose={() => setEditTarget(null)}
+                onSuccess={(updated) => {
+                    const nextSlug = updated?.slug;
+                    if (nextSlug && nextSlug !== contest.slug) {
+                        navigate(`${prefix}/contests/${nextSlug}`, {replace: true});
+                    }
+                }}
+            />
         </Box>
     );
 };

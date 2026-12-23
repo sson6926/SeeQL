@@ -1,87 +1,85 @@
 import {DASHBOARD_ENDPOINTS} from "@constants/apiEndpoints.js";
+import {DASHBOARD_LIST_LIMITS} from "@constants/dashboardConstants.js";
+import {getRecommendations} from "@services/aiService.js";
+import {toRecommendedProblem} from "@utils/dashboard/dashboardHelpers.js";
 import {v1HttpClient} from "@utils/http/httpClient.js";
 
-const unwrap = (res) => res?.data?.data ?? res?.data ?? null;
+const readData = (result) => (result.status === "fulfilled" ? result.value.data.data : null);
+
+const settleAll = async (requests) => (await Promise.allSettled(requests)).map(readData);
 
 export const getAdminDashboardData = async () => {
+    const {ADMIN} = DASHBOARD_ENDPOINTS;
     const [
-        userStatsRes,
-        roleDistRes,
-        difficultyRes,
-        contestsRes,
-        trendsRes,
-        peakHoursRes
-    ] = await Promise.all([
-        v1HttpClient.get(DASHBOARD_ENDPOINTS.ADMIN.USER_STATS),
-        v1HttpClient.get(DASHBOARD_ENDPOINTS.ADMIN.ROLE_DISTRIBUTION),
-        v1HttpClient.get(DASHBOARD_ENDPOINTS.ADMIN.DIFFICULTY_STATS),
-        v1HttpClient.get(DASHBOARD_ENDPOINTS.ADMIN.CONTESTS),
-        v1HttpClient.get(DASHBOARD_ENDPOINTS.ADMIN.SUBMISSION_TRENDS),
-        v1HttpClient.get(DASHBOARD_ENDPOINTS.ADMIN.PEAK_HOURS)
+        userManagementStats,
+        userRoleDistribution,
+        difficultyStats,
+        systemContests,
+        submissionTrends,
+        peakHours
+    ] = await settleAll([
+        v1HttpClient.get(ADMIN.USER_STATS),
+        v1HttpClient.get(ADMIN.ROLE_DISTRIBUTION),
+        v1HttpClient.get(ADMIN.DIFFICULTY_STATS),
+        v1HttpClient.get(ADMIN.CONTESTS),
+        v1HttpClient.get(ADMIN.SUBMISSION_TRENDS),
+        v1HttpClient.get(ADMIN.PEAK_HOURS)
     ]);
 
-    return {
-        userManagementStats: unwrap(userStatsRes) || {totalUsers: 0, newThisWeek: 0, activeLearners: 0, contestParticipants: 0},
-        userRoleDistribution: unwrap(roleDistRes) || [],
-        difficultyStats: unwrap(difficultyRes) || {easy: {solved: 0, total: 0, percentage: 0}, medium: {solved: 0, total: 0, percentage: 0}, hard: {solved: 0, total: 0, percentage: 0}},
-        systemContests: unwrap(contestsRes) || [],
-        submissionTrends: unwrap(trendsRes) || {last7Days: [], last4Weeks: []},
-        peakHours: unwrap(peakHoursRes) || []
-    };
+    return {userManagementStats, userRoleDistribution, difficultyStats, systemContests, submissionTrends, peakHours};
 };
 
 export const getTeacherDashboardData = async () => {
+    const {TEACHER} = DASHBOARD_ENDPOINTS;
     const [
-        recentProblemsRes,
-        contestsRes,
-        difficultyRes,
-        errorsRes,
-        strugglingRes,
-        trendsRes
-    ] = await Promise.all([
-        v1HttpClient.get(DASHBOARD_ENDPOINTS.TEACHER.RECENT_PROBLEMS),
-        v1HttpClient.get(DASHBOARD_ENDPOINTS.TEACHER.CONTESTS),
-        v1HttpClient.get(DASHBOARD_ENDPOINTS.TEACHER.DIFFICULTY_STATS),
-        v1HttpClient.get(DASHBOARD_ENDPOINTS.TEACHER.SUBMISSION_ERRORS),
-        v1HttpClient.get(DASHBOARD_ENDPOINTS.TEACHER.STRUGGLING_PROBLEMS),
-        v1HttpClient.get(DASHBOARD_ENDPOINTS.TEACHER.SUBMISSION_TRENDS)
+        recentProblems,
+        contests,
+        difficultyStats,
+        submissionErrors,
+        strugglingProblems,
+        submissionTrends
+    ] = await settleAll([
+        v1HttpClient.get(TEACHER.RECENT_PROBLEMS),
+        v1HttpClient.get(TEACHER.CONTESTS),
+        v1HttpClient.get(TEACHER.DIFFICULTY_STATS),
+        v1HttpClient.get(TEACHER.SUBMISSION_ERRORS),
+        v1HttpClient.get(TEACHER.STRUGGLING_PROBLEMS),
+        v1HttpClient.get(TEACHER.SUBMISSION_TRENDS)
     ]);
 
-    return {
-        recentProblems: unwrap(recentProblemsRes) || [],
-        contests: unwrap(contestsRes) || [],
-        difficultyStats: unwrap(difficultyRes) || {easy: {solved: 0, total: 0, percentage: 0}, medium: {solved: 0, total: 0, percentage: 0}, hard: {solved: 0, total: 0, percentage: 0}},
-        submissionErrors: unwrap(errorsRes) || [],
-        strugglingProblems: unwrap(strugglingRes) || [],
-        submissionTrends: unwrap(trendsRes) || {last7Days: [], last4Weeks: []}
-    };
+    return {recentProblems, contests, difficultyStats, submissionErrors, strugglingProblems, submissionTrends};
 };
 
-export const getStudentDashboardData = async (year = new Date().getFullYear()) => {
-    const [
-        streakRes,
-        recommendationsRes,
-        difficultyRes,
-        topicRes,
-        contestsRes,
-        activityRes
-    ] = await Promise.all([
-        v1HttpClient.get(DASHBOARD_ENDPOINTS.STUDENT.STREAK),
-        v1HttpClient.get(DASHBOARD_ENDPOINTS.STUDENT.RECOMMENDATIONS),
-        v1HttpClient.get(DASHBOARD_ENDPOINTS.STUDENT.DIFFICULTY_PROGRESS),
-        v1HttpClient.get(DASHBOARD_ENDPOINTS.STUDENT.TOPIC_PROGRESS),
-        v1HttpClient.get(DASHBOARD_ENDPOINTS.STUDENT.UPCOMING_CONTESTS),
-        v1HttpClient.get(DASHBOARD_ENDPOINTS.STUDENT.ACTIVITY, {params: {year}})
+const getRecommendedProblems = async () => {
+    const result = await getRecommendations(DASHBOARD_LIST_LIMITS.PROBLEMS).catch(() => null);
+    if (result && !result.coldStart && result.items.length > 0) {
+        return result.items.map(toRecommendedProblem);
+    }
+    const {data} = await v1HttpClient.get(DASHBOARD_ENDPOINTS.STUDENT.RECOMMENDATIONS);
+    return data.data;
+};
+
+export const getStudentDashboardData = async () => {
+    const {STUDENT} = DASHBOARD_ENDPOINTS;
+    const [[streak, difficultyStats, topicProgress, upcomingContests], recommendedProblems] = await Promise.all([
+        settleAll([
+            v1HttpClient.get(STUDENT.STREAK),
+            v1HttpClient.get(STUDENT.DIFFICULTY_PROGRESS),
+            v1HttpClient.get(STUDENT.TOPIC_PROGRESS),
+            v1HttpClient.get(STUDENT.UPCOMING_CONTESTS)
+        ]),
+        getRecommendedProblems().catch(() => null)
     ]);
 
-    const activity = unwrap(activityRes);
+    return {streak, recommendedProblems, difficultyStats, topicProgress, upcomingContests};
+};
 
-    return {
-        streak: unwrap(streakRes) || {currentStreak: 0, longestStreak: 0, totalSolved: 0, weekDays: []},
-        recommendedProblems: unwrap(recommendationsRes) || [],
-        difficultyStats: unwrap(difficultyRes) || {easy: {solved: 0, total: 0, percentage: 0}, medium: {solved: 0, total: 0, percentage: 0}, hard: {solved: 0, total: 0, percentage: 0}},
-        topicProgress: unwrap(topicRes) || [],
-        upcomingContests: unwrap(contestsRes) || [],
-        heatmapWeeks: activity?.heatmapWeeks || []
-    };
+export const getStudentActivity = async (year) => {
+    const {data} = await v1HttpClient.get(DASHBOARD_ENDPOINTS.STUDENT.ACTIVITY, {params: {year}});
+    return data.data;
+};
+
+export const getStudentTopicProgress = async () => {
+    const {data} = await v1HttpClient.get(DASHBOARD_ENDPOINTS.STUDENT.TOPIC_PROGRESS);
+    return data.data;
 };

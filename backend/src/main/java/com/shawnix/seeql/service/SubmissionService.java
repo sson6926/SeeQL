@@ -77,6 +77,7 @@ public class SubmissionService {
     private final ContestParticipantRepository contestParticipantRepository;
     private final ProblemDialectRepository problemDialectRepository;
     private final ApplicationEventPublisher eventPublisher;
+    private final ContestClock contestClock;
 
     @Transactional
     public SubmissionResponse create(
@@ -167,7 +168,8 @@ public class SubmissionService {
                 .findByContest_SlugAndLabelIgnoreCaseAndContest_DeletedAtIsNullAndProblem_DeletedAtIsNull(contestSlug, label)
                 .orElseThrow(() -> new AppException(ErrorCode.CONTEST_PROBLEM_NOT_FOUND));
         Contest contest = contestProblem.getContest();
-        if (contest.getStatus() != ContestStatus.ONGOING) {
+        // Xét theo giờ thật, không chờ job đồng bộ status
+        if (contestClock.currentStatus(contest) != ContestStatus.ONGOING) {
             throw new AppException(ErrorCode.CONTEST_NOT_ONGOING);
         }
         var participant = contestParticipantRepository.findParticipant(contest.getId(), authenticatedUser.id())
@@ -224,27 +226,19 @@ public class SubmissionService {
             Pageable pageable
     ) {
         validatePageable(pageable);
-        boolean isStaff = authenticatedUser.roles() != null && authenticatedUser.roles().stream()
-                .anyMatch(r -> r.equalsIgnoreCase("ADMIN") || r.equalsIgnoreCase("TEACHER"));
+        boolean isAdmin = authenticatedUser.roles() != null && authenticatedUser.roles().stream()
+                .anyMatch(r -> r.equalsIgnoreCase("ADMIN"));
+        boolean isTeacherOnly = !isAdmin && authenticatedUser.roles() != null && authenticatedUser.roles().stream()
+                .anyMatch(r -> r.equalsIgnoreCase("TEACHER"));
 
-        Page<Submission> submissionPage;
-        if (problemId != null) {
-            if (isStaff) {
-                submissionPage = submissionRepository.findByProblem_IdAndKind(problemId, submissionKind, pageable);
-            } else {
-                submissionPage = submissionRepository.findByProblem_IdAndUser_IdAndKind(problemId, authenticatedUser.id(), submissionKind, pageable);
-            }
-        } else {
-            submissionPage = submissionRepository.findByUser_IdAndKind(authenticatedUser.id(), submissionKind, pageable);
-        }
+        Long userIdFilter = (!isAdmin && !isTeacherOnly) ? authenticatedUser.id() : null;
+        Long teacherIdFilter = isTeacherOnly ? authenticatedUser.id() : null;
 
-        return PaginationResponse.from(submissionPage, submission -> {
-            String sql = null;
-            try {
-                sql = minioService.readText(submission.getSqlQueryKey());
-            } catch (Exception ignored) {}
-            return SubmissionResponse.from(submission, null, sql);
-        });
+        Page<Submission> submissionPage = submissionRepository.searchPracticeHistory(
+                problemId, submissionKind, userIdFilter, teacherIdFilter, pageable
+        );
+
+        return PaginationResponse.from(submissionPage, submission -> SubmissionResponse.from(submission, null));
     }
 
     @Transactional(readOnly = true)

@@ -1,5 +1,7 @@
 package com.shawnix.seeql.judge;
 
+import com.shawnix.seeql.util.ApplicationTime;
+
 import com.shawnix.seeql.dto.response.submission.SubmissionResponse;
 import com.shawnix.seeql.repository.SubmissionRepository;
 import com.shawnix.seeql.service.SubmissionResultCache;
@@ -13,7 +15,6 @@ import org.springframework.transaction.support.TransactionTemplate;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDateTime;
-import java.time.ZoneOffset;
 import java.util.List;
 
 @Component
@@ -32,7 +33,7 @@ public class JudgeMaintenance {
     // Tìm các bản ghi submit quá 15p chưa hoàn thành thì sẽ update là fail
     @Scheduled(fixedDelay = 60000)
     public void failStaleSubmissions() {
-        LocalDateTime staleBefore = LocalDateTime.now(ZoneOffset.UTC).minusMinutes(staleMinutes);
+        LocalDateTime staleBefore = LocalDateTime.now(ApplicationTime.ZONE).minusMinutes(staleMinutes);
         List<Long> staleIds = submissionRepository.findStaleSubmissionIds(staleBefore);
         if (staleIds.isEmpty()) {
             return;
@@ -47,7 +48,7 @@ public class JudgeMaintenance {
                 submission.setStatus(com.shawnix.seeql.enums.SubmissionStatus.INTERNAL_SERVER_ERROR);
                 submission.setVerdict(null);
                 submission.setErrorMessage("Judge did not finish before the timeout");
-                submission.setFinishedAt(LocalDateTime.now(ZoneOffset.UTC));
+                submission.setFinishedAt(LocalDateTime.now(ApplicationTime.ZONE));
                 submissionResultCache.putAfterCommit(SubmissionResponse.from(submission, null));
             }
         });

@@ -1,51 +1,23 @@
 import {useCallback, useMemo, useState} from "react";
 import {useQuery} from "@tanstack/react-query";
 import {getSubmissions} from "@services/submissionService.js";
-import {getProblems} from "@services/problemService.js";
 
 export const useSubmissionList = () => {
     const [page, setPage] = useState(0);
     const [rowsPerPage, setRowsPerPage] = useState(20);
-    const [selectedProblemId, setSelectedProblemId] = useState("");
     const [selectedSubmission, setSelectedSubmission] = useState(null);
     const [isDetailOpen, setIsDetailOpen] = useState(false);
 
-    const {data: problemsData} = useQuery({
-        queryKey: ["problems", "submission-filter"],
-        queryFn: () => getProblems({page: 0, size: 100})
-    });
-
-    const problemsList = useMemo(() => {
-        const raw = problemsData?.data?.content || problemsData?.content || problemsData?.data || [];
-        return Array.isArray(raw) ? raw : [];
-    }, [problemsData]);
-
-    const problemsMap = useMemo(() => {
-        const map = new Map();
-        problemsList.forEach((p) => {
-            if (p.id != null) {
-                map.set(Number(p.id), p.title || p.slug);
-                map.set(String(p.id), p.title || p.slug);
-            }
-        });
-        return map;
-    }, [problemsList]);
-
-    const queryParams = useMemo(() => {
-        const params = {
-            page,
-            size: rowsPerPage,
-            sort: "id,desc"
-        };
-        if (selectedProblemId) {
-            params.problemId = Number(selectedProblemId);
-        }
-        return params;
-    }, [page, rowsPerPage, selectedProblemId]);
+    const queryParams = useMemo(() => ({
+        page,
+        size: rowsPerPage,
+        sort: "id,desc"
+    }), [page, rowsPerPage]);
 
     const {data: submissionsData, isLoading, refetch} = useQuery({
         queryKey: ["submissions", queryParams],
-        queryFn: () => getSubmissions(queryParams)
+        queryFn: () => getSubmissions(queryParams),
+        refetchInterval: 10000
     });
 
     const paginationData = submissionsData?.data || submissionsData || {};
@@ -69,11 +41,6 @@ export const useSubmissionList = () => {
         setPage(0);
     }, []);
 
-    const handleProblemChange = useCallback((id) => {
-        setSelectedProblemId(id);
-        setPage(0);
-    }, []);
-
     const handleOpenDetail = useCallback((sub) => {
         setSelectedSubmission(sub);
         setIsDetailOpen(true);
@@ -90,12 +57,6 @@ export const useSubmissionList = () => {
             isLoading,
             refetch
         },
-        filters: {
-            selectedProblemId,
-            onProblemChange: handleProblemChange,
-            problemsList
-        },
-        problemsMap,
         pagination: {
             page,
             rowsPerPage,

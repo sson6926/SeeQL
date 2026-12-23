@@ -27,6 +27,10 @@ export const CandidateBankPanel = ({
     onToggleUser,
     onAddSelected
 }) => {
+    const selectedOnPageCount = filteredAvailableStudents.filter((u) => selectedUserIds.has(u.id)).length;
+    const allOnPageSelected = filteredAvailableStudents.length > 0 && selectedOnPageCount === filteredAvailableStudents.length;
+    const someOnPageSelected = selectedOnPageCount > 0 && selectedOnPageCount < filteredAvailableStudents.length;
+
     return (
         <Card
             elevation={0}
@@ -110,8 +114,8 @@ export const CandidateBankPanel = ({
                     <Box sx={{display: "flex", alignItems: "center", px: 1, py: 0.5, borderBottom: "1px solid", borderColor: "divider"}}>
                         <Checkbox
                             size="small"
-                            checked={selectedUserIds.size === filteredAvailableStudents.length && filteredAvailableStudents.length > 0}
-                            indeterminate={selectedUserIds.size > 0 && selectedUserIds.size < filteredAvailableStudents.length}
+                            checked={allOnPageSelected}
+                            indeterminate={someOnPageSelected}
                             onChange={onToggleAll}
                         />
                         <Typography variant="caption" sx={{fontWeight: 700, color: "text.secondary"}}>

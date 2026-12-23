@@ -14,10 +14,4 @@ public final class ProblemSlug {
                 .replaceAll("^-+|-+$", "");
     }
 
-    public static String fromTitle(String title, Long id) {
-        String base = normalize(title);
-        if (base.isEmpty()) base = "problem";
-        if (base.length() > 240) base = base.substring(0, 240).replaceAll("-+$", "");
-        return base + "-" + id;
-    }
 }

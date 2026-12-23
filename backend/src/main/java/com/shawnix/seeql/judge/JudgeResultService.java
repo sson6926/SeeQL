@@ -1,5 +1,7 @@
 package com.shawnix.seeql.judge;
 
+import com.shawnix.seeql.util.ApplicationTime;
+
 import com.shawnix.seeql.dto.response.submission.SubmissionResponse;
 import com.shawnix.seeql.entity.ContestProblem;
 import com.shawnix.seeql.entity.ContestProblemResult;
@@ -10,13 +12,13 @@ import com.shawnix.seeql.enums.SubmissionStatus;
 import com.shawnix.seeql.enums.Verdict;
 import com.shawnix.seeql.repository.ContestProblemResultRepository;
 import com.shawnix.seeql.repository.SubmissionRepository;
+import com.shawnix.seeql.service.ContestScoring;
 import com.shawnix.seeql.service.SubmissionResultCache;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
-import java.time.ZoneOffset;
 import java.util.Objects;
 
 @Service
@@ -52,7 +54,7 @@ public class JudgeResultService {
         submission.setExecutionTimeMs(result.executionTimeMs());
         submission.setPassedCount(result.passedCount());
         submission.setErrorMessage(truncate(result.errorMessage()));
-        submission.setFinishedAt(LocalDateTime.now(ZoneOffset.UTC));
+        submission.setFinishedAt(LocalDateTime.now(ApplicationTime.ZONE));
         updateContestProblemResult(submission);
         submissionResultCache.putAfterCommit(SubmissionResponse.from(submission, result.cases()));
     }
@@ -76,17 +78,16 @@ public class JudgeResultService {
                         .build());
 
         cpr.setAttemptCount((cpr.getAttemptCount() == null ? 0 : cpr.getAttemptCount()) + 1);
-        cpr.setLastSubmitAt(submission.getFinishedAt() != null ? submission.getFinishedAt() : LocalDateTime.now(ZoneOffset.UTC));
+        cpr.setLastSubmitAt(submission.getFinishedAt() != null ? submission.getFinishedAt() : LocalDateTime.now(ApplicationTime.ZONE));
 
         boolean isAccepted = submission.getVerdict() == Verdict.ACCEPTED;
+        int problemPoints = ContestScoring.resolveProblemPoints(cp);
+        int submissionScore = ContestScoring.score(submission, problemPoints);
         if (isAccepted || Boolean.TRUE.equals(cpr.getAccepted())) {
             cpr.setAccepted(true);
-            int problemPoints = cp.getPoint() != null ? cp.getPoint() : 0;
-            cpr.setBestScore(Math.max(cpr.getBestScore() != null ? cpr.getBestScore() : 0, problemPoints));
-        } else if (submission.getPassedCount() != null && submission.getTotalCount() != null && submission.getTotalCount() > 0) {
-            int problemPoints = cp.getPoint() != null ? cp.getPoint() : 0;
-            int partialScore = (submission.getPassedCount() * problemPoints) / submission.getTotalCount();
-            cpr.setBestScore(Math.max(cpr.getBestScore() != null ? cpr.getBestScore() : 0, partialScore));
+            cpr.setBestScore(Math.max(cpr.getBestScore() != null ? cpr.getBestScore() : 0, Math.max(submissionScore, problemPoints)));
+        } else if (submissionScore > 0) {
+            cpr.setBestScore(Math.max(cpr.getBestScore() != null ? cpr.getBestScore() : 0, submissionScore));
         }
 
         contestProblemResultRepository.save(cpr);

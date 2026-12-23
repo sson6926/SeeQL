@@ -81,6 +81,9 @@ export const NotificationsButton = () => {
                         sx: {
                             width: {xs: 300, sm: 360},
                             maxHeight: 420,
+                            display: "flex",
+                            flexDirection: "column",
+                            overflow: "hidden",
                             borderRadius: 1.5,
                             border: "1px solid",
                             borderColor: "divider",
@@ -92,10 +95,18 @@ export const NotificationsButton = () => {
                                     : "0 10px 30px rgba(0, 0, 0, 0.08)",
                             mt: 1
                         }
+                    },
+                    list: {
+                        sx: {
+                            p: 0,
+                            display: "flex",
+                            flexDirection: "column",
+                            maxHeight: 420
+                        }
                     }
                 }}
             >
-                <Box sx={{px: 2, py: 1.5, display: "flex", justifyContent: "space-between", alignItems: "center"}}>
+                <Box sx={{px: 2, py: 1.5, display: "flex", justifyContent: "space-between", alignItems: "center", flexShrink: 0}}>
                     <Typography variant="subtitle2" sx={{fontWeight: 600, lineHeight: 1.2}}>
                         Thông báo
                     </Typography>
@@ -107,42 +118,44 @@ export const NotificationsButton = () => {
                 </Box>
                 <Divider />
 
-                {notifications.length === 0 ? (
-                    <Box sx={{p: 3, textAlign: "center"}}>
-                        <Typography variant="body2" sx={{color: "text.secondary"}}>
-                            Bạn chưa có thông báo nào.
-                        </Typography>
-                    </Box>
-                ) : (
-                    notifications.map((n) => (
-                        <MenuItem
-                            key={n.id}
-                            onClick={() => handleClickItem(n)}
-                            sx={{
-                                py: 1.25,
-                                px: 2,
-                                display: "flex",
-                                flexDirection: "column",
-                                alignItems: "flex-start",
-                                backgroundColor: n.read ? "transparent" : "action.hover",
-                                borderBottom: "1px solid",
-                                borderColor: "divider",
-                                whiteSpace: "normal",
-                                "&:last-child": {borderBottom: "none"}
-                            }}
-                        >
-                            <Typography variant="body2" sx={{fontWeight: n.read ? 400 : 600, mb: 0.35}}>
-                                {n.message}
+                <Box sx={{flex: 1, minHeight: 0, overflowY: "auto"}}>
+                    {notifications.length === 0 ? (
+                        <Box sx={{p: 3, textAlign: "center"}}>
+                            <Typography variant="body2" sx={{color: "text.secondary"}}>
+                                Bạn chưa có thông báo nào.
                             </Typography>
-                            <Typography variant="caption" sx={{color: "text.secondary", fontSize: "0.75rem"}}>
-                                {dayjs(n.createdAt).format("DD/MM/YYYY HH:mm")}
-                            </Typography>
-                        </MenuItem>
-                    ))
-                )}
+                        </Box>
+                    ) : (
+                        notifications.map((n) => (
+                            <MenuItem
+                                key={n.id}
+                                onClick={() => handleClickItem(n)}
+                                sx={{
+                                    py: 1.25,
+                                    px: 2,
+                                    display: "flex",
+                                    flexDirection: "column",
+                                    alignItems: "flex-start",
+                                    backgroundColor: n.read ? "transparent" : "action.hover",
+                                    borderBottom: "1px solid",
+                                    borderColor: "divider",
+                                    whiteSpace: "normal",
+                                    "&:last-child": {borderBottom: "none"}
+                                }}
+                            >
+                                <Typography variant="body2" sx={{fontWeight: n.read ? 400 : 600, mb: 0.35}}>
+                                    {n.message}
+                                </Typography>
+                                <Typography variant="caption" sx={{color: "text.secondary", fontSize: "0.75rem"}}>
+                                    {dayjs(n.createdAt).format("DD/MM/YYYY HH:mm")}
+                                </Typography>
+                            </MenuItem>
+                        ))
+                    )}
+                </Box>
 
                 <Divider />
-                <Box sx={{p: 1, textAlign: "center"}}>
+                <Box sx={{p: 1, textAlign: "center", flexShrink: 0}}>
                     <Button
                         fullWidth
                         size="small"

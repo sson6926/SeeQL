@@ -13,3 +13,7 @@ data/
 *.db-shm
 *.db-wal
 *.log
+.test-tmp*/
+.test-artifacts/
+build/
+*.egg-info/

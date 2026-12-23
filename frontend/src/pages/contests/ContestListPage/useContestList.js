@@ -7,15 +7,14 @@ import {useAuth} from "@hooks/auth/useAuth.js";
 import {USER_ROLES} from "@constants/userRoles.js";
 import {getProblemRoutePrefix} from "@utils/problem/problemHelpers.js";
 import {
-    deleteContest,
     getAdminContestById,
     getAdminContests,
     getContestParticipants,
     getPublicContests,
-    registerContest,
-    updateContest
+    registerContest
 } from "@services/contestService.js";
 import {getEffectiveContestStatus} from "@hooks/contest/useContestTimer.js";
+import {useContestManageMutations} from "@hooks/contest/useContestManageMutations.js";
 
 export const useContestList = () => {
     const location = useLocation();
@@ -32,6 +31,7 @@ export const useContestList = () => {
     const [statusFilter, setStatusFilter] = useState("ALL");
     const [modeFilter, setModeFilter] = useState("ALL");
     const [visibilityFilter, setVisibilityFilter] = useState("ALL");
+    const [onlyMine, setOnlyMine] = useState(false);
     const [searchTerm, setSearchTerm] = useState("");
     const [createOpen, setCreateOpen] = useState(false);
     const [editTarget, setEditTarget] = useState(null);
@@ -47,13 +47,14 @@ export const useContestList = () => {
         visibilityFilter !== "ALL";
 
     const {data: apiData, isLoading} = useQuery({
-        queryKey: ["contests", isManagementRoute ? "admin" : "public", user?.id, isClientFiltered ? "CLIENT_FILTER" : statusFilter, searchTerm, isClientFiltered ? 0 : page, isClientFiltered ? 200 : rowsPerPage],
+        queryKey: ["contests", isManagementRoute ? "admin" : "public", user?.id, onlyMine, isClientFiltered ? "CLIENT_FILTER" : statusFilter, searchTerm, isClientFiltered ? 0 : page, isClientFiltered ? 200 : rowsPerPage],
         queryFn: () => {
             const params = {
                 page: isClientFiltered ? 0 : page,
                 size: isClientFiltered ? 200 : rowsPerPage,
                 ...(searchTerm.trim() ? {keyword: searchTerm.trim()} : {}),
-                ...(statusFilter === "CANCELLED" ? {status: "CANCELLED"} : {})
+                ...(statusFilter === "CANCELLED" ? {status: "CANCELLED"} : {}),
+                ...(isManagementRoute && onlyMine ? {mine: true} : {})
             };
             return isManagementRoute ? getAdminContests(params) : getPublicContests(params);
         }
@@ -142,7 +143,7 @@ export const useContestList = () => {
     });
 
     const statusCounts = useMemo(() => {
-        const counts = {ALL: contestList.length, ONGOING: 0, UPCOMING: 0, FINISHED: 0, CANCELLED: 0};
+        const counts = {ALL: contestList.length, ONGOING: 0, UPCOMING: 0, ENDED: 0, CANCELLED: 0};
         contestList.forEach((c) => {
             if (counts[c.status] !== undefined) counts[c.status] += 1;
         });
@@ -248,48 +249,7 @@ export const useContestList = () => {
         });
     };
 
-    const cancelMutation = useMutation({
-        mutationFn: async (contest) => {
-            let detail = contest;
-            try {
-                const res = await getAdminContestById(contest.id);
-                if (res?.data) detail = res.data;
-            } catch {
-                // fallback to summary fields
-            }
-            return updateContest(contest.id, {
-                title: detail.title,
-                slug: detail.slug,
-                description: detail.description || null,
-                mode: detail.mode,
-                status: "CANCELLED",
-                visibility: detail.visibility,
-                password: null,
-                startTime: dayjs(detail.startTime).format("YYYY-MM-DDTHH:mm:ss"),
-                endTime: dayjs(detail.endTime).format("YYYY-MM-DDTHH:mm:ss"),
-                freezeTime: detail.freezeTime ? dayjs(detail.freezeTime).format("YYYY-MM-DDTHH:mm:ss") : null
-            });
-        },
-        onSuccess: () => {
-            enqueueSnackbar("Đã hủy kỳ thi.", {variant: "success"});
-            queryClient.invalidateQueries({queryKey: ["contests"]});
-            queryClient.invalidateQueries({queryKey: ["contest"]});
-        },
-        onError: (err) => {
-            enqueueSnackbar(err?.response?.data?.message || "Không thể hủy kỳ thi.", {variant: "error"});
-        }
-    });
-
-    const deleteMutation = useMutation({
-        mutationFn: (contestId) => deleteContest(contestId),
-        onSuccess: () => {
-            enqueueSnackbar("Đã xóa kỳ thi.", {variant: "success"});
-            queryClient.invalidateQueries({queryKey: ["contests"]});
-        },
-        onError: (err) => {
-            enqueueSnackbar(err?.response?.data?.message || "Không thể xóa kỳ thi.", {variant: "error"});
-        }
-    });
+    const {cancelMutation, deleteMutation} = useContestManageMutations();
 
     const handleEditClick = async (contest) => {
         try {
@@ -322,6 +282,11 @@ export const useContestList = () => {
         setModeFilter: handleModeFilterChange,
         visibilityFilter,
         setVisibilityFilter: handleVisibilityFilterChange,
+        onlyMine,
+        setOnlyMine: (val) => {
+            setOnlyMine(Boolean(val));
+            setPage(0);
+        },
         searchTerm,
         setSearchTerm: handleSearchChange,
         createOpen,

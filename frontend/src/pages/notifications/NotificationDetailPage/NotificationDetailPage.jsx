@@ -2,7 +2,7 @@ import {useEffect} from "react";
 import {useLocation, useNavigate, useParams} from "react-router-dom";
 import {useMutation, useQuery, useQueryClient} from "@tanstack/react-query";
 import {Box, Button, Card, CircularProgress, Divider, Typography} from "@mui/material";
-import {ArrowBack, EmojiEventsOutlined, NotificationsOutlined} from "@mui/icons-material";
+import {ArrowBack, NotificationsOutlined} from "@mui/icons-material";
 import {TagBadge} from "@ui/badge/TagBadge.jsx";
 import {useDocumentTitle} from "@hooks/useDocumentTitle.js";
 import {getNotifications, markNotificationRead} from "@services/notificationService.js";
@@ -105,20 +105,9 @@ export const NotificationDetailPage = () => {
 
                     <Divider sx={{mb: 2.5}} />
 
-                    <Typography variant="body1" sx={{lineHeight: 1.7, color: "text.primary", mb: 3}}>
+                    <Typography variant="body2" sx={{lineHeight: 1.7, color: "text.primary"}}>
                         {notification.message}
                     </Typography>
-
-                    {notification.contestSlug && (
-                        <Button
-                            variant="contained"
-                            startIcon={<EmojiEventsOutlined />}
-                            onClick={() => navigate(`/contests/${notification.contestSlug}`)}
-                            sx={{textTransform: "none", fontWeight: 700, borderRadius: 1.5}}
-                        >
-                            Xem kỳ thi liên quan
-                        </Button>
-                    )}
                 </Card>
             )}
         </Box>

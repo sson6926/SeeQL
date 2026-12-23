@@ -1,101 +1,44 @@
 import {useNavigate} from "react-router-dom";
 import {Box, Button, Typography} from "@mui/material";
 import {AccessTimeOutlined, ChevronRight, EmojiEventsOutlined, PeopleOutlineOutlined} from "@mui/icons-material";
-import {STUDENT_PATHS, TEACHER_PATHS} from "@constants/routePaths.js";
+import {
+    CONTEST_STATUS_HAPPENING,
+    DASHBOARD_CONTEST_PATHS,
+    DASHBOARD_LIST_MAX_HEIGHT,
+    DASHBOARD_MESSAGES,
+    DASHBOARD_ROLES
+} from "@constants/dashboardConstants.js";
 import {TagBadge} from "@ui/badge/TagBadge.jsx";
+import {DashboardCard} from "@ui/card/DashboardCard.jsx";
+import {CardEmptyState} from "@ui/card/CardEmptyState.jsx";
 
-export const DashboardContestsCard = ({
-    contests = [],
-    role = "student",
-    title = "Kỳ thi đang và sắp diễn ra"
-}) => {
+export const DashboardContestsCard = ({contests, role}) => {
     const navigate = useNavigate();
-    const isTeacher = role === "teacher";
-    const isStudent = role === "student";
-
-    const allContestsPath = isTeacher ? TEACHER_PATHS.CONTESTS : STUDENT_PATHS.CONTESTS;
-    const displayContests = contests.slice(0, 6);
-
-    const handleActionClick = (contestId, isHappening) => {
-        if (isTeacher) {
-            navigate(`${TEACHER_PATHS.CONTESTS}/${contestId}`);
-        } else if (isStudent && isHappening) {
-            navigate(`${STUDENT_PATHS.CONTESTS}/${contestId}`);
-        } else {
-            navigate(`${STUDENT_PATHS.CONTESTS}/${contestId}`);
-        }
-    };
+    const contestsPath = DASHBOARD_CONTEST_PATHS[role];
+    const isStudent = role === DASHBOARD_ROLES.STUDENT;
 
     return (
-        <Box
-            sx={{
-                p: {xs: 2, sm: 2.5},
-                borderRadius: 1.5,
-                border: "1px solid",
-                borderColor: "divider",
-                backgroundColor: "background.paper",
-                backgroundImage: "none",
-                width: "100%",
-                height: "100%",
-                display: "flex",
-                flexDirection: "column",
-                gap: 2
-            }}
+        <DashboardCard
+            icon={<EmojiEventsOutlined sx={{color: "warning.main", fontSize: 22}} />}
+            title="Kỳ thi đang và sắp diễn ra"
+            viewAllPath={contestsPath}
         >
-            <Box
-                sx={{
-                    display: "flex",
-                    flexDirection: {xs: "column", lg: "row"},
-                    justifyContent: "space-between",
-                    alignItems: {xs: "flex-start", lg: "center"},
-                    gap: 1
-                }}
-            >
-                <Box sx={{display: "flex", alignItems: "center", gap: 1}}>
-                    <EmojiEventsOutlined sx={{color: "warning.main", fontSize: 22, flexShrink: 0}} />
-                    <Typography variant="subtitle1" sx={{fontWeight: 700, whiteSpace: "nowrap"}}>
-                        {title}
-                    </Typography>
-                </Box>
-                <Button
-                    size="small"
-                    onClick={() => navigate(allContestsPath)}
-                    endIcon={<ChevronRight sx={{fontSize: "1rem"}} />}
-                    sx={{
-                        textTransform: "none",
-                        fontWeight: 600,
-                        fontSize: "0.8125rem",
-                        color: "primary.main",
-                        p: 0,
-                        minWidth: "auto",
-                        whiteSpace: "nowrap",
-                        "&:hover": {backgroundColor: "transparent", color: "primary.light"}
-                    }}
-                >
-                    Xem tất cả
-                </Button>
-            </Box>
-
+            {contests === null && <CardEmptyState isError />}
+            {contests?.length === 0 && <CardEmptyState message={DASHBOARD_MESSAGES.NO_CONTESTS} />}
             <Box
                 sx={{
                     display: "flex",
                     flexDirection: "column",
                     gap: 1.25,
-                    maxHeight: 250,
+                    maxHeight: DASHBOARD_LIST_MAX_HEIGHT,
                     overflowY: "auto",
-                    pr: 0.5,
-                    "&::-webkit-scrollbar": {width: 4},
-                    "&::-webkit-scrollbar-track": {backgroundColor: "transparent"},
-                    "&::-webkit-scrollbar-thumb": {
-                        backgroundColor: "rgba(148, 163, 184, 0.3)",
-                        borderRadius: 99,
-                        "&:hover": {backgroundColor: "rgba(148, 163, 184, 0.6)"}
-                    }
+                    pr: 0.5
                 }}
             >
-                {displayContests.map((contest) => {
-                    const isHappening = contest.status === "HAPPENING";
-                    const actionLabel = isHappening ? (isTeacher ? "Giám sát" : "Vào thi") : "Chi tiết";
+                {contests?.map((contest) => {
+                    const isHappening = contest.status === CONTEST_STATUS_HAPPENING;
+                    const timeColor = isHappening ? "success.main" : "text.secondary";
+                    const happeningLabel = isStudent ? "Vào thi" : "Giám sát";
 
                     return (
                         <Box
@@ -113,42 +56,35 @@ export const DashboardContestsCard = ({
                                 flexShrink: 0
                             }}
                         >
-                            <Box sx={{minWidth: 0, flex: 1, width: "100%", pr: {sm: 2}}}>
+                            <Box sx={{minWidth: 0, flex: 1, width: "100%"}}>
                                 <Box sx={{display: "flex", alignItems: "center", gap: 1, mb: 0.5, flexWrap: "wrap"}}>
-                                    <TagBadge color={isHappening ? "success" : "info"} size="small" sx={{whiteSpace: "nowrap"}}>
-                                        {isHappening ? "Đang diễn ra" : "Sắp diễn ra"}
+                                    <TagBadge color={isHappening ? "success" : "info"} size="small">
+                                        {contest.statusLabel}
                                     </TagBadge>
-                                    <Typography variant="caption" sx={{color: "text.secondary", whiteSpace: "nowrap"}}>
+                                    <Typography variant="caption" sx={{color: "text.secondary"}}>
                                         {contest.duration}
                                     </Typography>
                                 </Box>
-
                                 <Typography variant="body2" sx={{fontWeight: 700, mb: 0.5}} noWrap>
                                     {contest.title}
                                 </Typography>
-
                                 <Box sx={{display: "flex", alignItems: "center", gap: 1.5, flexWrap: "wrap"}}>
-                                    <Box sx={{display: "flex", alignItems: "center", gap: 0.5}}>
-                                        <AccessTimeOutlined sx={{fontSize: "0.95rem", color: isHappening ? "success.main" : "text.secondary"}} />
-                                        <Typography variant="caption" sx={{color: isHappening ? "success.main" : "text.secondary", fontWeight: isHappening ? 600 : 400, whiteSpace: "nowrap"}}>
-                                            {contest.timeInfo || contest.startTime || contest.endTime}
-                                        </Typography>
-                                    </Box>
-                                    <Box sx={{display: "flex", alignItems: "center", gap: 0.5}}>
-                                        <PeopleOutlineOutlined sx={{fontSize: "0.95rem", color: "text.secondary"}} />
-                                        <Typography variant="caption" sx={{color: "text.secondary", whiteSpace: "nowrap"}}>
-                                            {contest.participantsCount || contest.totalStudents} thí sinh
-                                        </Typography>
-                                    </Box>
+                                    <Typography variant="caption" sx={{display: "flex", alignItems: "center", gap: 0.5, color: timeColor, fontWeight: isHappening ? 600 : 400}}>
+                                        <AccessTimeOutlined sx={{fontSize: "0.95rem"}} />
+                                        {contest.timeInfo}
+                                    </Typography>
+                                    <Typography variant="caption" sx={{display: "flex", alignItems: "center", gap: 0.5, color: "text.secondary"}}>
+                                        <PeopleOutlineOutlined sx={{fontSize: "0.95rem"}} />
+                                        {contest.participantsCount} thí sinh
+                                    </Typography>
                                 </Box>
                             </Box>
-
                             <Button
                                 size="small"
                                 variant={isHappening ? "contained" : "outlined"}
                                 color={isHappening ? "primary" : "inherit"}
                                 endIcon={<ChevronRight sx={{fontSize: "1rem"}} />}
-                                onClick={() => handleActionClick(contest.id, isHappening)}
+                                onClick={() => navigate(`${contestsPath}/${contest.slug}`)}
                                 sx={{
                                     borderRadius: 1,
                                     textTransform: "none",
@@ -156,19 +92,17 @@ export const DashboardContestsCard = ({
                                     boxShadow: "none",
                                     py: 0.5,
                                     px: 1.5,
-                                    fontSize: "0.8125rem",
                                     whiteSpace: "nowrap",
                                     flexShrink: 0,
-                                    alignSelf: {xs: "flex-end", sm: "center"},
-                                    ml: {sm: 1}
+                                    alignSelf: {xs: "flex-end", sm: "center"}
                                 }}
                             >
-                                {actionLabel}
+                                {isHappening ? happeningLabel : "Chi tiết"}
                             </Button>
                         </Box>
                     );
                 })}
             </Box>
-        </Box>
+        </DashboardCard>
     );
 };

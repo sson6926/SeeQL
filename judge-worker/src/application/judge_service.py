@@ -15,8 +15,8 @@ from domain.models import (
     JudgeJob,
     JudgeResult,
     JudgeTestCase,
+    Sandbox,
 )
-from infrastructure.database.mysql_sandbox import Sandbox
 
 logger = logging.getLogger(__name__)
 
@@ -87,7 +87,6 @@ class JudgeService:
     ) -> JudgeResult:
         case_results: list[CaseResult] = []
         passed_cases = 0
-        execution_time_ms = 0
 
         for test_case in test_cases:
             self._sandbox_manager.truncate(sandbox)
@@ -100,12 +99,18 @@ class JudgeService:
                 sandbox, test_case, user_sql, job.time_limit_ms, expected
             )
             case_results.append(case_result)
-            execution_time_ms += case_result.execution_time_ms
 
             if case_result.verdict is Verdict.ACCEPTED:
                 passed_cases += 1
             elif case_result.verdict is not Verdict.WRONG_ANSWER:
                 break
+
+        timed_ms = [
+            case.execution_time_ms
+            for case in case_results
+            if case.verdict in (Verdict.ACCEPTED, Verdict.WRONG_ANSWER)
+        ]
+        execution_time_ms = round(sum(timed_ms) / len(timed_ms)) if timed_ms else 0
 
         verdict = self._aggregate_verdict(case_results, passed_cases, len(test_cases))
         error_message = next(

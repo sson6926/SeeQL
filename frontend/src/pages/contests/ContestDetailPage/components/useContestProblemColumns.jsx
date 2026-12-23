@@ -16,6 +16,7 @@ export const useContestProblemColumns = ({
     isStudent,
     isDisqualified,
     isUpcoming = false,
+    isEnded = false,
     canManage,
     onProblemClick,
     onOpenMenu
@@ -44,25 +45,27 @@ export const useContestProblemColumns = ({
             sortable: false,
             render: (p) => (
                 <Typography variant="body2" sx={{fontWeight: 600, color: "text.primary"}}>
-                    {canSeeOriginalTitle ? p.title : `Bài ${p.code || p.label}`}
+                    {canSeeOriginalTitle ? p.title : p.label}
                 </Typography>
             )
         });
 
-        cols.push({
-            id: "difficulty",
-            label: "Độ khó",
-            sortable: false,
-            minWidth: 140,
-            render: (p) => {
-                const diffProps = getDifficultyTagProps(p.difficulty);
-                return (
-                    <TagBadge color={diffProps.color} size="small">
-                        {diffProps.label}
-                    </TagBadge>
-                );
-            }
-        });
+        if (!isStudent) {
+            cols.push({
+                id: "difficulty",
+                label: "Độ khó",
+                sortable: false,
+                minWidth: 140,
+                render: (p) => {
+                    const diffProps = getDifficultyTagProps(p.difficulty);
+                    return (
+                        <TagBadge color={diffProps.color} size="small">
+                            {diffProps.label}
+                        </TagBadge>
+                    );
+                }
+            });
+        }
 
         cols.push({
             id: "score",
@@ -194,7 +197,7 @@ export const useContestProblemColumns = ({
                                 whiteSpace: "nowrap"
                             }}
                         >
-                            Vào làm
+                            {isEnded ? "Xem đề" : "Vào làm"}
                         </Button>
                     );
                 }
@@ -211,5 +214,5 @@ export const useContestProblemColumns = ({
         });
 
         return cols;
-    }, [canManage, canSeeOriginalTitle, isDisqualified, isStudent, isUpcoming, onOpenMenu, onProblemClick]);
+    }, [canManage, canSeeOriginalTitle, isDisqualified, isEnded, isStudent, isUpcoming, onOpenMenu, onProblemClick]);
 };

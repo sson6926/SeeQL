@@ -1,22 +1,16 @@
 import {useMemo, useState} from "react";
-import {
-    Alert,
-    Avatar,
-    Box,
-    Button,
-    Card,
-    InputAdornment,
-    TextField,
-    Typography
-} from "@mui/material";
-import {AcUnit, EmojiEventsOutlined, SearchOutlined, ShareOutlined} from "@mui/icons-material";
+import {Alert, Box, Card, Typography} from "@mui/material";
+import {AcUnit, EmojiEventsOutlined} from "@mui/icons-material";
 import dayjs from "dayjs";
-import {useSnackbar} from "notistack";
 import {formatDateTime} from "@utils/date/dateHelpers.js";
+import {CONTEST_MODE} from "@constants/contestConstants.js";
 import {ResponsiveTable} from "@ui/table/ResponsiveTable.jsx";
+import {ServerPagination} from "@ui/pagination/ServerPagination.jsx";
 import {ContestLeaderboardPodium} from "./ContestLeaderboardPodium.jsx";
 import {ContestLeaderboardDisqualified} from "./ContestLeaderboardDisqualified.jsx";
 import {ContestLeaderboardUpcoming} from "./ContestLeaderboardUpcoming.jsx";
+import {useContestLeaderboardColumns} from "./useContestLeaderboardColumns.jsx";
+import {ContestLeaderboardToolbar} from "./ContestLeaderboardToolbar.jsx";
 
 export const ContestLeaderboard = ({
     contest,
@@ -25,30 +19,29 @@ export const ContestLeaderboard = ({
     searchTerm = "",
     onSearchChange,
     isUpcoming = false,
-    canManage = false
+    isEnded = false,
+    canManage = false,
+    showUnfrozen = false,
+    onChangeUnfrozen,
+    onToggleFreeze,
+    isTogglingFreeze = false
 }) => {
-    const {enqueueSnackbar} = useSnackbar();
-    const [previewFrozen, setPreviewFrozen] = useState(false);
+    const [page, setPage] = useState(0);
+    const [rowsPerPage, setRowsPerPage] = useState(20);
 
     const isFreezeActive = Boolean(
         contest?.freezeTime &&
-        dayjs().isAfter(dayjs(contest.freezeTime)) &&
-        contest?.status !== "FINISHED"
+        !dayjs().isBefore(dayjs(contest.freezeTime)) &&
+        !isEnded &&
+        contest?.status !== "ENDED" &&
+        contest?.status !== "CANCELLED"
     );
-    const isFrozenBannerVisible = isFreezeActive || (canManage && previewFrozen);
 
-    const handleShareLeaderboard = async () => {
-        const target = contest?.slug || contest?.id;
-        const shareUrl = target
-            ? `${window.location.origin}/contests/${target}?tab=leaderboard`
-            : `${window.location.origin}${window.location.pathname}?tab=leaderboard`;
-        try {
-            await navigator.clipboard.writeText(shareUrl);
-            enqueueSnackbar("Đã sao chép liên kết bảng xếp hạng!", {variant: "success"});
-        } catch {
-            enqueueSnackbar("Không thể sao chép liên kết.", {variant: "error"});
-        }
-    };
+    const safePage = page * rowsPerPage >= leaderboard.length ? 0 : page;
+    const paginatedLeaderboard = useMemo(() => {
+        const start = safePage * rowsPerPage;
+        return leaderboard.slice(start, start + rowsPerPage);
+    }, [leaderboard, safePage, rowsPerPage]);
 
     const allScoresZero = useMemo(() => {
         if (!Array.isArray(leaderboard) || leaderboard.length === 0) return true;
@@ -62,59 +55,9 @@ export const ContestLeaderboard = ({
     const rank3 = leaderboard.find((u) => u.rank === 3);
     const podiumUsers = shouldShowPodium ? [rank2, rank1, rank3].filter(Boolean) : [];
 
-    const columns = useMemo(() => [
-        {
-            id: "rank",
-            label: "Hạng",
-            align: "center",
-            sortable: false,
-            minWidth: 80,
-            render: (u) => (
-                <Typography variant="body2" sx={{fontWeight: 800, color: u.rank <= 3 && !allScoresZero ? "primary.main" : "text.secondary"}}>
-                    #{u.rank}
-                </Typography>
-            )
-        },
-        {
-            id: "name",
-            label: "Thí sinh",
-            sortable: false,
-            render: (u) => (
-                <Box sx={{display: "flex", alignItems: "center", gap: 1.5}}>
-                    <Avatar sx={{width: 32, height: 32, fontSize: 13, bgcolor: "divider", color: "text.primary"}}>
-                        {u.name ? u.name.charAt(0).toUpperCase() : "U"}
-                    </Avatar>
-                    <Typography variant="body2" sx={{fontWeight: 700}}>
-                        {u.name || "Thí sinh ẩn danh"}
-                    </Typography>
-                </Box>
-            )
-        },
-        {
-            id: "score",
-            label: "Tổng điểm",
-            align: "center",
-            sortable: false,
-            minWidth: 120,
-            render: (u) => (
-                <Typography variant="body2" sx={{fontWeight: 800, color: "primary.main"}}>
-                    {u.score}
-                </Typography>
-            )
-        },
-        {
-            id: "solvedCount",
-            label: "Số bài đã giải",
-            align: "center",
-            sortable: false,
-            minWidth: 120,
-            render: (u) => (
-                <Typography variant="body2" sx={{fontWeight: 700, color: "success.main"}}>
-                    {u.solvedCount} bài
-                </Typography>
-            )
-        }
-    ], [allScoresZero]);
+    const isIcpc = contest?.mode === CONTEST_MODE.ICPC;
+    const problemLabels = useMemo(() => leaderboard[0]?.problems?.map((cell) => cell.label), [leaderboard]);
+    const {columns, tableMinWidth} = useContestLeaderboardColumns({isIcpc, problemLabels, highlightTop: !allScoresZero});
 
     if (isUpcoming) {
         return <ContestLeaderboardUpcoming />;
@@ -122,15 +65,15 @@ export const ContestLeaderboard = ({
 
     return (
         <Box>
-            {isFrozenBannerVisible && (
+            {isFreezeActive && (
                 <Alert severity="info" icon={<AcUnit />} sx={{mb: 2.5, borderRadius: 1.5, fontWeight: 600}}>
-                    {canManage && isFreezeActive && !previewFrozen
-                        ? `Bảng xếp hạng đang trong thời gian đóng băng từ ${formatDateTime(contest?.freezeTime)}. Với quyền quản trị hoặc chủ kỳ thi, bạn vẫn xem được kết quả cập nhật liên tục từ đầu đến cuối.`
-                        : `Bảng xếp hạng đã đóng băng${contest?.freezeTime ? ` từ ${formatDateTime(contest.freezeTime)}` : ""}. Người xem thông thường chỉ thấy kết quả trước thời điểm đóng băng.`}
+                    {canManage && showUnfrozen
+                        ? `Bảng xếp hạng đang đóng băng từ ${formatDateTime(contest?.freezeTime)}. Bạn đang xem bảng cập nhật thực tế sau đóng băng.`
+                        : `Bảng xếp hạng đã đóng băng từ ${formatDateTime(contest?.freezeTime)}. Kết quả hiển thị tính đến trước thời điểm đóng băng.`}
                 </Alert>
             )}
 
-            <ContestLeaderboardPodium podiumUsers={podiumUsers} />
+            <ContestLeaderboardPodium podiumUsers={podiumUsers} isIcpc={isIcpc} />
 
             <Card
                 elevation={0}
@@ -143,51 +86,13 @@ export const ContestLeaderboard = ({
                     overflow: "hidden"
                 }}
             >
-                <Box sx={{p: 2, borderBottom: "1px solid", borderColor: "divider", display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 1.5}}>
-                    <TextField
-                        size="small"
-                        placeholder="Tìm kiếm thí sinh theo tên..."
-                        value={searchTerm}
-                        onChange={(e) => onSearchChange(e.target.value)}
-                        slotProps={{
-                            input: {
-                                startAdornment: (
-                                    <InputAdornment position="start">
-                                        <SearchOutlined sx={{fontSize: 18, color: "text.secondary"}} />
-                                    </InputAdornment>
-                                )
-                            }
-                        }}
-                        sx={{maxWidth: 360, width: "100%"}}
-                    />
-
-                    <Box sx={{display: "flex", alignItems: "center", gap: 1, flexWrap: "wrap"}}>
-                        {contest?.visibility === "PUBLIC" && (
-                            <Button
-                                variant="outlined"
-                                color="primary"
-                                size="small"
-                                startIcon={<ShareOutlined sx={{fontSize: 16}} />}
-                                onClick={handleShareLeaderboard}
-                                sx={{textTransform: "none", fontWeight: 600, fontSize: "0.75rem", borderRadius: 1, px: 1.5, py: 0.5}}
-                            >
-                                Chia sẻ BXH
-                            </Button>
-                        )}
-                        {canManage && (
-                            <Button
-                                variant={previewFrozen ? "contained" : "outlined"}
-                                color={previewFrozen ? "info" : "inherit"}
-                                size="small"
-                                startIcon={<AcUnit sx={{fontSize: 16}} />}
-                                onClick={() => setPreviewFrozen((prev) => !prev)}
-                                sx={{textTransform: "none", fontWeight: 600, fontSize: "0.75rem", borderRadius: 1, px: 1.5, py: 0.5}}
-                            >
-                                {previewFrozen ? "Đang xem chế độ đóng băng" : "Xem chế độ đóng băng"}
-                            </Button>
-                        )}
-                    </Box>
-                </Box>
+                <ContestLeaderboardToolbar
+                    contest={contest}
+                    search={{value: searchTerm, onChange: onSearchChange}}
+                    freeze={{isActive: isFreezeActive, showUnfrozen, onChangeUnfrozen, onToggle: onToggleFreeze, isToggling: isTogglingFreeze}}
+                    canManage={canManage}
+                    isEnded={isEnded}
+                />
 
                 {leaderboard.length === 0 ? (
                     <Box sx={{p: 6, textAlign: "center"}}>
@@ -200,12 +105,26 @@ export const ContestLeaderboard = ({
                         </Typography>
                     </Box>
                 ) : (
-                    <ResponsiveTable
-                        columns={columns}
-                        data={leaderboard}
-                        keyExtractor={(u) => u.userId || u.rank}
-                        tableMinWidth={550}
-                    />
+                    <>
+                        <ResponsiveTable
+                            columns={columns}
+                            data={paginatedLeaderboard}
+                            keyExtractor={(u) => u.userId || u.rank}
+                            tableMinWidth={tableMinWidth}
+                        />
+                        <Box sx={{px: 2, pb: 1.5}}>
+                            <ServerPagination
+                                page={safePage}
+                                pageSize={rowsPerPage}
+                                rowCount={leaderboard.length}
+                                onPageChange={setPage}
+                                onPageSizeChange={(newSize) => {
+                                    setRowsPerPage(newSize);
+                                    setPage(0);
+                                }}
+                            />
+                        </Box>
+                    </>
                 )}
             </Card>
 

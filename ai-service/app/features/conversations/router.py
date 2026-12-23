@@ -1,34 +1,49 @@
-from fastapi import APIRouter, HTTPException
-from app.features.chat.schemas import CreateConversation
-from app.features.conversations.repository import Busy
+from fastapi import APIRouter, Depends, Query
+
+from app.core.auth import current_user
+from app.core.dependencies import get_conversations
+from app.features.conversations.schemas import CreateConversation, UpdateConversation
+
+router = APIRouter(prefix="/api/conversations", tags=["conversations"])
 
 
-def conversation_router(repo, registry):
-    router = APIRouter(prefix="/api/conversations", tags=["conversations"])
+@router.post("", status_code=201)
+async def create(
+    body: CreateConversation,
+    user=Depends(current_user),
+    service=Depends(get_conversations),
+):
+    return await service.create(user, body)
 
-    @router.post("", status_code=201)
-    def create(body: CreateConversation):
-        if body.problem_id not in registry.problems:
-            raise HTTPException(404, "Bài không tồn tại")
-        return repo.create(body.title, body.problem_id)
 
-    @router.get("")
-    def conversations():
-        return repo.list()
+@router.get("")
+async def conversations(
+    problem_id: str | None = Query(default=None, min_length=1, max_length=60),
+    user=Depends(current_user),
+    service=Depends(get_conversations),
+):
+    return await service.list(user, problem_id=problem_id)
 
-    @router.get("/{cid}")
-    def detail(cid: str):
-        value = repo.detail(cid)
-        if value is None:
-            raise HTTPException(404, "Hội thoại không tồn tại")
-        return value
 
-    @router.delete("/{cid}", status_code=204)
-    def delete(cid: str):
-        try:
-            if not repo.delete(cid):
-                raise HTTPException(404, "Hội thoại không tồn tại")
-        except Busy:
-            raise HTTPException(409, "Hội thoại đang xử lý")
+@router.patch("/{cid}")
+async def rename(
+    cid: str,
+    body: UpdateConversation,
+    user=Depends(current_user),
+    service=Depends(get_conversations),
+):
+    return await service.rename(cid, user, body.title)
 
-    return router
+
+@router.get("/{cid}")
+async def detail(
+    cid: str, user=Depends(current_user), service=Depends(get_conversations)
+):
+    return await service.get(cid, user, detail=True)
+
+
+@router.delete("/{cid}", status_code=204)
+async def delete(
+    cid: str, user=Depends(current_user), service=Depends(get_conversations)
+):
+    await service.delete(cid, user)

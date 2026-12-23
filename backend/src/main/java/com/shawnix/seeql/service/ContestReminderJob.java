@@ -22,11 +22,12 @@ public class ContestReminderJob {
     private final ContestParticipantRepository participants;
     private final NotificationRepository notifications;
     private final NotificationSocketService socket;
+    private final ContestClock contestClock;
 
     @Scheduled(fixedDelay = 30_000)
     @Transactional
     public void notifyUpcomingContests() {
-        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime now = contestClock.now();
         var participantsToNotify = participants.findRegisteredForUpcomingContests(now, now.plusMinutes(5));
         if (participantsToNotify.isEmpty()) return;
 

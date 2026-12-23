@@ -95,6 +95,32 @@ USER_NAMES_AND_PERSONAS: list[tuple[str, str]] = [
     ("Phạm Gia Linh", "newbie"),
 ]
 
+EXTRA_LEARNER_COUNT = 150
+EXTRA_LEARNER_PERSONAS: list[str] = ["newbie", "stuck_intermediate", "fluctuating", "advanced", "returning"]
+EXTRA_FAMILY_NAMES: list[str] = [
+    "Nguyễn", "Trần", "Lê", "Phạm", "Hoàng", "Huỳnh", "Phan", "Vũ", "Võ", "Đặng",
+    "Bùi", "Đỗ", "Hồ", "Ngô", "Dương", "Lý", "Đinh", "Trịnh", "Mai", "Cao",
+]
+EXTRA_MIDDLE_NAMES: list[str] = ["Văn", "Thị", "Minh", "Thanh", "Quốc", "Ngọc", "Hoài", "Đức", "Thu", "Gia", "Bảo", "Khánh"]
+EXTRA_GIVEN_NAMES: list[str] = [
+    "An", "Bình", "Chi", "Dũng", "Giang", "Hà", "Hải", "Hạnh", "Hiếu", "Hòa",
+    "Hưng", "Khoa", "Lan", "Linh", "Long", "Nam", "Nhung", "Phong", "Phúc", "Quang",
+    "Sơn", "Tâm", "Thảo", "Trang", "Tú", "Tuấn", "Uyên", "Việt", "Xuân", "Yến",
+]
+
+
+def extra_learners(count: int = EXTRA_LEARNER_COUNT) -> list[tuple[str, str]]:
+    learners: list[tuple[str, str]] = []
+    for i in range(count):
+        family = EXTRA_FAMILY_NAMES[(i * 7) % len(EXTRA_FAMILY_NAMES)]
+        middle = EXTRA_MIDDLE_NAMES[(i * 5 + i // len(EXTRA_FAMILY_NAMES)) % len(EXTRA_MIDDLE_NAMES)]
+        given = EXTRA_GIVEN_NAMES[(i * 11 + 3) % len(EXTRA_GIVEN_NAMES)]
+        learners.append((f"{family} {middle} {given}", EXTRA_LEARNER_PERSONAS[i % len(EXTRA_LEARNER_PERSONAS)]))
+    return learners
+
+
+EXTRA_LEARNERS_AND_PERSONAS: list[tuple[str, str]] = extra_learners()
+
 SYNTAX_ERROR_MESSAGES: list[str] = [
     "1064 (42000): You have an error in your SQL syntax; check the manual that corresponds to your MySQL server version for the right syntax to use near 'FROM' at line 2",
     "1064 (42000): You have an error in your SQL syntax; check the manual that corresponds to your MySQL server version for the right syntax to use near 'GROUP BY 1 HAVING' at line 4",

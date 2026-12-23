@@ -5,6 +5,7 @@ import com.shawnix.seeql.dto.common.PaginationResponse;
 import com.shawnix.seeql.dto.request.contest.RegisterContestRequest;
 import com.shawnix.seeql.dto.response.contest.ContestDetailResponse;
 import com.shawnix.seeql.dto.response.contest.ContestParticipantResponse;
+import com.shawnix.seeql.dto.response.contest.ContestParticipantStatusResponse;
 import com.shawnix.seeql.dto.response.contest.ContestSummaryResponse;
 import com.shawnix.seeql.dto.response.contest.ContestProblemResponse;
 import com.shawnix.seeql.dto.response.contest.ContestLeaderboardEntryResponse;
@@ -19,6 +20,7 @@ import com.shawnix.seeql.service.SubmissionService;
 import jakarta.servlet.http.HttpServletRequest;
 import com.shawnix.seeql.enums.ContestStatus;
 import com.shawnix.seeql.security.UserPrincipal;
+import com.shawnix.seeql.service.ContestParticipantStatusService;
 import com.shawnix.seeql.service.ContestService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -36,12 +38,25 @@ public class ContestController {
 
     private final ContestService contestService;
     private final SubmissionService submissionService;
+    private final ContestParticipantStatusService contestParticipantStatusService;
+
+    @GetMapping("/{slug}/participant-status/me")
+    public ApiResponse<ContestParticipantStatusResponse> getMyParticipantStatus(
+            @PathVariable String slug,
+            @AuthenticationPrincipal UserPrincipal authenticatedUser) {
+        return ApiResponse.<ContestParticipantStatusResponse>builder()
+                .code(HttpStatus.OK.value()).message("Contest participant status fetched successfully")
+                .data(contestParticipantStatusService.getMyStatus(slug, authenticatedUser)).build();
+    }
 
     @GetMapping("/{slug}/leaderboard")
-    public ApiResponse<java.util.List<ContestLeaderboardEntryResponse>> getLeaderboard(@PathVariable String slug) {
+    public ApiResponse<java.util.List<ContestLeaderboardEntryResponse>> getLeaderboard(
+            @PathVariable String slug,
+            @RequestParam(defaultValue = "false") boolean includeUnfrozen,
+            @AuthenticationPrincipal UserPrincipal authenticatedUser) {
         return ApiResponse.<java.util.List<ContestLeaderboardEntryResponse>>builder()
                 .code(HttpStatus.OK.value()).message("Contest leaderboard fetched successfully")
-                .data(contestService.getContestLeaderboard(slug)).build();
+                .data(contestService.getContestLeaderboard(slug, includeUnfrozen, authenticatedUser)).build();
     }
 
     @GetMapping("/{slug}/submissions")
@@ -50,10 +65,9 @@ public class ContestController {
             @RequestParam(defaultValue = "false") boolean me,
             @AuthenticationPrincipal UserPrincipal authenticatedUser,
             @PageableDefault(size = 20, sort = "submittedAt", direction = Sort.Direction.DESC) Pageable pageable) {
-        Long userId = authenticatedUser == null ? null : authenticatedUser.id();
         return ApiResponse.<PaginationResponse<ContestSubmissionResponse>>builder()
                 .code(HttpStatus.OK.value()).message("Contest submissions fetched successfully")
-                .data(contestService.getContestSubmissions(slug, me, userId, pageable)).build();
+                .data(contestService.getContestSubmissionsForUser(slug, me, authenticatedUser, pageable)).build();
     }
 
     @GetMapping("/{slug}/submissions/{id}")
@@ -61,30 +75,29 @@ public class ContestController {
             @PathVariable String slug,
             @PathVariable Long id,
             @AuthenticationPrincipal UserPrincipal authenticatedUser) {
-        Long userId = authenticatedUser == null ? null : authenticatedUser.id();
         return ApiResponse.<ContestSubmissionDetailResponse>builder()
                 .code(HttpStatus.OK.value()).message("Contest submission fetched successfully")
-                .data(contestService.getContestSubmission(slug, id, userId)).build();
+                .data(contestService.getContestSubmission(slug, id, authenticatedUser)).build();
     }
 
     @GetMapping("/{slug}/problems")
     public ApiResponse<java.util.List<ContestProblemResponse>> getContestProblems(
             @PathVariable String slug,
             @AuthenticationPrincipal UserPrincipal authenticatedUser) {
-        Long userId = authenticatedUser == null ? null : authenticatedUser.id();
         return ApiResponse.<java.util.List<ContestProblemResponse>>builder()
                 .code(HttpStatus.OK.value()).message("Contest problems fetched successfully")
-                .data(contestService.getContestProblems(slug, userId)).build();
+                .data(contestService.getContestProblems(slug, authenticatedUser)).build();
     }
 
     @GetMapping("/{slug}/problems/{label}")
     public ApiResponse<ProblemDetailResponse> getContestProblem(
             @PathVariable String slug,
             @PathVariable String label,
-            @RequestParam(required = false) SqlDialect dialect) {
+            @RequestParam(required = false) SqlDialect dialect,
+            @AuthenticationPrincipal UserPrincipal authenticatedUser) {
         return ApiResponse.<ProblemDetailResponse>builder()
                 .code(HttpStatus.OK.value()).message("Contest problem fetched successfully")
-                .data(contestService.getContestProblem(slug, label, dialect)).build();
+                .data(contestService.getContestProblem(slug, label, dialect, authenticatedUser)).build();
     }
 
     @PostMapping("/{slug}/problems/{label}/submit")
@@ -172,9 +185,11 @@ public class ContestController {
     public ApiResponse<PaginationResponse<ContestParticipantResponse>> getContestParticipants(
             @PathVariable String slug,
             @RequestParam(required = false) String keyword,
+            @AuthenticationPrincipal UserPrincipal authenticatedUser,
             @PageableDefault(sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable
     ) {
-        PaginationResponse<ContestParticipantResponse> response = contestService.getContestParticipants(slug, keyword, pageable);
+        PaginationResponse<ContestParticipantResponse> response =
+                contestService.getContestParticipants(slug, keyword, pageable, authenticatedUser);
         return ApiResponse.<PaginationResponse<ContestParticipantResponse>>builder()
                 .code(HttpStatus.OK.value())
                 .message("Contest participants fetched successfully")

@@ -1,5 +1,7 @@
 package com.shawnix.seeql.entity;
 
+import com.shawnix.seeql.util.ApplicationTime;
+
 import com.shawnix.seeql.enums.SubmissionStatus;
 import com.shawnix.seeql.enums.SqlDialect;
 import com.shawnix.seeql.enums.Verdict;
@@ -85,6 +87,6 @@ public class Submission {
 
     @PrePersist
     protected void onCreate() {
-        submittedAt = LocalDateTime.now(java.time.ZoneOffset.UTC);
+        submittedAt = LocalDateTime.now(ApplicationTime.ZONE);
     }
 }

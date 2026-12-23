@@ -95,10 +95,10 @@ public class SubmissionResultCache {
     }
 
     private String key(Long id) {
-        return "submission:result:" + id;
+        return "submission:result:hcm:" + id;
     }
 
     private String rankKey(Long id) {
-        return "submission:result:rank:" + id;
+        return "submission:result:rank:hcm:" + id;
     }
 }

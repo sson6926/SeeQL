@@ -1,0 +1,6314 @@
+[
+  {
+    "problem_id": 1,
+    "file_name": "00001-ket-hop-hai-bang.md",
+    "title": "Kết hợp hai bảng",
+    "slug": "ket-hop-hai-bang",
+    "difficulty": "EASY",
+    "difficulty_level": 1,
+    "time_limit": 1000,
+    "topics": [
+      "JOIN"
+    ],
+    "problem_table_count": 2,
+    "problem_join_subquery_count": 1,
+    "problem_query_complexity_score": 2.5,
+    "problem_hidden_test_ratio": 0.88,
+    "problem_edge_trap_score": 0.2,
+    "problem_expected_fail_rate": 0.43
+  },
+  {
+    "problem_id": 2,
+    "file_name": "00002-muc-luong-cao-thu-hai.md",
+    "title": "Mức lương cao thứ hai",
+    "slug": "muc-luong-cao-thu-hai",
+    "difficulty": "MEDIUM",
+    "difficulty_level": 2,
+    "time_limit": 1000,
+    "topics": [
+      "SUBQUERY"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 1,
+    "problem_query_complexity_score": 3.0,
+    "problem_hidden_test_ratio": 0.88,
+    "problem_edge_trap_score": 0.2,
+    "problem_expected_fail_rate": 0.518
+  },
+  {
+    "problem_id": 3,
+    "file_name": "00003-muc-luong-cao-thu-n.md",
+    "title": "Mức lương cao thứ N",
+    "slug": "muc-luong-cao-thu-n",
+    "difficulty": "MEDIUM",
+    "difficulty_level": 2,
+    "time_limit": 1000,
+    "topics": [
+      "FUNCTION",
+      "SUBQUERY"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 1,
+    "problem_query_complexity_score": 3.0,
+    "problem_hidden_test_ratio": 0.88,
+    "problem_edge_trap_score": 0.2,
+    "problem_expected_fail_rate": 0.518
+  },
+  {
+    "problem_id": 4,
+    "file_name": "00004-xep-hang-diem-so.md",
+    "title": "Xếp hạng điểm số",
+    "slug": "xep-hang-diem-so",
+    "difficulty": "MEDIUM",
+    "difficulty_level": 2,
+    "time_limit": 1000,
+    "topics": [
+      "WINDOW FUNCTION"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 0,
+    "problem_query_complexity_score": 6.25,
+    "problem_hidden_test_ratio": 0.88,
+    "problem_edge_trap_score": 0.0,
+    "problem_expected_fail_rate": 0.677
+  },
+  {
+    "problem_id": 5,
+    "file_name": "00005-cac-so-lien-tiep.md",
+    "title": "Các số liên tiếp",
+    "slug": "cac-so-lien-tiep",
+    "difficulty": "MEDIUM",
+    "difficulty_level": 2,
+    "time_limit": 1000,
+    "topics": [
+      "WINDOW FUNCTION",
+      "JOIN"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 2,
+    "problem_query_complexity_score": 3.85,
+    "problem_hidden_test_ratio": 0.88,
+    "problem_edge_trap_score": 0.2,
+    "problem_expected_fail_rate": 0.565
+  },
+  {
+    "problem_id": 6,
+    "file_name": "00006-nhan-vien-co-luong-cao-hon-quan-ly.md",
+    "title": "Nhân viên có lương cao hơn quản lý",
+    "slug": "nhan-vien-co-luong-cao-hon-quan-ly",
+    "difficulty": "EASY",
+    "difficulty_level": 1,
+    "time_limit": 1000,
+    "topics": [
+      "JOIN"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 1,
+    "problem_query_complexity_score": 2.15,
+    "problem_hidden_test_ratio": 0.88,
+    "problem_edge_trap_score": 0.0,
+    "problem_expected_fail_rate": 0.391
+  },
+  {
+    "problem_id": 7,
+    "file_name": "00007-cac-email-trung-lap.md",
+    "title": "Các email trùng lặp",
+    "slug": "cac-email-trung-lap",
+    "difficulty": "EASY",
+    "difficulty_level": 1,
+    "time_limit": 1000,
+    "topics": [
+      "GROUP BY",
+      "BASIC"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 0,
+    "problem_query_complexity_score": 2.5,
+    "problem_hidden_test_ratio": 0.88,
+    "problem_edge_trap_score": 0.2,
+    "problem_expected_fail_rate": 0.43
+  },
+  {
+    "problem_id": 8,
+    "file_name": "00008-khach-hang-khong-bao-gio-dat-hang.md",
+    "title": "Khách hàng không bao giờ đặt hàng",
+    "slug": "khach-hang-khong-bao-gio-dat-hang",
+    "difficulty": "EASY",
+    "difficulty_level": 1,
+    "time_limit": 1000,
+    "topics": [
+      "JOIN",
+      "SUBQUERY"
+    ],
+    "problem_table_count": 2,
+    "problem_join_subquery_count": 1,
+    "problem_query_complexity_score": 2.5,
+    "problem_hidden_test_ratio": 0.88,
+    "problem_edge_trap_score": 0.4,
+    "problem_expected_fail_rate": 0.45
+  },
+  {
+    "problem_id": 9,
+    "file_name": "00009-muc-luong-cao-nhat-theo-phong-ban.md",
+    "title": "Mức lương cao nhất theo phòng ban",
+    "slug": "muc-luong-cao-nhat-theo-phong-ban",
+    "difficulty": "MEDIUM",
+    "difficulty_level": 2,
+    "time_limit": 1000,
+    "topics": [
+      "JOIN",
+      "GROUP BY",
+      "SUBQUERY"
+    ],
+    "problem_table_count": 2,
+    "problem_join_subquery_count": 2,
+    "problem_query_complexity_score": 4.7,
+    "problem_hidden_test_ratio": 0.88,
+    "problem_edge_trap_score": 0.0,
+    "problem_expected_fail_rate": 0.591
+  },
+  {
+    "problem_id": 10,
+    "file_name": "00010-top-ba-muc-luong-cao-nhat-theo-phong-ban.md",
+    "title": "Top ba mức lương cao nhất theo phòng ban",
+    "slug": "top-ba-muc-luong-cao-nhat-theo-phong-ban",
+    "difficulty": "HARD",
+    "difficulty_level": 3,
+    "time_limit": 1000,
+    "topics": [
+      "JOIN",
+      "WINDOW FUNCTION",
+      "SUBQUERY"
+    ],
+    "problem_table_count": 2,
+    "problem_join_subquery_count": 2,
+    "problem_query_complexity_score": 9.1,
+    "problem_hidden_test_ratio": 0.88,
+    "problem_edge_trap_score": 0.0,
+    "problem_expected_fail_rate": 0.88
+  },
+  {
+    "problem_id": 11,
+    "file_name": "00011-xoa-cac-email-trung-lap.md",
+    "title": "Xóa các email trùng lặp",
+    "slug": "xoa-cac-email-trung-lap",
+    "difficulty": "EASY",
+    "difficulty_level": 1,
+    "time_limit": 1000,
+    "topics": [
+      "DELETE",
+      "JOIN"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 0,
+    "problem_query_complexity_score": 1.0,
+    "problem_hidden_test_ratio": 0.88,
+    "problem_edge_trap_score": 0.0,
+    "problem_expected_fail_rate": 0.328
+  },
+  {
+    "problem_id": 12,
+    "file_name": "00012-nhiet-do-tang.md",
+    "title": "Nhiệt độ tăng",
+    "slug": "nhiet-do-tang",
+    "difficulty": "EASY",
+    "difficulty_level": 1,
+    "time_limit": 1000,
+    "topics": [
+      "JOIN",
+      "DATE TIME"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 1,
+    "problem_query_complexity_score": 2.15,
+    "problem_hidden_test_ratio": 0.88,
+    "problem_edge_trap_score": 0.2,
+    "problem_expected_fail_rate": 0.411
+  },
+  {
+    "problem_id": 13,
+    "file_name": "00013-chuyen-di-va-nguoi-dung.md",
+    "title": "Chuyến đi và người dùng",
+    "slug": "chuyen-di-va-nguoi-dung",
+    "difficulty": "HARD",
+    "difficulty_level": 3,
+    "time_limit": 1000,
+    "topics": [
+      "JOIN",
+      "GROUP BY",
+      "CONDITIONAL"
+    ],
+    "problem_table_count": 2,
+    "problem_join_subquery_count": 2,
+    "problem_query_complexity_score": 5.5,
+    "problem_hidden_test_ratio": 0.88,
+    "problem_edge_trap_score": 0.2,
+    "problem_expected_fail_rate": 0.715
+  },
+  {
+    "problem_id": 14,
+    "file_name": "00014-phan-tich-hoat-dong-tro-choi-i.md",
+    "title": "Phân tích hoạt động trò chơi I",
+    "slug": "phan-tich-hoat-dong-tro-choi-i",
+    "difficulty": "EASY",
+    "difficulty_level": 1,
+    "time_limit": 1000,
+    "topics": [
+      "GROUP BY",
+      "BASIC"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 0,
+    "problem_query_complexity_score": 1.75,
+    "problem_hidden_test_ratio": 0.88,
+    "problem_edge_trap_score": 0.0,
+    "problem_expected_fail_rate": 0.369
+  },
+  {
+    "problem_id": 15,
+    "file_name": "00015-phan-tich-hoat-dong-tro-choi-ii.md",
+    "title": "Phân tích hoạt động trò chơi II",
+    "slug": "phan-tich-hoat-dong-tro-choi-ii",
+    "difficulty": "EASY",
+    "difficulty_level": 1,
+    "time_limit": 1000,
+    "topics": [
+      "JOIN",
+      "SUBQUERY",
+      "WINDOW FUNCTION"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 1,
+    "problem_query_complexity_score": 7.6,
+    "problem_hidden_test_ratio": 0.88,
+    "problem_edge_trap_score": 0.0,
+    "problem_expected_fail_rate": 0.691
+  },
+  {
+    "problem_id": 16,
+    "file_name": "00016-phan-tich-hoat-dong-tro-choi-iii.md",
+    "title": "Phân tích hoạt động trò chơi III",
+    "slug": "phan-tich-hoat-dong-tro-choi-iii",
+    "difficulty": "MEDIUM",
+    "difficulty_level": 2,
+    "time_limit": 1000,
+    "topics": [
+      "WINDOW FUNCTION"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 0,
+    "problem_query_complexity_score": 2.75,
+    "problem_hidden_test_ratio": 0.88,
+    "problem_edge_trap_score": 0.0,
+    "problem_expected_fail_rate": 0.484
+  },
+  {
+    "problem_id": 17,
+    "file_name": "00017-phan-tich-hoat-dong-tro-choi-iv.md",
+    "title": "Phân tích hoạt động trò chơi IV",
+    "slug": "phan-tich-hoat-dong-tro-choi-iv",
+    "difficulty": "MEDIUM",
+    "difficulty_level": 2,
+    "time_limit": 1000,
+    "topics": [
+      "JOIN",
+      "DATE TIME",
+      "SUBQUERY"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 2,
+    "problem_query_complexity_score": 6.0,
+    "problem_hidden_test_ratio": 0.88,
+    "problem_edge_trap_score": 0.6,
+    "problem_expected_fail_rate": 0.723
+  },
+  {
+    "problem_id": 18,
+    "file_name": "00018-muc-luong-trung-vi-cua-nhan-vien.md",
+    "title": "Mức lương trung vị của nhân viên",
+    "slug": "muc-luong-trung-vi-cua-nhan-vien",
+    "difficulty": "HARD",
+    "difficulty_level": 3,
+    "time_limit": 1000,
+    "topics": [
+      "WINDOW FUNCTION"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 1,
+    "problem_query_complexity_score": 9.35,
+    "problem_hidden_test_ratio": 0.88,
+    "problem_edge_trap_score": 0.0,
+    "problem_expected_fail_rate": 0.88
+  },
+  {
+    "problem_id": 19,
+    "file_name": "00019-quan-ly-co-it-nhat-5-nhan-vien-truc-tiep.md",
+    "title": "Quản lý có ít nhất 5 nhân viên trực tiếp",
+    "slug": "quan-ly-co-it-nhat-5-nhan-vien-truc-tiep",
+    "difficulty": "MEDIUM",
+    "difficulty_level": 2,
+    "time_limit": 1000,
+    "topics": [
+      "JOIN",
+      "GROUP BY"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 1,
+    "problem_query_complexity_score": 3.65,
+    "problem_hidden_test_ratio": 0.88,
+    "problem_edge_trap_score": 0.2,
+    "problem_expected_fail_rate": 0.554
+  },
+  {
+    "problem_id": 20,
+    "file_name": "00020-tim-trung-vi-dua-tren-tan-suat-xuat-hien.md",
+    "title": "Tìm trung vị dựa trên tần suất xuất hiện",
+    "slug": "tim-trung-vi-dua-tren-tan-suat-xuat-hien",
+    "difficulty": "HARD",
+    "difficulty_level": 3,
+    "time_limit": 1000,
+    "topics": [
+      "WINDOW FUNCTION",
+      "SUBQUERY"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 1,
+    "problem_query_complexity_score": 9.35,
+    "problem_hidden_test_ratio": 0.88,
+    "problem_edge_trap_score": 0.2,
+    "problem_expected_fail_rate": 0.88
+  },
+  {
+    "problem_id": 21,
+    "file_name": "00021-ung-vien-chien-thang.md",
+    "title": "Ứng viên chiến thắng",
+    "slug": "ung-vien-chien-thang",
+    "difficulty": "MEDIUM",
+    "difficulty_level": 2,
+    "time_limit": 1000,
+    "topics": [
+      "JOIN",
+      "GROUP BY"
+    ],
+    "problem_table_count": 2,
+    "problem_join_subquery_count": 1,
+    "problem_query_complexity_score": 3.25,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.0,
+    "problem_expected_fail_rate": 0.514
+  },
+  {
+    "problem_id": 22,
+    "file_name": "00022-tien-thuong-cua-nhan-vien.md",
+    "title": "Tiền thưởng của nhân viên",
+    "slug": "tien-thuong-cua-nhan-vien",
+    "difficulty": "EASY",
+    "difficulty_level": 1,
+    "time_limit": 1000,
+    "topics": [
+      "JOIN",
+      "BASIC"
+    ],
+    "problem_table_count": 2,
+    "problem_join_subquery_count": 1,
+    "problem_query_complexity_score": 2.5,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.4,
+    "problem_expected_fail_rate": 0.453
+  },
+  {
+    "problem_id": 23,
+    "file_name": "00023-cau-hoi-co-ty-le-tra-loi-cao-nhat.md",
+    "title": "Câu hỏi có tỷ lệ trả lời cao nhất",
+    "slug": "cau-hoi-co-ty-le-tra-loi-cao-nhat",
+    "difficulty": "MEDIUM",
+    "difficulty_level": 2,
+    "time_limit": 1000,
+    "topics": [
+      "GROUP BY",
+      "AGGREGATION"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 0,
+    "problem_query_complexity_score": 4.5,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.0,
+    "problem_expected_fail_rate": 0.583
+  },
+  {
+    "problem_id": 24,
+    "file_name": "00024-tinh-luong-tich-luy-cua-nhan-vien.md",
+    "title": "Tính lương tích lũy của nhân viên",
+    "slug": "tinh-luong-tich-luy-cua-nhan-vien",
+    "difficulty": "HARD",
+    "difficulty_level": 3,
+    "time_limit": 1000,
+    "topics": [
+      "WINDOW FUNCTION",
+      "SELF JOIN"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 2,
+    "problem_query_complexity_score": 5.1,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.0,
+    "problem_expected_fail_rate": 0.676
+  },
+  {
+    "problem_id": 25,
+    "file_name": "00025-dem-so-luong-sinh-vien-theo-khoa.md",
+    "title": "Đếm số lượng sinh viên theo khoa",
+    "slug": "dem-so-luong-sinh-vien-theo-khoa",
+    "difficulty": "MEDIUM",
+    "difficulty_level": 2,
+    "time_limit": 1000,
+    "topics": [
+      "JOIN",
+      "GROUP BY"
+    ],
+    "problem_table_count": 2,
+    "problem_join_subquery_count": 1,
+    "problem_query_complexity_score": 3.25,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.2,
+    "problem_expected_fail_rate": 0.534
+  },
+  {
+    "problem_id": 26,
+    "file_name": "00026-tim-nguoi-gioi-thieu-khach-hang.md",
+    "title": "Tìm người giới thiệu khách hàng",
+    "slug": "tim-nguoi-gioi-thieu-khach-hang",
+    "difficulty": "EASY",
+    "difficulty_level": 1,
+    "time_limit": 1000,
+    "topics": [
+      "BASIC",
+      "WHERE CLAUSE"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 0,
+    "problem_query_complexity_score": 1.0,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.2,
+    "problem_expected_fail_rate": 0.35
+  },
+  {
+    "problem_id": 27,
+    "file_name": "00027-khoan-dau-tu-nam-2016.md",
+    "title": "Khoản đầu tư năm 2016",
+    "slug": "khoan-dau-tu-nam-2016",
+    "difficulty": "MEDIUM",
+    "difficulty_level": 2,
+    "time_limit": 1000,
+    "topics": [
+      "SUBQUERY",
+      "AGGREGATION"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 2,
+    "problem_query_complexity_score": 6.9,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.6,
+    "problem_expected_fail_rate": 0.775
+  },
+  {
+    "problem_id": 28,
+    "file_name": "00028-khach-hang-dat-nhieu-don-nhat.md",
+    "title": "Khách hàng đặt nhiều đơn nhất",
+    "slug": "khach-hang-dat-nhieu-don-nhat",
+    "difficulty": "EASY",
+    "difficulty_level": 1,
+    "time_limit": 1000,
+    "topics": [
+      "GROUP BY",
+      "BASIC"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 0,
+    "problem_query_complexity_score": 1.75,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.0,
+    "problem_expected_fail_rate": 0.371
+  },
+  {
+    "problem_id": 29,
+    "file_name": "00029-cac-quoc-gia-lon.md",
+    "title": "Các quốc gia lớn",
+    "slug": "cac-quoc-gia-lon",
+    "difficulty": "EASY",
+    "difficulty_level": 1,
+    "time_limit": 1000,
+    "topics": [
+      "BASIC",
+      "WHERE CLAUSE"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 0,
+    "problem_query_complexity_score": 1.0,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.0,
+    "problem_expected_fail_rate": 0.33
+  },
+  {
+    "problem_id": 30,
+    "file_name": "00030-cac-lop-co-it-nhat-5-hoc-sinh.md",
+    "title": "Các lớp có ít nhất 5 học sinh",
+    "slug": "cac-lop-co-it-nhat-5-hoc-sinh",
+    "difficulty": "EASY",
+    "difficulty_level": 1,
+    "time_limit": 1000,
+    "topics": [
+      "GROUP BY",
+      "HAVING"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 0,
+    "problem_query_complexity_score": 2.5,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.2,
+    "problem_expected_fail_rate": 0.433
+  },
+  {
+    "problem_id": 31,
+    "file_name": "00031-loi-moi-ket-ban-i-ty-le-chap-nhan-chung.md",
+    "title": "Lời mời kết bạn I: Tỷ lệ chấp nhận chung",
+    "slug": "loi-moi-ket-ban-i-ty-le-chap-nhan-chung",
+    "difficulty": "EASY",
+    "difficulty_level": 1,
+    "time_limit": 1000,
+    "topics": [
+      "AGGREGATION",
+      "BASIC"
+    ],
+    "problem_table_count": 2,
+    "problem_join_subquery_count": 4,
+    "problem_query_complexity_score": 9.35,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.8,
+    "problem_expected_fail_rate": 0.869
+  },
+  {
+    "problem_id": 32,
+    "file_name": "00032-luu-luong-nguoi-tai-san-van-dong.md",
+    "title": "Lưu lượng người tại sân vận động",
+    "slug": "luu-luong-nguoi-tai-san-van-dong",
+    "difficulty": "HARD",
+    "difficulty_level": 3,
+    "time_limit": 1000,
+    "topics": [
+      "WINDOW FUNCTION",
+      "JOIN"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 2,
+    "problem_query_complexity_score": 10.0,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.0,
+    "problem_expected_fail_rate": 0.88
+  },
+  {
+    "problem_id": 33,
+    "file_name": "00033-loi-moi-ket-ban-ii-ai-co-nhieu-ban-nhat.md",
+    "title": "Lời mời kết bạn II: Ai có nhiều bạn nhất",
+    "slug": "loi-moi-ket-ban-ii-ai-co-nhieu-ban-nhat",
+    "difficulty": "MEDIUM",
+    "difficulty_level": 2,
+    "time_limit": 1000,
+    "topics": [
+      "UNION",
+      "GROUP BY"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 2,
+    "problem_query_complexity_score": 6.85,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.0,
+    "problem_expected_fail_rate": 0.712
+  },
+  {
+    "problem_id": 34,
+    "file_name": "00034-cac-ghe-trong-lien-tiep.md",
+    "title": "Các ghế trống liên tiếp",
+    "slug": "cac-ghe-trong-lien-tiep",
+    "difficulty": "EASY",
+    "difficulty_level": 1,
+    "time_limit": 1000,
+    "topics": [
+      "JOIN",
+      "BASIC"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 1,
+    "problem_query_complexity_score": 2.7,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.2,
+    "problem_expected_fail_rate": 0.444
+  },
+  {
+    "problem_id": 35,
+    "file_name": "00035-nhan-vien-ban-hang.md",
+    "title": "Nhân viên bán hàng",
+    "slug": "nhan-vien-ban-hang",
+    "difficulty": "EASY",
+    "difficulty_level": 1,
+    "time_limit": 1000,
+    "topics": [
+      "JOIN",
+      "SUBQUERY"
+    ],
+    "problem_table_count": 3,
+    "problem_join_subquery_count": 2,
+    "problem_query_complexity_score": 4.3,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.0,
+    "problem_expected_fail_rate": 0.512
+  },
+  {
+    "problem_id": 36,
+    "file_name": "00036-nut-trong-cay.md",
+    "title": "Nút trong cây",
+    "slug": "nut-trong-cay",
+    "difficulty": "MEDIUM",
+    "difficulty_level": 2,
+    "time_limit": 1000,
+    "topics": [
+      "CASE WHEN",
+      "SUBQUERY"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 1,
+    "problem_query_complexity_score": 4.1,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.4,
+    "problem_expected_fail_rate": 0.601
+  },
+  {
+    "problem_id": 37,
+    "file_name": "00037-kiem-tra-tam-giac.md",
+    "title": "Kiểm tra tam giác",
+    "slug": "kiem-tra-tam-giac",
+    "difficulty": "EASY",
+    "difficulty_level": 1,
+    "time_limit": 1000,
+    "topics": [
+      "CASE WHEN",
+      "BASIC"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 0,
+    "problem_query_complexity_score": 2.1,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.0,
+    "problem_expected_fail_rate": 0.391
+  },
+  {
+    "problem_id": 38,
+    "file_name": "00038-khoang-cach-ngan-nhat-tren-mat-phang.md",
+    "title": "Khoảng cách ngắn nhất trên mặt phẳng",
+    "slug": "khoang-cach-ngan-nhat-tren-mat-phang",
+    "difficulty": "MEDIUM",
+    "difficulty_level": 2,
+    "time_limit": 1000,
+    "topics": [
+      "CROSS JOIN",
+      "MATH"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 1,
+    "problem_query_complexity_score": 2.15,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.2,
+    "problem_expected_fail_rate": 0.473
+  },
+  {
+    "problem_id": 39,
+    "file_name": "00039-khoang-cach-ngan-nhat-tren-duong-thang.md",
+    "title": "Khoảng cách ngắn nhất trên đường thẳng",
+    "slug": "khoang-cach-ngan-nhat-tren-duong-thang",
+    "difficulty": "EASY",
+    "difficulty_level": 1,
+    "time_limit": 1000,
+    "topics": [
+      "SELF JOIN",
+      "MATH"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 1,
+    "problem_query_complexity_score": 2.15,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.0,
+    "problem_expected_fail_rate": 0.393
+  },
+  {
+    "problem_id": 40,
+    "file_name": "00040-nguoi-theo-doi-bac-hai.md",
+    "title": "Người theo dõi bậc hai",
+    "slug": "nguoi-theo-doi-bac-hai",
+    "difficulty": "MEDIUM",
+    "difficulty_level": 2,
+    "time_limit": 1000,
+    "topics": [
+      "SELF JOIN",
+      "GROUP BY"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 1,
+    "problem_query_complexity_score": 4.3,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.4,
+    "problem_expected_fail_rate": 0.612
+  },
+  {
+    "problem_id": 41,
+    "file_name": "00041-luong-trung-binh-phong-ban-so-voi-cong-ty.md",
+    "title": "Lương trung bình: Phòng ban so với công ty",
+    "slug": "luong-trung-binh-phong-ban-so-voi-cong-ty",
+    "difficulty": "HARD",
+    "difficulty_level": 3,
+    "time_limit": 1000,
+    "topics": [
+      "AGGREGATION",
+      "WINDOW FUNCTION",
+      "CASE WHEN"
+    ],
+    "problem_table_count": 2,
+    "problem_join_subquery_count": 4,
+    "problem_query_complexity_score": 10.0,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.0,
+    "problem_expected_fail_rate": 0.88
+  },
+  {
+    "problem_id": 42,
+    "file_name": "00042-bao-cao-sinh-vien-theo-dia-ly.md",
+    "title": "Báo cáo sinh viên theo địa lý",
+    "slug": "bao-cao-sinh-vien-theo-dia-ly",
+    "difficulty": "HARD",
+    "difficulty_level": 3,
+    "time_limit": 1000,
+    "topics": [
+      "PIVOT",
+      "WINDOW FUNCTION"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 1,
+    "problem_query_complexity_score": 10.0,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.0,
+    "problem_expected_fail_rate": 0.88
+  },
+  {
+    "problem_id": 43,
+    "file_name": "00043-so-duy-nhat-lon-nhat.md",
+    "title": "Số duy nhất lớn nhất",
+    "slug": "so-duy-nhat-lon-nhat",
+    "difficulty": "EASY",
+    "difficulty_level": 1,
+    "time_limit": 1000,
+    "topics": [
+      "AGGREGATION",
+      "SUBQUERY",
+      "GROUP BY"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 1,
+    "problem_query_complexity_score": 3.95,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.2,
+    "problem_expected_fail_rate": 0.512
+  },
+  {
+    "problem_id": 44,
+    "file_name": "00044-cac-bo-phim-khong-nham-chan.md",
+    "title": "Các bộ phim không nhàm chán",
+    "slug": "cac-bo-phim-khong-nham-chan",
+    "difficulty": "EASY",
+    "difficulty_level": 1,
+    "time_limit": 1000,
+    "topics": [
+      "FILTER",
+      "ORDER BY",
+      "BASIC"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 0,
+    "problem_query_complexity_score": 1.0,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.0,
+    "problem_expected_fail_rate": 0.33
+  },
+  {
+    "problem_id": 45,
+    "file_name": "00045-doi-cho-ngoi.md",
+    "title": "Đổi chỗ ngồi",
+    "slug": "doi-cho-ngoi",
+    "difficulty": "MEDIUM",
+    "difficulty_level": 2,
+    "time_limit": 1000,
+    "topics": [
+      "CASE WHEN",
+      "WINDOW FUNCTION",
+      "JOIN"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 1,
+    "problem_query_complexity_score": 4.1,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.0,
+    "problem_expected_fail_rate": 0.561
+  },
+  {
+    "problem_id": 46,
+    "file_name": "00046-hoan-doi-gioi-tinh-nhan-vien.md",
+    "title": "Hoán đổi giới tính nhân viên",
+    "slug": "hoan-doi-gioi-tinh-nhan-vien",
+    "difficulty": "EASY",
+    "difficulty_level": 1,
+    "time_limit": 1000,
+    "topics": [
+      "UPDATE",
+      "CASE WHEN",
+      "BASIC"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 0,
+    "problem_query_complexity_score": 2.1,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.0,
+    "problem_expected_fail_rate": 0.391
+  },
+  {
+    "problem_id": 47,
+    "file_name": "00047-khach-hang-mua-tat-ca-san-pham.md",
+    "title": "Khách hàng mua tất cả sản phẩm",
+    "slug": "khach-hang-mua-tat-ca-san-pham",
+    "difficulty": "MEDIUM",
+    "difficulty_level": 2,
+    "time_limit": 1000,
+    "topics": [
+      "GROUP BY",
+      "HAVING",
+      "SUBQUERY"
+    ],
+    "problem_table_count": 2,
+    "problem_join_subquery_count": 1,
+    "problem_query_complexity_score": 4.85,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.4,
+    "problem_expected_fail_rate": 0.642
+  },
+  {
+    "problem_id": 48,
+    "file_name": "00048-dien-vien-va-dao-dien-hop-tac-it-nhat-ba-lan.md",
+    "title": "Diễn viên và đạo diễn hợp tác ít nhất ba lần",
+    "slug": "dien-vien-va-dao-dien-hop-tac-it-nhat-ba-lan",
+    "difficulty": "EASY",
+    "difficulty_level": 1,
+    "time_limit": 1000,
+    "topics": [
+      "GROUP BY",
+      "HAVING",
+      "BASIC"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 0,
+    "problem_query_complexity_score": 2.5,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.2,
+    "problem_expected_fail_rate": 0.433
+  },
+  {
+    "problem_id": 49,
+    "file_name": "00049-phan-tich-doanh-so-san-pham-i.md",
+    "title": "Phân tích doanh số sản phẩm I",
+    "slug": "phan-tich-doanh-so-san-pham-i",
+    "difficulty": "EASY",
+    "difficulty_level": 1,
+    "time_limit": 1000,
+    "topics": [
+      "JOIN",
+      "BASIC"
+    ],
+    "problem_table_count": 2,
+    "problem_join_subquery_count": 1,
+    "problem_query_complexity_score": 2.5,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.0,
+    "problem_expected_fail_rate": 0.413
+  },
+  {
+    "problem_id": 50,
+    "file_name": "00050-phan-tich-doanh-so-san-pham-ii.md",
+    "title": "Phân tích doanh số sản phẩm II",
+    "slug": "phan-tich-doanh-so-san-pham-ii",
+    "difficulty": "EASY",
+    "difficulty_level": 1,
+    "time_limit": 1000,
+    "topics": [
+      "GROUP BY",
+      "AGGREGATION",
+      "BASIC"
+    ],
+    "problem_table_count": 2,
+    "problem_join_subquery_count": 0,
+    "problem_query_complexity_score": 2.1,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.0,
+    "problem_expected_fail_rate": 0.391
+  },
+  {
+    "problem_id": 51,
+    "file_name": "00051-phan-tich-doanh-so-san-pham-iii.md",
+    "title": "Phân tích doanh số sản phẩm III",
+    "slug": "phan-tich-doanh-so-san-pham-iii",
+    "difficulty": "MEDIUM",
+    "difficulty_level": 2,
+    "time_limit": 1000,
+    "topics": [
+      "SUBQUERY",
+      "WINDOW FUNCTION",
+      "GROUP BY"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 1,
+    "problem_query_complexity_score": 3.2,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.0,
+    "problem_expected_fail_rate": 0.511
+  },
+  {
+    "problem_id": 52,
+    "file_name": "00052-nhan-vien-du-an-i.md",
+    "title": "Nhân viên dự án I",
+    "slug": "nhan-vien-du-an-i",
+    "difficulty": "EASY",
+    "difficulty_level": 1,
+    "time_limit": 1000,
+    "topics": [
+      "JOIN",
+      "GROUP BY",
+      "AGGREGATION"
+    ],
+    "problem_table_count": 2,
+    "problem_join_subquery_count": 1,
+    "problem_query_complexity_score": 3.25,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.2,
+    "problem_expected_fail_rate": 0.474
+  },
+  {
+    "problem_id": 53,
+    "file_name": "00053-nhan-vien-du-an-ii.md",
+    "title": "Nhân viên dự án II",
+    "slug": "nhan-vien-du-an-ii",
+    "difficulty": "EASY",
+    "difficulty_level": 1,
+    "time_limit": 1000,
+    "topics": [
+      "GROUP BY",
+      "HAVING",
+      "SUBQUERY"
+    ],
+    "problem_table_count": 2,
+    "problem_join_subquery_count": 1,
+    "problem_query_complexity_score": 5.05,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.2,
+    "problem_expected_fail_rate": 0.573
+  },
+  {
+    "problem_id": 54,
+    "file_name": "00054-nhan-vien-du-an-iii.md",
+    "title": "Nhân viên dự án III",
+    "slug": "nhan-vien-du-an-iii",
+    "difficulty": "MEDIUM",
+    "difficulty_level": 2,
+    "time_limit": 1000,
+    "topics": [
+      "WINDOW FUNCTION",
+      "JOIN",
+      "SUBQUERY"
+    ],
+    "problem_table_count": 2,
+    "problem_join_subquery_count": 2,
+    "problem_query_complexity_score": 9.1,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.0,
+    "problem_expected_fail_rate": 0.836
+  },
+  {
+    "problem_id": 55,
+    "file_name": "00055-phan-tich-ban-hang-i.md",
+    "title": "Phân tích bán hàng I",
+    "slug": "phan-tich-ban-hang-i",
+    "difficulty": "EASY",
+    "difficulty_level": 1,
+    "time_limit": 1000,
+    "topics": [
+      "GROUP BY",
+      "HAVING",
+      "SUBQUERY"
+    ],
+    "problem_table_count": 2,
+    "problem_join_subquery_count": 1,
+    "problem_query_complexity_score": 5.05,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.2,
+    "problem_expected_fail_rate": 0.573
+  },
+  {
+    "problem_id": 56,
+    "file_name": "00056-phan-tich-ban-hang-ii.md",
+    "title": "Phân tích bán hàng II",
+    "slug": "phan-tich-ban-hang-ii",
+    "difficulty": "EASY",
+    "difficulty_level": 1,
+    "time_limit": 1000,
+    "topics": [
+      "JOIN",
+      "GROUP BY",
+      "HAVING"
+    ],
+    "problem_table_count": 2,
+    "problem_join_subquery_count": 1,
+    "problem_query_complexity_score": 6.2,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.2,
+    "problem_expected_fail_rate": 0.636
+  },
+  {
+    "problem_id": 57,
+    "file_name": "00057-phan-tich-ban-hang-iii.md",
+    "title": "Phân tích bán hàng III",
+    "slug": "phan-tich-ban-hang-iii",
+    "difficulty": "EASY",
+    "difficulty_level": 1,
+    "time_limit": 1000,
+    "topics": [
+      "GROUP BY",
+      "HAVING",
+      "AGGREGATION"
+    ],
+    "problem_table_count": 2,
+    "problem_join_subquery_count": 1,
+    "problem_query_complexity_score": 4.0,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.2,
+    "problem_expected_fail_rate": 0.515
+  },
+  {
+    "problem_id": 58,
+    "file_name": "00058-phan-tich-hoat-dong-tro-choi-v.md",
+    "title": "Phân tích hoạt động trò chơi V",
+    "slug": "phan-tich-hoat-dong-tro-choi-v",
+    "difficulty": "HARD",
+    "difficulty_level": 3,
+    "time_limit": 1000,
+    "topics": [
+      "WINDOW FUNCTION",
+      "AGGREGATION",
+      "ROUND"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 2,
+    "problem_query_complexity_score": 6.75,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.6,
+    "problem_expected_fail_rate": 0.826
+  },
+  {
+    "problem_id": 59,
+    "file_name": "00059-nhung-cuon-sach-it-nguoi-mua.md",
+    "title": "Những cuốn sách ít người mua",
+    "slug": "nhung-cuon-sach-it-nguoi-mua",
+    "difficulty": "MEDIUM",
+    "difficulty_level": 2,
+    "time_limit": 1000,
+    "topics": [
+      "JOIN",
+      "GROUP BY",
+      "FILTER"
+    ],
+    "problem_table_count": 2,
+    "problem_join_subquery_count": 1,
+    "problem_query_complexity_score": 4.55,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.6,
+    "problem_expected_fail_rate": 0.645
+  },
+  {
+    "problem_id": 60,
+    "file_name": "00060-dem-so-nguoi-dung-moi-hang-ngay.md",
+    "title": "Đếm số người dùng mới hàng ngày",
+    "slug": "dem-so-nguoi-dung-moi-hang-ngay",
+    "difficulty": "MEDIUM",
+    "difficulty_level": 2,
+    "time_limit": 1000,
+    "topics": [
+      "WINDOW FUNCTION",
+      "GROUP BY",
+      "AGGREGATION"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 1,
+    "problem_query_complexity_score": 5.6,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.2,
+    "problem_expected_fail_rate": 0.663
+  },
+  {
+    "problem_id": 61,
+    "file_name": "00061-diem-cao-nhat-cho-moi-sinh-vien.md",
+    "title": "Điểm cao nhất cho mỗi sinh viên",
+    "slug": "diem-cao-nhat-cho-moi-sinh-vien",
+    "difficulty": "MEDIUM",
+    "difficulty_level": 2,
+    "time_limit": 1000,
+    "topics": [
+      "WINDOW FUNCTION",
+      "GROUP BY"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 1,
+    "problem_query_complexity_score": 7.6,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.0,
+    "problem_expected_fail_rate": 0.753
+  },
+  {
+    "problem_id": 62,
+    "file_name": "00062-cac-bai-viet-bi-bao-cao.md",
+    "title": "Các bài viết bị báo cáo",
+    "slug": "cac-bai-viet-bi-bao-cao",
+    "difficulty": "EASY",
+    "difficulty_level": 1,
+    "time_limit": 1000,
+    "topics": [
+      "GROUP BY",
+      "FILTERING"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 0,
+    "problem_query_complexity_score": 2.3,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.2,
+    "problem_expected_fail_rate": 0.422
+  },
+  {
+    "problem_id": 63,
+    "file_name": "00063-doanh-nghiep-hoat-dong-tich-cuc.md",
+    "title": "Doanh nghiệp hoạt động tích cực",
+    "slug": "doanh-nghiep-hoat-dong-tich-cuc",
+    "difficulty": "MEDIUM",
+    "difficulty_level": 2,
+    "time_limit": 1000,
+    "topics": [
+      "JOIN",
+      "GROUP BY"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 2,
+    "problem_query_complexity_score": 7.5,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.2,
+    "problem_expected_fail_rate": 0.768
+  },
+  {
+    "problem_id": 64,
+    "file_name": "00064-nen-tang-mua-hang-cua-nguoi-dung.md",
+    "title": "Nền tảng mua hàng của người dùng",
+    "slug": "nen-tang-mua-hang-cua-nguoi-dung",
+    "difficulty": "HARD",
+    "difficulty_level": 3,
+    "time_limit": 1000,
+    "topics": [
+      "GROUP BY",
+      "CASE WHEN",
+      "JOIN"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 8,
+    "problem_query_complexity_score": 10.0,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.8,
+    "problem_expected_fail_rate": 0.88
+  },
+  {
+    "problem_id": 65,
+    "file_name": "00065-cac-bai-viet-bi-bao-cao-ii.md",
+    "title": "Các bài viết bị báo cáo II",
+    "slug": "cac-bai-viet-bi-bao-cao-ii",
+    "difficulty": "MEDIUM",
+    "difficulty_level": 2,
+    "time_limit": 1000,
+    "topics": [
+      "AGGREGATION",
+      "SUBQUERY",
+      "GROUP BY"
+    ],
+    "problem_table_count": 2,
+    "problem_join_subquery_count": 2,
+    "problem_query_complexity_score": 7.45,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.8,
+    "problem_expected_fail_rate": 0.825
+  },
+  {
+    "problem_id": 66,
+    "file_name": "00066-hoat-dong-nguoi-dung-trong-30-ngay-qua-i.md",
+    "title": "Hoạt động người dùng trong 30 ngày qua I",
+    "slug": "hoat-dong-nguoi-dung-trong-30-ngay-qua-i",
+    "difficulty": "EASY",
+    "difficulty_level": 1,
+    "time_limit": 1000,
+    "topics": [
+      "GROUP BY",
+      "DATE TIME"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 0,
+    "problem_query_complexity_score": 2.3,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.2,
+    "problem_expected_fail_rate": 0.422
+  },
+  {
+    "problem_id": 67,
+    "file_name": "00067-hoat-dong-nguoi-dung-trong-30-ngay-qua-ii.md",
+    "title": "Hoạt động người dùng trong 30 ngày qua II",
+    "slug": "hoat-dong-nguoi-dung-trong-30-ngay-qua-ii",
+    "difficulty": "EASY",
+    "difficulty_level": 1,
+    "time_limit": 1000,
+    "topics": [
+      "AGGREGATION",
+      "DATE TIME"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 0,
+    "problem_query_complexity_score": 2.65,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.8,
+    "problem_expected_fail_rate": 0.501
+  },
+  {
+    "problem_id": 68,
+    "file_name": "00068-luot-xem-bai-viet-i.md",
+    "title": "Lượt xem bài viết I",
+    "slug": "luot-xem-bai-viet-i",
+    "difficulty": "EASY",
+    "difficulty_level": 1,
+    "time_limit": 1000,
+    "topics": [
+      "FILTERING",
+      "BASIC"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 0,
+    "problem_query_complexity_score": 1.55,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.2,
+    "problem_expected_fail_rate": 0.38
+  },
+  {
+    "problem_id": 69,
+    "file_name": "00069-luot-xem-bai-viet-ii.md",
+    "title": "Lượt xem bài viết II",
+    "slug": "luot-xem-bai-viet-ii",
+    "difficulty": "MEDIUM",
+    "difficulty_level": 2,
+    "time_limit": 1000,
+    "topics": [
+      "GROUP BY",
+      "FILTERING"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 0,
+    "problem_query_complexity_score": 3.6,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.6,
+    "problem_expected_fail_rate": 0.593
+  },
+  {
+    "problem_id": 70,
+    "file_name": "00070-phan-tich-thi-truong-i.md",
+    "title": "Phân tích thị trường I",
+    "slug": "phan-tich-thi-truong-i",
+    "difficulty": "MEDIUM",
+    "difficulty_level": 2,
+    "time_limit": 1000,
+    "topics": [
+      "JOIN",
+      "GROUP BY"
+    ],
+    "problem_table_count": 3,
+    "problem_join_subquery_count": 1,
+    "problem_query_complexity_score": 3.6,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.2,
+    "problem_expected_fail_rate": 0.553
+  },
+  {
+    "problem_id": 71,
+    "file_name": "00071-phan-tich-thi-truong-ii.md",
+    "title": "Phân tích thị trường II",
+    "slug": "phan-tich-thi-truong-ii",
+    "difficulty": "HARD",
+    "difficulty_level": 3,
+    "time_limit": 1000,
+    "topics": [
+      "JOIN",
+      "WINDOW FUNCTION",
+      "CASE WHEN"
+    ],
+    "problem_table_count": 3,
+    "problem_join_subquery_count": 3,
+    "problem_query_complexity_score": 10.0,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.4,
+    "problem_expected_fail_rate": 0.88
+  },
+  {
+    "problem_id": 72,
+    "file_name": "00072-gia-san-pham-tai-ngay-chi-dinh.md",
+    "title": "Giá sản phẩm tại ngày chỉ định",
+    "slug": "gia-san-pham-tai-ngay-chi-dinh",
+    "difficulty": "MEDIUM",
+    "difficulty_level": 2,
+    "time_limit": 1000,
+    "topics": [
+      "SUBQUERY",
+      "GROUP BY",
+      "CASE WHEN"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 3,
+    "problem_query_complexity_score": 10.0,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.6,
+    "problem_expected_fail_rate": 0.88
+  },
+  {
+    "problem_id": 73,
+    "file_name": "00073-giao-do-an-ngay-lap-tuc-i.md",
+    "title": "Giao đồ ăn ngay lập tức I",
+    "slug": "giao-do-an-ngay-lap-tuc-i",
+    "difficulty": "EASY",
+    "difficulty_level": 1,
+    "time_limit": 1000,
+    "topics": [
+      "AGGREGATION",
+      "CASE WHEN"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 0,
+    "problem_query_complexity_score": 2.1,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.2,
+    "problem_expected_fail_rate": 0.411
+  },
+  {
+    "problem_id": 74,
+    "file_name": "00074-giao-do-an-ngay-lap-tuc-ii.md",
+    "title": "Giao đồ ăn ngay lập tức II",
+    "slug": "giao-do-an-ngay-lap-tuc-ii",
+    "difficulty": "MEDIUM",
+    "difficulty_level": 2,
+    "time_limit": 1000,
+    "topics": [
+      "WINDOW FUNCTION",
+      "SUBQUERY",
+      "AGGREGATION"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 1,
+    "problem_query_complexity_score": 8.7,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.2,
+    "problem_expected_fail_rate": 0.834
+  },
+  {
+    "problem_id": 75,
+    "file_name": "00075-dinh-dang-lai-bang-phong-ban.md",
+    "title": "Định dạng lại bảng phòng ban",
+    "slug": "dinh-dang-lai-bang-phong-ban",
+    "difficulty": "EASY",
+    "difficulty_level": 1,
+    "time_limit": 1000,
+    "topics": [
+      "AGGREGATION",
+      "CASE WHEN",
+      "PIVOT"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 0,
+    "problem_query_complexity_score": 10.0,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.0,
+    "problem_expected_fail_rate": 0.825
+  },
+  {
+    "problem_id": 76,
+    "file_name": "00076-giao-dich-hang-thang-i.md",
+    "title": "Giao dịch hàng tháng I",
+    "slug": "giao-dich-hang-thang-i",
+    "difficulty": "MEDIUM",
+    "difficulty_level": 2,
+    "time_limit": 1000,
+    "topics": [
+      "GROUP BY",
+      "CASE WHEN",
+      "DATE TIME"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 0,
+    "problem_query_complexity_score": 3.95,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.0,
+    "problem_expected_fail_rate": 0.552
+  },
+  {
+    "problem_id": 77,
+    "file_name": "00077-nguoi-chien-thang-giai-dau.md",
+    "title": "Người chiến thắng giải đấu",
+    "slug": "nguoi-chien-thang-giai-dau",
+    "difficulty": "HARD",
+    "difficulty_level": 3,
+    "time_limit": 1000,
+    "topics": [
+      "WINDOW FUNCTION",
+      "JOIN",
+      "GROUP BY"
+    ],
+    "problem_table_count": 2,
+    "problem_join_subquery_count": 5,
+    "problem_query_complexity_score": 10.0,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.4,
+    "problem_expected_fail_rate": 0.88
+  },
+  {
+    "problem_id": 78,
+    "file_name": "00078-nguoi-cuoi-cung-du-cho-tren-xe-bus.md",
+    "title": "Người cuối cùng đủ chỗ trên xe bus",
+    "slug": "nguoi-cuoi-cung-du-cho-tren-xe-bus",
+    "difficulty": "MEDIUM",
+    "difficulty_level": 2,
+    "time_limit": 1000,
+    "topics": [
+      "WINDOW FUNCTION",
+      "CUMULATIVE SUM"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 1,
+    "problem_query_complexity_score": 5.85,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.0,
+    "problem_expected_fail_rate": 0.657
+  },
+  {
+    "problem_id": 79,
+    "file_name": "00079-giao-dich-hang-thang-ii.md",
+    "title": "Giao dịch hàng tháng II",
+    "slug": "giao-dich-hang-thang-ii",
+    "difficulty": "MEDIUM",
+    "difficulty_level": 2,
+    "time_limit": 1000,
+    "topics": [
+      "UNION",
+      "GROUP BY",
+      "CASE WHEN"
+    ],
+    "problem_table_count": 2,
+    "problem_join_subquery_count": 3,
+    "problem_query_complexity_score": 10.0,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.0,
+    "problem_expected_fail_rate": 0.88
+  },
+  {
+    "problem_id": 80,
+    "file_name": "00080-chat-luong-va-ty-le-truy-van.md",
+    "title": "Chất lượng và tỷ lệ truy vấn",
+    "slug": "chat-luong-va-ty-le-truy-van",
+    "difficulty": "EASY",
+    "difficulty_level": 1,
+    "time_limit": 1000,
+    "topics": [
+      "GROUP BY",
+      "AGGREGATION",
+      "CASE WHEN"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 0,
+    "problem_query_complexity_score": 2.85,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.6,
+    "problem_expected_fail_rate": 0.492
+  },
+  {
+    "problem_id": 81,
+    "file_name": "00081-diem-so-doi-bong-trong-giai-dau.md",
+    "title": "Điểm số đội bóng trong giải đấu",
+    "slug": "diem-so-doi-bong-trong-giai-dau",
+    "difficulty": "MEDIUM",
+    "difficulty_level": 2,
+    "time_limit": 1000,
+    "topics": [
+      "JOIN",
+      "CONDITIONAL LOGIC"
+    ],
+    "problem_table_count": 2,
+    "problem_join_subquery_count": 1,
+    "problem_query_complexity_score": 6.0,
+    "problem_hidden_test_ratio": 0.88,
+    "problem_edge_trap_score": 0.4,
+    "problem_expected_fail_rate": 0.703
+  },
+  {
+    "problem_id": 82,
+    "file_name": "00082-bao-cao-cac-ngay-lien-tiep.md",
+    "title": "Báo cáo các ngày liên tiếp",
+    "slug": "bao-cao-cac-ngay-lien-tiep",
+    "difficulty": "HARD",
+    "difficulty_level": 3,
+    "time_limit": 1000,
+    "topics": [
+      "WINDOW FUNCTION",
+      "DATE TIME"
+    ],
+    "problem_table_count": 2,
+    "problem_join_subquery_count": 3,
+    "problem_query_complexity_score": 10.0,
+    "problem_hidden_test_ratio": 0.88,
+    "problem_edge_trap_score": 0.0,
+    "problem_expected_fail_rate": 0.88
+  },
+  {
+    "problem_id": 83,
+    "file_name": "00083-so-luong-binh-luan-cho-moi-bai-viet.md",
+    "title": "Số lượng bình luận cho mỗi bài viết",
+    "slug": "so-luong-binh-luan-cho-moi-bai-viet",
+    "difficulty": "EASY",
+    "difficulty_level": 1,
+    "time_limit": 1000,
+    "topics": [
+      "JOIN",
+      "GROUP BY",
+      "AGGREGATION"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 1,
+    "problem_query_complexity_score": 3.45,
+    "problem_hidden_test_ratio": 0.88,
+    "problem_edge_trap_score": 0.6,
+    "problem_expected_fail_rate": 0.523
+  },
+  {
+    "problem_id": 84,
+    "file_name": "00084-gia-ban-trung-binh.md",
+    "title": "Giá bán trung bình",
+    "slug": "gia-ban-trung-binh",
+    "difficulty": "EASY",
+    "difficulty_level": 1,
+    "time_limit": 1000,
+    "topics": [
+      "JOIN",
+      "AGGREGATION"
+    ],
+    "problem_table_count": 2,
+    "problem_join_subquery_count": 1,
+    "problem_query_complexity_score": 3.8,
+    "problem_hidden_test_ratio": 0.88,
+    "problem_edge_trap_score": 0.6,
+    "problem_expected_fail_rate": 0.542
+  },
+  {
+    "problem_id": 85,
+    "file_name": "00085-goi-y-trang-fanpage.md",
+    "title": "Gợi ý trang Fanpage",
+    "slug": "goi-y-trang-fanpage",
+    "difficulty": "MEDIUM",
+    "difficulty_level": 2,
+    "time_limit": 1000,
+    "topics": [
+      "JOIN",
+      "FILTERING"
+    ],
+    "problem_table_count": 2,
+    "problem_join_subquery_count": 2,
+    "problem_query_complexity_score": 5.9,
+    "problem_hidden_test_ratio": 0.88,
+    "problem_edge_trap_score": 0.2,
+    "problem_expected_fail_rate": 0.677
+  },
+  {
+    "problem_id": 86,
+    "file_name": "00086-tat-ca-nhan-vien-bao-cao-cho-quan-ly.md",
+    "title": "Tất cả nhân viên báo cáo cho quản lý",
+    "slug": "tat-ca-nhan-vien-bao-cao-cho-quan-ly",
+    "difficulty": "MEDIUM",
+    "difficulty_level": 2,
+    "time_limit": 1000,
+    "topics": [
+      "JOIN",
+      "RECURSIVE"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 2,
+    "problem_query_complexity_score": 3.3,
+    "problem_hidden_test_ratio": 0.88,
+    "problem_edge_trap_score": 0.0,
+    "problem_expected_fail_rate": 0.514
+  },
+  {
+    "problem_id": 87,
+    "file_name": "00087-sinh-vien-va-cac-ky-thi.md",
+    "title": "Sinh viên và các kỳ thi",
+    "slug": "sinh-vien-va-cac-ky-thi",
+    "difficulty": "EASY",
+    "difficulty_level": 1,
+    "time_limit": 1000,
+    "topics": [
+      "JOIN",
+      "GROUP BY",
+      "AGGREGATION"
+    ],
+    "problem_table_count": 3,
+    "problem_join_subquery_count": 2,
+    "problem_query_complexity_score": 4.75,
+    "problem_hidden_test_ratio": 0.88,
+    "problem_edge_trap_score": 0.2,
+    "problem_expected_fail_rate": 0.554
+  },
+  {
+    "problem_id": 88,
+    "file_name": "00088-tim-so-bat-dau-va-ket-thuc-cua-khoang-lien-tuc.md",
+    "title": "Tìm số bắt đầu và kết thúc của khoảng liên tục",
+    "slug": "tim-so-bat-dau-va-ket-thuc-cua-khoang-lien-tuc",
+    "difficulty": "MEDIUM",
+    "difficulty_level": 2,
+    "time_limit": 1000,
+    "topics": [
+      "WINDOW FUNCTION",
+      "GROUP BY"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 1,
+    "problem_query_complexity_score": 8.35,
+    "problem_hidden_test_ratio": 0.88,
+    "problem_edge_trap_score": 0.0,
+    "problem_expected_fail_rate": 0.792
+  },
+  {
+    "problem_id": 89,
+    "file_name": "00089-kieu-thoi-tiet-tai-moi-quoc-gia.md",
+    "title": "Kiểu thời tiết tại mỗi quốc gia",
+    "slug": "kieu-thoi-tiet-tai-moi-quoc-gia",
+    "difficulty": "EASY",
+    "difficulty_level": 1,
+    "time_limit": 1000,
+    "topics": [
+      "JOIN",
+      "GROUP BY",
+      "CONDITIONAL LOGIC"
+    ],
+    "problem_table_count": 2,
+    "problem_join_subquery_count": 1,
+    "problem_query_complexity_score": 4.9,
+    "problem_hidden_test_ratio": 0.88,
+    "problem_edge_trap_score": 0.0,
+    "problem_expected_fail_rate": 0.542
+  },
+  {
+    "problem_id": 90,
+    "file_name": "00090-tim-quy-mo-doi-nhom.md",
+    "title": "Tìm quy mô đội nhóm",
+    "slug": "tim-quy-mo-doi-nhom",
+    "difficulty": "EASY",
+    "difficulty_level": 1,
+    "time_limit": 1000,
+    "topics": [
+      "WINDOW FUNCTION",
+      "JOIN"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 0,
+    "problem_query_complexity_score": 2.75,
+    "problem_hidden_test_ratio": 0.88,
+    "problem_edge_trap_score": 0.0,
+    "problem_expected_fail_rate": 0.424
+  },
+  {
+    "problem_id": 91,
+    "file_name": "00091-tong-tich-luy-theo-gioi-tinh.md",
+    "title": "Tổng tích lũy theo giới tính",
+    "slug": "tong-tich-luy-theo-gioi-tinh",
+    "difficulty": "MEDIUM",
+    "difficulty_level": 2,
+    "time_limit": 1000,
+    "topics": [
+      "WINDOW FUNCTION"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 0,
+    "problem_query_complexity_score": 2.75,
+    "problem_hidden_test_ratio": 0.88,
+    "problem_edge_trap_score": 0.0,
+    "problem_expected_fail_rate": 0.484
+  },
+  {
+    "problem_id": 92,
+    "file_name": "00092-su-tang-truong-cua-nha-hang.md",
+    "title": "Sự tăng trưởng của nhà hàng",
+    "slug": "su-tang-truong-cua-nha-hang",
+    "difficulty": "MEDIUM",
+    "difficulty_level": 2,
+    "time_limit": 1000,
+    "topics": [
+      "WINDOW FUNCTION",
+      "DATE TIME"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 2,
+    "problem_query_complexity_score": 10.0,
+    "problem_hidden_test_ratio": 0.88,
+    "problem_edge_trap_score": 0.2,
+    "problem_expected_fail_rate": 0.88
+  },
+  {
+    "problem_id": 93,
+    "file_name": "00093-hieu-qua-quang-cao.md",
+    "title": "Hiệu quả quảng cáo",
+    "slug": "hieu-qua-quang-cao",
+    "difficulty": "EASY",
+    "difficulty_level": 1,
+    "time_limit": 1000,
+    "topics": [
+      "AGGREGATION",
+      "CONDITIONAL LOGIC"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 0,
+    "problem_query_complexity_score": 5.05,
+    "problem_hidden_test_ratio": 0.88,
+    "problem_edge_trap_score": 0.4,
+    "problem_expected_fail_rate": 0.591
+  },
+  {
+    "problem_id": 94,
+    "file_name": "00094-danh-sach-san-pham-duoc-dat-trong-khoang-thoi-gian.md",
+    "title": "Danh sách sản phẩm được đặt trong khoảng thời gian",
+    "slug": "danh-sach-san-pham-duoc-dat-trong-khoang-thoi-gian",
+    "difficulty": "EASY",
+    "difficulty_level": 1,
+    "time_limit": 1000,
+    "topics": [
+      "JOIN",
+      "GROUP BY",
+      "DATE TIME"
+    ],
+    "problem_table_count": 2,
+    "problem_join_subquery_count": 1,
+    "problem_query_complexity_score": 4.0,
+    "problem_hidden_test_ratio": 0.88,
+    "problem_edge_trap_score": 0.2,
+    "problem_expected_fail_rate": 0.513
+  },
+  {
+    "problem_id": 95,
+    "file_name": "00095-so-luong-giao-dich-moi-luot-truy-cap.md",
+    "title": "Số lượng giao dịch mỗi lượt truy cập",
+    "slug": "so-luong-giao-dich-moi-luot-truy-cap",
+    "difficulty": "HARD",
+    "difficulty_level": 3,
+    "time_limit": 1000,
+    "topics": [
+      "JOIN",
+      "CTE",
+      "AGGREGATION"
+    ],
+    "problem_table_count": 2,
+    "problem_join_subquery_count": 6,
+    "problem_query_complexity_score": 10.0,
+    "problem_hidden_test_ratio": 0.88,
+    "problem_edge_trap_score": 0.6,
+    "problem_expected_fail_rate": 0.88
+  },
+  {
+    "problem_id": 96,
+    "file_name": "00096-danh-gia-phim.md",
+    "title": "Đánh giá phim",
+    "slug": "danh-gia-phim",
+    "difficulty": "MEDIUM",
+    "difficulty_level": 2,
+    "time_limit": 1000,
+    "topics": [
+      "JOIN",
+      "UNION",
+      "AGGREGATION"
+    ],
+    "problem_table_count": 3,
+    "problem_join_subquery_count": 3,
+    "problem_query_complexity_score": 7.5,
+    "problem_hidden_test_ratio": 0.88,
+    "problem_edge_trap_score": 0.0,
+    "problem_expected_fail_rate": 0.745
+  },
+  {
+    "problem_id": 97,
+    "file_name": "00097-sinh-vien-co-khoa-khong-hop-le.md",
+    "title": "Sinh viên có khoa không hợp lệ",
+    "slug": "sinh-vien-co-khoa-khong-hop-le",
+    "difficulty": "EASY",
+    "difficulty_level": 1,
+    "time_limit": 1000,
+    "topics": [
+      "JOIN",
+      "FILTERING"
+    ],
+    "problem_table_count": 2,
+    "problem_join_subquery_count": 1,
+    "problem_query_complexity_score": 2.8,
+    "problem_hidden_test_ratio": 0.88,
+    "problem_edge_trap_score": 0.0,
+    "problem_expected_fail_rate": 0.427
+  },
+  {
+    "problem_id": 98,
+    "file_name": "00098-so-luong-nguoi-tham-gia-hoat-dong.md",
+    "title": "Số lượng người tham gia hoạt động",
+    "slug": "so-luong-nguoi-tham-gia-hoat-dong",
+    "difficulty": "MEDIUM",
+    "difficulty_level": 2,
+    "time_limit": 1000,
+    "topics": [
+      "GROUP BY",
+      "AGGREGATION",
+      "SUBQUERY"
+    ],
+    "problem_table_count": 2,
+    "problem_join_subquery_count": 3,
+    "problem_query_complexity_score": 8.1,
+    "problem_hidden_test_ratio": 0.88,
+    "problem_edge_trap_score": 0.0,
+    "problem_expected_fail_rate": 0.778
+  },
+  {
+    "problem_id": 99,
+    "file_name": "00099-so-lien-he-tin-cay-cua-khach-hang.md",
+    "title": "Số liên hệ tin cậy của khách hàng",
+    "slug": "so-lien-he-tin-cay-cua-khach-hang",
+    "difficulty": "MEDIUM",
+    "difficulty_level": 2,
+    "time_limit": 1000,
+    "topics": [
+      "JOIN",
+      "GROUP BY",
+      "CONDITIONAL LOGIC"
+    ],
+    "problem_table_count": 3,
+    "problem_join_subquery_count": 3,
+    "problem_query_complexity_score": 5.9,
+    "problem_hidden_test_ratio": 0.88,
+    "problem_edge_trap_score": 0.4,
+    "problem_expected_fail_rate": 0.697
+  },
+  {
+    "problem_id": 100,
+    "file_name": "00100-lay-hoat-dong-gan-nhat-thu-hai.md",
+    "title": "Lấy hoạt động gần nhất thứ hai",
+    "slug": "lay-hoat-dong-gan-nhat-thu-hai",
+    "difficulty": "HARD",
+    "difficulty_level": 3,
+    "time_limit": 1000,
+    "topics": [
+      "WINDOW FUNCTION",
+      "UNION"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 1,
+    "problem_query_complexity_score": 9.35,
+    "problem_hidden_test_ratio": 0.88,
+    "problem_edge_trap_score": 0.0,
+    "problem_expected_fail_rate": 0.88
+  },
+  {
+    "problem_id": 101,
+    "file_name": "00101-thay-the-ma-dinh-danh-nhan-vien.md",
+    "title": "Thay thế mã định danh nhân viên",
+    "slug": "thay-the-ma-dinh-danh-nhan-vien",
+    "difficulty": "EASY",
+    "difficulty_level": 1,
+    "time_limit": 1000,
+    "topics": [
+      "JOIN",
+      "LEFT JOIN"
+    ],
+    "problem_table_count": 2,
+    "problem_join_subquery_count": 1,
+    "problem_query_complexity_score": 2.5,
+    "problem_hidden_test_ratio": 0.88,
+    "problem_edge_trap_score": 0.2,
+    "problem_expected_fail_rate": 0.43
+  },
+  {
+    "problem_id": 102,
+    "file_name": "00102-tong-doanh-so-ban-hang-theo-nam.md",
+    "title": "Tổng doanh số bán hàng theo năm",
+    "slug": "tong-doanh-so-ban-hang-theo-nam",
+    "difficulty": "HARD",
+    "difficulty_level": 3,
+    "time_limit": 1000,
+    "topics": [
+      "JOIN",
+      "DATE TIME",
+      "AGGREGATION"
+    ],
+    "problem_table_count": 2,
+    "problem_join_subquery_count": 5,
+    "problem_query_complexity_score": 9.1,
+    "problem_hidden_test_ratio": 0.88,
+    "problem_edge_trap_score": 0.2,
+    "problem_expected_fail_rate": 0.88
+  },
+  {
+    "problem_id": 103,
+    "file_name": "00103-lai-va-lo-tu-co-phieu.md",
+    "title": "Lãi và lỗ từ cổ phiếu",
+    "slug": "lai-va-lo-tu-co-phieu",
+    "difficulty": "MEDIUM",
+    "difficulty_level": 2,
+    "time_limit": 1000,
+    "topics": [
+      "GROUP BY",
+      "AGGREGATION",
+      "CASE WHEN"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 0,
+    "problem_query_complexity_score": 2.85,
+    "problem_hidden_test_ratio": 0.88,
+    "problem_edge_trap_score": 0.0,
+    "problem_expected_fail_rate": 0.49
+  },
+  {
+    "problem_id": 104,
+    "file_name": "00104-khach-hang-mua-san-pham-a-va-b-nhung-khong-mua-c.md",
+    "title": "Khách hàng mua sản phẩm A và B nhưng không mua C",
+    "slug": "khach-hang-mua-san-pham-a-va-b-nhung-khong-mua-c",
+    "difficulty": "MEDIUM",
+    "difficulty_level": 2,
+    "time_limit": 1000,
+    "topics": [
+      "JOIN",
+      "GROUP BY",
+      "HAVING"
+    ],
+    "problem_table_count": 2,
+    "problem_join_subquery_count": 3,
+    "problem_query_complexity_score": 5.7,
+    "problem_hidden_test_ratio": 0.88,
+    "problem_edge_trap_score": 0.0,
+    "problem_expected_fail_rate": 0.646
+  },
+  {
+    "problem_id": 105,
+    "file_name": "00105-xep-hang-nguoi-di-chuyen-nhieu-nhat.md",
+    "title": "Xếp hạng người di chuyển nhiều nhất",
+    "slug": "xep-hang-nguoi-di-chuyen-nhieu-nhat",
+    "difficulty": "EASY",
+    "difficulty_level": 1,
+    "time_limit": 1000,
+    "topics": [
+      "JOIN",
+      "LEFT JOIN",
+      "GROUP BY"
+    ],
+    "problem_table_count": 2,
+    "problem_join_subquery_count": 1,
+    "problem_query_complexity_score": 3.8,
+    "problem_hidden_test_ratio": 0.88,
+    "problem_edge_trap_score": 0.4,
+    "problem_expected_fail_rate": 0.522
+  },
+  {
+    "problem_id": 106,
+    "file_name": "00106-tim-cac-sinh-vien-co-diem-so-trung-binh-trong-tat-ca-cac-ky-thi.md",
+    "title": "Tìm các sinh viên có điểm số trung bình trong tất cả các kỳ thi",
+    "slug": "tim-cac-sinh-vien-co-diem-so-trung-binh-trong-tat-ca-cac-ky-thi",
+    "difficulty": "HARD",
+    "difficulty_level": 3,
+    "time_limit": 1000,
+    "topics": [
+      "WINDOW FUNCTION",
+      "JOIN",
+      "HAVING"
+    ],
+    "problem_table_count": 2,
+    "problem_join_subquery_count": 3,
+    "problem_query_complexity_score": 10.0,
+    "problem_hidden_test_ratio": 0.88,
+    "problem_edge_trap_score": 0.2,
+    "problem_expected_fail_rate": 0.88
+  },
+  {
+    "problem_id": 107,
+    "file_name": "00107-truy-van-gia-tri-hien-tai-rong.md",
+    "title": "Truy vấn giá trị hiện tại ròng",
+    "slug": "truy-van-gia-tri-hien-tai-rong",
+    "difficulty": "EASY",
+    "difficulty_level": 1,
+    "time_limit": 1000,
+    "topics": [
+      "JOIN",
+      "LEFT JOIN"
+    ],
+    "problem_table_count": 2,
+    "problem_join_subquery_count": 1,
+    "problem_query_complexity_score": 3.05,
+    "problem_hidden_test_ratio": 0.88,
+    "problem_edge_trap_score": 0.4,
+    "problem_expected_fail_rate": 0.481
+  },
+  {
+    "problem_id": 108,
+    "file_name": "00108-tao-bieu-do-cot-cho-phien-nguoi-dung.md",
+    "title": "Tạo biểu đồ cột cho phiên người dùng",
+    "slug": "tao-bieu-do-cot-cho-phien-nguoi-dung",
+    "difficulty": "EASY",
+    "difficulty_level": 1,
+    "time_limit": 1000,
+    "topics": [
+      "UNION",
+      "CASE WHEN",
+      "AGGREGATION"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 3,
+    "problem_query_complexity_score": 7.0,
+    "problem_hidden_test_ratio": 0.88,
+    "problem_edge_trap_score": 0.0,
+    "problem_expected_fail_rate": 0.658
+  },
+  {
+    "problem_id": 109,
+    "file_name": "00109-danh-gia-bieu-thuc-logic.md",
+    "title": "Đánh giá biểu thức logic",
+    "slug": "danh-gia-bieu-thuc-logic",
+    "difficulty": "MEDIUM",
+    "difficulty_level": 2,
+    "time_limit": 1000,
+    "topics": [
+      "JOIN",
+      "CASE WHEN"
+    ],
+    "problem_table_count": 2,
+    "problem_join_subquery_count": 2,
+    "problem_query_complexity_score": 5.85,
+    "problem_hidden_test_ratio": 0.88,
+    "problem_edge_trap_score": 0.0,
+    "problem_expected_fail_rate": 0.655
+  },
+  {
+    "problem_id": 110,
+    "file_name": "00110-chenh-lech-so-luong-tao-va-cam.md",
+    "title": "Chênh lệch số lượng táo và cam",
+    "slug": "chenh-lech-so-luong-tao-va-cam",
+    "difficulty": "MEDIUM",
+    "difficulty_level": 2,
+    "time_limit": 1000,
+    "topics": [
+      "GROUP BY",
+      "AGGREGATION",
+      "CASE WHEN"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 0,
+    "problem_query_complexity_score": 2.85,
+    "problem_hidden_test_ratio": 0.88,
+    "problem_edge_trap_score": 0.0,
+    "problem_expected_fail_rate": 0.49
+  },
+  {
+    "problem_id": 111,
+    "file_name": "00111-nguoi-dung-hoat-dong-lien-tiep.md",
+    "title": "Người dùng hoạt động liên tiếp",
+    "slug": "nguoi-dung-hoat-dong-lien-tiep",
+    "difficulty": "MEDIUM",
+    "difficulty_level": 2,
+    "time_limit": 1000,
+    "topics": [
+      "WINDOW FUNCTION",
+      "DATE TIME",
+      "GROUP BY"
+    ],
+    "problem_table_count": 2,
+    "problem_join_subquery_count": 3,
+    "problem_query_complexity_score": 10.0,
+    "problem_hidden_test_ratio": 0.88,
+    "problem_edge_trap_score": 0.6,
+    "problem_expected_fail_rate": 0.88
+  },
+  {
+    "problem_id": 112,
+    "file_name": "00112-dien-tich-hinh-chu-nhat.md",
+    "title": "Diện tích hình chữ nhật",
+    "slug": "dien-tich-hinh-chu-nhat",
+    "difficulty": "MEDIUM",
+    "difficulty_level": 2,
+    "time_limit": 1000,
+    "topics": [
+      "JOIN",
+      "MATH"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 1,
+    "problem_query_complexity_score": 2.15,
+    "problem_hidden_test_ratio": 0.88,
+    "problem_edge_trap_score": 0.0,
+    "problem_expected_fail_rate": 0.451
+  },
+  {
+    "problem_id": 113,
+    "file_name": "00113-tinh-luong-nhan-vien-sau-thue.md",
+    "title": "Tính lương nhân viên sau thuế",
+    "slug": "tinh-luong-nhan-vien-sau-thue",
+    "difficulty": "MEDIUM",
+    "difficulty_level": 2,
+    "time_limit": 1000,
+    "topics": [
+      "JOIN",
+      "CASE WHEN",
+      "AGGREGATION"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 2,
+    "problem_query_complexity_score": 6.0,
+    "problem_hidden_test_ratio": 0.88,
+    "problem_edge_trap_score": 0.2,
+    "problem_expected_fail_rate": 0.683
+  },
+  {
+    "problem_id": 114,
+    "file_name": "00114-doanh-so-ban-hang-theo-ngay-trong-tuan.md",
+    "title": "Doanh số bán hàng theo ngày trong tuần",
+    "slug": "doanh-so-ban-hang-theo-ngay-trong-tuan",
+    "difficulty": "HARD",
+    "difficulty_level": 3,
+    "time_limit": 1000,
+    "topics": [
+      "JOIN",
+      "PIVOT",
+      "GROUP BY"
+    ],
+    "problem_table_count": 2,
+    "problem_join_subquery_count": 1,
+    "problem_query_complexity_score": 10.0,
+    "problem_hidden_test_ratio": 0.88,
+    "problem_edge_trap_score": 0.2,
+    "problem_expected_fail_rate": 0.88
+  },
+  {
+    "problem_id": 115,
+    "file_name": "00115-nhom-cac-san-pham-da-ban-theo-ngay.md",
+    "title": "Nhóm các sản phẩm đã bán theo ngày",
+    "slug": "nhom-cac-san-pham-da-ban-theo-ngay",
+    "difficulty": "EASY",
+    "difficulty_level": 1,
+    "time_limit": 1000,
+    "topics": [
+      "GROUP BY",
+      "STRING"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 0,
+    "problem_query_complexity_score": 2.85,
+    "problem_hidden_test_ratio": 0.88,
+    "problem_edge_trap_score": 0.4,
+    "problem_expected_fail_rate": 0.47
+  },
+  {
+    "problem_id": 116,
+    "file_name": "00116-phim-than-thien-gia-dinh-duoc-phat-thang-truoc.md",
+    "title": "Phim thân thiện gia đình được phát tháng trước",
+    "slug": "phim-than-thien-gia-dinh-duoc-phat-thang-truoc",
+    "difficulty": "EASY",
+    "difficulty_level": 1,
+    "time_limit": 1000,
+    "topics": [
+      "JOIN",
+      "DATE TIME",
+      "FILTERING"
+    ],
+    "problem_table_count": 2,
+    "problem_join_subquery_count": 1,
+    "problem_query_complexity_score": 3.05,
+    "problem_hidden_test_ratio": 0.88,
+    "problem_edge_trap_score": 0.2,
+    "problem_expected_fail_rate": 0.461
+  },
+  {
+    "problem_id": 117,
+    "file_name": "00117-cac-quoc-gia-an-toan-de-dau-tu.md",
+    "title": "Các quốc gia an toàn để đầu tư",
+    "slug": "cac-quoc-gia-an-toan-de-dau-tu",
+    "difficulty": "MEDIUM",
+    "difficulty_level": 2,
+    "time_limit": 1000,
+    "topics": [
+      "JOIN",
+      "SUBQUERY",
+      "AGGREGATION"
+    ],
+    "problem_table_count": 3,
+    "problem_join_subquery_count": 3,
+    "problem_query_complexity_score": 6.95,
+    "problem_hidden_test_ratio": 0.88,
+    "problem_edge_trap_score": 0.2,
+    "problem_expected_fail_rate": 0.735
+  },
+  {
+    "problem_id": 118,
+    "file_name": "00118-tan-suat-dat-hang-cua-khach-hang.md",
+    "title": "Tần suất đặt hàng của khách hàng",
+    "slug": "tan-suat-dat-hang-cua-khach-hang",
+    "difficulty": "EASY",
+    "difficulty_level": 1,
+    "time_limit": 1000,
+    "topics": [
+      "JOIN",
+      "GROUP BY",
+      "HAVING"
+    ],
+    "problem_table_count": 3,
+    "problem_join_subquery_count": 2,
+    "problem_query_complexity_score": 7.7,
+    "problem_hidden_test_ratio": 0.88,
+    "problem_edge_trap_score": 0.2,
+    "problem_expected_fail_rate": 0.716
+  },
+  {
+    "problem_id": 119,
+    "file_name": "00119-tim-nguoi-dung-co-dia-chi-email-hop-le.md",
+    "title": "Tìm người dùng có địa chỉ email hợp lệ",
+    "slug": "tim-nguoi-dung-co-dia-chi-email-hop-le",
+    "difficulty": "EASY",
+    "difficulty_level": 1,
+    "time_limit": 1000,
+    "topics": [
+      "REGEX",
+      "STRING"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 0,
+    "problem_query_complexity_score": 1.0,
+    "problem_hidden_test_ratio": 0.88,
+    "problem_edge_trap_score": 0.0,
+    "problem_expected_fail_rate": 0.328
+  },
+  {
+    "problem_id": 120,
+    "file_name": "00120-benh-nhan-mac-benh-tieu-duong.md",
+    "title": "Bệnh nhân mắc bệnh tiểu đường",
+    "slug": "benh-nhan-mac-benh-tieu-duong",
+    "difficulty": "EASY",
+    "difficulty_level": 1,
+    "time_limit": 1000,
+    "topics": [
+      "STRING",
+      "LIKE"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 0,
+    "problem_query_complexity_score": 1.0,
+    "problem_hidden_test_ratio": 0.88,
+    "problem_edge_trap_score": 0.0,
+    "problem_expected_fail_rate": 0.328
+  },
+  {
+    "problem_id": 121,
+    "file_name": "00121-ba-don-hang-gan-nhat.md",
+    "title": "Ba đơn hàng gần nhất",
+    "slug": "ba-don-hang-gan-nhat",
+    "difficulty": "MEDIUM",
+    "difficulty_level": 2,
+    "time_limit": 1000,
+    "topics": [
+      "WINDOW FUNCTION",
+      "JOIN"
+    ],
+    "problem_table_count": 2,
+    "problem_join_subquery_count": 2,
+    "problem_query_complexity_score": 9.1,
+    "problem_hidden_test_ratio": 0.88,
+    "problem_edge_trap_score": 0.0,
+    "problem_expected_fail_rate": 0.833
+  },
+  {
+    "problem_id": 122,
+    "file_name": "00122-chuan-hoa-dinh-dang-ten-san-pham.md",
+    "title": "Chuẩn hóa định dạng tên sản phẩm",
+    "slug": "chuan-hoa-dinh-dang-ten-san-pham",
+    "difficulty": "EASY",
+    "difficulty_level": 1,
+    "time_limit": 1000,
+    "topics": [
+      "STRING FUNCTION",
+      "GROUP BY",
+      "DATE TIME"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 0,
+    "problem_query_complexity_score": 1.75,
+    "problem_hidden_test_ratio": 0.88,
+    "problem_edge_trap_score": 0.0,
+    "problem_expected_fail_rate": 0.369
+  },
+  {
+    "problem_id": 123,
+    "file_name": "00123-cac-don-hang-gan-nhat-cho-tung-san-pham.md",
+    "title": "Các đơn hàng gần nhất cho từng sản phẩm",
+    "slug": "cac-don-hang-gan-nhat-cho-tung-san-pham",
+    "difficulty": "MEDIUM",
+    "difficulty_level": 2,
+    "time_limit": 1000,
+    "topics": [
+      "WINDOW FUNCTION",
+      "JOIN"
+    ],
+    "problem_table_count": 3,
+    "problem_join_subquery_count": 2,
+    "problem_query_complexity_score": 9.45,
+    "problem_hidden_test_ratio": 0.88,
+    "problem_edge_trap_score": 0.0,
+    "problem_expected_fail_rate": 0.853
+  },
+  {
+    "problem_id": 124,
+    "file_name": "00124-tom-tat-tai-khoan-ngan-hang.md",
+    "title": "Tóm tắt tài khoản ngân hàng",
+    "slug": "tom-tat-tai-khoan-ngan-hang",
+    "difficulty": "MEDIUM",
+    "difficulty_level": 2,
+    "time_limit": 1000,
+    "topics": [
+      "UNION",
+      "GROUP BY",
+      "CASE WHEN",
+      "JOIN"
+    ],
+    "problem_table_count": 2,
+    "problem_join_subquery_count": 4,
+    "problem_query_complexity_score": 10.0,
+    "problem_hidden_test_ratio": 0.88,
+    "problem_edge_trap_score": 0.6,
+    "problem_expected_fail_rate": 0.88
+  },
+  {
+    "problem_id": 125,
+    "file_name": "00125-don-hang-va-khach-hang-duy-nhat-moi-thang.md",
+    "title": "Đơn hàng và khách hàng duy nhất mỗi tháng",
+    "slug": "don-hang-va-khach-hang-duy-nhat-moi-thang",
+    "difficulty": "EASY",
+    "difficulty_level": 1,
+    "time_limit": 1000,
+    "topics": [
+      "AGGREGATION",
+      "GROUP BY",
+      "DATE TIME"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 0,
+    "problem_query_complexity_score": 2.3,
+    "problem_hidden_test_ratio": 0.88,
+    "problem_edge_trap_score": 0.2,
+    "problem_expected_fail_rate": 0.419
+  },
+  {
+    "problem_id": 126,
+    "file_name": "00126-quan-ly-kho-hang.md",
+    "title": "Quản lý kho hàng",
+    "slug": "quan-ly-kho-hang",
+    "difficulty": "EASY",
+    "difficulty_level": 1,
+    "time_limit": 1000,
+    "topics": [
+      "JOIN",
+      "GROUP BY",
+      "AGGREGATION",
+      "MATH"
+    ],
+    "problem_table_count": 2,
+    "problem_join_subquery_count": 1,
+    "problem_query_complexity_score": 3.25,
+    "problem_hidden_test_ratio": 0.88,
+    "problem_edge_trap_score": 0.0,
+    "problem_expected_fail_rate": 0.452
+  },
+  {
+    "problem_id": 127,
+    "file_name": "00127-khach-hang-ghe-tham-nhung-khong-giao-dich.md",
+    "title": "Khách hàng ghé thăm nhưng không giao dịch",
+    "slug": "khach-hang-ghe-tham-nhung-khong-giao-dich",
+    "difficulty": "EASY",
+    "difficulty_level": 1,
+    "time_limit": 1000,
+    "topics": [
+      "JOIN",
+      "GROUP BY",
+      "FILTERING"
+    ],
+    "problem_table_count": 2,
+    "problem_join_subquery_count": 1,
+    "problem_query_complexity_score": 3.25,
+    "problem_hidden_test_ratio": 0.88,
+    "problem_edge_trap_score": 0.4,
+    "problem_expected_fail_rate": 0.492
+  },
+  {
+    "problem_id": 128,
+    "file_name": "00128-tom-tat-tai-khoan-ngan-hang-ii.md",
+    "title": "Tóm tắt tài khoản ngân hàng II",
+    "slug": "tom-tat-tai-khoan-ngan-hang-ii",
+    "difficulty": "EASY",
+    "difficulty_level": 1,
+    "time_limit": 1000,
+    "topics": [
+      "JOIN",
+      "GROUP BY",
+      "HAVING"
+    ],
+    "problem_table_count": 2,
+    "problem_join_subquery_count": 1,
+    "problem_query_complexity_score": 4.0,
+    "problem_hidden_test_ratio": 0.88,
+    "problem_edge_trap_score": 0.2,
+    "problem_expected_fail_rate": 0.513
+  },
+  {
+    "problem_id": 129,
+    "file_name": "00129-san-pham-duoc-dat-nhieu-nhat-cua-moi-khach-hang.md",
+    "title": "Sản phẩm được đặt nhiều nhất của mỗi khách hàng",
+    "slug": "san-pham-duoc-dat-nhieu-nhat-cua-moi-khach-hang",
+    "difficulty": "MEDIUM",
+    "difficulty_level": 2,
+    "time_limit": 1000,
+    "topics": [
+      "WINDOW FUNCTION",
+      "JOIN",
+      "GROUP BY"
+    ],
+    "problem_table_count": 3,
+    "problem_join_subquery_count": 2,
+    "problem_query_complexity_score": 10.0,
+    "problem_hidden_test_ratio": 0.88,
+    "problem_edge_trap_score": 0.0,
+    "problem_expected_fail_rate": 0.88
+  },
+  {
+    "problem_id": 130,
+    "file_name": "00130-nguoi-ban-khong-co-doanh-so.md",
+    "title": "Người bán không có doanh số",
+    "slug": "nguoi-ban-khong-co-doanh-so",
+    "difficulty": "EASY",
+    "difficulty_level": 1,
+    "time_limit": 1000,
+    "topics": [
+      "SUBQUERY",
+      "JOIN",
+      "FILTERING"
+    ],
+    "problem_table_count": 3,
+    "problem_join_subquery_count": 1,
+    "problem_query_complexity_score": 3.15,
+    "problem_hidden_test_ratio": 0.88,
+    "problem_edge_trap_score": 0.0,
+    "problem_expected_fail_rate": 0.446
+  },
+  {
+    "problem_id": 131,
+    "file_name": "00131-tim-cac-id-bi-thieu.md",
+    "title": "Tìm các ID bị thiếu",
+    "slug": "tim-cac-id-bi-thieu",
+    "difficulty": "MEDIUM",
+    "difficulty_level": 2,
+    "time_limit": 1000,
+    "topics": [
+      "RECURSIVE",
+      "CTE",
+      "SUBQUERY"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 4,
+    "problem_query_complexity_score": 10.0,
+    "problem_hidden_test_ratio": 0.88,
+    "problem_edge_trap_score": 0.0,
+    "problem_expected_fail_rate": 0.88
+  },
+  {
+    "problem_id": 132,
+    "file_name": "00132-cac-bo-ba-hop-le-dai-dien-cho-quoc-gia.md",
+    "title": "Các bộ ba hợp lệ đại diện cho quốc gia",
+    "slug": "cac-bo-ba-hop-le-dai-dien-cho-quoc-gia",
+    "difficulty": "EASY",
+    "difficulty_level": 1,
+    "time_limit": 1000,
+    "topics": [
+      "CROSS JOIN",
+      "JOIN",
+      "FILTERING"
+    ],
+    "problem_table_count": 3,
+    "problem_join_subquery_count": 2,
+    "problem_query_complexity_score": 4.0,
+    "problem_hidden_test_ratio": 0.88,
+    "problem_edge_trap_score": 0.0,
+    "problem_expected_fail_rate": 0.493
+  },
+  {
+    "problem_id": 133,
+    "file_name": "00133-ty-le-nguoi-dung-tham-gia-cuoc-thi.md",
+    "title": "Tỷ lệ người dùng tham gia cuộc thi",
+    "slug": "ty-le-nguoi-dung-tham-gia-cuoc-thi",
+    "difficulty": "EASY",
+    "difficulty_level": 1,
+    "time_limit": 1000,
+    "topics": [
+      "AGGREGATION",
+      "GROUP BY",
+      "ROUND",
+      "SUBQUERY"
+    ],
+    "problem_table_count": 2,
+    "problem_join_subquery_count": 1,
+    "problem_query_complexity_score": 4.1,
+    "problem_hidden_test_ratio": 0.88,
+    "problem_edge_trap_score": 0.4,
+    "problem_expected_fail_rate": 0.538
+  },
+  {
+    "problem_id": 134,
+    "file_name": "00134-truy-van-cong-ty-hopper-i.md",
+    "title": "Truy vấn công ty Hopper I",
+    "slug": "truy-van-cong-ty-hopper-i",
+    "difficulty": "HARD",
+    "difficulty_level": 3,
+    "time_limit": 1000,
+    "topics": [
+      "RECURSIVE",
+      "CTE",
+      "JOIN",
+      "GROUP BY",
+      "DATE TIME"
+    ],
+    "problem_table_count": 3,
+    "problem_join_subquery_count": 6,
+    "problem_query_complexity_score": 10.0,
+    "problem_hidden_test_ratio": 0.88,
+    "problem_edge_trap_score": 0.6,
+    "problem_expected_fail_rate": 0.88
+  },
+  {
+    "problem_id": 135,
+    "file_name": "00135-truy-van-cong-ty-hopper-ii.md",
+    "title": "Truy vấn công ty Hopper II",
+    "slug": "truy-van-cong-ty-hopper-ii",
+    "difficulty": "HARD",
+    "difficulty_level": 3,
+    "time_limit": 1000,
+    "topics": [
+      "RECURSIVE",
+      "CTE",
+      "JOIN",
+      "GROUP BY",
+      "ROUND",
+      "DATE TIME"
+    ],
+    "problem_table_count": 3,
+    "problem_join_subquery_count": 7,
+    "problem_query_complexity_score": 10.0,
+    "problem_hidden_test_ratio": 0.88,
+    "problem_edge_trap_score": 1.0,
+    "problem_expected_fail_rate": 0.88
+  },
+  {
+    "problem_id": 136,
+    "file_name": "00136-truy-van-cong-ty-hopper-iii.md",
+    "title": "Truy vấn công ty Hopper III",
+    "slug": "truy-van-cong-ty-hopper-iii",
+    "difficulty": "HARD",
+    "difficulty_level": 3,
+    "time_limit": 1000,
+    "topics": [
+      "RECURSIVE",
+      "CTE",
+      "WINDOW FUNCTION",
+      "ROUND",
+      "DATE TIME"
+    ],
+    "problem_table_count": 3,
+    "problem_join_subquery_count": 5,
+    "problem_query_complexity_score": 10.0,
+    "problem_hidden_test_ratio": 0.88,
+    "problem_edge_trap_score": 1.0,
+    "problem_expected_fail_rate": 0.88
+  },
+  {
+    "problem_id": 137,
+    "file_name": "00137-thoi-gian-xu-ly-trung-binh-moi-may.md",
+    "title": "Thời gian xử lý trung bình mỗi máy",
+    "slug": "thoi-gian-xu-ly-trung-binh-moi-may",
+    "difficulty": "EASY",
+    "difficulty_level": 1,
+    "time_limit": 1000,
+    "topics": [
+      "JOIN",
+      "GROUP BY",
+      "AGGREGATION",
+      "ROUND"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 1,
+    "problem_query_complexity_score": 2.9,
+    "problem_hidden_test_ratio": 0.88,
+    "problem_edge_trap_score": 0.2,
+    "problem_expected_fail_rate": 0.452
+  },
+  {
+    "problem_id": 138,
+    "file_name": "00138-chuan-hoa-ten-trong-bang.md",
+    "title": "Chuẩn hóa tên trong bảng",
+    "slug": "chuan-hoa-ten-trong-bang",
+    "difficulty": "EASY",
+    "difficulty_level": 1,
+    "time_limit": 1000,
+    "topics": [
+      "STRING FUNCTION",
+      "ORDER BY"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 0,
+    "problem_query_complexity_score": 1.0,
+    "problem_hidden_test_ratio": 0.88,
+    "problem_edge_trap_score": 0.0,
+    "problem_expected_fail_rate": 0.328
+  },
+  {
+    "problem_id": 139,
+    "file_name": "00139-gia-tri-san-pham-qua-hoa-don.md",
+    "title": "Giá trị sản phẩm qua hóa đơn",
+    "slug": "gia-tri-san-pham-qua-hoa-don",
+    "difficulty": "EASY",
+    "difficulty_level": 1,
+    "time_limit": 1000,
+    "topics": [
+      "JOIN",
+      "GROUP BY",
+      "AGGREGATION"
+    ],
+    "problem_table_count": 2,
+    "problem_join_subquery_count": 1,
+    "problem_query_complexity_score": 5.45,
+    "problem_hidden_test_ratio": 0.88,
+    "problem_edge_trap_score": 1.0,
+    "problem_expected_fail_rate": 0.673
+  },
+  {
+    "problem_id": 140,
+    "file_name": "00140-cac-tweet-khong-hop-le.md",
+    "title": "Các tweet không hợp lệ",
+    "slug": "cac-tweet-khong-hop-le",
+    "difficulty": "EASY",
+    "difficulty_level": 1,
+    "time_limit": 1000,
+    "topics": [
+      "FILTERING",
+      "STRING FUNCTION",
+      "WHERE CLAUSE"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 0,
+    "problem_query_complexity_score": 1.0,
+    "problem_hidden_test_ratio": 0.88,
+    "problem_edge_trap_score": 0.0,
+    "problem_expected_fail_rate": 0.328
+  },
+  {
+    "problem_id": 141,
+    "file_name": "00141-khach-hang-tiem-nang-va-doi-tac-hang-ngay.md",
+    "title": "Khách hàng tiềm năng và đối tác hàng ngày",
+    "slug": "khach-hang-tiem-nang-va-doi-tac-hang-ngay",
+    "difficulty": "EASY",
+    "difficulty_level": 1,
+    "time_limit": 1000,
+    "topics": [
+      "GROUP BY",
+      "AGGREGATION"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 0,
+    "problem_query_complexity_score": 2.85,
+    "problem_hidden_test_ratio": 0.88,
+    "problem_edge_trap_score": 0.4,
+    "problem_expected_fail_rate": 0.47
+  },
+  {
+    "problem_id": 142,
+    "file_name": "00142-so-cuoc-goi-giua-hai-nguoi.md",
+    "title": "Số cuộc gọi giữa hai người",
+    "slug": "so-cuoc-goi-giua-hai-nguoi",
+    "difficulty": "MEDIUM",
+    "difficulty_level": 2,
+    "time_limit": 1000,
+    "topics": [
+      "GROUP BY",
+      "CONDITIONAL LOGIC",
+      "AGGREGATION"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 0,
+    "problem_query_complexity_score": 1.75,
+    "problem_hidden_test_ratio": 0.88,
+    "problem_edge_trap_score": 0.0,
+    "problem_expected_fail_rate": 0.429
+  },
+  {
+    "problem_id": 143,
+    "file_name": "00143-khoang-thoi-gian-lon-nhat-giua-cac-lan-ghe-tham.md",
+    "title": "Khoảng thời gian lớn nhất giữa các lần ghé thăm",
+    "slug": "khoang-thoi-gian-lon-nhat-giua-cac-lan-ghe-tham",
+    "difficulty": "MEDIUM",
+    "difficulty_level": 2,
+    "time_limit": 1000,
+    "topics": [
+      "WINDOW FUNCTION",
+      "DATE TIME",
+      "AGGREGATION"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 1,
+    "problem_query_complexity_score": 8.35,
+    "problem_hidden_test_ratio": 0.88,
+    "problem_edge_trap_score": 0.2,
+    "problem_expected_fail_rate": 0.812
+  },
+  {
+    "problem_id": 144,
+    "file_name": "00144-dem-so-tao-va-cam.md",
+    "title": "Đếm số táo và cam",
+    "slug": "dem-so-tao-va-cam",
+    "difficulty": "MEDIUM",
+    "difficulty_level": 2,
+    "time_limit": 1000,
+    "topics": [
+      "JOIN",
+      "AGGREGATION"
+    ],
+    "problem_table_count": 2,
+    "problem_join_subquery_count": 1,
+    "problem_query_complexity_score": 3.6,
+    "problem_hidden_test_ratio": 0.88,
+    "problem_edge_trap_score": 0.6,
+    "problem_expected_fail_rate": 0.591
+  },
+  {
+    "problem_id": 145,
+    "file_name": "00145-tim-so-luong-nguoi-theo-doi.md",
+    "title": "Tìm số lượng người theo dõi",
+    "slug": "tim-so-luong-nguoi-theo-doi",
+    "difficulty": "EASY",
+    "difficulty_level": 1,
+    "time_limit": 1000,
+    "topics": [
+      "GROUP BY",
+      "AGGREGATION"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 0,
+    "problem_query_complexity_score": 1.75,
+    "problem_hidden_test_ratio": 0.88,
+    "problem_edge_trap_score": 0.0,
+    "problem_expected_fail_rate": 0.369
+  },
+  {
+    "problem_id": 146,
+    "file_name": "00146-so-luong-nhan-vien-bao-cao-cho-tung-nhan-vien.md",
+    "title": "Số lượng nhân viên báo cáo cho từng nhân viên",
+    "slug": "so-luong-nhan-vien-bao-cao-cho-tung-nhan-vien",
+    "difficulty": "EASY",
+    "difficulty_level": 1,
+    "time_limit": 1000,
+    "topics": [
+      "JOIN",
+      "GROUP BY",
+      "AGGREGATION"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 1,
+    "problem_query_complexity_score": 2.9,
+    "problem_hidden_test_ratio": 0.88,
+    "problem_edge_trap_score": 0.2,
+    "problem_expected_fail_rate": 0.452
+  },
+  {
+    "problem_id": 147,
+    "file_name": "00147-tim-tong-thoi-gian-lam-viec-cua-tung-nhan-vien.md",
+    "title": "Tìm tổng thời gian làm việc của từng nhân viên",
+    "slug": "tim-tong-thoi-gian-lam-viec-cua-tung-nhan-vien",
+    "difficulty": "EASY",
+    "difficulty_level": 1,
+    "time_limit": 1000,
+    "topics": [
+      "GROUP BY",
+      "AGGREGATION"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 0,
+    "problem_query_complexity_score": 1.75,
+    "problem_hidden_test_ratio": 0.88,
+    "problem_edge_trap_score": 0.0,
+    "problem_expected_fail_rate": 0.369
+  },
+  {
+    "problem_id": 148,
+    "file_name": "00148-tai-khoan-leetflex-bi-khoa.md",
+    "title": "Tài khoản Leetflex bị khóa",
+    "slug": "tai-khoan-leetflex-bi-khoa",
+    "difficulty": "MEDIUM",
+    "difficulty_level": 2,
+    "time_limit": 1000,
+    "topics": [
+      "JOIN",
+      "FILTERING",
+      "DATE TIME"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 1,
+    "problem_query_complexity_score": 2.7,
+    "problem_hidden_test_ratio": 0.88,
+    "problem_edge_trap_score": 0.2,
+    "problem_expected_fail_rate": 0.501
+  },
+  {
+    "problem_id": 149,
+    "file_name": "00149-san-pham-tai-che-va-it-chat-beo.md",
+    "title": "Sản phẩm tái chế và ít chất béo",
+    "slug": "san-pham-tai-che-va-it-chat-beo",
+    "difficulty": "EASY",
+    "difficulty_level": 1,
+    "time_limit": 1000,
+    "topics": [
+      "FILTERING",
+      "BASIC"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 0,
+    "problem_query_complexity_score": 1.0,
+    "problem_hidden_test_ratio": 0.88,
+    "problem_edge_trap_score": 0.0,
+    "problem_expected_fail_rate": 0.328
+  },
+  {
+    "problem_id": 150,
+    "file_name": "00150-tim-cac-cong-viec-con-chua-duoc-thuc-hien.md",
+    "title": "Tìm các công việc con chưa được thực hiện",
+    "slug": "tim-cac-cong-viec-con-chua-duoc-thuc-hien",
+    "difficulty": "HARD",
+    "difficulty_level": 3,
+    "time_limit": 1000,
+    "topics": [
+      "RECURSIVE CTE",
+      "JOIN"
+    ],
+    "problem_table_count": 2,
+    "problem_join_subquery_count": 3,
+    "problem_query_complexity_score": 9.25,
+    "problem_hidden_test_ratio": 0.88,
+    "problem_edge_trap_score": 0.4,
+    "problem_expected_fail_rate": 0.88
+  },
+  {
+    "problem_id": 151,
+    "file_name": "00151-gia-san-pham-o-tung-cua-hang.md",
+    "title": "Giá sản phẩm ở từng cửa hàng",
+    "slug": "gia-san-pham-o-tung-cua-hang",
+    "difficulty": "EASY",
+    "difficulty_level": 1,
+    "time_limit": 1000,
+    "topics": [
+      "GROUP BY",
+      "CONDITIONAL LOGIC",
+      "PIVOT"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 0,
+    "problem_query_complexity_score": 1.75,
+    "problem_hidden_test_ratio": 0.88,
+    "problem_edge_trap_score": 0.0,
+    "problem_expected_fail_rate": 0.369
+  },
+  {
+    "problem_id": 152,
+    "file_name": "00152-danh-hieu-grand-slam.md",
+    "title": "Danh hiệu Grand Slam",
+    "slug": "danh-hieu-grand-slam",
+    "difficulty": "MEDIUM",
+    "difficulty_level": 2,
+    "time_limit": 1000,
+    "topics": [
+      "JOIN",
+      "GROUP BY",
+      "AGGREGATION"
+    ],
+    "problem_table_count": 2,
+    "problem_join_subquery_count": 5,
+    "problem_query_complexity_score": 10.0,
+    "problem_hidden_test_ratio": 0.88,
+    "problem_edge_trap_score": 0.0,
+    "problem_expected_fail_rate": 0.88
+  },
+  {
+    "problem_id": 153,
+    "file_name": "00153-phong-ban-chinh-cua-tung-nhan-vien.md",
+    "title": "Phòng ban chính của từng nhân viên",
+    "slug": "phong-ban-chinh-cua-tung-nhan-vien",
+    "difficulty": "EASY",
+    "difficulty_level": 1,
+    "time_limit": 1000,
+    "topics": [
+      "UNION",
+      "GROUP BY",
+      "CONDITIONAL LOGIC"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 2,
+    "problem_query_complexity_score": 5.95,
+    "problem_hidden_test_ratio": 0.88,
+    "problem_edge_trap_score": 0.2,
+    "problem_expected_fail_rate": 0.62
+  },
+  {
+    "problem_id": 154,
+    "file_name": "00154-sap-xep-lai-bang-san-pham.md",
+    "title": "Sắp xếp lại bảng sản phẩm",
+    "slug": "sap-xep-lai-bang-san-pham",
+    "difficulty": "EASY",
+    "difficulty_level": 1,
+    "time_limit": 1000,
+    "topics": [
+      "UNION",
+      "UNPIVOT"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 2,
+    "problem_query_complexity_score": 5.0,
+    "problem_hidden_test_ratio": 0.88,
+    "problem_edge_trap_score": 0.6,
+    "problem_expected_fail_rate": 0.608
+  },
+  {
+    "problem_id": 155,
+    "file_name": "00155-phien-nguoi-dung-khong-co-quang-cao.md",
+    "title": "Phiên người dùng không có quảng cáo",
+    "slug": "phien-nguoi-dung-khong-co-quang-cao",
+    "difficulty": "EASY",
+    "difficulty_level": 1,
+    "time_limit": 1000,
+    "topics": [
+      "JOIN",
+      "FILTERING"
+    ],
+    "problem_table_count": 2,
+    "problem_join_subquery_count": 2,
+    "problem_query_complexity_score": 3.95,
+    "problem_hidden_test_ratio": 0.88,
+    "problem_edge_trap_score": 0.0,
+    "problem_expected_fail_rate": 0.49
+  },
+  {
+    "problem_id": 156,
+    "file_name": "00156-tim-ung-vien-phong-van.md",
+    "title": "Tìm ứng viên phỏng vấn",
+    "slug": "tim-ung-vien-phong-van",
+    "difficulty": "MEDIUM",
+    "difficulty_level": 2,
+    "time_limit": 1000,
+    "topics": [
+      "JOIN",
+      "WINDOW FUNCTION",
+      "GROUP BY"
+    ],
+    "problem_table_count": 2,
+    "problem_join_subquery_count": 7,
+    "problem_query_complexity_score": 10.0,
+    "problem_hidden_test_ratio": 0.88,
+    "problem_edge_trap_score": 0.4,
+    "problem_expected_fail_rate": 0.88
+  },
+  {
+    "problem_id": 157,
+    "file_name": "00157-tim-khach-hang-co-doanh-thu-duong-trong-nam-nay.md",
+    "title": "Tìm khách hàng có doanh thu dương trong năm nay",
+    "slug": "tim-khach-hang-co-doanh-thu-duong-trong-nam-nay",
+    "difficulty": "EASY",
+    "difficulty_level": 1,
+    "time_limit": 1000,
+    "topics": [
+      "FILTERING",
+      "BASIC"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 0,
+    "problem_query_complexity_score": 1.0,
+    "problem_hidden_test_ratio": 0.88,
+    "problem_edge_trap_score": 0.0,
+    "problem_expected_fail_rate": 0.328
+  },
+  {
+    "problem_id": 158,
+    "file_name": "00158-giao-dich-lon-nhat-moi-ngay.md",
+    "title": "Giao dịch lớn nhất mỗi ngày",
+    "slug": "giao-dich-lon-nhat-moi-ngay",
+    "difficulty": "MEDIUM",
+    "difficulty_level": 2,
+    "time_limit": 1000,
+    "topics": [
+      "WINDOW FUNCTION",
+      "RANKING"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 1,
+    "problem_query_complexity_score": 7.6,
+    "problem_hidden_test_ratio": 0.88,
+    "problem_edge_trap_score": 0.0,
+    "problem_expected_fail_rate": 0.751
+  },
+  {
+    "problem_id": 159,
+    "file_name": "00159-thong-ke-giai-bong-da.md",
+    "title": "Thống kê giải bóng đá",
+    "slug": "thong-ke-giai-bong-da",
+    "difficulty": "MEDIUM",
+    "difficulty_level": 2,
+    "time_limit": 1000,
+    "topics": [
+      "JOIN",
+      "UNION",
+      "GROUP BY",
+      "AGGREGATION"
+    ],
+    "problem_table_count": 2,
+    "problem_join_subquery_count": 3,
+    "problem_query_complexity_score": 10.0,
+    "problem_hidden_test_ratio": 0.88,
+    "problem_edge_trap_score": 0.0,
+    "problem_expected_fail_rate": 0.88
+  },
+  {
+    "problem_id": 160,
+    "file_name": "00160-tai-khoan-ngan-hang-dang-ngo.md",
+    "title": "Tài khoản ngân hàng đáng ngờ",
+    "slug": "tai-khoan-ngan-hang-dang-ngo",
+    "difficulty": "MEDIUM",
+    "difficulty_level": 2,
+    "time_limit": 1000,
+    "topics": [
+      "WINDOW FUNCTION",
+      "DATE TIME",
+      "AGGREGATION"
+    ],
+    "problem_table_count": 2,
+    "problem_join_subquery_count": 3,
+    "problem_query_complexity_score": 8.8,
+    "problem_hidden_test_ratio": 0.88,
+    "problem_edge_trap_score": 0.4,
+    "problem_expected_fail_rate": 0.857
+  },
+  {
+    "problem_id": 161,
+    "file_name": "00161-chuyen-doi-dinh-dang-ngay.md",
+    "title": "Chuyển đổi định dạng ngày",
+    "slug": "chuyen-doi-dinh-dang-ngay",
+    "difficulty": "EASY",
+    "difficulty_level": 1,
+    "time_limit": 1000,
+    "topics": [
+      "DATE TIME"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 0,
+    "problem_query_complexity_score": 1.0,
+    "problem_hidden_test_ratio": 0.88,
+    "problem_edge_trap_score": 0.0,
+    "problem_expected_fail_rate": 0.328
+  },
+  {
+    "problem_id": 162,
+    "file_name": "00162-don-hang-co-so-luong-toi-da-vuot-muc-trung-binh.md",
+    "title": "Đơn hàng có số lượng tối đa vượt mức trung bình",
+    "slug": "don-hang-co-so-luong-toi-da-vuot-muc-trung-binh",
+    "difficulty": "MEDIUM",
+    "difficulty_level": 2,
+    "time_limit": 1000,
+    "topics": [
+      "GROUP BY",
+      "AGGREGATION",
+      "SUBQUERY"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 2,
+    "problem_query_complexity_score": 6.3,
+    "problem_hidden_test_ratio": 0.88,
+    "problem_edge_trap_score": 0.0,
+    "problem_expected_fail_rate": 0.679
+  },
+  {
+    "problem_id": 163,
+    "file_name": "00163-tinh-tien-thuong-dac-biet.md",
+    "title": "Tính tiền thưởng đặc biệt",
+    "slug": "tinh-tien-thuong-dac-biet",
+    "difficulty": "EASY",
+    "difficulty_level": 1,
+    "time_limit": 1000,
+    "topics": [
+      "CASE WHEN",
+      "BASIC"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 0,
+    "problem_query_complexity_score": 2.1,
+    "problem_hidden_test_ratio": 0.88,
+    "problem_edge_trap_score": 0.0,
+    "problem_expected_fail_rate": 0.388
+  },
+  {
+    "problem_id": 164,
+    "file_name": "00164-gom-nhom-nhan-vien-co-cung-muc-luong.md",
+    "title": "Gom nhóm nhân viên có cùng mức lương",
+    "slug": "gom-nhom-nhan-vien-co-cung-muc-luong",
+    "difficulty": "MEDIUM",
+    "difficulty_level": 2,
+    "time_limit": 1000,
+    "topics": [
+      "WINDOW FUNCTION",
+      "JOIN"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 3,
+    "problem_query_complexity_score": 10.0,
+    "problem_hidden_test_ratio": 0.88,
+    "problem_edge_trap_score": 0.2,
+    "problem_expected_fail_rate": 0.88
+  },
+  {
+    "problem_id": 165,
+    "file_name": "00165-lan-dang-nhap-gan-nhat-trong-nam-2020.md",
+    "title": "Lần đăng nhập gần nhất trong năm 2020",
+    "slug": "lan-dang-nhap-gan-nhat-trong-nam-2020",
+    "difficulty": "EASY",
+    "difficulty_level": 1,
+    "time_limit": 1000,
+    "topics": [
+      "GROUP BY",
+      "AGGREGATION",
+      "DATE TIME"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 0,
+    "problem_query_complexity_score": 1.75,
+    "problem_hidden_test_ratio": 0.88,
+    "problem_edge_trap_score": 0.0,
+    "problem_expected_fail_rate": 0.369
+  },
+  {
+    "problem_id": 166,
+    "file_name": "00166-goi-y-trang-nguoi-dung-quan-tam-phan-hai.md",
+    "title": "Gợi ý trang người dùng quan tâm phần hai",
+    "slug": "goi-y-trang-nguoi-dung-quan-tam-phan-hai",
+    "difficulty": "HARD",
+    "difficulty_level": 3,
+    "time_limit": 1000,
+    "topics": [
+      "JOIN",
+      "GROUP BY",
+      "AGGREGATION"
+    ],
+    "problem_table_count": 2,
+    "problem_join_subquery_count": 4,
+    "problem_query_complexity_score": 10.0,
+    "problem_hidden_test_ratio": 0.88,
+    "problem_edge_trap_score": 0.2,
+    "problem_expected_fail_rate": 0.88
+  },
+  {
+    "problem_id": 167,
+    "file_name": "00167-dem-so-luong-tai-khoan-theo-phan-khuc-thu-nhap.md",
+    "title": "Đếm số lượng tài khoản theo phân khúc thu nhập",
+    "slug": "dem-so-luong-tai-khoan-theo-phan-khuc-thu-nhap",
+    "difficulty": "MEDIUM",
+    "difficulty_level": 2,
+    "time_limit": 1000,
+    "topics": [
+      "UNION",
+      "CASE WHEN",
+      "AGGREGATION"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 2,
+    "problem_query_complexity_score": 5.0,
+    "problem_hidden_test_ratio": 0.88,
+    "problem_edge_trap_score": 0.0,
+    "problem_expected_fail_rate": 0.608
+  },
+  {
+    "problem_id": 168,
+    "file_name": "00168-goi-y-ket-ban-tren-leetcodify.md",
+    "title": "Gợi ý kết bạn trên Leetcodify",
+    "slug": "goi-y-ket-ban-tren-leetcodify",
+    "difficulty": "HARD",
+    "difficulty_level": 3,
+    "time_limit": 1000,
+    "topics": [
+      "JOIN",
+      "GROUP BY",
+      "AGGREGATION"
+    ],
+    "problem_table_count": 2,
+    "problem_join_subquery_count": 4,
+    "problem_query_complexity_score": 10.0,
+    "problem_hidden_test_ratio": 0.88,
+    "problem_edge_trap_score": 0.6,
+    "problem_expected_fail_rate": 0.88
+  },
+  {
+    "problem_id": 169,
+    "file_name": "00169-nhung-nguoi-ban-co-cung-so-thich-tren-leetcodify.md",
+    "title": "Những người bạn có cùng sở thích trên Leetcodify",
+    "slug": "nhung-nguoi-ban-co-cung-so-thich-tren-leetcodify",
+    "difficulty": "HARD",
+    "difficulty_level": 3,
+    "time_limit": 1000,
+    "topics": [
+      "JOIN",
+      "GROUP BY",
+      "AGGREGATION"
+    ],
+    "problem_table_count": 2,
+    "problem_join_subquery_count": 2,
+    "problem_query_complexity_score": 6.25,
+    "problem_hidden_test_ratio": 0.88,
+    "problem_edge_trap_score": 0.6,
+    "problem_expected_fail_rate": 0.797
+  },
+  {
+    "problem_id": 170,
+    "file_name": "00170-ty-le-xac-nhan-tai-khoan.md",
+    "title": "Tỷ lệ xác nhận tài khoản",
+    "slug": "ty-le-xac-nhan-tai-khoan",
+    "difficulty": "MEDIUM",
+    "difficulty_level": 2,
+    "time_limit": 1000,
+    "topics": [
+      "JOIN",
+      "AGGREGATION",
+      "CASE WHEN"
+    ],
+    "problem_table_count": 2,
+    "problem_join_subquery_count": 1,
+    "problem_query_complexity_score": 3.8,
+    "problem_hidden_test_ratio": 0.88,
+    "problem_edge_trap_score": 0.6,
+    "problem_expected_fail_rate": 0.602
+  },
+  {
+    "problem_id": 171,
+    "file_name": "00171-nguoi-dung-tich-cuc-yeu-cau-gui-tin-nhan-xac-nhan.md",
+    "title": "Người dùng tích cực yêu cầu gửi tin nhắn xác nhận",
+    "slug": "nguoi-dung-tich-cuc-yeu-cau-gui-tin-nhan-xac-nhan",
+    "difficulty": "EASY",
+    "difficulty_level": 1,
+    "time_limit": 1000,
+    "topics": [
+      "JOIN",
+      "DATE TIME"
+    ],
+    "problem_table_count": 2,
+    "problem_join_subquery_count": 1,
+    "problem_query_complexity_score": 3.05,
+    "problem_hidden_test_ratio": 0.88,
+    "problem_edge_trap_score": 0.2,
+    "problem_expected_fail_rate": 0.461
+  },
+  {
+    "problem_id": 172,
+    "file_name": "00172-tinh-ban-khang-khit.md",
+    "title": "Tình bạn khăng khít",
+    "slug": "tinh-ban-khang-khit",
+    "difficulty": "MEDIUM",
+    "difficulty_level": 2,
+    "time_limit": 1000,
+    "topics": [
+      "JOIN",
+      "GROUP BY",
+      "AGGREGATION"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 4,
+    "problem_query_complexity_score": 9.9,
+    "problem_hidden_test_ratio": 0.88,
+    "problem_edge_trap_score": 0.2,
+    "problem_expected_fail_rate": 0.88
+  },
+  {
+    "problem_id": 173,
+    "file_name": "00173-tat-ca-cac-cap-co-so-luong-nguoi-theo-doi-chung-nhieu-nhat.md",
+    "title": "Tất cả các cặp có số lượng người theo dõi chung nhiều nhất",
+    "slug": "tat-ca-cac-cap-co-so-luong-nguoi-theo-doi-chung-nhieu-nhat",
+    "difficulty": "MEDIUM",
+    "difficulty_level": 2,
+    "time_limit": 1000,
+    "topics": [
+      "JOIN",
+      "GROUP BY",
+      "WINDOW FUNCTION"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 2,
+    "problem_query_complexity_score": 9.5,
+    "problem_hidden_test_ratio": 0.88,
+    "problem_edge_trap_score": 0.0,
+    "problem_expected_fail_rate": 0.855
+  },
+  {
+    "problem_id": 174,
+    "file_name": "00174-nhan-vien-bi-thieu-thong-tin.md",
+    "title": "Nhân viên bị thiếu thông tin",
+    "slug": "nhan-vien-bi-thieu-thong-tin",
+    "difficulty": "EASY",
+    "difficulty_level": 1,
+    "time_limit": 1000,
+    "topics": [
+      "JOIN",
+      "UNION",
+      "BASIC"
+    ],
+    "problem_table_count": 2,
+    "problem_join_subquery_count": 3,
+    "problem_query_complexity_score": 6.25,
+    "problem_hidden_test_ratio": 0.88,
+    "problem_edge_trap_score": 0.0,
+    "problem_expected_fail_rate": 0.617
+  },
+  {
+    "problem_id": 175,
+    "file_name": "00175-cuoc-goi-dau-tien-va-cuoi-cung-trong-cung-mot-ngay.md",
+    "title": "Cuộc gọi đầu tiên và cuối cùng trong cùng một ngày",
+    "slug": "cuoc-goi-dau-tien-va-cuoi-cung-trong-cung-mot-ngay",
+    "difficulty": "HARD",
+    "difficulty_level": 3,
+    "time_limit": 1000,
+    "topics": [
+      "WINDOW FUNCTION",
+      "UNION",
+      "DATE TIME"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 4,
+    "problem_query_complexity_score": 10.0,
+    "problem_hidden_test_ratio": 0.88,
+    "problem_edge_trap_score": 0.2,
+    "problem_expected_fail_rate": 0.88
+  },
+  {
+    "problem_id": 176,
+    "file_name": "00176-nhan-vien-co-quan-ly-da-roi-cong-ty.md",
+    "title": "Nhân viên có quản lý đã rời công ty",
+    "slug": "nhan-vien-co-quan-ly-da-roi-cong-ty",
+    "difficulty": "EASY",
+    "difficulty_level": 1,
+    "time_limit": 1000,
+    "topics": [
+      "SUBQUERY",
+      "BASIC"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 1,
+    "problem_query_complexity_score": 2.45,
+    "problem_hidden_test_ratio": 0.88,
+    "problem_edge_trap_score": 0.2,
+    "problem_expected_fail_rate": 0.428
+  },
+  {
+    "problem_id": 177,
+    "file_name": "00177-tim-diem-chuan-cho-tung-truong-hoc.md",
+    "title": "Tìm điểm chuẩn cho từng trường học",
+    "slug": "tim-diem-chuan-cho-tung-truong-hoc",
+    "difficulty": "MEDIUM",
+    "difficulty_level": 2,
+    "time_limit": 1000,
+    "topics": [
+      "JOIN",
+      "GROUP BY",
+      "AGGREGATION"
+    ],
+    "problem_table_count": 2,
+    "problem_join_subquery_count": 1,
+    "problem_query_complexity_score": 3.8,
+    "problem_hidden_test_ratio": 0.88,
+    "problem_edge_trap_score": 0.4,
+    "problem_expected_fail_rate": 0.582
+  },
+  {
+    "problem_id": 178,
+    "file_name": "00178-dem-so-luong-thi-nghiem.md",
+    "title": "Đếm số lượng thí nghiệm",
+    "slug": "dem-so-luong-thi-nghiem",
+    "difficulty": "MEDIUM",
+    "difficulty_level": 2,
+    "time_limit": 1000,
+    "topics": [
+      "CROSS JOIN",
+      "JOIN",
+      "AGGREGATION"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 9,
+    "problem_query_complexity_score": 10.0,
+    "problem_hidden_test_ratio": 0.88,
+    "problem_edge_trap_score": 0.2,
+    "problem_expected_fail_rate": 0.88
+  },
+  {
+    "problem_id": 179,
+    "file_name": "00179-so-luong-nhan-vien-senior-va-junior-duoc-tuyen-dung.md",
+    "title": "Số lượng nhân viên Senior và Junior được tuyển dụng",
+    "slug": "so-luong-nhan-vien-senior-va-junior-duoc-tuyen-dung",
+    "difficulty": "HARD",
+    "difficulty_level": 3,
+    "time_limit": 1000,
+    "topics": [
+      "WINDOW FUNCTION",
+      "UNION",
+      "AGGREGATION"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 7,
+    "problem_query_complexity_score": 10.0,
+    "problem_hidden_test_ratio": 0.88,
+    "problem_edge_trap_score": 0.2,
+    "problem_expected_fail_rate": 0.88
+  },
+  {
+    "problem_id": 180,
+    "file_name": "00180-danh-sach-nhan-vien-senior-va-junior-duoc-tuyen-dung.md",
+    "title": "Danh sách nhân viên Senior và Junior được tuyển dụng",
+    "slug": "danh-sach-nhan-vien-senior-va-junior-duoc-tuyen-dung",
+    "difficulty": "HARD",
+    "difficulty_level": 3,
+    "time_limit": 1000,
+    "topics": [
+      "WINDOW FUNCTION",
+      "UNION"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 7,
+    "problem_query_complexity_score": 10.0,
+    "problem_hidden_test_ratio": 0.88,
+    "problem_edge_trap_score": 0.2,
+    "problem_expected_fail_rate": 0.88
+  },
+  {
+    "problem_id": 181,
+    "file_name": "00181-so-tai-khoan-khong-phat-truc-tuyen.md",
+    "title": "Số tài khoản không phát trực tuyến trong năm 2021",
+    "slug": "so-tai-khoan-khong-phat-truc-tuyen",
+    "difficulty": "MEDIUM",
+    "difficulty_level": 2,
+    "time_limit": 1000,
+    "topics": [
+      "JOIN",
+      "FILTERING"
+    ],
+    "problem_table_count": 2,
+    "problem_join_subquery_count": 1,
+    "problem_query_complexity_score": 3.35,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.2,
+    "problem_expected_fail_rate": 0.539
+  },
+  {
+    "problem_id": 182,
+    "file_name": "00182-cac-bai-toan-chat-luong-thap.md",
+    "title": "Các bài toán chất lượng thấp",
+    "slug": "cac-bai-toan-chat-luong-thap",
+    "difficulty": "EASY",
+    "difficulty_level": 1,
+    "time_limit": 1000,
+    "topics": [
+      "WHERE CLAUSE",
+      "MATH"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 0,
+    "problem_query_complexity_score": 1.0,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.0,
+    "problem_expected_fail_rate": 0.33
+  },
+  {
+    "problem_id": 183,
+    "file_name": "00183-ung-vien-trung-tuyen-tu-cac-cuoc-phong-van.md",
+    "title": "Ứng viên trúng tuyển từ các cuộc phỏng vấn",
+    "slug": "ung-vien-trung-tuyen-tu-cac-cuoc-phong-van",
+    "difficulty": "MEDIUM",
+    "difficulty_level": 2,
+    "time_limit": 1000,
+    "topics": [
+      "JOIN",
+      "GROUP BY",
+      "HAVING"
+    ],
+    "problem_table_count": 2,
+    "problem_join_subquery_count": 1,
+    "problem_query_complexity_score": 4.0,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.2,
+    "problem_expected_fail_rate": 0.575
+  },
+  {
+    "problem_id": 184,
+    "file_name": "00184-xep-loai-tung-thanh-vien-trong-cua-hang.md",
+    "title": "Xếp loại từng thành viên trong cửa hàng",
+    "slug": "xep-loai-tung-thanh-vien-trong-cua-hang",
+    "difficulty": "MEDIUM",
+    "difficulty_level": 2,
+    "time_limit": 1000,
+    "topics": [
+      "LEFT JOIN",
+      "CASE WHEN",
+      "GROUP BY"
+    ],
+    "problem_table_count": 3,
+    "problem_join_subquery_count": 2,
+    "problem_query_complexity_score": 6.95,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.4,
+    "problem_expected_fail_rate": 0.757
+  },
+  {
+    "problem_id": 185,
+    "file_name": "00185-so-du-tai-khoan.md",
+    "title": "Số dư tài khoản",
+    "slug": "so-du-tai-khoan",
+    "difficulty": "MEDIUM",
+    "difficulty_level": 2,
+    "time_limit": 1000,
+    "topics": [
+      "WINDOW FUNCTION",
+      "CASE WHEN"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 0,
+    "problem_query_complexity_score": 3.85,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.0,
+    "problem_expected_fail_rate": 0.547
+  },
+  {
+    "problem_id": 186,
+    "file_name": "00186-truong-dai-hoc-chien-thang.md",
+    "title": "Trường đại học chiến thắng",
+    "slug": "truong-dai-hoc-chien-thang",
+    "difficulty": "EASY",
+    "difficulty_level": 1,
+    "time_limit": 1000,
+    "topics": [
+      "CASE WHEN",
+      "AGGREGATION"
+    ],
+    "problem_table_count": 2,
+    "problem_join_subquery_count": 2,
+    "problem_query_complexity_score": 5.9,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.0,
+    "problem_expected_fail_rate": 0.6
+  },
+  {
+    "problem_id": 187,
+    "file_name": "00187-so-luong-khach-hang-giau-co.md",
+    "title": "Số lượng khách hàng giàu có",
+    "slug": "so-luong-khach-hang-giau-co",
+    "difficulty": "EASY",
+    "difficulty_level": 1,
+    "time_limit": 1000,
+    "topics": [
+      "WHERE CLAUSE",
+      "AGGREGATION"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 0,
+    "problem_query_complexity_score": 1.55,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.2,
+    "problem_expected_fail_rate": 0.38
+  },
+  {
+    "problem_id": 188,
+    "file_name": "00188-bo-don-hang-loai-1-cho-khach-hang-co-don-hang-loai-0.md",
+    "title": "Bỏ đơn hàng loại 1 cho khách hàng có đơn hàng loại 0",
+    "slug": "bo-don-hang-loai-1-cho-khach-hang-co-don-hang-loai-0",
+    "difficulty": "MEDIUM",
+    "difficulty_level": 2,
+    "time_limit": 1000,
+    "topics": [
+      "SUBQUERY",
+      "FILTERING"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 1,
+    "problem_query_complexity_score": 2.45,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.0,
+    "problem_expected_fail_rate": 0.47
+  },
+  {
+    "problem_id": 189,
+    "file_name": "00189-san-bay-co-luu-luong-chuyen-bay-nhieu-nhat.md",
+    "title": "Sân bay có lưu lượng chuyến bay nhiều nhất",
+    "slug": "san-bay-co-luu-luong-chuyen-bay-nhieu-nhat",
+    "difficulty": "MEDIUM",
+    "difficulty_level": 2,
+    "time_limit": 1000,
+    "topics": [
+      "UNION",
+      "GROUP BY",
+      "RANK"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 4,
+    "problem_query_complexity_score": 10.0,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.0,
+    "problem_expected_fail_rate": 0.88
+  },
+  {
+    "problem_id": 190,
+    "file_name": "00190-xay-dung-phuong-trinh-dai-so.md",
+    "title": "Xây dựng phương trình đại số",
+    "slug": "xay-dung-phuong-trinh-dai-so",
+    "difficulty": "HARD",
+    "difficulty_level": 3,
+    "time_limit": 1000,
+    "topics": [
+      "STRING",
+      "GROUP BY",
+      "CASE WHEN"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 0,
+    "problem_query_complexity_score": 2.65,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.0,
+    "problem_expected_fail_rate": 0.541
+  },
+  {
+    "problem_id": 191,
+    "file_name": "00191-so-luong-hanh-khach-tren-moi-chuyen-xe-buyt-i.md",
+    "title": "Số lượng hành khách trên mỗi chuyến xe buýt I",
+    "slug": "so-luong-hanh-khach-tren-moi-chuyen-xe-buyt-i",
+    "difficulty": "MEDIUM",
+    "difficulty_level": 2,
+    "time_limit": 1000,
+    "topics": [
+      "JOIN",
+      "WINDOW FUNCTION",
+      "GROUP BY"
+    ],
+    "problem_table_count": 2,
+    "problem_join_subquery_count": 2,
+    "problem_query_complexity_score": 9.85,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.2,
+    "problem_expected_fail_rate": 0.88
+  },
+  {
+    "problem_id": 192,
+    "file_name": "00192-so-luong-hanh-khach-tren-moi-chuyen-xe-buyt-ii.md",
+    "title": "Số lượng hành khách trên mỗi chuyến xe buýt II",
+    "slug": "so-luong-hanh-khach-tren-moi-chuyen-xe-buyt-ii",
+    "difficulty": "HARD",
+    "difficulty_level": 3,
+    "time_limit": 1000,
+    "topics": [
+      "RECURSIVE",
+      "CTE",
+      "WINDOW FUNCTION"
+    ],
+    "problem_table_count": 2,
+    "problem_join_subquery_count": 6,
+    "problem_query_complexity_score": 10.0,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.2,
+    "problem_expected_fail_rate": 0.88
+  },
+  {
+    "problem_id": 193,
+    "file_name": "00193-sap-xep-doc-lap-hai-cot.md",
+    "title": "Sắp xếp độc lập hai cột",
+    "slug": "sap-xep-doc-lap-hai-cot",
+    "difficulty": "MEDIUM",
+    "difficulty_level": 2,
+    "time_limit": 1000,
+    "topics": [
+      "WINDOW FUNCTION",
+      "JOIN"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 3,
+    "problem_query_complexity_score": 10.0,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.0,
+    "problem_expected_fail_rate": 0.88
+  },
+  {
+    "problem_id": 194,
+    "file_name": "00194-chuoi-tran-thang-lien-tiep-dai-nhat.md",
+    "title": "Chuỗi trận thắng liên tiếp dài nhất",
+    "slug": "chuoi-tran-thang-lien-tiep-dai-nhat",
+    "difficulty": "HARD",
+    "difficulty_level": 3,
+    "time_limit": 1000,
+    "topics": [
+      "WINDOW FUNCTION",
+      "GROUP BY",
+      "CTE"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 5,
+    "problem_query_complexity_score": 10.0,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.6,
+    "problem_expected_fail_rate": 0.88
+  },
+  {
+    "problem_id": 195,
+    "file_name": "00195-su-thay-doi-tren-bang-xep-hang-toan-cau.md",
+    "title": "Sự thay đổi trên bảng xếp hạng toàn cầu",
+    "slug": "su-thay-doi-tren-bang-xep-hang-toan-cau",
+    "difficulty": "MEDIUM",
+    "difficulty_level": 2,
+    "time_limit": 1000,
+    "topics": [
+      "WINDOW FUNCTION",
+      "JOIN",
+      "CTE"
+    ],
+    "problem_table_count": 2,
+    "problem_join_subquery_count": 4,
+    "problem_query_complexity_score": 10.0,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.0,
+    "problem_expected_fail_rate": 0.88
+  },
+  {
+    "problem_id": 196,
+    "file_name": "00196-xac-dinh-chu-de-cua-moi-bai-viet.md",
+    "title": "Xác định chủ đề của mỗi bài viết",
+    "slug": "xac-dinh-chu-de-cua-moi-bai-viet",
+    "difficulty": "HARD",
+    "difficulty_level": 3,
+    "time_limit": 1000,
+    "topics": [
+      "STRING",
+      "GROUP BY",
+      "LEFT JOIN"
+    ],
+    "problem_table_count": 2,
+    "problem_join_subquery_count": 1,
+    "problem_query_complexity_score": 4.35,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.6,
+    "problem_expected_fail_rate": 0.694
+  },
+  {
+    "problem_id": 197,
+    "file_name": "00197-so-luong-nguoi-dung-du-dieu-kien-nhan-giam-gia.md",
+    "title": "Số lượng người dùng đủ điều kiện nhận giảm giá",
+    "slug": "so-luong-nguoi-dung-du-dieu-kien-nhan-giam-gia",
+    "difficulty": "EASY",
+    "difficulty_level": 1,
+    "time_limit": 1000,
+    "topics": [
+      "FILTERING",
+      "AGGREGATION"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 0,
+    "problem_query_complexity_score": 1.55,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.2,
+    "problem_expected_fail_rate": 0.38
+  },
+  {
+    "problem_id": 198,
+    "file_name": "00198-nguoi-dung-co-hai-lan-mua-hang-trong-vong-bay-ngay.md",
+    "title": "Người dùng có hai lần mua hàng trong vòng bảy ngày",
+    "slug": "nguoi-dung-co-hai-lan-mua-hang-trong-vong-bay-ngay",
+    "difficulty": "MEDIUM",
+    "difficulty_level": 2,
+    "time_limit": 1000,
+    "topics": [
+      "WINDOW FUNCTION",
+      "DATE TIME"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 1,
+    "problem_query_complexity_score": 8.15,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.6,
+    "problem_expected_fail_rate": 0.843
+  },
+  {
+    "problem_id": 199,
+    "file_name": "00199-danh-sach-nguoi-dung-du-dieu-kien-nhan-giam-gia.md",
+    "title": "Danh sách người dùng đủ điều kiện nhận giảm giá",
+    "slug": "danh-sach-nguoi-dung-du-dieu-kien-nhan-giam-gia",
+    "difficulty": "EASY",
+    "difficulty_level": 1,
+    "time_limit": 1000,
+    "topics": [
+      "FILTERING",
+      "ORDER BY"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 0,
+    "problem_query_complexity_score": 1.55,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.2,
+    "problem_expected_fail_rate": 0.38
+  },
+  {
+    "problem_id": 200,
+    "file_name": "00200-so-lan-tai-xe-lam-hanh-khach.md",
+    "title": "Số lần tài xế làm hành khách",
+    "slug": "so-lan-tai-xe-lam-hanh-khach",
+    "difficulty": "MEDIUM",
+    "difficulty_level": 2,
+    "time_limit": 1000,
+    "topics": [
+      "LEFT JOIN",
+      "GROUP BY"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 2,
+    "problem_query_complexity_score": 6.55,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.4,
+    "problem_expected_fail_rate": 0.735
+  },
+  {
+    "problem_id": 201,
+    "file_name": "00201-chuyen-doi-bang-dong-theo-cot.md",
+    "title": "Chuyển đổi bảng động theo cột",
+    "slug": "chuyen-doi-bang-dong-theo-cot",
+    "difficulty": "HARD",
+    "difficulty_level": 3,
+    "time_limit": 1000,
+    "topics": [
+      "STORED PROCEDURE",
+      "DYNAMIC SQL"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 1,
+    "problem_query_complexity_score": 4.85,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.2,
+    "problem_expected_fail_rate": 0.682
+  },
+  {
+    "problem_id": 202,
+    "file_name": "00202-chuyen-doi-bang-dong-tu-cot-sang-dong.md",
+    "title": "Chuyển đổi bảng động từ cột sang dòng",
+    "slug": "chuyen-doi-bang-dong-tu-cot-sang-dong",
+    "difficulty": "HARD",
+    "difficulty_level": 3,
+    "time_limit": 1000,
+    "topics": [
+      "STORED PROCEDURE",
+      "DYNAMIC SQL"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 2,
+    "problem_query_complexity_score": 6.1,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.2,
+    "problem_expected_fail_rate": 0.751
+  },
+  {
+    "problem_id": 203,
+    "file_name": "00203-san-pham-co-tu-ba-don-hang-tro-len-trong-hai-nam-lien-tiep.md",
+    "title": "Sản phẩm có từ ba đơn hàng trở lên trong hai năm liên tiếp",
+    "slug": "san-pham-co-tu-ba-don-hang-tro-len-trong-hai-nam-lien-tiep",
+    "difficulty": "MEDIUM",
+    "difficulty_level": 2,
+    "time_limit": 1000,
+    "topics": [
+      "GROUP BY",
+      "HAVING",
+      "JOIN"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 2,
+    "problem_query_complexity_score": 7.3,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.4,
+    "problem_expected_fail_rate": 0.777
+  },
+  {
+    "problem_id": 204,
+    "file_name": "00204-dem-so-nhiem-vu-vao-cuoi-tuan-va-ngay-thuong.md",
+    "title": "Đếm số nhiệm vụ vào cuối tuần và ngày thường",
+    "slug": "dem-so-nhiem-vu-vao-cuoi-tuan-va-ngay-thuong",
+    "difficulty": "MEDIUM",
+    "difficulty_level": 2,
+    "time_limit": 1000,
+    "topics": [
+      "AGGREGATION",
+      "CASE WHEN"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 0,
+    "problem_query_complexity_score": 4.3,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.4,
+    "problem_expected_fail_rate": 0.612
+  },
+  {
+    "problem_id": 205,
+    "file_name": "00205-sap-xep-bang-theo-gioi-tinh.md",
+    "title": "Sắp xếp bảng theo giới tính",
+    "slug": "sap-xep-bang-theo-gioi-tinh",
+    "difficulty": "MEDIUM",
+    "difficulty_level": 2,
+    "time_limit": 1000,
+    "topics": [
+      "WINDOW FUNCTION",
+      "ORDER BY"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 1,
+    "problem_query_complexity_score": 9.8,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.0,
+    "problem_expected_fail_rate": 0.874
+  },
+  {
+    "problem_id": 206,
+    "file_name": "00206-ngay-dau-tien-dat-nhiet-do-cao-nhat-o-moi-thanh-pho.md",
+    "title": "Ngày đầu tiên đạt nhiệt độ cao nhất ở mỗi thành phố",
+    "slug": "ngay-dau-tien-dat-nhiet-do-cao-nhat-o-moi-thanh-pho",
+    "difficulty": "MEDIUM",
+    "difficulty_level": 2,
+    "time_limit": 1000,
+    "topics": [
+      "WINDOW FUNCTION"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 1,
+    "problem_query_complexity_score": 7.6,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.0,
+    "problem_expected_fail_rate": 0.753
+  },
+  {
+    "problem_id": 207,
+    "file_name": "00207-phan-tich-ban-san-pham-iv.md",
+    "title": "Phân tích bán sản phẩm IV",
+    "slug": "phan-tich-ban-san-pham-iv",
+    "difficulty": "MEDIUM",
+    "difficulty_level": 2,
+    "time_limit": 1000,
+    "topics": [
+      "WINDOW FUNCTION",
+      "JOIN",
+      "GROUP BY"
+    ],
+    "problem_table_count": 2,
+    "problem_join_subquery_count": 2,
+    "problem_query_complexity_score": 9.85,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.0,
+    "problem_expected_fail_rate": 0.877
+  },
+  {
+    "problem_id": 208,
+    "file_name": "00208-phan-tich-ban-san-pham-v.md",
+    "title": "Phân tích bán sản phẩm V",
+    "slug": "phan-tich-ban-san-pham-v",
+    "difficulty": "EASY",
+    "difficulty_level": 1,
+    "time_limit": 1000,
+    "topics": [
+      "JOIN",
+      "GROUP BY",
+      "ORDER BY"
+    ],
+    "problem_table_count": 2,
+    "problem_join_subquery_count": 1,
+    "problem_query_complexity_score": 3.25,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.0,
+    "problem_expected_fail_rate": 0.454
+  },
+  {
+    "problem_id": 209,
+    "file_name": "00209-tat-ca-cac-tran-dau-trong-giai-bong-da.md",
+    "title": "Tất cả các trận đấu trong giải bóng đá",
+    "slug": "tat-ca-cac-tran-dau-trong-giai-bong-da",
+    "difficulty": "EASY",
+    "difficulty_level": 1,
+    "time_limit": 1000,
+    "topics": [
+      "CROSS JOIN"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 1,
+    "problem_query_complexity_score": 2.15,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.0,
+    "problem_expected_fail_rate": 0.393
+  },
+  {
+    "problem_id": 210,
+    "file_name": "00210-tinh-thu-hang-theo-phan-tram.md",
+    "title": "Tính thứ hạng theo phần trăm",
+    "slug": "tinh-thu-hang-theo-phan-tram",
+    "difficulty": "MEDIUM",
+    "difficulty_level": 2,
+    "time_limit": 1000,
+    "topics": [
+      "WINDOW FUNCTION"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 1,
+    "problem_query_complexity_score": 9.35,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.2,
+    "problem_expected_fail_rate": 0.869
+  },
+  {
+    "problem_id": 211,
+    "file_name": "00211-so-luong-mon-hoc-duy-nhat-moi-giao-vien-giang-day.md",
+    "title": "Số lượng môn học duy nhất mỗi giáo viên giảng dạy",
+    "slug": "so-luong-mon-hoc-duy-nhat-moi-giao-vien-giang-day",
+    "difficulty": "EASY",
+    "difficulty_level": 1,
+    "time_limit": 1000,
+    "topics": [
+      "GROUP BY",
+      "AGGREGATION"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 0,
+    "problem_query_complexity_score": 2.3,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.2,
+    "problem_expected_fail_rate": 0.422
+  },
+  {
+    "problem_id": 212,
+    "file_name": "00212-tao-hoa-don-thanh-toan.md",
+    "title": "Tạo hóa đơn thanh toán",
+    "slug": "tao-hoa-don-thanh-toan",
+    "difficulty": "HARD",
+    "difficulty_level": 3,
+    "time_limit": 1000,
+    "topics": [
+      "JOIN",
+      "WINDOW FUNCTION",
+      "GROUP BY"
+    ],
+    "problem_table_count": 2,
+    "problem_join_subquery_count": 4,
+    "problem_query_complexity_score": 8.65,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.0,
+    "problem_expected_fail_rate": 0.871
+  },
+  {
+    "problem_id": 213,
+    "file_name": "00213-tinh-muc-do-anh-huong-cua-tung-nhan-vien-ban-hang.md",
+    "title": "Tính mức độ ảnh hưởng của từng nhân viên bán hàng",
+    "slug": "tinh-muc-do-anh-huong-cua-tung-nhan-vien-ban-hang",
+    "difficulty": "MEDIUM",
+    "difficulty_level": 2,
+    "time_limit": 1000,
+    "topics": [
+      "LEFT JOIN",
+      "GROUP BY"
+    ],
+    "problem_table_count": 3,
+    "problem_join_subquery_count": 2,
+    "problem_query_complexity_score": 5.3,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.6,
+    "problem_expected_fail_rate": 0.687
+  },
+  {
+    "problem_id": 214,
+    "file_name": "00214-sap-xep-bang-tong-sap-huy-chuong-olympic.md",
+    "title": "Sắp xếp bảng tổng sắp huy chương Olympic",
+    "slug": "sap-xep-bang-tong-sap-huy-chuong-olympic",
+    "difficulty": "EASY",
+    "difficulty_level": 1,
+    "time_limit": 1000,
+    "topics": [
+      "ORDER BY"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 0,
+    "problem_query_complexity_score": 1.0,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.0,
+    "problem_expected_fail_rate": 0.33
+  },
+  {
+    "problem_id": 215,
+    "file_name": "00215-thay-the-gia-tri-null-bang-gia-tri-lien-truoc.md",
+    "title": "Thay thế giá trị null bằng giá trị liền trước",
+    "slug": "thay-the-gia-tri-null-bang-gia-tri-lien-truoc",
+    "difficulty": "MEDIUM",
+    "difficulty_level": 2,
+    "time_limit": 1000,
+    "topics": [
+      "WINDOW FUNCTION"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 2,
+    "problem_query_complexity_score": 10.0,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.0,
+    "problem_expected_fail_rate": 0.88
+  },
+  {
+    "problem_id": 216,
+    "file_name": "00216-nhan-vien-bi-tru-luong.md",
+    "title": "Nhân viên bị trừ lương",
+    "slug": "nhan-vien-bi-tru-luong",
+    "difficulty": "MEDIUM",
+    "difficulty_level": 2,
+    "time_limit": 1000,
+    "topics": [
+      "LEFT JOIN",
+      "GROUP BY",
+      "AGGREGATION"
+    ],
+    "problem_table_count": 2,
+    "problem_join_subquery_count": 1,
+    "problem_query_complexity_score": 4.55,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.6,
+    "problem_expected_fail_rate": 0.645
+  },
+  {
+    "problem_id": 217,
+    "file_name": "00217-khach-hang-co-tong-chi-tieu-tang-lien-tuc-qua-cac-nam.md",
+    "title": "Khách hàng có tổng chi tiêu tăng liên tục qua các năm",
+    "slug": "khach-hang-co-tong-chi-tieu-tang-lien-tuc-qua-cac-nam",
+    "difficulty": "HARD",
+    "difficulty_level": 3,
+    "time_limit": 1000,
+    "topics": [
+      "WINDOW FUNCTION",
+      "GROUP BY",
+      "HAVING"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 1,
+    "problem_query_complexity_score": 8.75,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.4,
+    "problem_expected_fail_rate": 0.88
+  },
+  {
+    "problem_id": 218,
+    "file_name": "00218-tao-lien-ket-hoa-hoc.md",
+    "title": "Tạo liên kết hóa học",
+    "slug": "tao-lien-ket-hoa-hoc",
+    "difficulty": "EASY",
+    "difficulty_level": 1,
+    "time_limit": 1000,
+    "topics": [
+      "CROSS JOIN"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 1,
+    "problem_query_complexity_score": 2.15,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.0,
+    "problem_expected_fail_rate": 0.393
+  },
+  {
+    "problem_id": 219,
+    "file_name": "00219-hop-nhat-cac-su-kien-trung-lap-trong-cung-mot-hoi-truong.md",
+    "title": "Hợp nhất các sự kiện trùng lặp trong cùng một hội trường",
+    "slug": "hop-nhat-cac-su-kien-trung-lap-trong-cung-mot-hoi-truong",
+    "difficulty": "HARD",
+    "difficulty_level": 3,
+    "time_limit": 1000,
+    "topics": [
+      "WINDOW FUNCTION",
+      "GROUP BY"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 3,
+    "problem_query_complexity_score": 10.0,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.2,
+    "problem_expected_fail_rate": 0.88
+  },
+  {
+    "problem_id": 220,
+    "file_name": "00220-ghep-ten-va-nghe-nghiep.md",
+    "title": "Ghép tên và nghề nghiệp",
+    "slug": "ghep-ten-va-nghe-nghiep",
+    "difficulty": "EASY",
+    "difficulty_level": 1,
+    "time_limit": 1000,
+    "topics": [
+      "STRING FUNCTION"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 0,
+    "problem_query_complexity_score": 1.0,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.0,
+    "problem_expected_fail_rate": 0.33
+  },
+  {
+    "problem_id": 221,
+    "file_name": "00221-tim-muc-luong-moi-nhat-cua-moi-nhan-vien.md",
+    "title": "Tìm mức lương mới nhất của mỗi nhân viên",
+    "slug": "tim-muc-luong-moi-nhat-cua-moi-nhan-vien",
+    "difficulty": "EASY",
+    "difficulty_level": 1,
+    "time_limit": 1000,
+    "topics": [
+      "WINDOW FUNCTION",
+      "GROUP BY"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 1,
+    "problem_query_complexity_score": 5.95,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.0,
+    "problem_expected_fail_rate": 0.602
+  },
+  {
+    "problem_id": 222,
+    "file_name": "00222-dem-so-lan-xuat-hien-cua-nghe-si-tren-bang-xep-hang-spotify.md",
+    "title": "Đếm số lần xuất hiện của nghệ sĩ trên bảng xếp hạng Spotify",
+    "slug": "dem-so-lan-xuat-hien-cua-nghe-si-tren-bang-xep-hang-spotify",
+    "difficulty": "EASY",
+    "difficulty_level": 1,
+    "time_limit": 1000,
+    "topics": [
+      "GROUP BY",
+      "AGGREGATION",
+      "ORDER BY"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 0,
+    "problem_query_complexity_score": 1.75,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.0,
+    "problem_expected_fail_rate": 0.371
+  },
+  {
+    "problem_id": 223,
+    "file_name": "00223-giao-do-an-ngay-lap-tuc-iii.md",
+    "title": "Giao đồ ăn ngay lập tức III",
+    "slug": "giao-do-an-ngay-lap-tuc-iii",
+    "difficulty": "MEDIUM",
+    "difficulty_level": 2,
+    "time_limit": 1000,
+    "topics": [
+      "GROUP BY",
+      "AGGREGATION",
+      "CASE WHEN"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 0,
+    "problem_query_complexity_score": 2.85,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.2,
+    "problem_expected_fail_rate": 0.512
+  },
+  {
+    "problem_id": 224,
+    "file_name": "00224-thoi-diem-su-dung-gan-nhat-cua-moi-xe-dap.md",
+    "title": "Thời điểm sử dụng gần nhất của mỗi xe đạp",
+    "slug": "thoi-diem-su-dung-gan-nhat-cua-moi-xe-dap",
+    "difficulty": "EASY",
+    "difficulty_level": 1,
+    "time_limit": 1000,
+    "topics": [
+      "GROUP BY",
+      "AGGREGATION"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 0,
+    "problem_query_complexity_score": 1.75,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.0,
+    "problem_expected_fail_rate": 0.371
+  },
+  {
+    "problem_id": 225,
+    "file_name": "00225-tim-nguoi-dung-hoat-dong-tich-cuc.md",
+    "title": "Tìm người dùng hoạt động tích cực",
+    "slug": "tim-nguoi-dung-hoat-dong-tich-cuc",
+    "difficulty": "MEDIUM",
+    "difficulty_level": 2,
+    "time_limit": 1000,
+    "topics": [
+      "WINDOW FUNCTION",
+      "SUBQUERY",
+      "DATE FUNCTION"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 2,
+    "problem_query_complexity_score": 7.95,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.4,
+    "problem_expected_fail_rate": 0.812
+  },
+  {
+    "problem_id": 226,
+    "file_name": "00226-cac-giao-dich-lien-tiep-co-so-tien-tang-dan.md",
+    "title": "Các giao dịch liên tiếp có số tiền tăng dần",
+    "slug": "cac-giao-dich-lien-tiep-co-so-tien-tang-dan",
+    "difficulty": "HARD",
+    "difficulty_level": 3,
+    "time_limit": 1000,
+    "topics": [
+      "WINDOW FUNCTION",
+      "JOIN",
+      "GROUP BY"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 2,
+    "problem_query_complexity_score": 9.6,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.8,
+    "problem_expected_fail_rate": 0.88
+  },
+  {
+    "problem_id": 227,
+    "file_name": "00227-ty-le-phan-tram-muc-do-noi-tieng.md",
+    "title": "Tỷ lệ phần trăm mức độ nổi tiếng",
+    "slug": "ty-le-phan-tram-muc-do-noi-tieng",
+    "difficulty": "HARD",
+    "difficulty_level": 3,
+    "time_limit": 1000,
+    "topics": [
+      "WINDOW FUNCTION",
+      "UNION",
+      "AGGREGATION"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 4,
+    "problem_query_complexity_score": 10.0,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.4,
+    "problem_expected_fail_rate": 0.88
+  },
+  {
+    "problem_id": 228,
+    "file_name": "00228-dem-so-lan-xuat-hien-cua-tu-trong-van-ban.md",
+    "title": "Đếm số lần xuất hiện của từ trong văn bản",
+    "slug": "dem-so-lan-xuat-hien-cua-tu-trong-van-ban",
+    "difficulty": "MEDIUM",
+    "difficulty_level": 2,
+    "time_limit": 1000,
+    "topics": [
+      "UNION",
+      "STRING FUNCTION",
+      "AGGREGATION"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 1,
+    "problem_query_complexity_score": 3.0,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.0,
+    "problem_expected_fail_rate": 0.5
+  },
+  {
+    "problem_id": 229,
+    "file_name": "00229-khach-hang-co-so-giao-dich-vao-cac-ngay-lien-tiep-nhieu-nhat.md",
+    "title": "Khách hàng có số giao dịch vào các ngày liên tiếp nhiều nhất",
+    "slug": "khach-hang-co-so-giao-dich-vao-cac-ngay-lien-tiep-nhieu-nhat",
+    "difficulty": "HARD",
+    "difficulty_level": 3,
+    "time_limit": 1000,
+    "topics": [
+      "WINDOW FUNCTION",
+      "GROUP BY",
+      "SUBQUERY"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 3,
+    "problem_query_complexity_score": 10.0,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.2,
+    "problem_expected_fail_rate": 0.88
+  },
+  {
+    "problem_id": 230,
+    "file_name": "00230-phan-tich-so-cho-da-dat-va-danh-sach-cho-cua-chuyen-bay.md",
+    "title": "Phân tích số chỗ đã đặt và danh sách chờ của chuyến bay",
+    "slug": "phan-tich-so-cho-da-dat-va-danh-sach-cho-cua-chuyen-bay",
+    "difficulty": "MEDIUM",
+    "difficulty_level": 2,
+    "time_limit": 1000,
+    "topics": [
+      "JOIN",
+      "GROUP BY",
+      "CASE WHEN"
+    ],
+    "problem_table_count": 2,
+    "problem_join_subquery_count": 1,
+    "problem_query_complexity_score": 5.45,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.2,
+    "problem_expected_fail_rate": 0.655
+  },
+  {
+    "problem_id": 231,
+    "file_name": "00231-trang-thai-ve-cua-hanh-khach-tren-chuyen-bay.md",
+    "title": "Trạng thái vé của hành khách trên chuyến bay",
+    "slug": "trang-thai-ve-cua-hanh-khach-tren-chuyen-bay",
+    "difficulty": "HARD",
+    "difficulty_level": 3,
+    "time_limit": 1000,
+    "topics": [
+      "WINDOW FUNCTION",
+      "JOIN",
+      "CASE WHEN"
+    ],
+    "problem_table_count": 2,
+    "problem_join_subquery_count": 1,
+    "problem_query_complexity_score": 7.1,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.0,
+    "problem_expected_fail_rate": 0.786
+  },
+  {
+    "problem_id": 232,
+    "file_name": "00232-ket-qua-bau-cu.md",
+    "title": "Kết quả bầu cử",
+    "slug": "ket-qua-bau-cu",
+    "difficulty": "MEDIUM",
+    "difficulty_level": 2,
+    "time_limit": 1000,
+    "topics": [
+      "WINDOW FUNCTION",
+      "GROUP BY",
+      "SUBQUERY"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 2,
+    "problem_query_complexity_score": 10.0,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.2,
+    "problem_expected_fail_rate": 0.88
+  },
+  {
+    "problem_id": 233,
+    "file_name": "00233-tong-quang-duong-da-di-chuyen.md",
+    "title": "Tổng quãng đường đã di chuyển",
+    "slug": "tong-quang-duong-da-di-chuyen",
+    "difficulty": "EASY",
+    "difficulty_level": 1,
+    "time_limit": 1000,
+    "topics": [
+      "JOIN",
+      "GROUP BY",
+      "AGGREGATION"
+    ],
+    "problem_table_count": 2,
+    "problem_join_subquery_count": 1,
+    "problem_query_complexity_score": 3.8,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.4,
+    "problem_expected_fail_rate": 0.524
+  },
+  {
+    "problem_id": 234,
+    "file_name": "00234-chenh-lech-giua-muc-luong-cao-nhat-cua-cac-phong-ban.md",
+    "title": "Chênh lệch giữa mức lương cao nhất của các phòng ban",
+    "slug": "chenh-lech-giua-muc-luong-cao-nhat-cua-cac-phong-ban",
+    "difficulty": "EASY",
+    "difficulty_level": 1,
+    "time_limit": 1000,
+    "topics": [
+      "SUBQUERY",
+      "AGGREGATION",
+      "GROUP BY"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 0,
+    "problem_query_complexity_score": 3.2,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.0,
+    "problem_expected_fail_rate": 0.451
+  },
+  {
+    "problem_id": 235,
+    "file_name": "00235-so-buoc-chan-trung-binh-truot-ba-ngay.md",
+    "title": "Số bước chân trung bình trượt ba ngày",
+    "slug": "so-buoc-chan-trung-binh-truot-ba-ngay",
+    "difficulty": "MEDIUM",
+    "difficulty_level": 2,
+    "time_limit": 1000,
+    "topics": [
+      "WINDOW FUNCTION",
+      "DATE FUNCTION"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 1,
+    "problem_query_complexity_score": 9.35,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.4,
+    "problem_expected_fail_rate": 0.88
+  },
+  {
+    "problem_id": 236,
+    "file_name": "00236-tinh-tong-so-don-hang-trong-moi-khoang-thoi-gian.md",
+    "title": "Tính tổng số đơn hàng trong mỗi khoảng thời gian",
+    "slug": "tinh-tong-so-don-hang-trong-moi-khoang-thoi-gian",
+    "difficulty": "MEDIUM",
+    "difficulty_level": 2,
+    "time_limit": 1000,
+    "topics": [
+      "WINDOW FUNCTION",
+      "GROUP BY",
+      "BASIC"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 0,
+    "problem_query_complexity_score": 1.75,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.0,
+    "problem_expected_fail_rate": 0.431
+  },
+  {
+    "problem_id": 237,
+    "file_name": "00237-phan-tich-thi-truong-iii.md",
+    "title": "Phân tích thị trường III",
+    "slug": "phan-tich-thi-truong-iii",
+    "difficulty": "MEDIUM",
+    "difficulty_level": 2,
+    "time_limit": 1000,
+    "topics": [
+      "JOIN",
+      "GROUP BY",
+      "SUBQUERY"
+    ],
+    "problem_table_count": 3,
+    "problem_join_subquery_count": 4,
+    "problem_query_complexity_score": 9.85,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.2,
+    "problem_expected_fail_rate": 0.88
+  },
+  {
+    "problem_id": 238,
+    "file_name": "00238-cac-cap-toa-do-doi-xung.md",
+    "title": "Các cặp tọa độ đối xứng",
+    "slug": "cac-cap-toa-do-doi-xung",
+    "difficulty": "MEDIUM",
+    "difficulty_level": 2,
+    "time_limit": 1000,
+    "topics": [
+      "JOIN",
+      "WINDOW FUNCTION",
+      "BASIC"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 2,
+    "problem_query_complexity_score": 9.3,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.2,
+    "problem_expected_fail_rate": 0.867
+  },
+  {
+    "problem_id": 239,
+    "file_name": "00239-tim-khung-gio-goi-dien-cao-diem-cho-tung-thanh-pho.md",
+    "title": "Tìm khung giờ gọi điện cao điểm cho từng thành phố",
+    "slug": "tim-khung-gio-goi-dien-cao-diem-cho-tung-thanh-pho",
+    "difficulty": "MEDIUM",
+    "difficulty_level": 2,
+    "time_limit": 1000,
+    "topics": [
+      "WINDOW FUNCTION",
+      "GROUP BY",
+      "DATE FUNCTION"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 2,
+    "problem_query_complexity_score": 9.8,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.0,
+    "problem_expected_fail_rate": 0.874
+  },
+  {
+    "problem_id": 240,
+    "file_name": "00240-tinh-gia-tri-trung-binh-tu-du-lieu-nen.md",
+    "title": "Tính giá trị trung bình từ dữ liệu nén",
+    "slug": "tinh-gia-tri-trung-binh-tu-du-lieu-nen",
+    "difficulty": "EASY",
+    "difficulty_level": 1,
+    "time_limit": 1000,
+    "topics": [
+      "AGGREGATION",
+      "BASIC"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 0,
+    "problem_query_complexity_score": 1.0,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.2,
+    "problem_expected_fail_rate": 0.35
+  },
+  {
+    "problem_id": 241,
+    "file_name": "00241-tim-giao-dich-thu-ba.md",
+    "title": "Tìm giao dịch thứ ba",
+    "slug": "tim-giao-dich-thu-ba",
+    "difficulty": "MEDIUM",
+    "difficulty_level": 2,
+    "time_limit": 1000,
+    "topics": [
+      "WINDOW FUNCTION"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 1,
+    "problem_query_complexity_score": 10.0,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.0,
+    "problem_expected_fail_rate": 0.88
+  },
+  {
+    "problem_id": 242,
+    "file_name": "00242-tim-cac-thanh-pho-dat-do.md",
+    "title": "Tìm các thành phố đắt đỏ",
+    "slug": "tim-cac-thanh-pho-dat-do",
+    "difficulty": "EASY",
+    "difficulty_level": 1,
+    "time_limit": 1000,
+    "topics": [
+      "GROUP BY",
+      "HAVING",
+      "SUBQUERY"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 1,
+    "problem_query_complexity_score": 3.95,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.2,
+    "problem_expected_fail_rate": 0.512
+  },
+  {
+    "problem_id": 243,
+    "file_name": "00243-truong-phong-cua-phong-ban-lon-nhat.md",
+    "title": "Trưởng phòng của phòng ban lớn nhất",
+    "slug": "truong-phong-cua-phong-ban-lon-nhat",
+    "difficulty": "MEDIUM",
+    "difficulty_level": 2,
+    "time_limit": 1000,
+    "topics": [
+      "GROUP BY",
+      "JOIN",
+      "SUBQUERY"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 3,
+    "problem_query_complexity_score": 7.45,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.0,
+    "problem_expected_fail_rate": 0.745
+  },
+  {
+    "problem_id": 244,
+    "file_name": "00244-hieu-suat-lop-hoc.md",
+    "title": "Hiệu suất lớp học",
+    "slug": "hieu-suat-lop-hoc",
+    "difficulty": "MEDIUM",
+    "difficulty_level": 2,
+    "time_limit": 1000,
+    "topics": [
+      "AGGREGATION"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 0,
+    "problem_query_complexity_score": 1.0,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.0,
+    "problem_expected_fail_rate": 0.39
+  },
+  {
+    "problem_id": 245,
+    "file_name": "00245-cac-loai-khoan-vay.md",
+    "title": "Các loại khoản vay",
+    "slug": "cac-loai-khoan-vay",
+    "difficulty": "EASY",
+    "difficulty_level": 1,
+    "time_limit": 1000,
+    "topics": [
+      "GROUP BY",
+      "HAVING"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 0,
+    "problem_query_complexity_score": 4.7,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.2,
+    "problem_expected_fail_rate": 0.554
+  },
+  {
+    "problem_id": 246,
+    "file_name": "00246-top-ba-nha-may-ruou-vang.md",
+    "title": "Top ba nhà máy rượu vang",
+    "slug": "top-ba-nha-may-ruou-vang",
+    "difficulty": "HARD",
+    "difficulty_level": 3,
+    "time_limit": 1000,
+    "topics": [
+      "WINDOW FUNCTION",
+      "GROUP BY",
+      "CASE WHEN"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 2,
+    "problem_query_complexity_score": 10.0,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.4,
+    "problem_expected_fail_rate": 0.88
+  },
+  {
+    "problem_id": 247,
+    "file_name": "00247-mua-hang-ngay-thu-sau-i.md",
+    "title": "Mua hàng ngày thứ Sáu I",
+    "slug": "mua-hang-ngay-thu-sau-i",
+    "difficulty": "MEDIUM",
+    "difficulty_level": 2,
+    "time_limit": 1000,
+    "topics": [
+      "DATE TIME",
+      "GROUP BY"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 0,
+    "problem_query_complexity_score": 1.75,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.0,
+    "problem_expected_fail_rate": 0.431
+  },
+  {
+    "problem_id": 248,
+    "file_name": "00248-mua-hang-ngay-thu-sau-ii.md",
+    "title": "Mua hàng ngày thứ Sáu II",
+    "slug": "mua-hang-ngay-thu-sau-ii",
+    "difficulty": "HARD",
+    "difficulty_level": 3,
+    "time_limit": 1000,
+    "topics": [
+      "RECURSIVE CTE",
+      "LEFT JOIN",
+      "GROUP BY"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 5,
+    "problem_query_complexity_score": 10.0,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.4,
+    "problem_expected_fail_rate": 0.88
+  },
+  {
+    "problem_id": 249,
+    "file_name": "00249-nguoi-xem-chuyen-thanh-nguoi-phat-truc-tiep.md",
+    "title": "Người xem chuyển thành người phát trực tiếp",
+    "slug": "nguoi-xem-chuyen-thanh-nguoi-phat-truc-tiep",
+    "difficulty": "HARD",
+    "difficulty_level": 3,
+    "time_limit": 1000,
+    "topics": [
+      "WINDOW FUNCTION",
+      "JOIN",
+      "GROUP BY"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 2,
+    "problem_query_complexity_score": 9.5,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.0,
+    "problem_expected_fail_rate": 0.88
+  },
+  {
+    "problem_id": 250,
+    "file_name": "00250-phan-tich-chi-phi-topping-pizza.md",
+    "title": "Phân tích chi phí topping pizza",
+    "slug": "phan-tich-chi-phi-topping-pizza",
+    "difficulty": "MEDIUM",
+    "difficulty_level": 2,
+    "time_limit": 1000,
+    "topics": [
+      "JOIN",
+      "ORDER BY"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 2,
+    "problem_query_complexity_score": 3.3,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.2,
+    "problem_expected_fail_rate": 0.537
+  },
+  {
+    "problem_id": 251,
+    "file_name": "00251-tim-ung-vien-cho-vi-tri-nha-khoa-hoc-du-lieu.md",
+    "title": "Tìm ứng viên cho vị trí nhà khoa học dữ liệu",
+    "slug": "tim-ung-vien-cho-vi-tri-nha-khoa-hoc-du-lieu",
+    "difficulty": "EASY",
+    "difficulty_level": 1,
+    "time_limit": 1000,
+    "topics": [
+      "GROUP BY",
+      "HAVING"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 0,
+    "problem_query_complexity_score": 3.05,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.4,
+    "problem_expected_fail_rate": 0.483
+  },
+  {
+    "problem_id": 252,
+    "file_name": "00252-toi-da-hoa-so-luong-mat-hang.md",
+    "title": "Tối đa hóa số lượng mặt hàng",
+    "slug": "toi-da-hoa-so-luong-mat-hang",
+    "difficulty": "HARD",
+    "difficulty_level": 3,
+    "time_limit": 1000,
+    "topics": [
+      "UNION ALL",
+      "AGGREGATION",
+      "CASE WHEN"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 4,
+    "problem_query_complexity_score": 10.0,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 1.0,
+    "problem_expected_fail_rate": 0.88
+  },
+  {
+    "problem_id": 253,
+    "file_name": "00253-phan-loai-tam-giac-theo-do-dai-canh.md",
+    "title": "Phân loại tam giác theo độ dài cạnh",
+    "slug": "phan-loai-tam-giac-theo-do-dai-canh",
+    "difficulty": "EASY",
+    "difficulty_level": 1,
+    "time_limit": 1000,
+    "topics": [
+      "CASE WHEN"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 0,
+    "problem_query_complexity_score": 3.2,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.0,
+    "problem_expected_fail_rate": 0.451
+  },
+  {
+    "problem_id": 254,
+    "file_name": "00254-cac-nut-trong-cay-nhi-phan.md",
+    "title": "Các nút trong cây nhị phân",
+    "slug": "cac-nut-trong-cay-nhi-phan",
+    "difficulty": "MEDIUM",
+    "difficulty_level": 2,
+    "time_limit": 1000,
+    "topics": [
+      "LEFT JOIN",
+      "CASE WHEN"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 1,
+    "problem_query_complexity_score": 4.65,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.2,
+    "problem_expected_fail_rate": 0.611
+  },
+  {
+    "problem_id": 255,
+    "file_name": "00255-gian-lan-phan-tram-cao-nhat.md",
+    "title": "Gian lận phần trăm cao nhất",
+    "slug": "gian-lan-phan-tram-cao-nhat",
+    "difficulty": "MEDIUM",
+    "difficulty_level": 2,
+    "time_limit": 1000,
+    "topics": [
+      "WINDOW FUNCTION"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 1,
+    "problem_query_complexity_score": 5.85,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.0,
+    "problem_expected_fail_rate": 0.657
+  },
+  {
+    "problem_id": 256,
+    "file_name": "00256-phan-tich-hoat-dong-snap.md",
+    "title": "Phân tích hoạt động Snap",
+    "slug": "phan-tich-hoat-dong-snap",
+    "difficulty": "MEDIUM",
+    "difficulty_level": 2,
+    "time_limit": 1000,
+    "topics": [
+      "JOIN",
+      "GROUP BY",
+      "CASE WHEN"
+    ],
+    "problem_table_count": 2,
+    "problem_join_subquery_count": 1,
+    "problem_query_complexity_score": 5.45,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.4,
+    "problem_expected_fail_rate": 0.675
+  },
+  {
+    "problem_id": 257,
+    "file_name": "00257-phan-bo-du-an-nhan-vien.md",
+    "title": "Phân bổ dự án nhân viên",
+    "slug": "phan-bo-du-an-nhan-vien",
+    "difficulty": "HARD",
+    "difficulty_level": 3,
+    "time_limit": 1000,
+    "topics": [
+      "JOIN",
+      "WINDOW FUNCTION",
+      "SUBQUERY"
+    ],
+    "problem_table_count": 2,
+    "problem_join_subquery_count": 2,
+    "problem_query_complexity_score": 7.35,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.0,
+    "problem_expected_fail_rate": 0.799
+  },
+  {
+    "problem_id": 258,
+    "file_name": "00258-ban-be-khong-co-ban-chung.md",
+    "title": "Bạn bè không có bạn chung",
+    "slug": "ban-be-khong-co-ban-chung",
+    "difficulty": "MEDIUM",
+    "difficulty_level": 2,
+    "time_limit": 1000,
+    "topics": [
+      "JOIN",
+      "SUBQUERY",
+      "UNION ALL"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 4,
+    "problem_query_complexity_score": 9.25,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.0,
+    "problem_expected_fail_rate": 0.844
+  },
+  {
+    "problem_id": 259,
+    "file_name": "00259-tim-tat-ca-cac-ten-mien-email-duy-nhat.md",
+    "title": "Tìm tất cả các tên miền email duy nhất",
+    "slug": "tim-tat-ca-cac-ten-mien-email-duy-nhat",
+    "difficulty": "EASY",
+    "difficulty_level": 1,
+    "time_limit": 1000,
+    "topics": [
+      "STRING FUNCTION",
+      "GROUP BY"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 0,
+    "problem_query_complexity_score": 1.75,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.0,
+    "problem_expected_fail_rate": 0.371
+  },
+  {
+    "problem_id": 260,
+    "file_name": "00260-hoat-dong-nguoi-dung-trong-khoang-thoi-gian.md",
+    "title": "Hoạt động người dùng trong khoảng thời gian",
+    "slug": "hoat-dong-nguoi-dung-trong-khoang-thoi-gian",
+    "difficulty": "HARD",
+    "difficulty_level": 3,
+    "time_limit": 1000,
+    "topics": [
+      "WINDOW FUNCTION",
+      "DATE TIME"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 1,
+    "problem_query_complexity_score": 8.15,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.4,
+    "problem_expected_fail_rate": 0.88
+  },
+  {
+    "problem_id": 261,
+    "file_name": "00261-tinh-luong-nuoc-mua-dong-lai.md",
+    "title": "Tính lượng nước mưa đọng lại",
+    "slug": "tinh-luong-nuoc-mua-dong-lai",
+    "difficulty": "HARD",
+    "difficulty_level": 3,
+    "time_limit": 1000,
+    "topics": [
+      "WINDOW FUNCTION"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 1,
+    "problem_query_complexity_score": 8.15,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.2,
+    "problem_expected_fail_rate": 0.863
+  },
+  {
+    "problem_id": 262,
+    "file_name": "00262-tim-cac-hashtag-thinh-hanh.md",
+    "title": "Tìm các hashtag thịnh hành",
+    "slug": "tim-cac-hashtag-thinh-hanh",
+    "difficulty": "MEDIUM",
+    "difficulty_level": 2,
+    "time_limit": 1000,
+    "topics": [
+      "STRING",
+      "GROUP BY"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 0,
+    "problem_query_complexity_score": 1.75,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.0,
+    "problem_expected_fail_rate": 0.431
+  },
+  {
+    "problem_id": 263,
+    "file_name": "00263-phat-hien-hanh-vi-dang-bai-bung-no.md",
+    "title": "Phát hiện hành vi đăng bài bùng nổ",
+    "slug": "phat-hien-hanh-vi-dang-bai-bung-no",
+    "difficulty": "MEDIUM",
+    "difficulty_level": 2,
+    "time_limit": 1000,
+    "topics": [
+      "JOIN",
+      "GROUP BY",
+      "AGGREGATION"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 4,
+    "problem_query_complexity_score": 10.0,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.2,
+    "problem_expected_fail_rate": 0.88
+  },
+  {
+    "problem_id": 264,
+    "file_name": "00264-tim-cac-hashtag-thinh-hanh-ii.md",
+    "title": "Tìm các hashtag thịnh hành II",
+    "slug": "tim-cac-hashtag-thinh-hanh-ii",
+    "difficulty": "HARD",
+    "difficulty_level": 3,
+    "time_limit": 1000,
+    "topics": [
+      "STRING",
+      "GROUP BY",
+      "RECURSIVE CTE"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 4,
+    "problem_query_complexity_score": 10.0,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.2,
+    "problem_expected_fail_rate": 0.88
+  },
+  {
+    "problem_id": 265,
+    "file_name": "00265-thong-ke-chi-tieu-ngay-thu-sau-iii.md",
+    "title": "Thống kê chi tiêu ngày thứ Sáu III",
+    "slug": "thong-ke-chi-tieu-ngay-thu-sau-iii",
+    "difficulty": "MEDIUM",
+    "difficulty_level": 2,
+    "time_limit": 1000,
+    "topics": [
+      "RECURSIVE CTE",
+      "LEFT JOIN",
+      "GROUP BY"
+    ],
+    "problem_table_count": 2,
+    "problem_join_subquery_count": 9,
+    "problem_query_complexity_score": 10.0,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.6,
+    "problem_expected_fail_rate": 0.88
+  },
+  {
+    "problem_id": 266,
+    "file_name": "00266-tim-cac-cuoc-goi-dai-nhat.md",
+    "title": "Tìm các cuộc gọi dài nhất",
+    "slug": "tim-cac-cuoc-goi-dai-nhat",
+    "difficulty": "MEDIUM",
+    "difficulty_level": 2,
+    "time_limit": 1000,
+    "topics": [
+      "WINDOW FUNCTION",
+      "JOIN"
+    ],
+    "problem_table_count": 2,
+    "problem_join_subquery_count": 2,
+    "problem_query_complexity_score": 9.1,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.0,
+    "problem_expected_fail_rate": 0.836
+  },
+  {
+    "problem_id": 267,
+    "file_name": "00267-thoi-gian-hoat-dong-cua-may-chu.md",
+    "title": "Thời gian hoạt động của máy chủ",
+    "slug": "thoi-gian-hoat-dong-cua-may-chu",
+    "difficulty": "MEDIUM",
+    "difficulty_level": 2,
+    "time_limit": 1000,
+    "topics": [
+      "WINDOW FUNCTION",
+      "AGGREGATION"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 1,
+    "problem_query_complexity_score": 8.15,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.2,
+    "problem_expected_fail_rate": 0.803
+  },
+  {
+    "problem_id": 268,
+    "file_name": "00268-cac-ghe-trong-lien-tiep-ii.md",
+    "title": "Các ghế trống liên tiếp II",
+    "slug": "cac-ghe-trong-lien-tiep-ii",
+    "difficulty": "MEDIUM",
+    "difficulty_level": 2,
+    "time_limit": 1000,
+    "topics": [
+      "WINDOW FUNCTION",
+      "GROUP BY"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 2,
+    "problem_query_complexity_score": 10.0,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.0,
+    "problem_expected_fail_rate": 0.88
+  },
+  {
+    "problem_id": 269,
+    "file_name": "00269-cac-bai-viet-khong-hop-le-ii.md",
+    "title": "Các bài viết không hợp lệ II",
+    "slug": "cac-bai-viet-khong-hop-le-ii",
+    "difficulty": "EASY",
+    "difficulty_level": 1,
+    "time_limit": 1000,
+    "topics": [
+      "STRING",
+      "BASIC"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 0,
+    "problem_query_complexity_score": 1.0,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.0,
+    "problem_expected_fail_rate": 0.33
+  },
+  {
+    "problem_id": 270,
+    "file_name": "00270-thoi-gian-lam-viec-va-so-tac-vu-dong-thoi-cua-nhan-vien.md",
+    "title": "Thời gian làm việc và số tác vụ đồng thời của nhân viên",
+    "slug": "thoi-gian-lam-viec-va-so-tac-vu-dong-thoi-cua-nhan-vien",
+    "difficulty": "HARD",
+    "difficulty_level": 3,
+    "time_limit": 1000,
+    "topics": [
+      "WINDOW FUNCTION",
+      "JOIN",
+      "AGGREGATION"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 5,
+    "problem_query_complexity_score": 10.0,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.6,
+    "problem_expected_fail_rate": 0.88
+  },
+  {
+    "problem_id": 271,
+    "file_name": "00271-tinh-phi-do-xe-va-thoi-luong-do.md",
+    "title": "Tính phí đỗ xe và thời lượng đỗ",
+    "slug": "tinh-phi-do-xe-va-thoi-luong-do",
+    "difficulty": "MEDIUM",
+    "difficulty_level": 2,
+    "time_limit": 1000,
+    "topics": [
+      "WINDOW FUNCTION",
+      "GROUP BY",
+      "LEFT JOIN"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 3,
+    "problem_query_complexity_score": 10.0,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.4,
+    "problem_expected_fail_rate": 0.88
+  },
+  {
+    "problem_id": 272,
+    "file_name": "00272-xac-thuc-tai-khoan-vao-ngay-thu-hai.md",
+    "title": "Xác thực tài khoản vào ngày thứ hai",
+    "slug": "xac-thuc-tai-khoan-vao-ngay-thu-hai",
+    "difficulty": "EASY",
+    "difficulty_level": 1,
+    "time_limit": 1000,
+    "topics": [
+      "JOIN",
+      "BASIC"
+    ],
+    "problem_table_count": 2,
+    "problem_join_subquery_count": 1,
+    "problem_query_complexity_score": 2.5,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.2,
+    "problem_expected_fail_rate": 0.433
+  },
+  {
+    "problem_id": 273,
+    "file_name": "00273-tim-sinh-vien-dat-diem-xuat-sac.md",
+    "title": "Tìm sinh viên đạt điểm xuất sắc",
+    "slug": "tim-sinh-vien-dat-diem-xuat-sac",
+    "difficulty": "MEDIUM",
+    "difficulty_level": 2,
+    "time_limit": 1000,
+    "topics": [
+      "JOIN",
+      "GROUP BY",
+      "HAVING"
+    ],
+    "problem_table_count": 3,
+    "problem_join_subquery_count": 2,
+    "problem_query_complexity_score": 6.6,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.4,
+    "problem_expected_fail_rate": 0.738
+  },
+  {
+    "problem_id": 274,
+    "file_name": "00274-tim-sinh-vien-dat-diem-xuat-sac-ii.md",
+    "title": "Tìm sinh viên đạt điểm xuất sắc II",
+    "slug": "tim-sinh-vien-dat-diem-xuat-sac-ii",
+    "difficulty": "HARD",
+    "difficulty_level": 3,
+    "time_limit": 1000,
+    "topics": [
+      "JOIN",
+      "GROUP BY",
+      "HAVING",
+      "CTE"
+    ],
+    "problem_table_count": 3,
+    "problem_join_subquery_count": 4,
+    "problem_query_complexity_score": 10.0,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 1.0,
+    "problem_expected_fail_rate": 0.88
+  },
+  {
+    "problem_id": 275,
+    "file_name": "00275-danh-sach-thanh-pho-theo-tung-bang.md",
+    "title": "Danh sách thành phố theo từng bang",
+    "slug": "danh-sach-thanh-pho-theo-tung-bang",
+    "difficulty": "EASY",
+    "difficulty_level": 1,
+    "time_limit": 1000,
+    "topics": [
+      "STRING",
+      "GROUP BY"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 0,
+    "problem_query_complexity_score": 1.75,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.0,
+    "problem_expected_fail_rate": 0.371
+  },
+  {
+    "problem_id": 276,
+    "file_name": "00276-phan-tich-quyen-nguoi-dung-bang-phep-toan-bitwise.md",
+    "title": "Phân tích quyền người dùng bằng phép toán bitwise",
+    "slug": "phan-tich-quyen-nguoi-dung-bang-phep-toan-bitwise",
+    "difficulty": "MEDIUM",
+    "difficulty_level": 2,
+    "time_limit": 1000,
+    "topics": [
+      "AGGREGATION",
+      "BITWISE"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 0,
+    "problem_query_complexity_score": 2.1,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.4,
+    "problem_expected_fail_rate": 0.491
+  },
+  {
+    "problem_id": 277,
+    "file_name": "00277-toc-do-tang-truong-chi-tieu-qua-cac-nam.md",
+    "title": "Tốc độ tăng trưởng chi tiêu qua các năm",
+    "slug": "toc-do-tang-truong-chi-tieu-qua-cac-nam",
+    "difficulty": "HARD",
+    "difficulty_level": 3,
+    "time_limit": 1000,
+    "topics": [
+      "WINDOW FUNCTION",
+      "JOIN",
+      "CTE"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 3,
+    "problem_query_complexity_score": 7.45,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.4,
+    "problem_expected_fail_rate": 0.845
+  },
+  {
+    "problem_id": 278,
+    "file_name": "00278-tong-giao-dich-chan-va-le.md",
+    "title": "Tổng giao dịch chẵn và lẻ",
+    "slug": "tong-giao-dich-chan-va-le",
+    "difficulty": "MEDIUM",
+    "difficulty_level": 2,
+    "time_limit": 1000,
+    "topics": [
+      "CASE WHEN",
+      "GROUP BY",
+      "AGGREGATION"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 0,
+    "problem_query_complexity_score": 1.75,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.0,
+    "problem_expected_fail_rate": 0.431
+  },
+  {
+    "problem_id": 279,
+    "file_name": "00279-phan-tich-hanh-vi-mua-sam-cua-khach-hang.md",
+    "title": "Phân tích hành vi mua sắm của khách hàng",
+    "slug": "phan-tich-hanh-vi-mua-sam-cua-khach-hang",
+    "difficulty": "MEDIUM",
+    "difficulty_level": 2,
+    "time_limit": 1000,
+    "topics": [
+      "WINDOW FUNCTION",
+      "GROUP BY",
+      "JOIN"
+    ],
+    "problem_table_count": 2,
+    "problem_join_subquery_count": 5,
+    "problem_query_complexity_score": 10.0,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.8,
+    "problem_expected_fail_rate": 0.88
+  },
+  {
+    "problem_id": 280,
+    "file_name": "00280-cap-bac-phan-cap-duoi-quyen-giam-doc-dieu-hanh.md",
+    "title": "Cấp bậc phân cấp dưới quyền giám đốc điều hành",
+    "slug": "cap-bac-phan-cap-duoi-quyen-giam-doc-dieu-hanh",
+    "difficulty": "HARD",
+    "difficulty_level": 3,
+    "time_limit": 1000,
+    "topics": [
+      "RECURSIVE CTE",
+      "JOIN"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 5,
+    "problem_query_complexity_score": 10.0,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.4,
+    "problem_expected_fail_rate": 0.88
+  },
+  {
+    "problem_id": 281,
+    "file_name": "00281-bang-xep-hang-giai-ngoai-hang-anh.md",
+    "title": "Bảng xếp hạng Giải Ngoại hạng Anh",
+    "slug": "bang-xep-hang-giai-ngoai-hang-anh",
+    "difficulty": "EASY",
+    "difficulty_level": 1,
+    "time_limit": 1000,
+    "topics": [
+      "WINDOW FUNCTION",
+      "RANK"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 0,
+    "problem_query_complexity_score": 4.5,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.0,
+    "problem_expected_fail_rate": 0.523
+  },
+  {
+    "problem_id": 282,
+    "file_name": "00282-bang-xep-hang-giai-ngoai-hang-anh-ii.md",
+    "title": "Bảng xếp hạng Giải Ngoại hạng Anh II",
+    "slug": "bang-xep-hang-giai-ngoai-hang-anh-ii",
+    "difficulty": "MEDIUM",
+    "difficulty_level": 2,
+    "time_limit": 1000,
+    "topics": [
+      "WINDOW FUNCTION",
+      "CASE WHEN"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 1,
+    "problem_query_complexity_score": 10.0,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.0,
+    "problem_expected_fail_rate": 0.88
+  },
+  {
+    "problem_id": 283,
+    "file_name": "00283-tim-cac-ca-lam-viec-chong-cheo.md",
+    "title": "Tìm các ca làm việc chồng chéo",
+    "slug": "tim-cac-ca-lam-viec-chong-cheo",
+    "difficulty": "MEDIUM",
+    "difficulty_level": 2,
+    "time_limit": 1000,
+    "topics": [
+      "JOIN",
+      "GROUP BY"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 1,
+    "problem_query_complexity_score": 2.9,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.0,
+    "problem_expected_fail_rate": 0.495
+  },
+  {
+    "problem_id": 284,
+    "file_name": "00284-tim-cac-ca-lam-viec-chong-cheo-ii.md",
+    "title": "Tìm các ca làm việc chồng chéo II",
+    "slug": "tim-cac-ca-lam-viec-chong-cheo-ii",
+    "difficulty": "HARD",
+    "difficulty_level": 3,
+    "time_limit": 1000,
+    "topics": [
+      "WINDOW FUNCTION",
+      "LEAD",
+      "GROUP BY"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 5,
+    "problem_query_complexity_score": 10.0,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.6,
+    "problem_expected_fail_rate": 0.88
+  },
+  {
+    "problem_id": 285,
+    "file_name": "00285-tim-ung-vien-cho-vi-tri-nha-khoa-hoc-du-lieu-ii.md",
+    "title": "Tìm ứng viên cho vị trí nhà khoa học dữ liệu II",
+    "slug": "tim-ung-vien-cho-vi-tri-nha-khoa-hoc-du-lieu-ii",
+    "difficulty": "MEDIUM",
+    "difficulty_level": 2,
+    "time_limit": 1000,
+    "topics": [
+      "JOIN",
+      "GROUP BY",
+      "WINDOW FUNCTION"
+    ],
+    "problem_table_count": 2,
+    "problem_join_subquery_count": 6,
+    "problem_query_complexity_score": 10.0,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.0,
+    "problem_expected_fail_rate": 0.88
+  },
+  {
+    "problem_id": 286,
+    "file_name": "00286-tinh-gia-cuoi-cung-cua-san-pham.md",
+    "title": "Tính giá cuối cùng của sản phẩm",
+    "slug": "tinh-gia-cuoi-cung-cua-san-pham",
+    "difficulty": "MEDIUM",
+    "difficulty_level": 2,
+    "time_limit": 1000,
+    "topics": [
+      "LEFT JOIN",
+      "COALESCE"
+    ],
+    "problem_table_count": 2,
+    "problem_join_subquery_count": 1,
+    "problem_query_complexity_score": 3.05,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.4,
+    "problem_expected_fail_rate": 0.543
+  },
+  {
+    "problem_id": 287,
+    "file_name": "00287-tim-tai-xe-co-hieu-suat-cao-nhat.md",
+    "title": "Tìm tài xế có hiệu suất cao nhất",
+    "slug": "tim-tai-xe-co-hieu-suat-cao-nhat",
+    "difficulty": "MEDIUM",
+    "difficulty_level": 2,
+    "time_limit": 1000,
+    "topics": [
+      "JOIN",
+      "GROUP BY",
+      "WINDOW FUNCTION"
+    ],
+    "problem_table_count": 3,
+    "problem_join_subquery_count": 4,
+    "problem_query_complexity_score": 10.0,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.2,
+    "problem_expected_fail_rate": 0.88
+  },
+  {
+    "problem_id": 288,
+    "file_name": "00288-bang-xep-hang-giai-ngoai-hang-anh-iii.md",
+    "title": "Bảng xếp hạng Giải Ngoại hạng Anh III",
+    "slug": "bang-xep-hang-giai-ngoai-hang-anh-iii",
+    "difficulty": "MEDIUM",
+    "difficulty_level": 2,
+    "time_limit": 1000,
+    "topics": [
+      "WINDOW FUNCTION",
+      "RANK"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 2,
+    "problem_query_complexity_score": 9.05,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.0,
+    "problem_expected_fail_rate": 0.833
+  },
+  {
+    "problem_id": 289,
+    "file_name": "00289-tim-cac-thanh-pho-o-moi-bang-ii.md",
+    "title": "Tìm các thành phố ở mỗi bang II",
+    "slug": "tim-cac-thanh-pho-o-moi-bang-ii",
+    "difficulty": "MEDIUM",
+    "difficulty_level": 2,
+    "time_limit": 1000,
+    "topics": [
+      "STRING AGGREGATION",
+      "GROUP BY",
+      "HAVING"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 0,
+    "problem_query_complexity_score": 4.7,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.2,
+    "problem_expected_fail_rate": 0.614
+  },
+  {
+    "problem_id": 290,
+    "file_name": "00290-muc-luong-cao-thu-hai-ii.md",
+    "title": "Mức lương cao thứ hai II",
+    "slug": "muc-luong-cao-thu-hai-ii",
+    "difficulty": "MEDIUM",
+    "difficulty_level": 2,
+    "time_limit": 1000,
+    "topics": [
+      "WINDOW FUNCTION",
+      "DENSE RANK"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 1,
+    "problem_query_complexity_score": 7.6,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.0,
+    "problem_expected_fail_rate": 0.753
+  },
+  {
+    "problem_id": 291,
+    "file_name": "00291-sach-chua-co-danh-gia.md",
+    "title": "Sách chưa có đánh giá",
+    "slug": "sach-chua-co-danh-gia",
+    "difficulty": "EASY",
+    "difficulty_level": 1,
+    "time_limit": 1000,
+    "topics": [
+      "BASIC",
+      "WHERE",
+      "NULL HANDLING"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 0,
+    "problem_query_complexity_score": 1.0,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.2,
+    "problem_expected_fail_rate": 0.35
+  },
+  {
+    "problem_id": 292,
+    "file_name": "00292-viet-hoa-chu-cai-dau-tien.md",
+    "title": "Viết hoa chữ cái đầu tiên",
+    "slug": "viet-hoa-chu-cai-dau-tien",
+    "difficulty": "HARD",
+    "difficulty_level": 3,
+    "time_limit": 1000,
+    "topics": [
+      "RECURSIVE CTE",
+      "STRING MANIPULATION"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 4,
+    "problem_query_complexity_score": 10.0,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.0,
+    "problem_expected_fail_rate": 0.88
+  },
+  {
+    "problem_id": 293,
+    "file_name": "00293-viet-hoa-chu-cai-dau-tien-ii.md",
+    "title": "Viết hoa chữ cái đầu tiên II",
+    "slug": "viet-hoa-chu-cai-dau-tien-ii",
+    "difficulty": "HARD",
+    "difficulty_level": 3,
+    "time_limit": 1000,
+    "topics": [
+      "RECURSIVE CTE",
+      "STRING MANIPULATION"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 4,
+    "problem_query_complexity_score": 10.0,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.0,
+    "problem_expected_fail_rate": 0.88
+  },
+  {
+    "problem_id": 294,
+    "file_name": "00294-uu-the-doi-bong-theo-duong-chuyen-thanh-cong.md",
+    "title": "Ưu thế đội bóng theo đường chuyền thành công",
+    "slug": "uu-the-doi-bong-theo-duong-chuyen-thanh-cong",
+    "difficulty": "HARD",
+    "difficulty_level": 3,
+    "time_limit": 1000,
+    "topics": [
+      "JOIN",
+      "GROUP BY",
+      "CASE WHEN"
+    ],
+    "problem_table_count": 2,
+    "problem_join_subquery_count": 3,
+    "problem_query_complexity_score": 9.7,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.0,
+    "problem_expected_fail_rate": 0.88
+  },
+  {
+    "problem_id": 295,
+    "file_name": "00295-chuoi-duong-chuyen-lien-tiep-dai-nhat.md",
+    "title": "Chuỗi đường chuyền liên tiếp dài nhất",
+    "slug": "chuoi-duong-chuyen-lien-tiep-dai-nhat",
+    "difficulty": "HARD",
+    "difficulty_level": 3,
+    "time_limit": 1000,
+    "topics": [
+      "WINDOW FUNCTION",
+      "ISLANDS AND GAPS",
+      "GROUP BY"
+    ],
+    "problem_table_count": 2,
+    "problem_join_subquery_count": 6,
+    "problem_query_complexity_score": 10.0,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.0,
+    "problem_expected_fail_rate": 0.88
+  },
+  {
+    "problem_id": 296,
+    "file_name": "00296-tim-chuoi-tang-qua-vong-tron.md",
+    "title": "Tìm chuỗi tặng quà vòng tròn",
+    "slug": "tim-chuoi-tang-qua-vong-tron",
+    "difficulty": "HARD",
+    "difficulty_level": 3,
+    "time_limit": 1000,
+    "topics": [
+      "RECURSIVE CTE",
+      "WINDOW FUNCTION",
+      "RANK"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 5,
+    "problem_query_complexity_score": 10.0,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.2,
+    "problem_expected_fail_rate": 0.88
+  },
+  {
+    "problem_id": 297,
+    "file_name": "00297-tim-san-pham-co-ba-chu-so-lien-tiep.md",
+    "title": "Tìm sản phẩm có ba chữ số liên tiếp",
+    "slug": "tim-san-pham-co-ba-chu-so-lien-tiep",
+    "difficulty": "EASY",
+    "difficulty_level": 1,
+    "time_limit": 1000,
+    "topics": [
+      "REGULAR EXPRESSION",
+      "LIKE"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 0,
+    "problem_query_complexity_score": 1.0,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.0,
+    "problem_expected_fail_rate": 0.33
+  },
+  {
+    "problem_id": 298,
+    "file_name": "00298-tim-hoc-sinh-co-tien-bo.md",
+    "title": "Tìm học sinh có tiến bộ",
+    "slug": "tim-hoc-sinh-co-tien-bo",
+    "difficulty": "MEDIUM",
+    "difficulty_level": 2,
+    "time_limit": 1000,
+    "topics": [
+      "WINDOW FUNCTION",
+      "GROUP BY",
+      "HAVING"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 2,
+    "problem_query_complexity_score": 10.0,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.2,
+    "problem_expected_fail_rate": 0.88
+  },
+  {
+    "problem_id": 299,
+    "file_name": "00299-tim-dia-chi-email-hop-le.md",
+    "title": "Tìm địa chỉ email hợp lệ",
+    "slug": "tim-dia-chi-email-hop-le",
+    "difficulty": "EASY",
+    "difficulty_level": 1,
+    "time_limit": 1000,
+    "topics": [
+      "REGULAR EXPRESSION",
+      "STRING MANIPULATION"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 0,
+    "problem_query_complexity_score": 1.0,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.0,
+    "problem_expected_fail_rate": 0.33
+  },
+  {
+    "problem_id": 300,
+    "file_name": "00300-tim-dia-chi-ip-khong-hop-le.md",
+    "title": "Tìm địa chỉ IP không hợp lệ",
+    "slug": "tim-dia-chi-ip-khong-hop-le",
+    "difficulty": "HARD",
+    "difficulty_level": 3,
+    "time_limit": 1000,
+    "topics": [
+      "STRING MANIPULATION",
+      "GROUP BY",
+      "HAVING"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 1,
+    "problem_query_complexity_score": 4.85,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.0,
+    "problem_expected_fail_rate": 0.662
+  },
+  {
+    "problem_id": 301,
+    "file_name": "00301-tim-cac-san-pham-co-so-se-ri-hop-le.md",
+    "title": "Tìm các sản phẩm có số sê-ri hợp lệ",
+    "slug": "tim-cac-san-pham-co-so-se-ri-hop-le",
+    "difficulty": "EASY",
+    "difficulty_level": 1,
+    "time_limit": 1000,
+    "topics": [
+      "REGULAR EXPRESSION",
+      "FILTERING"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 0,
+    "problem_query_complexity_score": 1.0,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.0,
+    "problem_expected_fail_rate": 0.33
+  },
+  {
+    "problem_id": 302,
+    "file_name": "00302-nhan-dien-mau-chuoi-dna.md",
+    "title": "Nhận diện mẫu chuỗi DNA",
+    "slug": "nhan-dien-mau-chuoi-dna",
+    "difficulty": "MEDIUM",
+    "difficulty_level": 2,
+    "time_limit": 1000,
+    "topics": [
+      "STRING FUNCTION",
+      "CONDITIONAL STATEMENT"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 0,
+    "problem_query_complexity_score": 1.0,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.0,
+    "problem_expected_fail_rate": 0.39
+  },
+  {
+    "problem_id": 303,
+    "file_name": "00303-phan-tich-cap-bac-to-chuc.md",
+    "title": "Phân tích cấp bậc tổ chức",
+    "slug": "phan-tich-cap-bac-to-chuc",
+    "difficulty": "HARD",
+    "difficulty_level": 3,
+    "time_limit": 1000,
+    "topics": [
+      "RECURSIVE CTE",
+      "GROUP BY",
+      "AGGREGATION"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 9,
+    "problem_query_complexity_score": 10.0,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 1.0,
+    "problem_expected_fail_rate": 0.88
+  },
+  {
+    "problem_id": 304,
+    "file_name": "00304-phan-tich-ty-le-chuyen-doi-goi-dang-ky.md",
+    "title": "Phân tích tỷ lệ chuyển đổi gói đăng ký",
+    "slug": "phan-tich-ty-le-chuyen-doi-goi-dang-ky",
+    "difficulty": "MEDIUM",
+    "difficulty_level": 2,
+    "time_limit": 1000,
+    "topics": [
+      "AGGREGATION",
+      "CONDITIONAL STATEMENT",
+      "GROUP BY"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 0,
+    "problem_query_complexity_score": 3.95,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.0,
+    "problem_expected_fail_rate": 0.552
+  },
+  {
+    "problem_id": 305,
+    "file_name": "00305-tim-cac-cap-san-pham-goi-y.md",
+    "title": "Tìm các cặp sản phẩm gợi ý",
+    "slug": "tim-cac-cap-san-pham-goi-y",
+    "difficulty": "MEDIUM",
+    "difficulty_level": 2,
+    "time_limit": 1000,
+    "topics": [
+      "SELF JOIN",
+      "GROUP BY",
+      "HAVING"
+    ],
+    "problem_table_count": 2,
+    "problem_join_subquery_count": 3,
+    "problem_query_complexity_score": 6.85,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.4,
+    "problem_expected_fail_rate": 0.752
+  },
+  {
+    "problem_id": 306,
+    "file_name": "00306-tim-cac-cap-danh-muc-goi-y.md",
+    "title": "Tìm các cặp danh mục gợi ý",
+    "slug": "tim-cac-cap-danh-muc-goi-y",
+    "difficulty": "HARD",
+    "difficulty_level": 3,
+    "time_limit": 1000,
+    "topics": [
+      "SELF JOIN",
+      "GROUP BY",
+      "CTE",
+      "HAVING"
+    ],
+    "problem_table_count": 2,
+    "problem_join_subquery_count": 4,
+    "problem_query_complexity_score": 10.0,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.6,
+    "problem_expected_fail_rate": 0.88
+  },
+  {
+    "problem_id": 307,
+    "file_name": "00307-phan-tich-doanh-so-ban-hang-theo-mua.md",
+    "title": "Phân tích doanh số bán hàng theo mùa",
+    "slug": "phan-tich-doanh-so-ban-hang-theo-mua",
+    "difficulty": "MEDIUM",
+    "difficulty_level": 2,
+    "time_limit": 1000,
+    "topics": [
+      "WINDOW FUNCTION",
+      "DATE FUNCTION",
+      "GROUP BY",
+      "CTE"
+    ],
+    "problem_table_count": 2,
+    "problem_join_subquery_count": 3,
+    "problem_query_complexity_score": 10.0,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.0,
+    "problem_expected_fail_rate": 0.88
+  },
+  {
+    "problem_id": 308,
+    "file_name": "00308-tim-cac-sach-da-het-ban-sao-san-co.md",
+    "title": "Tìm các sách đã hết bản sao sẵn có",
+    "slug": "tim-cac-sach-da-het-ban-sao-san-co",
+    "difficulty": "EASY",
+    "difficulty_level": 1,
+    "time_limit": 1000,
+    "topics": [
+      "JOIN",
+      "GROUP BY",
+      "FILTERING"
+    ],
+    "problem_table_count": 2,
+    "problem_join_subquery_count": 1,
+    "problem_query_complexity_score": 4.0,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.4,
+    "problem_expected_fail_rate": 0.535
+  },
+  {
+    "problem_id": 309,
+    "file_name": "00309-tim-nhan-vien-lien-tuc-cai-thien-hieu-suat.md",
+    "title": "Tìm nhân viên liên tục cải thiện hiệu suất",
+    "slug": "tim-nhan-vien-lien-tuc-cai-thien-hieu-suat",
+    "difficulty": "MEDIUM",
+    "difficulty_level": 2,
+    "time_limit": 1000,
+    "topics": [
+      "WINDOW FUNCTION",
+      "GROUP BY",
+      "HAVING",
+      "CTE"
+    ],
+    "problem_table_count": 2,
+    "problem_join_subquery_count": 3,
+    "problem_query_complexity_score": 10.0,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.0,
+    "problem_expected_fail_rate": 0.88
+  },
+  {
+    "problem_id": 310,
+    "file_name": "00310-tim-benh-nhan-hoi-phuc-sau-covid.md",
+    "title": "Tìm bệnh nhân hồi phục sau COVID",
+    "slug": "tim-benh-nhan-hoi-phuc-sau-covid",
+    "difficulty": "MEDIUM",
+    "difficulty_level": 2,
+    "time_limit": 1000,
+    "topics": [
+      "JOIN",
+      "DATE FUNCTION",
+      "GROUP BY",
+      "CTE"
+    ],
+    "problem_table_count": 2,
+    "problem_join_subquery_count": 5,
+    "problem_query_complexity_score": 10.0,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.2,
+    "problem_expected_fail_rate": 0.88
+  },
+  {
+    "problem_id": 311,
+    "file_name": "00311-tim-tai-xe-cai-thien-hieu-suat-tieu-thu-nhien-lieu.md",
+    "title": "Tìm tài xế cải thiện hiệu suất tiêu thụ nhiên liệu",
+    "slug": "tim-tai-xe-cai-thien-hieu-suat-tieu-thu-nhien-lieu",
+    "difficulty": "MEDIUM",
+    "difficulty_level": 2,
+    "time_limit": 1000,
+    "topics": [
+      "SELF JOIN",
+      "GROUP BY",
+      "DATE FUNCTION",
+      "AGGREGATION"
+    ],
+    "problem_table_count": 2,
+    "problem_join_subquery_count": 3,
+    "problem_query_complexity_score": 8.6,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.6,
+    "problem_expected_fail_rate": 0.868
+  },
+  {
+    "problem_id": 312,
+    "file_name": "00312-tim-nhan-vien-hop-qua-nhieu-thoi-gian.md",
+    "title": "Tìm nhân viên họp quá nhiều thời gian",
+    "slug": "tim-nhan-vien-hop-qua-nhieu-thoi-gian",
+    "difficulty": "MEDIUM",
+    "difficulty_level": 2,
+    "time_limit": 1000,
+    "topics": [
+      "DATE FUNCTION",
+      "GROUP BY",
+      "HAVING",
+      "CTE"
+    ],
+    "problem_table_count": 2,
+    "problem_join_subquery_count": 3,
+    "problem_query_complexity_score": 10.0,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.4,
+    "problem_expected_fail_rate": 0.88
+  },
+  {
+    "problem_id": 313,
+    "file_name": "00313-tim-sinh-vien-co-mo-hinh-hoc-tap-xoan-oc.md",
+    "title": "Tìm sinh viên có mô hình học tập xoắn ốc",
+    "slug": "tim-sinh-vien-co-mo-hinh-hoc-tap-xoan-oc",
+    "difficulty": "HARD",
+    "difficulty_level": 3,
+    "time_limit": 1000,
+    "topics": [
+      "WINDOW FUNCTION",
+      "CTE",
+      "RECURSIVE CTE"
+    ],
+    "problem_table_count": 2,
+    "problem_join_subquery_count": 5,
+    "problem_query_complexity_score": 10.0,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 1.0,
+    "problem_expected_fail_rate": 0.88
+  },
+  {
+    "problem_id": 314,
+    "file_name": "00314-tim-cac-cua-hang-mat-can-doi-ton-kho.md",
+    "title": "Tìm các cửa hàng mất cân đối tồn kho",
+    "slug": "tim-cac-cua-hang-mat-can-doi-ton-kho",
+    "difficulty": "MEDIUM",
+    "difficulty_level": 2,
+    "time_limit": 1000,
+    "topics": [
+      "WINDOW FUNCTION",
+      "GROUP BY",
+      "CASE WHEN"
+    ],
+    "problem_table_count": 2,
+    "problem_join_subquery_count": 5,
+    "problem_query_complexity_score": 10.0,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.2,
+    "problem_expected_fail_rate": 0.88
+  },
+  {
+    "problem_id": 315,
+    "file_name": "00315-tim-nhung-cuon-sach-co-danh-gia-trai-chieu.md",
+    "title": "Tìm những cuốn sách có đánh giá trái chiều",
+    "slug": "tim-nhung-cuon-sach-co-danh-gia-trai-chieu",
+    "difficulty": "MEDIUM",
+    "difficulty_level": 2,
+    "time_limit": 1000,
+    "topics": [
+      "GROUP BY",
+      "HAVING",
+      "AGGREGATION"
+    ],
+    "problem_table_count": 2,
+    "problem_join_subquery_count": 1,
+    "problem_query_complexity_score": 6.2,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.4,
+    "problem_expected_fail_rate": 0.716
+  },
+  {
+    "problem_id": 316,
+    "file_name": "00316-tim-khach-hang-trung-thanh.md",
+    "title": "Tìm khách hàng trung thành",
+    "slug": "tim-khach-hang-trung-thanh",
+    "difficulty": "MEDIUM",
+    "difficulty_level": 2,
+    "time_limit": 1000,
+    "topics": [
+      "GROUP BY",
+      "HAVING",
+      "CASE WHEN"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 0,
+    "problem_query_complexity_score": 4.7,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.4,
+    "problem_expected_fail_rate": 0.634
+  },
+  {
+    "problem_id": 317,
+    "file_name": "00317-tim-cac-phien-truy-cap-zombie.md",
+    "title": "Tìm các phiên truy cập zombie",
+    "slug": "tim-cac-phien-truy-cap-zombie",
+    "difficulty": "HARD",
+    "difficulty_level": 3,
+    "time_limit": 1000,
+    "topics": [
+      "WINDOW FUNCTION",
+      "GROUP BY",
+      "DATE TIME"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 0,
+    "problem_query_complexity_score": 8.0,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.2,
+    "problem_expected_fail_rate": 0.855
+  },
+  {
+    "problem_id": 318,
+    "file_name": "00318-tim-khach-hang-trong-khung-gio-vang.md",
+    "title": "Tìm khách hàng trong khung giờ vàng",
+    "slug": "tim-khach-hang-trong-khung-gio-vang",
+    "difficulty": "MEDIUM",
+    "difficulty_level": 2,
+    "time_limit": 1000,
+    "topics": [
+      "DATE TIME",
+      "GROUP BY",
+      "HAVING"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 0,
+    "problem_query_complexity_score": 4.7,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.6,
+    "problem_expected_fail_rate": 0.654
+  },
+  {
+    "problem_id": 319,
+    "file_name": "00319-tim-khach-hang-co-nguy-co-roi-bo-dich-vu.md",
+    "title": "Tìm khách hàng có nguy cơ rời bỏ dịch vụ",
+    "slug": "tim-khach-hang-co-nguy-co-roi-bo-dich-vu",
+    "difficulty": "MEDIUM",
+    "difficulty_level": 2,
+    "time_limit": 1000,
+    "topics": [
+      "WINDOW FUNCTION",
+      "CASE WHEN",
+      "CTE"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 1,
+    "problem_query_complexity_score": 10.0,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.4,
+    "problem_expected_fail_rate": 0.88
+  },
+  {
+    "problem_id": 320,
+    "file_name": "00320-cac-cap-khoa-hoc-pho-bien-nhat.md",
+    "title": "Các cặp khóa học phổ biến nhất",
+    "slug": "cac-cap-khoa-hoc-pho-bien-nhat",
+    "difficulty": "HARD",
+    "difficulty_level": 3,
+    "time_limit": 1000,
+    "topics": [
+      "SELF JOIN",
+      "GROUP BY",
+      "WINDOW FUNCTION"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 3,
+    "problem_query_complexity_score": 10.0,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.4,
+    "problem_expected_fail_rate": 0.88
+  },
+  {
+    "problem_id": 321,
+    "file_name": "00321-tim-nguoi-dung-co-muc-tieu-thu-token-cao.md",
+    "title": "Tìm người dùng có mức tiêu thụ token cao",
+    "slug": "tim-nguoi-dung-co-muc-tieu-thu-token-cao",
+    "difficulty": "EASY",
+    "difficulty_level": 1,
+    "time_limit": 1000,
+    "topics": [
+      "GROUP BY",
+      "HAVING",
+      "AGGREGATION"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 1,
+    "problem_query_complexity_score": 5.6,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.4,
+    "problem_expected_fail_rate": 0.623
+  },
+  {
+    "problem_id": 322,
+    "file_name": "00322-tim-nguoi-dung-co-phan-ung-cam-xuc-nhat-quan.md",
+    "title": "Tìm người dùng có phản ứng cảm xúc nhất quán",
+    "slug": "tim-nguoi-dung-co-phan-ung-cam-xuc-nhat-quan",
+    "difficulty": "MEDIUM",
+    "difficulty_level": 2,
+    "time_limit": 1000,
+    "topics": [
+      "GROUP BY",
+      "HAVING",
+      "AGGREGATION"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 4,
+    "problem_query_complexity_score": 10.0,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.4,
+    "problem_expected_fail_rate": 0.88
+  },
+  {
+    "problem_id": 323,
+    "file_name": "00323-tim-nguoi-dung-co-hanh-vi-tuong-tac-lien-tuc.md",
+    "title": "Tìm người dùng có hành vi tương tác liên tục",
+    "slug": "tim-nguoi-dung-co-hanh-vi-tuong-tac-lien-tuc",
+    "difficulty": "HARD",
+    "difficulty_level": 3,
+    "time_limit": 1000,
+    "topics": [
+      "WINDOW FUNCTION",
+      "DATE TIME",
+      "ISLANDS AND GAPS"
+    ],
+    "problem_table_count": 1,
+    "problem_join_subquery_count": 3,
+    "problem_query_complexity_score": 10.0,
+    "problem_hidden_test_ratio": 0.92,
+    "problem_edge_trap_score": 0.4,
+    "problem_expected_fail_rate": 0.88
+  }
+]

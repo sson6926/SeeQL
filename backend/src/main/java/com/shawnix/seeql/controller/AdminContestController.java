@@ -52,9 +52,12 @@ public class AdminContestController {
     public ApiResponse<PaginationResponse<AdminContestSummaryResponse>> getContests(
             @RequestParam(required = false) ContestStatus status,
             @RequestParam(required = false) String keyword,
+            @RequestParam(required = false, defaultValue = "false") boolean mine,
+            @AuthenticationPrincipal UserPrincipal authenticatedUser,
             @PageableDefault(sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable
     ) {
-        PaginationResponse<AdminContestSummaryResponse> response = adminContestService.getContests(status, keyword, pageable);
+        PaginationResponse<AdminContestSummaryResponse> response =
+                adminContestService.getContests(status, keyword, mine, authenticatedUser, pageable);
         return ApiResponse.<PaginationResponse<AdminContestSummaryResponse>>builder()
                 .code(HttpStatus.OK.value())
                 .message("Contests fetched successfully")
@@ -63,8 +66,11 @@ public class AdminContestController {
     }
 
     @GetMapping("/{id}")
-    public ApiResponse<AdminContestDetailResponse> getContestById(@PathVariable Long id) {
-        AdminContestDetailResponse response = adminContestService.getContestById(id);
+    public ApiResponse<AdminContestDetailResponse> getContestById(
+            @PathVariable Long id,
+            @AuthenticationPrincipal UserPrincipal authenticatedUser
+    ) {
+        AdminContestDetailResponse response = adminContestService.getContestById(id, authenticatedUser);
         return ApiResponse.<AdminContestDetailResponse>builder()
                 .code(HttpStatus.OK.value())
                 .message("Contest fetched successfully")
@@ -82,6 +88,20 @@ public class AdminContestController {
         return ApiResponse.<AdminContestDetailResponse>builder()
                 .code(HttpStatus.OK.value())
                 .message("Contest updated successfully")
+                .data(response)
+                .build();
+    }
+
+    @PatchMapping("/{id}/freeze")
+    public ApiResponse<AdminContestDetailResponse> updateContestFreeze(
+            @PathVariable Long id,
+            @RequestParam(defaultValue = "true") boolean frozen,
+            @AuthenticationPrincipal UserPrincipal authenticatedUser
+    ) {
+        AdminContestDetailResponse response = adminContestService.updateContestFreeze(id, frozen, authenticatedUser);
+        return ApiResponse.<AdminContestDetailResponse>builder()
+                .code(HttpStatus.OK.value())
+                .message(frozen ? "Contest leaderboard frozen" : "Contest leaderboard unfrozen")
                 .data(response)
                 .build();
     }
@@ -158,6 +178,34 @@ public class AdminContestController {
                 .code(HttpStatus.OK.value())
                 .message("Contest participants fetched successfully")
                 .data(response)
+                .build();
+    }
+
+    @GetMapping("/{contestId}/participants/{participantId}")
+    public ApiResponse<ContestParticipantAdminResponse> getContestParticipant(
+            @PathVariable Long contestId,
+            @PathVariable Long participantId,
+            @AuthenticationPrincipal UserPrincipal authenticatedUser
+    ) {
+        ContestParticipantAdminResponse response = adminContestService.getContestParticipant(contestId, participantId, authenticatedUser);
+        return ApiResponse.<ContestParticipantAdminResponse>builder()
+                .code(HttpStatus.OK.value())
+                .message("Contest participant fetched successfully")
+                .data(response)
+                .build();
+    }
+
+    @GetMapping("/{contestId}/candidates")
+    public ApiResponse<PaginationResponse<ContestParticipantAdminResponse>> getContestCandidates(
+            @PathVariable Long contestId,
+            @RequestParam(required = false) String name,
+            @AuthenticationPrincipal UserPrincipal authenticatedUser,
+            @PageableDefault(sort = "name", direction = Sort.Direction.ASC) Pageable pageable
+    ) {
+        return ApiResponse.<PaginationResponse<ContestParticipantAdminResponse>>builder()
+                .code(HttpStatus.OK.value())
+                .message("Contest candidates fetched successfully")
+                .data(adminContestService.getContestCandidates(contestId, name, authenticatedUser, pageable))
                 .build();
     }
 

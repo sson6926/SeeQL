@@ -7,9 +7,7 @@ export const AUTH_ENDPOINTS = {
     SIGN_OUT: `${AUTH_API_PATH}/logout`,
     SIGN_UP: `${AUTH_API_PATH}/register`,
     REFRESH_TOKEN: `${AUTH_API_PATH}/refresh`,
-    RESET_PASSWORD: `${AUTH_API_PATH}/forgot`,
     CHANGE_PASSWORD: `${AUTH_API_PATH}/me/password`,
-    ME: `${AUTH_API_PATH}/me`,
 };
 
 export const USER_ENDPOINTS = {
@@ -36,9 +34,6 @@ export const TOPIC_ENDPOINTS = {
     LIST: `${TOPICS_API_PATH}`,
     CREATE: `${TOPICS_API_PATH}`,
     DETAIL: (id) => `${TOPICS_API_PATH}/${id}`,
-    PROBLEMS: (id) => `${TOPICS_API_PATH}/${id}/problems`,
-    ADD_PROBLEM: (id) => `${TOPICS_API_PATH}/${id}/problems`,
-    REMOVE_PROBLEM: (topicId, problemId) => `${TOPICS_API_PATH}/${topicId}/problems/${problemId}`,
 };
 
 const PROBLEMS_API_PATH = "/v1/problems";
@@ -62,15 +57,6 @@ export const PROBLEM_ENDPOINTS = {
     ADMIN_TESTCASES: (id) => `${ADMIN_PROBLEMS_API_PATH}/${id}/testcases`,
     ADMIN_TESTCASES_UPLOAD: (id) => `${ADMIN_PROBLEMS_API_PATH}/${id}/testcases/upload`,
     ADMIN_TESTCASE_DETAIL: (id, testCaseId) => `${ADMIN_PROBLEMS_API_PATH}/${id}/testcases/${testCaseId}`,
-
-    CREATE: `${ADMIN_PROBLEMS_API_PATH}`,
-    UPDATE: (id) => `${ADMIN_PROBLEMS_API_PATH}/${id}`,
-    DELETE: (id) => `${ADMIN_PROBLEMS_API_PATH}/${id}`,
-    SOLUTION: (id) => `${ADMIN_PROBLEMS_API_PATH}/${id}/solution`,
-    SCHEMAS: (id) => `${ADMIN_PROBLEMS_API_PATH}/${id}/schema`,
-    DELETE_SCHEMA: (id) => `${ADMIN_PROBLEMS_API_PATH}/${id}/dialects`,
-    TESTCASES: (id) => `${ADMIN_PROBLEMS_API_PATH}/${id}/testcases`,
-    TESTCASE_DETAIL: (id, testCaseId) => `${ADMIN_PROBLEMS_API_PATH}/${id}/testcases/${testCaseId}`,
 };
 
 const SUBMISSIONS_API_PATH = "/v1/submissions";
@@ -99,19 +85,25 @@ export const CONTEST_ENDPOINTS = {
     SUBMIT: (slug, label) => `${CONTESTS_API_PATH}/${slug}/problems/${label}/submit`,
     LEADERBOARD: (slug) => `${CONTESTS_API_PATH}/${slug}/leaderboard`,
     PARTICIPANTS: (slug) => `${CONTESTS_API_PATH}/${slug}/participants`,
+    MY_PARTICIPANT_STATUS: (slug) => `${CONTESTS_API_PATH}/${slug}/participant-status/me`,
+    EVENT_LOGS: (contestId) => `${CONTESTS_API_PATH}/${contestId}/event-logs`,
     ADMIN_LIST: `${ADMIN_CONTESTS_API_PATH}`,
     ADMIN_CREATE: `${ADMIN_CONTESTS_API_PATH}`,
     ADMIN_DETAIL: (id) => `${ADMIN_CONTESTS_API_PATH}/${id}`,
     ADMIN_UPDATE: (id) => `${ADMIN_CONTESTS_API_PATH}/${id}`,
+    ADMIN_FREEZE: (id) => `${ADMIN_CONTESTS_API_PATH}/${id}/freeze`,
     ADMIN_DELETE: (id) => `${ADMIN_CONTESTS_API_PATH}/${id}`,
     ADMIN_PROBLEMS: (contestId) => `${ADMIN_CONTESTS_API_PATH}/${contestId}/problems`,
     ADMIN_ADD_PROBLEM: (contestId) => `${ADMIN_CONTESTS_API_PATH}/${contestId}/problems`,
     ADMIN_UPDATE_PROBLEM: (contestId, problemId) => `${ADMIN_CONTESTS_API_PATH}/${contestId}/problems/${problemId}`,
     ADMIN_DELETE_PROBLEM: (contestId, problemId) => `${ADMIN_CONTESTS_API_PATH}/${contestId}/problems/${problemId}`,
     ADMIN_PARTICIPANTS: (contestId) => `${ADMIN_CONTESTS_API_PATH}/${contestId}/participants`,
+    ADMIN_CANDIDATES: (contestId) => `${ADMIN_CONTESTS_API_PATH}/${contestId}/candidates`,
     ADMIN_ADD_PARTICIPANTS: (contestId) => `${ADMIN_CONTESTS_API_PATH}/${contestId}/participants`,
+    ADMIN_PARTICIPANT_DETAIL: (contestId, participantId) => `${ADMIN_CONTESTS_API_PATH}/${contestId}/participants/${participantId}`,
     ADMIN_DISQUALIFY_PARTICIPANT: (contestId, participantId) => `${ADMIN_CONTESTS_API_PATH}/${contestId}/participants/${participantId}/disqualify`,
     ADMIN_RESTORE_PARTICIPANT: (contestId, participantId) => `${ADMIN_CONTESTS_API_PATH}/${contestId}/participants/${participantId}/restore`,
+    ADMIN_PARTICIPANT_EVENT_LOGS: (contestId, userId) => `${ADMIN_CONTESTS_API_PATH}/${contestId}/event-logs/participants/${userId}`,
 };
 
 const NOTIFICATIONS_API_PATH = "/v1/notifications";
@@ -150,4 +142,22 @@ export const DASHBOARD_ENDPOINTS = {
     }
 };
 
+const CONVERSATIONS_API_PATH = "/conversations";
+const AI_API_PATH = "/ai";
 
+export const AI_ENDPOINTS = {
+    CHAT_STREAM: "/chat/stream",
+    CONVERSATIONS: CONVERSATIONS_API_PATH,
+    CONVERSATION_DETAIL: (id) => `${CONVERSATIONS_API_PATH}/${id}`,
+    DIAGNOSE: `${AI_API_PATH}/diagnose`,
+    RECOMMENDATIONS: `${AI_API_PATH}/recommendations`,
+    MODELS: `${AI_API_PATH}/models`,
+    ADMIN_MODELS: `${AI_API_PATH}/admin/models`,
+    ADMIN_MODEL_DETAIL: (id) => `${AI_API_PATH}/admin/models/${id}`,
+    ADMIN_MODEL_TEST: `${AI_API_PATH}/admin/models/test`,
+    ADMIN_SAVED_MODEL_TEST: (id) => `${AI_API_PATH}/admin/models/${id}/test`,
+    ADMIN_REC_STATUS: `${AI_API_PATH}/admin/recommendations/status`,
+    ADMIN_REC_MODELS: `${AI_API_PATH}/admin/recommendations/models`,
+    ADMIN_REC_TRAIN: `${AI_API_PATH}/admin/recommendations/train`,
+    ADMIN_REC_ACTIVATE: (version) => `${AI_API_PATH}/admin/recommendations/models/${version}/activate`
+};

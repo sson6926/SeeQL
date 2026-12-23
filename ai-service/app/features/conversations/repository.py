@@ -1,137 +1,142 @@
 import json
-import sqlite3
-from contextlib import contextmanager
-from pathlib import Path
 from uuid import uuid4
 
+from sqlalchemy import delete, literal_column, select, update
 
-class Busy(Exception):
-    pass
+from app.infrastructure.database.models import (
+    NOW,
+    Conversation,
+    LLMCall,
+    Message,
+    ToolExecution,
+    Turn,
+)
+from app.infrastructure.database.session import Busy, settled_write
+
+MAX_CONVERSATIONS_LIST = 100
 
 
-class Repository:
-    """Short local transactions; never keep a connection open while awaiting HTTP."""
-    def __init__(self, path: str):
-        self.path = path
+class ConversationRepository:
+    def __init__(self, session_factory):
+        self.sessions = session_factory
 
-    @contextmanager
-    def connect(self):
-        conn = sqlite3.connect(self.path, timeout=5)
-        conn.row_factory = sqlite3.Row
-        conn.execute("PRAGMA foreign_keys=ON")
-        try:
-            with conn:
-                yield conn
-        finally:
-            conn.close()
-
-    def initialize(self):
-        Path(self.path).parent.mkdir(parents=True, exist_ok=True)
-        with self.connect() as db:
-            db.execute("PRAGMA journal_mode=WAL")
-            db.executescript((Path(__file__).resolve().parents[3] / "migrations/001_initial.sql").read_text())
-            # Single-process MVP: previous running work cannot survive a restart.
-            db.execute("UPDATE turns SET status='interrupted', error_code='service_restarted', finished_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE status='running'")
-            db.execute("UPDATE llm_calls SET status='interrupted',error_code='service_restarted' WHERE status='running'")
-            db.execute("UPDATE tool_executions SET status='interrupted' WHERE status='running'")
-
-    def ready(self):
-        with self.connect() as db:
-            db.execute("SELECT version FROM schema_migrations").fetchone()
-
-    def create(self, title, problem_id):
-        cid = str(uuid4())
-        with self.connect() as db:
-            db.execute("INSERT INTO conversations(id,title,problem_id) VALUES(?,?,?)", (cid,title,problem_id))
-        return self.get(cid)
-
-    def list(self):
-        with self.connect() as db:
-            return [dict(r) for r in db.execute("SELECT * FROM conversations ORDER BY created_at DESC LIMIT 100")]
-
-    def get(self, cid):
-        with self.connect() as db:
-            row = db.execute("SELECT * FROM conversations WHERE id=?", (cid,)).fetchone()
-            return dict(row) if row else None
-
-    def detail(self, cid):
-        result = self.get(cid)
-        if result is None:
-            return None
-        with self.connect() as db:
-            result["turns"] = [dict(r) for r in db.execute("SELECT * FROM turns WHERE conversation_id=? ORDER BY rowid", (cid,))]
-            for turn in result["turns"]:
-                for key, table in (("messages","messages"), ("llm_calls","llm_calls"), ("tools","tool_executions")):
-                    turn[key] = [dict(r) for r in db.execute(f"SELECT * FROM {table} WHERE turn_id=? ORDER BY rowid", (turn["id"],))]
-                for msg in turn["messages"]:
-                    if msg["tool_calls"]:
-                        msg["tool_calls"] = json.loads(msg["tool_calls"])
-                for tool in turn["tools"]:
-                    tool["arguments"] = json.loads(tool["arguments"])
-                    tool["result"] = json.loads(tool["result"]) if tool["result"] else None
+    @settled_write
+    async def create(self, user_id, title, problem_id):
+        async with self.sessions.begin() as session:
+            row = Conversation(
+                id=str(uuid4()), user_id=user_id, title=title, problem_id=problem_id
+            )
+            session.add(row)
+            await session.flush()
+            result = row.as_dict()
         return result
 
-    def delete(self, cid):
-        with self.connect() as db:
-            db.execute("BEGIN IMMEDIATE")
-            if db.execute("SELECT 1 FROM turns WHERE conversation_id=? AND status='running'", (cid,)).fetchone():
+    async def list(self, user_id, problem_id=None):
+        async with self.sessions() as session:
+            stmt = select(Conversation).where(Conversation.user_id == user_id)
+            if problem_id is not None:
+                stmt = stmt.where(Conversation.problem_id == problem_id)
+            rows = await session.scalars(
+                stmt.order_by(
+                    Conversation.updated_at.desc(),
+                    literal_column("conversations.rowid").desc(),
+                ).limit(MAX_CONVERSATIONS_LIST)
+            )
+            return [r.as_dict() for r in rows]
+
+    @settled_write
+    async def rename(self, cid, user_id, title):
+        async with self.sessions.begin() as session:
+            result = await session.execute(
+                update(Conversation)
+                .where(Conversation.id == cid, Conversation.user_id == user_id)
+                .values(title=title, updated_at=NOW)
+            )
+            if result.rowcount == 0:
+                return None
+            row = await session.scalar(
+                select(Conversation).where(
+                    Conversation.id == cid, Conversation.user_id == user_id
+                )
+            )
+            return row.as_dict() if row else None
+
+    async def get(self, cid, user_id):
+        async with self.sessions() as session:
+            row = await session.scalar(
+                select(Conversation).where(
+                    Conversation.id == cid, Conversation.user_id == user_id
+                )
+            )
+            return row.as_dict() if row else None
+
+    async def detail(self, cid, user_id):
+        # Explicit batch queries keep a fixed five reads and preserve legacy rowid order.
+        async with self.sessions.begin() as session:
+            row = await session.scalar(
+                select(Conversation).where(
+                    Conversation.id == cid, Conversation.user_id == user_id
+                )
+            )
+            if row is None:
+                return None
+            result = row.as_dict()
+            turns = [
+                t.as_dict()
+                for t in await session.scalars(
+                    select(Turn)
+                    .where(Turn.conversation_id == cid)
+                    .order_by(literal_column("turns.rowid"))
+                )
+            ]
+            by_id = {t["id"]: t for t in turns}
+            for key, model in (
+                ("messages", Message),
+                ("llm_calls", LLMCall),
+                ("tools", ToolExecution),
+            ):
+                for turn in turns:
+                    turn[key] = []
+                query = (
+                    select(model)
+                    .join(Turn, Turn.id == model.turn_id)
+                    .where(Turn.conversation_id == cid)
+                    .order_by(literal_column(model.__tablename__ + ".rowid"))
+                )
+                for child in await session.scalars(query):
+                    item = child.as_dict()
+                    if key == "messages" and item["tool_calls"]:
+                        item["tool_calls"] = json.loads(item["tool_calls"])
+                    if key == "tools":
+                        item["arguments"] = json.loads(item["arguments"])
+                        item["result"] = (
+                            json.loads(item["result"]) if item["result"] else None
+                        )
+                    by_id[item["turn_id"]][key].append(item)
+            result["turns"] = turns
+            return result
+
+    @settled_write
+    async def delete(self, cid, user_id):
+        async with self.sessions.begin() as session:
+            await session.connection(
+                execution_options={"sqlite_begin_mode": "IMMEDIATE"}
+            )
+            if not await session.scalar(
+                select(Conversation.id).where(
+                    Conversation.id == cid, Conversation.user_id == user_id
+                )
+            ):
+                return False
+            if await session.scalar(
+                select(Turn.id).where(
+                    Turn.conversation_id == cid, Turn.status == "running"
+                )
+            ):
                 raise Busy()
-            return db.execute("DELETE FROM conversations WHERE id=?", (cid,)).rowcount
-
-    def reserve(self, cid, mode, content):
-        tid = str(uuid4())
-        try:
-            with self.connect() as db:
-                db.execute("INSERT INTO turns(id,conversation_id,mode) VALUES(?,?,?)", (tid,cid,mode))
-                db.execute("INSERT INTO messages(turn_id,role,content) VALUES(?,?,?)", (tid,"user",content))
-        except sqlite3.IntegrityError as exc:
-            raise Busy() from exc
-        return tid
-
-    def history(self, cid):
-        with self.connect() as db:
-            turns = db.execute("SELECT id FROM turns WHERE conversation_id=? AND status='completed' ORDER BY rowid DESC LIMIT 100", (cid,)).fetchall()
-            groups = []
-            for t in turns:
-                group = []
-                for row in db.execute("SELECT * FROM messages WHERE turn_id=? ORDER BY id", (t["id"],)):
-                    m = {"role":row["role"], "content":row["content"]}
-                    if row["tool_calls"]:
-                        m["tool_calls"] = json.loads(row["tool_calls"])
-                    if row["tool_call_id"]:
-                        m["tool_call_id"] = row["tool_call_id"]
-                    group.append(m)
-                groups.append(group)
-            return groups  # newest whole turn first
-
-    def message(self, tid, role, content, tool_calls=None, tool_call_id=None):
-        with self.connect() as db:
-            db.execute("INSERT INTO messages(turn_id,role,content,tool_calls,tool_call_id) VALUES(?,?,?,?,?)",
-                       (tid,role,content,json.dumps(tool_calls) if tool_calls else None,tool_call_id))
-
-    def finish(self, tid, status, error=None):
-        with self.connect() as db:
-            db.execute("UPDATE turns SET status=?,error_code=?,finished_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=? AND status='running'", (status,error,tid))
-
-    def start_call(self, tid, model):
-        call_id = str(uuid4())
-        with self.connect() as db:
-            db.execute("INSERT INTO llm_calls(id,turn_id,model) VALUES(?,?,?)", (call_id,tid,model))
-        return call_id
-
-    def finish_call(self, call_id, status, duration_ms, usage=None, reason=None, error=None):
-        usage = usage or {}
-        with self.connect() as db:
-            db.execute("UPDATE llm_calls SET status=?,duration_ms=?,prompt_tokens=?,completion_tokens=?,total_tokens=?,finish_reason=?,error_code=? WHERE id=?",
-                       (status,duration_ms,usage.get("prompt_tokens"),usage.get("completion_tokens"),usage.get("total_tokens"),reason,error,call_id))
-
-    def start_tool(self, tid, tc):
-        eid = str(uuid4())
-        with self.connect() as db:
-            db.execute("INSERT INTO tool_executions(id,turn_id,tool_call_id,name,arguments) VALUES(?,?,?,?,?)",
-                       (eid,tid,tc["id"],tc["function"]["name"],json.dumps(tc["function"]["arguments"])))
-        return eid
-
-    def finish_tool(self, eid, status, result, duration_ms):
-        with self.connect() as db:
-            db.execute("UPDATE tool_executions SET status=?,result=?,duration_ms=? WHERE id=?", (status,json.dumps(result),duration_ms,eid))
+            await session.execute(
+                delete(Conversation).where(
+                    Conversation.id == cid, Conversation.user_id == user_id
+                )
+            )
+            return True

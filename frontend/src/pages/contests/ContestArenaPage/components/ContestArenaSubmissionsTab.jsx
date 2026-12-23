@@ -10,7 +10,8 @@ import {getContestSubmission} from "@services/contestService.js";
 import {ContestSubmissionDetailDialog} from "./ContestSubmissionDetailDialog.jsx";
 
 export const ContestArenaSubmissionsTab = ({submissions = []}) => {
-    const {slug: contestSlug} = useParams();
+    const {contestSlug: routeContestSlug, slug} = useParams();
+    const contestSlug = routeContestSlug || slug;
     const [selectedSubmission, setSelectedSubmission] = useState(null);
 
     const {data: detailData, isLoading: isDetailLoading} = useQuery({

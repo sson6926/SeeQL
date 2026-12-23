@@ -6,8 +6,7 @@ from application.judge_service import JudgeService
 from domain.comparator import ResultComparator
 from domain.enums import JudgeStatus, Verdict
 from domain.errors import QuerySyntaxError, QueryTimeoutError, ResultLimitError
-from domain.models import ExecutionResult, JudgeJob, ResultSet
-from infrastructure.database.mysql_sandbox import Sandbox
+from domain.models import ExecutionResult, JudgeJob, ResultSet, Sandbox
 
 
 def make_job(kind: str = "RUN") -> JudgeJob:
@@ -27,9 +26,9 @@ def make_job(kind: str = "RUN") -> JudgeJob:
     })
 
 
-def execution(value: int) -> ExecutionResult:
+def execution(value: int, time_ms: int = 5) -> ExecutionResult:
     return ExecutionResult(
-        result_set=ResultSet(columns=["answer"], rows=[[value]]), execution_time_ms=5
+        result_set=ResultSet(columns=["answer"], rows=[[value]]), execution_time_ms=time_ms
     )
 
 
@@ -40,7 +39,7 @@ def build_service(*executor_results: object) -> tuple[JudgeService, Mock, Mock, 
         "schema.sql": "CREATE TABLE data (n INT)", "seed-1.sql": "INSERT sample",
     }[key]
     sandbox = Mock()
-    sandbox.create.return_value = Sandbox("db", "runner", "password")
+    sandbox.create.return_value = Sandbox("db", "runner", "password", "loader", "password")
     executor = Mock()
     executor.execute.side_effect = list(executor_results)
     return JudgeService(storage, sandbox, executor, ResultComparator()), storage, sandbox, executor
@@ -48,12 +47,13 @@ def build_service(*executor_results: object) -> tuple[JudgeService, Mock, Mock, 
 
 def test_run_returns_cases_and_supports_empty_seed() -> None:
     service, storage, sandbox, executor = build_service(
-        execution(1), execution(1), execution(2), execution(3)
+        execution(1), execution(1, 10), execution(2), execution(3, 20)
     )
     result = service.judge(make_job("RUN"))
     assert result.status is JudgeStatus.COMPLETED
     assert result.verdict is Verdict.WRONG_ANSWER
     assert result.total_count == 2
+    assert result.execution_time_ms == 15
     assert result.cases is not None and len(result.cases) == 2
     storage.get_text.assert_any_call("seed-1.sql")
     assert sandbox.apply_seed.call_count == 1
