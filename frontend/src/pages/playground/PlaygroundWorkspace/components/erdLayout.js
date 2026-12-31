@@ -5,10 +5,10 @@ export const HEADER_HEIGHT = 40;
 export const ROW_HEIGHT = 32;
 
 export const EDGE_STYLE_OPTIONS = [
-    {value: "smoothstep", label: "Smooth Step"},
-    {value: "default", label: "Bezier"},
-    {value: "step", label: "Step"},
-    {value: "straight", label: "Straight"}
+    {value: "smoothstep", label: "Smooth Step", hint: "Vuông góc, bo tròn"},
+    {value: "default", label: "Bezier", hint: "Đường cong mềm"},
+    {value: "step", label: "Step", hint: "Vuông góc 90°"},
+    {value: "straight", label: "Straight", hint: "Đường thẳng"}
 ];
 
 const normalizeName = (name) => name.replace(/[A-Z]/g, (letter) => letter.toLowerCase());

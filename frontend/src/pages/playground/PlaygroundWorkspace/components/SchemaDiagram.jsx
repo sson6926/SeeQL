@@ -16,8 +16,10 @@ import {
     Button,
     Divider,
     IconButton,
+    ListItemIcon,
+    ListItemText,
+    Menu,
     MenuItem,
-    Select,
     Stack,
     Tooltip,
     Typography
@@ -27,6 +29,8 @@ import {
     Add,
     AutoFixHighOutlined,
     CenterFocusWeakOutlined,
+    Check,
+    KeyboardArrowDown,
     KeyOutlined,
     LinkOutlined,
     Remove,
@@ -73,6 +77,7 @@ const SchemaDiagramCanvas = ({tables, keys}) => {
     const {relations, tableMeta} = useMemo(() => parseSchemaRelations(tables, keys), [tables, keys]);
     const [direction, setDirection] = useState("LR");
     const [edgeStyle, setEdgeStyle] = useState("smoothstep");
+    const [edgeMenuAnchor, setEdgeMenuAnchor] = useState(null);
     const [hoveredTable, setHoveredTable] = useState(null);
     const [hoveredEdgeId, setHoveredEdgeId] = useState(null);
     const [nodes, setNodes, handleNodesChange] = useNodesState(() => (
@@ -217,6 +222,20 @@ const SchemaDiagramCanvas = ({tables, keys}) => {
     }, [nodes, relations, edgeStyle, hoveredTable, hoveredEdgeId, hasHighlight, theme]);
 
     const isDark = theme.palette.mode === "dark";
+    const currentEdgeOption = EDGE_STYLE_OPTIONS.find((opt) => opt.value === edgeStyle) || EDGE_STYLE_OPTIONS[0];
+    const toolbarButtonSx = {
+        height: 30,
+        minHeight: 30,
+        px: 1.15,
+        fontSize: "0.75rem",
+        fontWeight: 600,
+        borderColor: "divider",
+        "&:hover": {
+            borderColor: "primary.main",
+            color: "primary.main",
+            backgroundColor: "var(--pg-tint)"
+        }
+    };
 
     return (
         <Box component="section" className="pg-diagram" aria-label="Sơ đồ schema">
@@ -251,19 +270,7 @@ const SchemaDiagramCanvas = ({tables, keys}) => {
                         color="inherit"
                         startIcon={<AutoFixHighOutlined sx={{fontSize: 15}} />}
                         onClick={handleBeautify}
-                        sx={{
-                            height: 28,
-                            px: 1.1,
-                            fontSize: "0.75rem",
-                            fontWeight: 600,
-                            borderColor: "divider",
-                            color: "text.primary",
-                            "&:hover": {
-                                borderColor: "primary.main",
-                                color: "primary.main",
-                                backgroundColor: "var(--pg-tint)"
-                            }
-                        }}
+                        sx={{...toolbarButtonSx, color: "text.primary"}}
                     >
                         Beautify
                     </Button>
@@ -278,51 +285,81 @@ const SchemaDiagramCanvas = ({tables, keys}) => {
                             ? <SwapHorizOutlined sx={{fontSize: 16}} />
                             : <SwapVertOutlined sx={{fontSize: 16}} />}
                         onClick={handleToggleDirection}
-                        sx={{
-                            height: 28,
-                            px: 1,
-                            minWidth: 0,
-                            fontSize: "0.75rem",
-                            fontWeight: 600,
-                            borderColor: "divider",
-                            color: "text.secondary",
-                            "&:hover": {
-                                borderColor: "primary.main",
-                                color: "primary.main",
-                                backgroundColor: "var(--pg-tint)"
-                            }
-                        }}
+                        sx={{...toolbarButtonSx, color: "text.secondary"}}
                     >
                         {direction === "LR" ? "Ngang" : "Dọc"}
                     </Button>
                 </Tooltip>
 
-                <Select
-                    size="small"
-                    aria-label="Kiểu đường nối"
-                    value={edgeStyle}
-                    onChange={(event) => setEdgeStyle(event.target.value)}
-                    sx={{
-                        height: 28,
-                        fontSize: "0.75rem",
-                        fontWeight: 600,
-                        minWidth: 118,
-                        "& .MuiSelect-select": {
-                            py: 0.25,
-                            pl: 1.1,
-                            pr: "26px !important"
-                        },
-                        "& .MuiOutlinedInput-notchedOutline": {
-                            borderColor: "divider"
+                <Tooltip title="Kiểu đường nối">
+                    <Button
+                        size="small"
+                        variant="outlined"
+                        color="inherit"
+                        aria-label="Kiểu đường nối"
+                        aria-haspopup="menu"
+                        aria-expanded={Boolean(edgeMenuAnchor)}
+                        endIcon={<KeyboardArrowDown sx={{fontSize: 16, ml: -0.5}} />}
+                        onClick={(event) => setEdgeMenuAnchor(event.currentTarget)}
+                        sx={{
+                            ...toolbarButtonSx,
+                            color: "text.primary",
+                            borderColor: edgeMenuAnchor ? "primary.main" : "divider",
+                            backgroundColor: edgeMenuAnchor ? "var(--pg-tint)" : "transparent"
+                        }}
+                    >
+                        {currentEdgeOption.label}
+                    </Button>
+                </Tooltip>
+
+                <Menu
+                    anchorEl={edgeMenuAnchor}
+                    open={Boolean(edgeMenuAnchor)}
+                    onClose={() => setEdgeMenuAnchor(null)}
+                    anchorOrigin={{vertical: "bottom", horizontal: "right"}}
+                    transformOrigin={{vertical: "top", horizontal: "right"}}
+                    slotProps={{
+                        paper: {
+                            sx: {
+                                mt: 0.5,
+                                minWidth: 184,
+                                borderRadius: 1.5,
+                                border: "1px solid",
+                                borderColor: "divider",
+                                boxShadow: isDark
+                                    ? "0 8px 24px rgba(0, 0, 0, 0.42)"
+                                    : "0 8px 24px rgba(15, 23, 42, 0.12)"
+                            }
                         }
                     }}
                 >
-                    {EDGE_STYLE_OPTIONS.map((option) => (
-                        <MenuItem key={option.value} value={option.value} sx={{fontSize: "0.8125rem"}}>
-                            {option.label}
-                        </MenuItem>
-                    ))}
-                </Select>
+                    {EDGE_STYLE_OPTIONS.map((option) => {
+                        const isSelected = option.value === edgeStyle;
+                        return (
+                            <MenuItem
+                                key={option.value}
+                                selected={isSelected}
+                                onClick={() => {
+                                    setEdgeStyle(option.value);
+                                    setEdgeMenuAnchor(null);
+                                }}
+                                sx={{py: 0.75, px: 1.5, gap: 0.5}}
+                            >
+                                <ListItemIcon sx={{minWidth: 24, color: "primary.main"}}>
+                                    {isSelected && <Check sx={{fontSize: 16}} />}
+                                </ListItemIcon>
+                                <ListItemText
+                                    primary={option.label}
+                                    secondary={option.hint}
+                                    slotProps={{
+                                        primary: {sx: {fontSize: "0.8125rem", fontWeight: isSelected ? 600 : 500}},
+                                        secondary: {sx: {fontSize: "0.7rem", lineHeight: 1.3}}
+                                    }}
+                                />
+                            </MenuItem>
+                        );
+                    })}
+                </Menu>
 
                 <Divider orientation="vertical" flexItem sx={{my: 0.5, mx: 0.25}} />
 
