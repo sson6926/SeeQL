@@ -1,4 +1,4 @@
-import {USER_ENDPOINTS} from "@constants/apiEndpoints.js";
+import {ADMIN_STUDENT_ENDPOINTS, USER_ENDPOINTS} from "@constants/apiEndpoints.js";
 import {v1HttpClient} from "@utils/http/httpClient.js";
 
 export const getUsers = async (params = {}) => {
@@ -9,6 +9,26 @@ export const getUsers = async (params = {}) => {
 export const getMe = async () => {
     const {data} = await v1HttpClient.get(USER_ENDPOINTS.ME);
     return data;
+};
+
+export const getAdminStudent = async (id) => {
+    const {data} = await v1HttpClient.get(ADMIN_STUDENT_ENDPOINTS.DETAIL(id));
+    return data.data;
+};
+
+export const getAdminStudentOverview = async (id) => {
+    const {data} = await v1HttpClient.get(ADMIN_STUDENT_ENDPOINTS.OVERVIEW(id));
+    return data.data;
+};
+
+export const getAdminStudentActivity = async (id, year) => {
+    const {data} = await v1HttpClient.get(ADMIN_STUDENT_ENDPOINTS.ACTIVITY(id), {params: {year}});
+    return data.data;
+};
+
+export const getAdminStudentSubmissions = async (id, params) => {
+    const {data} = await v1HttpClient.get(ADMIN_STUDENT_ENDPOINTS.SUBMISSIONS(id), {params});
+    return data.data;
 };
 
 export const createUser = async (formData) => {

@@ -20,6 +20,13 @@ export const USER_ENDPOINTS = {
     ME: `${USERS_API_PATH}/me`,
 };
 
+export const ADMIN_STUDENT_ENDPOINTS = {
+    DETAIL: (id) => `/v1/admin/students/${id}`,
+    OVERVIEW: (id) => `/v1/admin/students/${id}/overview`,
+    ACTIVITY: (id) => `/v1/admin/students/${id}/activity`,
+    SUBMISSIONS: (id) => `/v1/admin/students/${id}/submissions`
+};
+
 export const ROLE_ENDPOINTS = {
     LIST: `${ROLES_API_PATH}`,
     CREATE: `${ROLES_API_PATH}`,
@@ -58,6 +65,13 @@ export const PROBLEM_ENDPOINTS = {
     ADMIN_TESTCASES: (id) => `${ADMIN_PROBLEMS_API_PATH}/${id}/testcases`,
     ADMIN_TESTCASES_UPLOAD: (id) => `${ADMIN_PROBLEMS_API_PATH}/${id}/testcases/upload`,
     ADMIN_TESTCASE_DETAIL: (id, testCaseId) => `${ADMIN_PROBLEMS_API_PATH}/${id}/testcases/${testCaseId}`,
+};
+
+const COMMENTS_API_PATH = "/v1/comments";
+
+export const COMMENT_ENDPOINTS = {
+    BY_PROBLEM: (problemId) => `${COMMENTS_API_PATH}/problems/${problemId}`,
+    DETAIL: (id) => `${COMMENTS_API_PATH}/${id}`
 };
 
 const SUBMISSIONS_API_PATH = "/v1/submissions";

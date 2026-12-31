@@ -9,6 +9,7 @@ import com.shawnix.seeql.dto.request.user.AdminCreateUserRequest;
 import com.shawnix.seeql.dto.request.user.ChangePasswordRequest;
 import com.shawnix.seeql.dto.request.user.CreateUserRequest;
 import com.shawnix.seeql.dto.request.user.UserFilter;
+import com.shawnix.seeql.dto.response.submission.SubmissionResponse;
 import com.shawnix.seeql.entity.*;
 import com.shawnix.seeql.enums.*;
 import com.shawnix.seeql.exception.AppException;
@@ -30,6 +31,7 @@ import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
@@ -88,6 +90,9 @@ class SeeQlApplicationTests {
     @Autowired com.shawnix.seeql.service.SubmissionService submissions;
     @Autowired com.shawnix.seeql.repository.SubmissionRepository submissionRepository;
     @Autowired com.shawnix.seeql.judge.JudgeResultService judgeResults;
+    @Autowired StudentDashboardService studentDashboards;
+    @Autowired ContestRepository contests;
+    @Autowired ContestProblemRepository contestProblems;
 
     private final Map<String, String> objects = new ConcurrentHashMap<>();
     private Long creatorId;
@@ -106,6 +111,49 @@ class SeeQlApplicationTests {
             return key == null ? null : objects.get(key);
         });
         creatorId = createUser("creator@example.com");
+    }
+
+    @Test
+    @Transactional
+    void adminStudentHistoryIncludesBothSourcesAndCountsOnlyFormalSubmissions() {
+        var student = userRepository.getReferenceById(createUser("history-student@example.com"));
+        var other = userRepository.getReferenceById(creatorId);
+        var problem = problemRepository.getReferenceById(createProblem("History"));
+        var today = java.time.LocalDate.now(com.shawnix.seeql.util.ApplicationTime.ZONE).atStartOfDay();
+        var contest = contests.save(Contest.builder().title("History contest").slug("history-contest")
+                .createdBy(other).status(ContestStatus.ONGOING).visibility(ContestVisibility.PUBLIC)
+                .startTime(today).endTime(today.plusDays(1)).build());
+        var contestProblem = contestProblems.save(ContestProblem.builder().contest(contest).problem(problem).label("A").build());
+
+        var practice = storeStudentSubmission(student, problem, null, SubmissionKind.SUBMIT, Verdict.ACCEPTED);
+        var inContest = storeStudentSubmission(student, problem, contestProblem, SubmissionKind.SUBMIT, Verdict.WRONG_ANSWER);
+        storeStudentSubmission(student, problem, null, SubmissionKind.RUN, Verdict.ACCEPTED);
+        storeStudentSubmission(other, problem, null, SubmissionKind.SUBMIT, Verdict.ACCEPTED);
+
+        var firstPage = submissions.studentHistory(student.getId(), null, null, null, null, PageRequest.of(0, 1));
+        assertThat(firstPage.getTotalElements()).isEqualTo(2);
+        assertThat(firstPage.getContent()).extracting(SubmissionResponse::id).containsExactly(inContest.getId());
+        var page = PageRequest.of(0, 20);
+        assertThat(submissions.studentHistory(student.getId(), true, Verdict.WRONG_ANSWER, today, today.plusDays(1), page).getContent())
+                .extracting(SubmissionResponse::id).containsExactly(inContest.getId());
+        assertThat(submissions.studentHistory(student.getId(), false, Verdict.ACCEPTED, null, null, page).getContent())
+                .extracting(SubmissionResponse::id).containsExactly(practice.getId());
+        assertThat(submissions.studentHistory(student.getId(), null, null, null, today, page).getContent()).isEmpty();
+
+        var overview = studentDashboards.adminOverview(student.getId());
+        assertThat(overview.submissionCount()).isEqualTo(2);
+        assertThat(overview.solvedCount()).isEqualTo(1);
+        assertThat(overview.dailySubmissions()).hasSize(30);
+        assertThat(overview.dailySubmissions().get(29).total()).isEqualTo(2);
+        assertThat(overview.recentSubmissions()).extracting(SubmissionResponse::id)
+                .containsExactly(inContest.getId(), practice.getId());
+    }
+
+    private Submission storeStudentSubmission(User user, Problem problem, ContestProblem contestProblem,
+                                              SubmissionKind kind, Verdict verdict) {
+        return submissionRepository.save(Submission.builder().user(user).problem(problem).contestProblem(contestProblem)
+                .kind(kind).dialect(SqlDialect.MYSQL).status(SubmissionStatus.COMPLETED)
+                .verdict(verdict).sqlQueryKey("student-history-test.sql").build());
     }
 
     @Test

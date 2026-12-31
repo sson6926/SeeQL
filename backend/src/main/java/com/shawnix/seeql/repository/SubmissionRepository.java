@@ -2,6 +2,7 @@ package com.shawnix.seeql.repository;
 
 import com.shawnix.seeql.entity.Submission;
 import com.shawnix.seeql.enums.SubmissionKind;
+import com.shawnix.seeql.enums.Verdict;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.domain.*;
 import org.springframework.data.jpa.repository.*;
@@ -55,6 +56,25 @@ public interface SubmissionRepository extends JpaRepository<Submission, Long> {
     Page<Submission> findByProblem_IdAndKind(Long problemId, SubmissionKind submissionKind, Pageable pageable);
     @EntityGraph(attributePaths = {"user", "problem"})
     Page<Submission> findByProblem_IdAndUser_IdAndKind(Long problemId, Long userId, SubmissionKind submissionKind, Pageable pageable);
+
+    @EntityGraph(attributePaths = {"user", "problem"})
+    @Query("""
+            select s from Submission s
+            where s.user.id = :userId
+              and s.kind = com.shawnix.seeql.enums.SubmissionKind.SUBMIT
+              and (:contest is null or (:contest = true and s.contestProblem is not null)
+                                   or (:contest = false and s.contestProblem is null))
+              and (:verdict is null or s.verdict = :verdict)
+              and (:from is null or s.submittedAt >= :from)
+              and (:until is null or s.submittedAt < :until)
+            """)
+    Page<Submission> searchStudentHistory(
+            @Param("userId") Long userId,
+            @Param("contest") Boolean contest,
+            @Param("verdict") Verdict verdict,
+            @Param("from") LocalDateTime from,
+            @Param("until") LocalDateTime until,
+            Pageable pageable);
 
     @Query(
             value = """

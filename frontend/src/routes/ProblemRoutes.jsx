@@ -96,7 +96,7 @@ export const ProblemRoutes = () => (
                     />
                 }
             >
-                <Route path={STUDENT_PATHS.PROBLEMS_DETAIL} element={<ProblemDetailPage />} />
+                <Route path={STUDENT_PATHS.PROBLEMS_DETAIL} element={<ProblemDetailPage showComments />} />
             </Route>
         </Route>
     </>

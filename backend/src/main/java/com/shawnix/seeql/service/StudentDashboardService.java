@@ -2,11 +2,16 @@ package com.shawnix.seeql.service;
 
 import com.shawnix.seeql.util.ApplicationTime;
 
+import com.shawnix.seeql.dto.response.dashboard.AdminStudentOverview;
 import com.shawnix.seeql.dto.response.dashboard.StudentDashboardResponse;
+import com.shawnix.seeql.dto.response.submission.SubmissionResponse;
+import com.shawnix.seeql.enums.SubmissionKind;
 import com.shawnix.seeql.repository.StudentDashboardRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -50,13 +55,34 @@ public class StudentDashboardService {
         return new StudentDashboardResponse.Streak(current, longest, repository.solvedCount(userId), weekDays);
     }
 
-    public StudentDashboardResponse.Activity activity(Long userId, int year) {
+    public AdminStudentOverview adminOverview(Long userId) {
+        LocalDate today = LocalDate.now(ApplicationTime.ZONE);
+        LocalDate firstDay = today.minusDays(29);
+        LocalDate until = today.plusDays(1);
+        Map<LocalDate, Long> counts = repository.dailySubmissions(userId, firstDay.atStartOfDay(), until.atStartOfDay())
+                .stream().collect(Collectors.toMap(StudentDashboardRepository.ActivityRow::getDay,
+                        StudentDashboardRepository.ActivityRow::getTotal));
+        var daily = firstDay.datesUntil(until)
+                .map(day -> new AdminStudentOverview.DailySubmissions(day, counts.getOrDefault(day, 0L)))
+                .toList();
+        var streak = streak(userId);
+        var recent = repository.findTop5ByUser_IdAndKindOrderBySubmittedAtDescIdDesc(userId, SubmissionKind.SUBMIT)
+                .stream().map(submission -> SubmissionResponse.from(submission, null)).toList();
+        return new AdminStudentOverview(streak.totalSolved(), repository.countByUser_IdAndKind(userId, SubmissionKind.SUBMIT),
+                streak.currentStreak(), difficultyProgress(userId), daily, recent);
+    }
+
+    public StudentDashboardResponse.Activity activity(Long userId, Integer requestedYear) {
+        LocalDate today = LocalDate.now(ApplicationTime.ZONE);
+        int year = requestedYear == null ? today.getYear() : requestedYear;
+        if (year < 2000 || year > 2100) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "year must be between 2000 and 2100");
+        }
         LocalDate first = LocalDate.of(year, 1, 1);
         LocalDate last = LocalDate.of(year, 12, 31);
         Map<LocalDate, Long> counts = repository.activity(userId, first.atStartOfDay(), last.plusDays(1).atStartOfDay())
                 .stream().collect(Collectors.toMap(StudentDashboardRepository.ActivityRow::getDay,
                         StudentDashboardRepository.ActivityRow::getTotal));
-        LocalDate today = LocalDate.now(ApplicationTime.ZONE);
         LocalDate cursor = first.minusDays(first.getDayOfWeek().getValue() - 1);
         List<List<StudentDashboardResponse.ActivityDay>> weeks = new ArrayList<>();
         while (!cursor.isAfter(last)) {
