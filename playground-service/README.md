@@ -30,8 +30,16 @@ VITE_BACKEND_TARGET=http://127.0.0.1:18081 npm run dev -- --host 127.0.0.1
 
 Danh sách engine, giới hạn tài nguyên mặc định/biên (`limits`, `limitsBounds`), cấu hình container (`runtime`: `image`, `cmd`, `user`, `pidsLimit`, `tmpfs`, `startupTimeoutSec`) và capability (`export`, `diagram`, `reset`, `cancel`) được khai báo tập trung tại `playground-service/engines.json`.
 
-- Mặc định chỉ bật `sqlite`; `postgres` và `mysql` đã có khung cấu hình ở trạng thái `enabled: false`.
+- Mặc định chỉ bật `sqlite`; `postgres` (đã có sandbox tại `playground-sandbox-postgres/`) và `mysql` (khung cấu hình) mặc định đặt `enabled: false`.
 - Có thể ghi đè danh sách engine bật qua biến môi trường `PLAYGROUND_ENABLED_ENGINES` (ví dụ `sqlite,postgres`), engine mặc định qua `PLAYGROUND_DEFAULT_ENGINE`, hoặc đường dẫn file qua `PLAYGROUND_ENGINES_FILE`.
+- Để bật thêm PostgreSQL 16 với Docker Compose:
+
+```sh
+docker compose --profile postgres build playground-postgres
+docker compose --profile postgres up -d --no-deps playground-postgres
+PLAYGROUND_ENABLED_ENGINES=sqlite,postgres docker compose up -d --no-deps playground-broker playground-service
+```
+
 - Admin cập nhật giới hạn theo engine qua `PUT /admin/settings/{engine_id}` (endpoint `PUT /admin/settings` cũ vẫn tương thích ngược cho engine mặc định).
 - Giao thức sandbox tách tường minh các thao tác `schema`, `foreign_keys`, `execute`, `reset`, `export`, `cancel`, `extend`.
 

@@ -311,6 +311,13 @@ services:
     network_mode: none
     command: ["check"]
 
+  playground-postgres:
+    image: seeql-playground-postgres:local
+    build: ./playground-sandbox-postgres
+    profiles: ["postgres"]
+    network_mode: none
+    command: ["check"]
+
   playground-broker:
     image: seeql-playground-service:local
     build: ./playground-service
@@ -322,6 +329,8 @@ services:
       - playground_ipc:/ipc
     environment:
       IPC_VOLUME: ${COMPOSE_PROJECT_NAME}_playground_ipc
+      PLAYGROUND_ENABLED_ENGINES: ${PLAYGROUND_ENABLED_ENGINES:-sqlite}
+      PLAYGROUND_DEFAULT_ENGINE: ${PLAYGROUND_DEFAULT_ENGINE:-sqlite}
     depends_on:
       playground-sandbox:
         condition: service_completed_successfully
@@ -333,6 +342,8 @@ services:
     environment:
       REDIS_URL: redis://:redis@redis:6379/0
       BACKEND_URL: http://backend:8080
+      PLAYGROUND_ENABLED_ENGINES: ${PLAYGROUND_ENABLED_ENGINES:-sqlite}
+      PLAYGROUND_DEFAULT_ENGINE: ${PLAYGROUND_DEFAULT_ENGINE:-sqlite}
     volumes:
       - playground_ipc:/ipc:ro
     ports:

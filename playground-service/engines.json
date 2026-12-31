@@ -49,7 +49,7 @@
       }
     },
     "postgres": {
-      "displayName": "PostgreSQL 17",
+      "displayName": "PostgreSQL 16",
       "enabled": false,
       "mode": "container",
       "quoteChar": "\"",
