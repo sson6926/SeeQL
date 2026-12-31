@@ -14,6 +14,10 @@ const SessionTimer = ({until}) => {
         return () => clearInterval(interval);
     }, []);
 
+    if (!until) {
+        return null;
+    }
+
     const left = Math.max(0, Math.ceil((until - now) / 1000));
     const isLow = left <= 300;
 

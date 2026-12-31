@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import asyncio
-from datetime import datetime, timezone
 import logging
 from pathlib import Path
 import time
@@ -10,6 +9,7 @@ from typing import Any
 
 from core.constants import DEFAULT_DATASETS_SEED_PATH
 from core.exceptions import ConflictError, NotFoundError
+from core.time_utils import to_iso
 from features.datasets.schemas import (
     DatasetCreateRequest,
     DatasetUpdateRequest,
@@ -58,18 +58,6 @@ CREATE TABLE IF NOT EXISTS playground_dataset_engine (
 """
 
 
-def _to_unix(value: Any) -> float | None:
-    if value is None:
-        return None
-    if isinstance(value, (int, float)):
-        return float(value)
-    if isinstance(value, datetime):
-        if value.tzinfo is None:
-            return value.replace(tzinfo=timezone.utc).timestamp()
-        return value.timestamp()
-    return None
-
-
 class MySQLMinioDatasetRepository:
     """Durable store: metadata in MySQL (pooled) + SQL scripts in MinIO."""
 
@@ -111,8 +99,8 @@ class MySQLMinioDatasetRepository:
             "sortOrder": int(row["sort_order"]),
             "createdBy": row["created_by"],
             "updatedBy": row["updated_by"],
-            "createdAt": _to_unix(row["created_at"]),
-            "updatedAt": _to_unix(row["updated_at"]),
+            "createdAt": to_iso(row["created_at"]),
+            "updatedAt": to_iso(row["updated_at"]),
             "engines": engine_items,
         }
 

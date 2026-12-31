@@ -3,23 +3,30 @@ from __future__ import annotations
 
 import asyncio
 
-from fastapi import APIRouter, BackgroundTasks, Depends
+from fastapi import APIRouter, BackgroundTasks, Depends, Response
 from fastapi.responses import StreamingResponse
 
 from core.auth import get_current_user, get_owner_key
 from core.dependencies import get_mutation_lock, get_session_service
-from features.sessions.schemas import CreateSessionRequest
+from features.sessions.schemas import (
+    CreateSessionRequest,
+    HealthResponse,
+    PlaygroundDefaultsResponse,
+    SessionListResponse,
+    SessionResponse,
+    TicketResponse,
+)
 from features.sessions.service import SessionService
 
 router = APIRouter(tags=["sessions"])
 
 
-@router.get("/health")
+@router.get("/health", response_model=HealthResponse)
 async def health() -> dict:
     return {"status": "ok"}
 
 
-@router.get("/defaults")
+@router.get("/defaults", response_model=PlaygroundDefaultsResponse)
 async def defaults(
     _: str = Depends(get_owner_key),
     session_service: SessionService = Depends(get_session_service),
@@ -27,15 +34,15 @@ async def defaults(
     return await session_service.get_defaults()
 
 
-@router.get("/sessions")
+@router.get("/sessions", response_model=SessionListResponse)
 async def get_sessions(
     key: str = Depends(get_owner_key),
     session_service: SessionService = Depends(get_session_service),
-) -> list[dict]:
+) -> dict:
     return await session_service.list_user_sessions(key)
 
 
-@router.post("/sessions", status_code=202)
+@router.post("/sessions", status_code=202, response_model=SessionResponse)
 async def create_session(
     payload: CreateSessionRequest,
     tasks: BackgroundTasks,
@@ -48,23 +55,24 @@ async def create_session(
     return item
 
 
-@router.delete("/sessions/{sid}")
+@router.delete("/sessions/{sid}", status_code=204, response_class=Response)
 async def destroy_session(
     sid: str,
     key: str = Depends(get_owner_key),
     session_service: SessionService = Depends(get_session_service),
     mutation_lock: asyncio.Lock = Depends(get_mutation_lock),
-) -> dict:
+) -> Response:
     async with mutation_lock:
-        return await session_service.remove_session(key, sid)
+        await session_service.remove_session(key, sid)
+    return Response(status_code=204)
 
 
-@router.post("/sessions/{sid}/ticket")
+@router.post("/sessions/{sid}/ticket", response_model=TicketResponse)
 async def create_ws_ticket(
     sid: str,
     key: str = Depends(get_owner_key),
     session_service: SessionService = Depends(get_session_service),
-) -> str:
+) -> dict:
     return await session_service.issue_ws_ticket(key, sid)
 
 

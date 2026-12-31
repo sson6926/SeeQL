@@ -10,8 +10,10 @@ from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 from core.constants import SESSION_EXPIRING_WARNING_SEC
 from core.dependencies import get_ws_ctx
 from core.exceptions import GoneError
+from core.time_utils import to_iso, to_unix, utc_now_iso
 from drivers import SessionDriver
 from features.engines.schemas import EngineSpec
+from features.sessions.schemas import SessionResponse
 
 router = APIRouter(tags=["sessions-ws"])
 
@@ -28,7 +30,10 @@ async def _run_command(
 ) -> None:
     try:
         async for event in driver.stream_events(sid, msg["type"], id=qid, sql=msg.get("sql", "")):
-            await asyncio.wait_for(ws.send_json({**event, "queryId": qid}), 12)
+            payload = {**event, "queryId": qid}
+            if "expiresAt" in payload and payload["expiresAt"] is not None:
+                payload["expiresAt"] = to_iso(payload["expiresAt"])
+            await asyncio.wait_for(ws.send_json(payload), 12)
             if event["type"] in ("done", "error"):
                 return
         raise ConnectionError()
@@ -61,16 +66,13 @@ async def workspace(ws: WebSocket, sid: str) -> None:
             item = await session_repo.get_current(key, sid)
             spec, driver = session_service.driver_for(item)
             engine_meta = spec.public_metadata(spec.validate_limits(item.get("limits")))
-            if item.get("exampleSql") is not None:
-                engine_meta["examples"] = {
-                    **engine_meta.get("examples", {}),
-                    item["dataset"]: item["exampleSql"],
-                }
+            session_body = SessionResponse.model_validate(item).model_dump()
             await ws.send_json({
                 "type": "session",
-                **item,
+                **session_body,
+                "exampleSql": item.get("exampleSql", ""),
                 "engineInfo": engine_meta,
-                "serverTime": time.time(),
+                "serverTime": utc_now_iso(),
             })
             if item["status"] == "FAILED":
                 await ws.close(4500)
@@ -84,16 +86,19 @@ async def workspace(ws: WebSocket, sid: str) -> None:
 
         while True:
             latest = await session_repo.get_current(key, sid)
-            if latest["expiresAt"] != item["expiresAt"]:
+            latest_expires = to_unix(latest.get("expiresAt"))
+            current_expires = to_unix(item.get("expiresAt"))
+            if latest_expires != current_expires:
                 item = latest
+                current_expires = latest_expires
                 warned = False
                 await ws.send_json({
                     "type": "extended",
-                    "expiresAt": item["expiresAt"],
-                    "serverTime": time.time(),
+                    "expiresAt": to_iso(current_expires),
+                    "serverTime": utc_now_iso(),
                 })
 
-            remaining = item["expiresAt"] - time.time()
+            remaining = (current_expires or 0) - time.time()
             if remaining <= 0:
                 raise GoneError()
             if remaining <= SESSION_EXPIRING_WARNING_SEC and not warned:

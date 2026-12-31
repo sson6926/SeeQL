@@ -2,8 +2,11 @@
 from __future__ import annotations
 
 import asyncio
+from datetime import datetime
+import json
 import sqlite3
 import sys
+import time
 from pathlib import Path
 
 SERVICE_DIR = Path(__file__).resolve().parents[2]
@@ -14,6 +17,7 @@ from fastapi.testclient import TestClient  # noqa: E402
 
 from api import create_app  # noqa: E402
 from broker import create_broker_app  # noqa: E402
+from core.constants import REDIS_PREFIX, TICKET_TTL_SEC  # noqa: E402
 from core.exceptions import ConflictError, ValidationError  # noqa: E402
 from core.lifespan import AppContext  # noqa: E402
 from features.admin.audit import AuditRepository  # noqa: E402
@@ -32,6 +36,11 @@ from features.engines.settings_store import EngineSettingsStore  # noqa: E402
 from features.sessions.repository import SessionRepository  # noqa: E402
 from features.sessions.service import SessionService  # noqa: E402
 from infrastructure.mysql import MySQLConnectionPool  # noqa: E402
+
+
+def _assert_iso_utc(value: str | None) -> None:
+    assert isinstance(value, str) and value.endswith("Z"), f"Expected ISO-8601 UTC string, got {value!r}"
+    datetime.fromisoformat(value.replace("Z", "+00:00"))
 
 
 def test_seed_datasets_valid_sqlite_sql():
@@ -80,6 +89,7 @@ def test_dataset_service_crud_cache_and_protections():
     async def scenario():
         public = await service.list_public({"sqlite"})
         assert [d["key"] for d in public] == ["shop", "school", "office", "empty"]
+        assert all("engineIds" in d and "engines" not in d for d in public)
 
         created = await service.create(
             DatasetCreateRequest(
@@ -103,6 +113,7 @@ def test_dataset_service_crud_cache_and_protections():
         )
         assert created["key"] == "library"
         assert created["engines"][0]["initSqlKey"] == init_sql_object_key("library", "sqlite")
+        _assert_iso_utc(created["createdAt"])
 
         resolved = await service.resolve_for_session("library", "sqlite")
         assert "CREATE TABLE books" in resolved["initSql"]
@@ -291,7 +302,7 @@ class _FakeBackendClient:
         return None
 
 
-def test_api_http_wiring_and_auth():
+def test_api_http_wiring_and_standardized_json():
     registry = load_registry()
     redis = _FakeRedis()
     settings_store = EngineSettingsStore(redis, registry)
@@ -301,6 +312,11 @@ def test_api_http_wiring_and_auth():
     session_service = SessionService(session_repo, registry, settings_store, dataset_service, {})
     audit_repo = AuditRepository(redis)
     monitor_service = MonitorService(session_repo, registry, settings_store, dataset_service, audit_repo, {})
+
+    # Seed one legacy audit record with unix float "at" to verify transparent migration to "createdAt".
+    redis.lists[f"{REDIS_PREFIX}audit"] = [
+        json.dumps({"actor": "Legacy", "actorId": 1, "action": "settings", "at": time.time() - 10})
+    ]
 
     ctx = AppContext(
         settings=None,
@@ -321,23 +337,56 @@ def test_api_http_wiring_and_auth():
     app = create_app(ctx=ctx)
     with TestClient(app) as client:
         assert client.get("/health").json() == {"status": "ok"}
-        assert client.get("/sessions").status_code == 401
+
+        unauth = client.get("/sessions")
+        assert unauth.status_code == 401
+        assert unauth.json()["code"] == "UNAUTHORIZED"
+        assert isinstance(unauth.json()["detail"], str)
 
         user_headers = {"Authorization": "Bearer user-token"}
         admin_headers = {"Authorization": "Bearer admin-token"}
 
+        # Standardized GET /sessions returns {"items": [...]}
+        assert client.get("/sessions", headers=user_headers).json() == {"items": []}
+
+        # Standardized GET /defaults: no redundant root ttl, no datasets/examples on engine, engineIds on datasets
         defaults_res = client.get("/defaults", headers=user_headers)
         assert defaults_res.status_code == 200
         defaults_body = defaults_res.json()
+        assert "ttl" not in defaults_body
         assert defaults_body["defaultEngine"] == "sqlite"
+        assert "datasets" not in defaults_body["engines"][0]
+        assert "examples" not in defaults_body["engines"][0]
         assert [d["key"] for d in defaults_body["datasets"]] == ["shop", "school", "office", "empty"]
+        assert all("engineIds" in d and "engines" not in d for d in defaults_body["datasets"])
 
-        # Non-admin blocked from admin endpoints
-        assert client.get("/admin/datasets", headers=user_headers).status_code == 403
-        assert client.put("/admin/settings", headers=user_headers, json={}).status_code == 403
+        # Non-admin blocked from admin endpoints with standardized error shape
+        forb = client.get("/admin/datasets", headers=user_headers)
+        assert forb.status_code == 403
+        assert forb.json()["code"] == "FORBIDDEN"
+        assert isinstance(forb.json()["detail"], str)
 
-        # Admin settings validation + reset
-        assert client.put("/admin/settings", headers=admin_headers, json={"memory": 1}).status_code == 422
+        # Ticket endpoint returns object {ticket, expiresIn} instead of bare string
+        admin_ticket_res = client.post("/admin/ticket", headers=admin_headers)
+        assert admin_ticket_res.status_code == 200
+        ticket_body = admin_ticket_res.json()
+        assert isinstance(ticket_body["ticket"], str) and len(ticket_body["ticket"]) > 10
+        assert ticket_body["expiresIn"] == TICKET_TTL_SEC
+
+        # Standardized 422 error from domain ValidationError AND Pydantic RequestValidationError
+        bad_limits = client.put("/admin/settings", headers=admin_headers, json={"memory": 1})
+        assert bad_limits.status_code == 422
+        assert bad_limits.json()["code"] == "VALIDATION_ERROR"
+        assert isinstance(bad_limits.json()["detail"], str)
+
+        bad_dataset = client.post("/admin/datasets", headers=admin_headers, json={"key": "BAD KEY!", "name": ""})
+        assert bad_dataset.status_code == 422
+        bad_dataset_body = bad_dataset.json()
+        assert bad_dataset_body["code"] == "VALIDATION_ERROR"
+        assert isinstance(bad_dataset_body["detail"], str)
+        assert isinstance(bad_dataset_body.get("errors"), list) and len(bad_dataset_body["errors"]) >= 1
+
+        # Update engine settings
         ok_cfg = client.put(
             "/admin/settings/sqlite",
             headers=admin_headers,
@@ -345,9 +394,10 @@ def test_api_http_wiring_and_auth():
         )
         assert ok_cfg.status_code == 200
         assert ok_cfg.json()["ttl"] == 30
-        assert client.get("/defaults", headers=user_headers).json()["ttl"] == 30
+        sqlite_engine = client.get("/defaults", headers=user_headers).json()["engines"][0]
+        assert sqlite_engine["limits"]["ttl"] == 30
 
-        # Admin dataset CRUD via HTTP
+        # Admin dataset CRUD via HTTP: initSqlKey must NOT leak, timestamps are ISO-8601, DELETE returns 204
         create_res = client.post(
             "/admin/datasets",
             headers=admin_headers,
@@ -363,17 +413,43 @@ def test_api_http_wiring_and_auth():
             },
         )
         assert create_res.status_code == 201
-        assert create_res.json()["key"] == "cinema"
+        created_body = create_res.json()
+        assert created_body["key"] == "cinema"
+        assert "initSqlKey" not in created_body["engines"][0]
+        assert created_body["engines"][0]["hasInitSql"] is True
+        assert created_body["engines"][0]["initSql"] == "CREATE TABLE m(id INT);"
+        _assert_iso_utc(created_body["createdAt"])
+        _assert_iso_utc(created_body["updatedAt"])
 
-        # Reset defaults returns 200
+        list_res = client.get("/admin/datasets", headers=admin_headers)
+        assert list_res.status_code == 200
+        for ds in list_res.json()["datasets"]:
+            for eng in ds["engines"]:
+                assert "initSqlKey" not in eng
+                assert "initSql" not in eng
+
         assert client.post("/admin/datasets/reset", headers=admin_headers).status_code == 200
-        assert client.delete("/admin/datasets/cinema", headers=admin_headers).status_code == 200
-        assert client.delete("/admin/datasets/empty", headers=admin_headers).status_code == 409
 
-        # Monitor snapshot strips exampleSql from sessions
+        del_res = client.delete("/admin/datasets/cinema", headers=admin_headers)
+        assert del_res.status_code == 204
+        assert del_res.content == b""
+
+        del_sys = client.delete("/admin/datasets/empty", headers=admin_headers)
+        assert del_sys.status_code == 409
+        assert del_sys.json()["code"] == "CONFLICT"
+
+        # Monitor snapshot: clean deduplicated payload, ISO timestamps, no initSqlKey, no legacy settings/engineSettings
         snapshot = asyncio.run(monitor_service.snapshot())
-        assert "sessions" in snapshot and "audit" in snapshot
-        assert len(snapshot["audit"]) >= 4
+        assert "settings" not in snapshot
+        assert "engineSettings" not in snapshot
+        _assert_iso_utc(snapshot["serverTime"])
+        assert len(snapshot["audit"]) >= 5
+        for entry in snapshot["audit"]:
+            assert "at" not in entry
+            _assert_iso_utc(entry["createdAt"])
+        for ds in snapshot["datasets"]:
+            for eng in ds["engines"]:
+                assert "initSqlKey" not in eng
 
 
 def test_broker_app_import_without_env():
@@ -390,6 +466,6 @@ if __name__ == "__main__":
     test_engine_limits_validation_across_engines()
     test_dataset_service_crud_cache_and_protections()
     test_mysql_database_name_validation()
-    test_api_http_wiring_and_auth()
+    test_api_http_wiring_and_standardized_json()
     test_broker_app_import_without_env()
     print("All playground service unit tests passed!")

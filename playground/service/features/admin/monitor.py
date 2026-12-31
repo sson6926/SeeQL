@@ -7,8 +7,10 @@ import time
 import httpx
 
 from core.constants import USAGE_CACHE_TTL_SEC
+from core.time_utils import to_unix, utc_now_iso
 from drivers import SessionDriver
 from features.admin.audit import AuditRepository
+from features.admin.schemas import AdminMonitorSnapshot
 from features.datasets.service import DatasetService
 from features.engines.registry import EngineRegistry
 from features.engines.settings_store import EngineSettingsStore
@@ -57,28 +59,24 @@ class MonitorService:
         raw_sessions = await self.session_repo.list_all_sessions()
         sessions = [
             {
-                **{k: v for k, v in item.items() if k != "exampleSql"},
+                **item,
                 "usage": usage.get(item["id"]),
             }
             for item in raw_sessions
         ]
-        sessions.sort(key=lambda row: -row.get("createdAt", 0))
+        sessions.sort(key=lambda row: -(to_unix(row.get("createdAt")) or 0.0))
 
-        public_datasets = await self.dataset_service.list_public(self.registry.enabled_ids())
-        engines = await self.settings_store.build_public_engines(public_datasets)
-        engine_settings = {entry["id"]: entry["limits"] for entry in engines}
-        default_limits = await self.settings_store.get_default_limits()
+        engines = await self.settings_store.build_public_engines()
         datasets = await self.dataset_service.list_admin(use_cache=True)
         audit = await self.audit_repo.list_recent()
 
-        return {
+        payload = AdminMonitorSnapshot.model_validate({
             "sessions": sessions,
-            "settings": default_limits.model_dump(),
-            "engineSettings": engine_settings,
             "engines": engines,
             "allEngines": self.registry.all_configured_summary(),
             "datasets": datasets,
             "defaultEngine": self.registry.default_engine,
-            "serverTime": time.time(),
+            "serverTime": utc_now_iso(),
             "audit": audit,
-        }
+        })
+        return payload.model_dump(exclude_none=False)

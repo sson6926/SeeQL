@@ -54,15 +54,12 @@ class DatasetService:
         for row in rows:
             if not row["enabled"]:
                 continue
-            engines: list[str] = []
-            examples: dict[str, str] = {}
-            for erow in row["engines"]:
-                eid = erow["engineId"]
-                if erow["active"] and eid in enabled_engine_ids:
-                    engines.append(eid)
-                    if erow["exampleSql"]:
-                        examples[eid] = erow["exampleSql"]
-            if not engines:
+            engine_ids = [
+                erow["engineId"]
+                for erow in row["engines"]
+                if erow["active"] and erow["engineId"] in enabled_engine_ids
+            ]
+            if not engine_ids:
                 continue
             result.append({
                 "key": row["key"],
@@ -72,8 +69,7 @@ class DatasetService:
                 "colorKey": row["colorKey"],
                 "isSystem": row["isSystem"],
                 "sortOrder": row["sortOrder"],
-                "engines": engines,
-                "examples": examples,
+                "engineIds": engine_ids,
             })
         return result
 

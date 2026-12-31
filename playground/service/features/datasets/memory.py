@@ -2,10 +2,10 @@
 from __future__ import annotations
 
 from pathlib import Path
-import time
 
 from core.constants import DEFAULT_DATASETS_SEED_PATH
 from core.exceptions import ConflictError, NotFoundError
+from core.time_utils import utc_now_iso
 from features.datasets.schemas import (
     DatasetCreateRequest,
     DatasetUpdateRequest,
@@ -27,7 +27,7 @@ class MemoryDatasetRepository:
         return value
 
     def _load_seeds(self, actor_id: int | None) -> None:
-        now = time.time()
+        now = utc_now_iso()
         for seed in load_seed_datasets(self.seed_path):
             key = seed["key"]
             existing = self._items.get(key)
@@ -101,7 +101,7 @@ class MemoryDatasetRepository:
     async def create(self, payload: DatasetCreateRequest, actor_id: int) -> dict:
         if payload.key in self._items:
             raise ConflictError(f"Mã dữ liệu mẫu '{payload.key}' đã tồn tại.")
-        now = time.time()
+        now = utc_now_iso()
         engines = []
         for item in payload.engines:
             sql_text = item.initSql or ""
@@ -156,7 +156,7 @@ class MemoryDatasetRepository:
             "enabled": payload.enabled,
             "sortOrder": payload.sortOrder,
             "updatedBy": actor_id,
-            "updatedAt": time.time(),
+            "updatedAt": utc_now_iso(),
             "engines": engines,
         })
         return self._format(existing, include_sql=True)
@@ -169,7 +169,7 @@ class MemoryDatasetRepository:
             raise ConflictError("Không thể tắt dữ liệu mẫu hệ thống.")
         existing["enabled"] = enabled
         existing["updatedBy"] = actor_id
-        existing["updatedAt"] = time.time()
+        existing["updatedAt"] = utc_now_iso()
         return self._format(existing, include_sql=True)
 
     async def upsert_engine_sql(self, key: str, engine_id: str, sql_text: str, actor_id: int) -> dict:
@@ -191,7 +191,7 @@ class MemoryDatasetRepository:
                 "exampleSql": "",
             })
         existing["updatedBy"] = actor_id
-        existing["updatedAt"] = time.time()
+        existing["updatedAt"] = utc_now_iso()
         return self._format(existing, include_sql=True)
 
     async def delete(self, key: str) -> dict:

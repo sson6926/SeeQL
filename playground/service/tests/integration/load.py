@@ -41,7 +41,7 @@ async def execute(ws, sql, expect="done"):
 
 
 async def open_ws(client, uid, path):
-    token = (await client.post(path + "/ticket", headers=headers(uid))).raise_for_status().json()
+    token = (await client.post(path + "/ticket", headers=headers(uid))).raise_for_status().json()["ticket"]
     ws = await connect(base + path.replace("/sessions/", "/ws/"))
     await ws.send(token)
     return ws
@@ -132,7 +132,7 @@ async def run(client):
 
 
 async def monitor(client, expected):
-    ticket = (await client.post("/admin/ticket", headers=headers(0))).raise_for_status().json()
+    ticket = (await client.post("/admin/ticket", headers=headers(0))).raise_for_status().json()["ticket"]
     async with connect(base + "/admin/ws") as feed:
         await feed.send(ticket)
         for _ in range(3):
@@ -152,10 +152,10 @@ async def admin_edges(client, ready):
         while json.loads(await ws.recv())["type"] != "extended":
             pass
     result = await asyncio.gather(*(client.delete(target, headers=headers(0)) for _ in range(2)))
-    assert sorted(r.status_code for r in result) == [200, 410]
+    assert sorted(r.status_code for r in result) == [204, 410]
     await asyncio.wait_for(ws.wait_closed(), 10)
     assert ws.close_code == 4410, ws.close_code
-    assert (await client.get("/sessions", headers=headers(uid))).json() == []
+    assert (await client.get("/sessions", headers=headers(uid))).json() == {"items": []}
     print("Extend while busy, concurrent stop, WS closed and Redis released OK")
 
 

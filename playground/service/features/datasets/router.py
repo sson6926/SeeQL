@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import asyncio
 
-from fastapi import APIRouter, Depends, File, UploadFile
+from fastapi import APIRouter, Depends, File, Response, UploadFile
 
 from core.auth import require_admin
 from core.constants import MAX_INIT_SQL_BYTES
@@ -16,6 +16,8 @@ from core.dependencies import (
 from core.exceptions import ValidationError
 from features.admin.audit import AuditRepository
 from features.datasets.schemas import (
+    AdminDatasetDetailResponse,
+    AdminDatasetListResponse,
     DatasetCreateRequest,
     DatasetStatusRequest,
     DatasetUpdateRequest,
@@ -26,7 +28,7 @@ from features.engines.registry import EngineRegistry
 router = APIRouter(prefix="/admin/datasets", tags=["admin-datasets"])
 
 
-@router.get("")
+@router.get("", response_model=AdminDatasetListResponse)
 async def list_admin_datasets(
     actor: dict = Depends(require_admin),
     dataset_service: DatasetService = Depends(get_dataset_service),
@@ -38,7 +40,7 @@ async def list_admin_datasets(
     }
 
 
-@router.post("/reset")
+@router.post("/reset", response_model=AdminDatasetListResponse)
 async def reset_admin_datasets(
     actor: dict = Depends(require_admin),
     dataset_service: DatasetService = Depends(get_dataset_service),
@@ -52,7 +54,7 @@ async def reset_admin_datasets(
         return {"datasets": items, "engines": registry.all_configured_summary()}
 
 
-@router.get("/{dataset_key}")
+@router.get("/{dataset_key}", response_model=AdminDatasetDetailResponse)
 async def get_admin_dataset(
     dataset_key: str,
     actor: dict = Depends(require_admin),
@@ -61,7 +63,7 @@ async def get_admin_dataset(
     return await dataset_service.get_admin(dataset_key)
 
 
-@router.post("", status_code=201)
+@router.post("", status_code=201, response_model=AdminDatasetDetailResponse)
 async def create_admin_dataset(
     payload: DatasetCreateRequest,
     actor: dict = Depends(require_admin),
@@ -80,7 +82,7 @@ async def create_admin_dataset(
         return created
 
 
-@router.put("/{dataset_key}")
+@router.put("/{dataset_key}", response_model=AdminDatasetDetailResponse)
 async def update_admin_dataset(
     dataset_key: str,
     payload: DatasetUpdateRequest,
@@ -100,7 +102,7 @@ async def update_admin_dataset(
         return updated
 
 
-@router.patch("/{dataset_key}/status")
+@router.patch("/{dataset_key}/status", response_model=AdminDatasetDetailResponse)
 async def toggle_admin_dataset(
     dataset_key: str,
     payload: DatasetStatusRequest,
@@ -121,7 +123,10 @@ async def toggle_admin_dataset(
         return updated
 
 
-@router.post("/{dataset_key}/engines/{engine_id}/upload")
+@router.post(
+    "/{dataset_key}/engines/{engine_id}/upload",
+    response_model=AdminDatasetDetailResponse,
+)
 async def upload_admin_dataset_sql(
     dataset_key: str,
     engine_id: str,
@@ -155,14 +160,14 @@ async def upload_admin_dataset_sql(
         return updated
 
 
-@router.delete("/{dataset_key}")
+@router.delete("/{dataset_key}", status_code=204, response_class=Response)
 async def delete_admin_dataset(
     dataset_key: str,
     actor: dict = Depends(require_admin),
     dataset_service: DatasetService = Depends(get_dataset_service),
     audit_repo: AuditRepository = Depends(get_audit_repo),
     mutation_lock: asyncio.Lock = Depends(get_mutation_lock),
-) -> dict:
+) -> Response:
     async with mutation_lock:
         result = await dataset_service.delete(dataset_key)
         await audit_repo.record(
@@ -171,4 +176,4 @@ async def delete_admin_dataset(
             datasetKey=result["key"],
             name=result["name"],
         )
-        return result
+    return Response(status_code=204)

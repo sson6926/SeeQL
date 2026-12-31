@@ -1,4 +1,4 @@
-"""Engine configuration and resource limit schemas."""
+"""Engine configuration, resource limits, and public response schemas."""
 from __future__ import annotations
 
 import json
@@ -61,6 +61,26 @@ class Capabilities(BaseModel):
     cancel: bool = True
 
 
+class EngineSummaryResponse(BaseModel):
+    id: str
+    displayName: str
+    enabled: bool
+
+
+class PublicEngineResponse(BaseModel):
+    id: str
+    displayName: str
+    enabled: bool
+    mode: Literal["container", "shared_server"]
+    quoteChar: Literal['"', "`"]
+    exportFormat: Literal["db", "sql"]
+    exportFilename: str
+    diskMb: int
+    capabilities: Capabilities
+    limits: Limits
+    limitsBounds: LimitsBounds
+
+
 class EngineSpec(BaseModel):
     id: str = ""
     displayName: str
@@ -102,19 +122,17 @@ class EngineSpec(BaseModel):
         return [part.format(**context) for part in self.runtime.cmd]
 
     def public_metadata(self, limits: Limits | None = None) -> dict:
-        active_limits = (limits or self.default_limits()).model_dump()
-        return {
-            "id": self.id,
-            "displayName": self.displayName,
-            "enabled": self.enabled,
-            "mode": self.mode,
-            "quoteChar": self.quoteChar,
-            "exportFormat": self.exportFormat,
-            "exportFilename": self.exportFilename,
-            "diskMb": self.runtime.diskMb,
-            "datasets": self.datasets,
-            "examples": self.examples,
-            "capabilities": self.capabilities.model_dump(),
-            "limits": active_limits,
-            "limitsBounds": self.limitsBounds.model_dump(),
-        }
+        active_limits = limits or self.default_limits()
+        return PublicEngineResponse(
+            id=self.id,
+            displayName=self.displayName,
+            enabled=self.enabled,
+            mode=self.mode,
+            quoteChar=self.quoteChar,
+            exportFormat=self.exportFormat,
+            exportFilename=self.exportFilename,
+            diskMb=self.runtime.diskMb,
+            capabilities=self.capabilities,
+            limits=active_limits,
+            limitsBounds=self.limitsBounds,
+        ).model_dump()

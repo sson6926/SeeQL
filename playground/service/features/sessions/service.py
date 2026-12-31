@@ -14,6 +14,7 @@ from core.constants import (
     SESSION_EXTEND_STEP_SEC,
     SESSION_FAILED_TTL_SEC,
     SESSION_PROVISION_TTL_SEC,
+    TICKET_TTL_SEC,
 )
 from core.exceptions import (
     ConflictError,
@@ -21,6 +22,7 @@ from core.exceptions import (
     ServiceUnavailableError,
     ValidationError,
 )
+from core.time_utils import to_unix
 from drivers import SessionDriver, get_driver
 from features.datasets.service import DatasetService
 from features.engines.registry import EngineRegistry
@@ -56,31 +58,17 @@ class SessionService:
         return spec, get_driver(self.drivers, spec)
 
     async def get_defaults(self) -> dict:
-        default_limits = await self.settings_store.get_default_limits()
         public_datasets = await self.dataset_service.list_public(self.registry.enabled_ids())
-        engines = await self.settings_store.build_public_engines(public_datasets)
+        engines = await self.settings_store.build_public_engines()
         return {
-            "ttl": default_limits.ttl,
             "defaultEngine": self.registry.default_engine,
             "engines": engines,
-            "datasets": [
-                {
-                    "key": d["key"],
-                    "name": d["name"],
-                    "description": d["description"],
-                    "iconKey": d["iconKey"],
-                    "colorKey": d["colorKey"],
-                    "isSystem": d["isSystem"],
-                    "sortOrder": d["sortOrder"],
-                    "engines": d["engines"],
-                }
-                for d in public_datasets
-            ],
+            "datasets": public_datasets,
         }
 
-    async def list_user_sessions(self, key: str) -> list[dict]:
+    async def list_user_sessions(self, key: str) -> dict:
         item = await self.repo.get_current(key)
-        return [item] if item else []
+        return {"items": [item] if item else []}
 
     async def create_session(
         self,
@@ -144,7 +132,7 @@ class SessionService:
         except Exception:
             logger.warning("Cleanup destroy failed for sid=%s", sid, exc_info=True)
 
-    async def remove_session(self, key: str, sid: str) -> dict:
+    async def remove_session(self, key: str, sid: str) -> None:
         item = await self.repo.get_current(key, sid)
         if item["status"] == "PROVISIONING":
             raise ConflictError()
@@ -155,11 +143,11 @@ class SessionService:
             logger.warning("Broker destroy failed for sid=%s: %s", sid, exc)
             raise ServiceUnavailableError("Không thể dừng sandbox vào lúc này.") from exc
         await self.repo.delete_if_match(key, item)
-        return {"removed": True}
 
-    async def issue_ws_ticket(self, key: str, sid: str) -> str:
+    async def issue_ws_ticket(self, key: str, sid: str) -> dict:
         await self.repo.get_current(key, sid)
-        return await self.repo.issue_ticket(key, namespace="ticket")
+        token = await self.repo.issue_ticket(key, namespace="ticket")
+        return {"ticket": token, "expiresIn": TICKET_TTL_SEC}
 
     async def open_export(self, key: str, sid: str) -> tuple[str, str, int | None, AsyncIterator[bytes]]:
         item = await self.repo.get_current(key, sid)
@@ -182,9 +170,12 @@ class SessionService:
         item = await self.repo.get_current(key, sid)
         if item["status"] != "READY" or "limits" not in item:
             raise ConflictError("Phiên này chưa hỗ trợ gia hạn.")
+        current_expires = to_unix(item.get("expiresAt"))
+        if current_expires is None:
+            raise ConflictError("Phiên này chưa hỗ trợ gia hạn.")
         _, driver = self.driver_for(item)
         original = json.dumps(item)
-        target = item["expiresAt"] + SESSION_EXTEND_STEP_SEC
+        target = current_expires + SESSION_EXTEND_STEP_SEC
         try:
             result = await driver.single(sid, "extend", until=target)
         except OSError as exc:
@@ -198,4 +189,4 @@ class SessionService:
             except Exception:
                 logger.warning("Failed to destroy expired sandbox sid=%s after CAS miss", sid, exc_info=True)
             raise GoneError("Phiên đã hết hạn.")
-        return item
+        return {**item, "userId": uid}

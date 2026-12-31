@@ -27,15 +27,16 @@ export const PLAYGROUND_FALLBACK_DATASET = {
     description: "Tự tạo bảng và nhập dữ liệu",
     colorKey: "neutral",
     isSystem: true,
-    engines: ["sqlite"]
+    engineIds: ["sqlite"]
 };
 
 export const PLAYGROUND_FALLBACK_ENGINE = {
     id: "sqlite",
     displayName: "SQLite 3",
+    enabled: true,
+    mode: "container",
     diskMb: 50,
-    datasets: ["empty"],
-    limits: {ttl: 60},
+    limits: {ttl: 60, capacity: 10, cpu: 25, memory: 128},
     limitsBounds: {
         ttl: [5, 240],
         capacity: [1, 50],
@@ -45,7 +46,6 @@ export const PLAYGROUND_FALLBACK_ENGINE = {
     quoteChar: '"',
     exportFormat: "db",
     exportFilename: "playground.db",
-    examples: {},
     capabilities: {export: true, diagram: true, reset: true, cancel: true}
 };
 

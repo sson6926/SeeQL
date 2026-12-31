@@ -144,7 +144,7 @@ export const DatasetsTable = ({
                                                 key={eng.engineId}
                                                 title={
                                                     eng.hasInitSql
-                                                        ? `Đã lưu script khởi tạo trên MinIO (${eng.initSqlKey})`
+                                                        ? "Đã lưu script khởi tạo SQL trên MinIO"
                                                         : "Khởi tạo database trống (chưa có script SQL)"
                                                 }
                                             >

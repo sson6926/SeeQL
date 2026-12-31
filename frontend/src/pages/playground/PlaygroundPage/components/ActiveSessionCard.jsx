@@ -4,7 +4,7 @@ import {PLAYGROUND_SESSION_STATUS} from "@constants/playgroundConstants.js";
 import {DashboardCard} from "@ui/card/DashboardCard.jsx";
 import {StatusBadge} from "@ui/badge/StatusBadge.jsx";
 import {DatabaseEngineIcon} from "@ui/icon/DatabaseEngineIcon.jsx";
-import {formatUnixTime} from "@utils/date/dateHelpers.js";
+import {formatTime} from "@utils/date/dateHelpers.js";
 
 export const ActiveSessionCard = ({
     session,
@@ -15,7 +15,7 @@ export const ActiveSessionCard = ({
 }) => {
     const statusMeta = PLAYGROUND_SESSION_STATUS[session.status] || PLAYGROUND_SESSION_STATUS.PROVISIONING;
     const expiryText = session.expiresAt
-        ? `Hết hạn lúc ${formatUnixTime(session.expiresAt)}`
+        ? `Hết hạn lúc ${formatTime(session.expiresAt)}`
         : session.status === "FAILED"
             ? "Khởi tạo thất bại"
             : "Đang khởi tạo…";
