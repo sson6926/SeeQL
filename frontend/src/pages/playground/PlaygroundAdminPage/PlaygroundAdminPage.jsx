@@ -4,6 +4,7 @@ import {
     Box,
     Button,
     CircularProgress,
+    Grid,
     InputAdornment,
     Paper,
     Stack,
@@ -21,10 +22,12 @@ import {StatusBadge} from "@ui/badge/StatusBadge.jsx";
 import {CardEmptyState} from "@ui/card/CardEmptyState.jsx";
 import {lazyNamed} from "@utils/routing/lazyNamed.js";
 import {usePlaygroundMonitor} from "./usePlaygroundMonitor.js";
+import {ActiveSessionsTable} from "./components/ActiveSessionsTable.jsx";
 import {AdminActionDialog} from "./components/AdminActionDialog.jsx";
 import {AuditLogTable} from "./components/AuditLogTable.jsx";
+import {DatabaseEnginesCard} from "./components/DatabaseEnginesCard.jsx";
 import {PlaygroundSummaryStats} from "./components/PlaygroundSummaryStats.jsx";
-import {SessionRowItem} from "./components/SessionRowItem.jsx";
+import {ResourceUtilizationCard} from "./components/ResourceUtilizationCard.jsx";
 
 const DeleteConfirmDialog = lazyNamed(
     () => import("@ui/modal/DeleteConfirmDialog.jsx"),
@@ -34,7 +37,7 @@ const DeleteConfirmDialog = lazyNamed(
 export const PlaygroundAdminPage = () => {
     useDocumentTitle("Phiên Playground");
 
-    const {data, isOffline} = usePlaygroundMonitor();
+    const {data, samples, isOffline} = usePlaygroundMonitor();
     const {showSuccess, showError} = useAppSnackbar();
     const [tab, setTab] = useState(0);
     const [search, setSearch] = useState("");
@@ -105,8 +108,7 @@ export const PlaygroundAdminPage = () => {
                             Phiên Playground
                         </Typography>
                         <Typography variant="body2" sx={{color: "text.secondary", mt: 0.5}}>
-                            {engineList.map((item) => item.displayName).join(", ")} · {settings.ttl} phút mặc định ·{" "}
-                            {settings.cpu}% CPU và {settings.memory} MiB mỗi phiên
+                            Quản lý và giám sát môi trường thực thi SQL theo thời gian thực
                         </Typography>
                     </Box>
 
@@ -127,6 +129,22 @@ export const PlaygroundAdminPage = () => {
                 </Box>
 
                 <PlaygroundSummaryStats sessions={sessions} settings={settings} />
+
+                <Grid container spacing={2}>
+                    <Grid size={{xs: 12, lg: 8}}>
+                        <ResourceUtilizationCard samples={samples} />
+                    </Grid>
+                    <Grid size={{xs: 12, lg: 4}}>
+                        <DatabaseEnginesCard
+                            engines={engineList}
+                            sessions={sessions}
+                            defaultEngine={defaultEngine}
+                            engineSettings={engineSettings}
+                            settings={settings}
+                            isOffline={isOffline}
+                        />
+                    </Grid>
+                </Grid>
 
                 <Paper
                     variant="outlined"
@@ -189,18 +207,15 @@ export const PlaygroundAdminPage = () => {
 
                     {tab === 0 ? (
                         filteredSessions.length > 0 ? (
-                            filteredSessions.map((row) => (
-                                <SessionRowItem
-                                    key={row.id}
-                                    row={row}
-                                    engineName={getEngineName(row.engine)}
-                                    offset={offset}
-                                    isOffline={isOffline}
-                                    onViewDetails={() => setDialog({action: "details", row})}
-                                    onExtend={() => setDialog({action: "extend", row})}
-                                    onStop={() => setStopTarget(row)}
-                                />
-                            ))
+                            <ActiveSessionsTable
+                                sessions={filteredSessions}
+                                getEngineName={getEngineName}
+                                offset={offset}
+                                isOffline={isOffline}
+                                onViewDetails={(row) => setDialog({action: "details", row})}
+                                onExtend={(row) => setDialog({action: "extend", row})}
+                                onStop={(row) => setStopTarget(row)}
+                            />
                         ) : (
                             <CardEmptyState
                                 message={search ? "Không tìm thấy phiên phù hợp." : "Chưa có phiên Playground nào."}
