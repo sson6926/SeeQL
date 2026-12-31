@@ -155,7 +155,8 @@ class SeeQlApplicationTests {
             start.countDown();
             first.get(20, TimeUnit.SECONDS); second.get(20, TimeUnit.SECONDS);
             assertThat(count("problem_dialect")).isEqualTo(1);
-            assertThat(objects).hasSize(1);
+            assertThat(objects.values()).containsExactlyInAnyOrder("one", "two");
+            assertThat(adminProblems.getSchema(problemId, SqlDialect.MYSQL)).isIn("one", "two");
         } finally {
             executor.shutdownNow();
         }
@@ -542,15 +543,35 @@ class SeeQlApplicationTests {
     }
 
     @Test
-    void slugDetailExposesSchemaAndOnlySampleTestCases() {
+    void slugDetailExposesSchemaAndOnlySampleTestCases() throws Exception {
         var request = problemRequest("Detail contract", "detail-contract");
         request.setStatus(QuestionStatus.PUBLISHED);
         var created = adminProblems.createProblem(request, creatorId);
         adminProblems.saveSchema(created.getId(), SqlDialect.MYSQL, "CREATE TABLE detail_probe(n INT);");
-        adminProblems.addTestCase(created.getId(), SqlDialect.MYSQL,
+        var sample = adminProblems.addTestCase(created.getId(), SqlDialect.MYSQL,
                 AddTestCaseRequest.builder().seed("INSERT INTO detail_probe VALUES (1)").isSample(true).build());
         adminProblems.addTestCase(created.getId(), SqlDialect.MYSQL,
                 AddTestCaseRequest.builder().seed("SECRET_HIDDEN_SEED_DATA").isSample(false).build());
+
+        assertThat(sample.getExpectedHash()).isNull();
+        String hash = "a".repeat(64);
+        jdbc.update("UPDATE test_case SET expected_hash = ? WHERE id = ?", hash, sample.getId());
+
+        var mvc = org.springframework.test.web.servlet.setup.MockMvcBuilders.standaloneSetup(
+                new com.shawnix.seeql.controller.AdminProblemController(adminProblems),
+                new com.shawnix.seeql.controller.ProblemController(problems)).build();
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                        .get("/api/v1/admin/problems/{id}/testcases", created.getId()).param("dialect", "MYSQL"))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers
+                        .jsonPath("$.data[0].expectedHash").value(hash))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers
+                        .jsonPath("$.data[1].expectedHash").hasJsonPath())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers
+                        .jsonPath("$.data[1].expectedHash").doesNotExist());
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                        .get("/api/problems/slug/detail-contract"))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers
+                        .jsonPath("$.data.sampleTestCases[0].expectedHash").doesNotHaveJsonPath());
 
         var detail = problems.getProblemBySlug(created.getSlug());
         assertThat(detail.getSchema()).contains("CREATE TABLE detail_probe");
@@ -591,8 +612,11 @@ class SeeQlApplicationTests {
         assertThat(jdbc.queryForObject("select count(*) from submission where judge_job_payload is not null", Long.class)).isEqualTo(1);
         assertThat(created.userId()).isEqualTo(creatorId);
         String payload = jdbc.queryForObject("select judge_job_payload from submission", String.class);
+        var config = jdbc.queryForMap("""
+                select schema_content_key, solution_query_key from problem_dialect where problem_id = ?
+                """, id);
         assertThat(payload).contains("\"submissionId\":" + created.id()).contains("judge/submissions/")
-                .contains("schema.sql").contains("solution.sql");
+                .contains(config.get("schema_content_key").toString(), config.get("solution_query_key").toString());
         assertThatThrownBy(() -> new TransactionTemplate(transactionManager).execute(tx -> {
             submissions.create(id, SubmissionKind.SUBMIT, query(), principal(), null);
             throw new IllegalStateException("rollback");

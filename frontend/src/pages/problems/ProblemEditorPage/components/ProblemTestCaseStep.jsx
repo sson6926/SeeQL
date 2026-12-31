@@ -19,6 +19,7 @@ export const ProblemTestCaseStep = ({
     testcases = [],
     supportedDialects = ["MYSQL"],
     testcasesByDialect = {},
+    savedTestcasesByDialect = {},
     schemaSql = "",
     schemasByDialect = {},
     syncSignal = 0,
@@ -56,6 +57,8 @@ export const ProblemTestCaseStep = ({
         ? Math.min(activeCaseIndex, currentCases.length - 1)
         : 0;
     const activeCase = currentCases[safeCaseIndex] || null;
+    const expectedHash = savedTestcasesByDialect[currentDialect]
+        ?.find((testcase) => testcase.id === activeCase?.id)?.expectedHash;
 
     const handleAddTestcase = useCallback(() => {
         const newCase = {
@@ -231,6 +234,38 @@ export const ProblemTestCaseStep = ({
 
                 {currentCases.length === 0 && modeAndDialectControls}
             </Box>
+
+            {activeCase && (
+                <Box
+                    sx={{
+                        px: 2,
+                        py: 0.75,
+                        flexShrink: 0,
+                        display: "flex",
+                        flexWrap: "wrap",
+                        alignItems: "baseline",
+                        columnGap: 1.25,
+                        rowGap: 0.25,
+                        borderBottom: "1px solid",
+                        borderColor: "divider"
+                    }}
+                >
+                    <Typography variant="caption" fontWeight={600} color="text.secondary">
+                        Hash đáp án đã lưu (SHA-256)
+                    </Typography>
+                    {expectedHash ? (
+                        <Typography
+                            component="code"
+                            variant="caption"
+                            sx={{fontFamily: "monospace", minWidth: 0, overflowWrap: "anywhere"}}
+                        >
+                            {expectedHash}
+                        </Typography>
+                    ) : (
+                        <Typography variant="caption" color="text.secondary">Chưa có hash</Typography>
+                    )}
+                </Box>
+            )}
 
             <Box sx={{flex: 1, minHeight: 0, display: "flex", flexDirection: "column", overflow: "hidden"}}>
                 {currentCases.length === 0 ? (

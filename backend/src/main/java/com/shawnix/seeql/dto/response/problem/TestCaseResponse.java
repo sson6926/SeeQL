@@ -16,6 +16,7 @@ public class TestCaseResponse {
     private Long id;
     private Boolean isSample;
     private String seed;
+    private String expectedHash;
     private Long problemId;
     private SqlDialect dialect;
     private Integer orderIndex;

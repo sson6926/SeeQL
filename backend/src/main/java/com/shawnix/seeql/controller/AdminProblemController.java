@@ -6,6 +6,7 @@ import com.shawnix.seeql.dto.request.problem.AddTestCaseRequest;
 import com.shawnix.seeql.dto.request.problem.CreateProblemRequest;
 import com.shawnix.seeql.dto.request.problem.UpdateProblemRequest;
 import com.shawnix.seeql.dto.request.problem.UpdateTestCaseRequest;
+import com.shawnix.seeql.dto.request.problem.admin.SaveJudgingConfigurationRequest;
 import com.shawnix.seeql.dto.request.problem.admin.SaveSchemaRequest;
 import com.shawnix.seeql.dto.request.problem.admin.SaveSolutionRequest;
 import com.shawnix.seeql.dto.request.problem.admin.UpdateDialectStatusRequest;
@@ -155,6 +156,28 @@ public class AdminProblemController {
                 .code(HttpStatus.OK.value())
                 .message("Dialect deleted successfully")
                 .build();
+    }
+
+    @PutMapping("/{id}/judging-configuration")
+    public ApiResponse<Void> saveJudgingConfiguration(
+            @PathVariable Long id,
+            @RequestParam SqlDialect dialect,
+            @Valid @RequestBody SaveJudgingConfigurationRequest request,
+            @AuthenticationPrincipal UserPrincipal authenticatedUser
+    ) {
+        adminProblemService.saveJudgingConfiguration(id, dialect, request, authenticatedUser);
+        return ApiResponse.<Void>builder().code(HttpStatus.OK.value()).build();
+    }
+
+    @PostMapping("/{id}/expected-outputs/rebuild")
+    public ApiResponse<Integer> rebuildExpectedOutputs(
+            @PathVariable Long id,
+            @RequestParam SqlDialect dialect,
+            @RequestParam(defaultValue = "false") boolean missingOnly,
+            @AuthenticationPrincipal UserPrincipal authenticatedUser
+    ) {
+        int prepared = adminProblemService.rebuildExpectedOutputs(id, dialect, missingOnly, authenticatedUser);
+        return ApiResponse.<Integer>builder().code(HttpStatus.OK.value()).data(prepared).build();
     }
 
     // --- Schema Management (?dialect=) ---

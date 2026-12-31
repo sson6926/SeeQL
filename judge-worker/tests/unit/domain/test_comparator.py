@@ -41,3 +41,24 @@ def test_equivalent_numbers_compare_equal(comparator: ResultComparator) -> None:
 
 def test_numeric_strings_are_not_coerced(comparator: ResultComparator) -> None:
     assert not comparator.compare(result(["n"], [["1"]]), result(["n"], [[1]]))
+
+
+def test_fingerprint_preserves_comparator_equality(comparator: ResultComparator) -> None:
+    first = result(["NAME", "value"], [
+        [None, Decimal("-0.00")], [b"\xff", Decimal("1.00")], [b"\xff", 1],
+    ])
+    equivalent = result(["name", "VALUE"], [
+        [b"\xff", 1.0], [None, 0], [b"\xff", 1],
+    ])
+    different = [
+        result(["name", "value"], [[None, 0], [b"\xff", 1]]),
+        result(["name", "value"], [["", 0], [b"\xff", 1], [b"\xff", 1]]),
+        result(["name", "value"], [[None, 0], ["ff", 1], [b"\xff", 1]]),
+        result(["value", "name"], equivalent.rows),
+        result(["name", "other"], []),
+    ]
+    assert comparator.compare(first, equivalent)
+    assert comparator.fingerprint(first) == comparator.fingerprint(equivalent)
+    for other in different:
+        assert not comparator.compare(first, other)
+        assert comparator.fingerprint(first) != comparator.fingerprint(other)

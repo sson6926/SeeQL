@@ -1,5 +1,7 @@
 import logging
+from time import monotonic
 from typing import Protocol
+from uuid import uuid4
 
 from domain.comparator import ResultComparator
 from domain.enums import JobKind, JudgeStatus, Verdict
@@ -15,7 +17,12 @@ from domain.models import (
     JudgeJob,
     JudgeResult,
     JudgeTestCase,
+    PreparationJob,
+    PreparationResult,
+    PreparedCase,
+    ResultSet,
     Sandbox,
+    SeededTestCase,
 )
 
 logger = logging.getLogger(__name__)
@@ -23,6 +30,8 @@ logger = logging.getLogger(__name__)
 
 class TextStore(Protocol):
     def get_text(self, key: str) -> str: ...
+
+    def put_text(self, key: str, text: str) -> None: ...
 
 
 class SandboxManager(Protocol):
@@ -65,9 +74,57 @@ class JudgeService:
             )
             return self._error_result(job, len(job.test_cases))
 
+    def prepare(self, job: PreparationJob) -> PreparationResult:
+        case_id = None
+        try:
+            deadline = monotonic() + job.budget_ms / 1000
+            # A redelivered request must not overwrite an already published sample output.
+            attempt_prefix = f"{job.output_prefix}{uuid4()}/"
+            schema_sql = self._storage.get_text(job.schema_key)
+            solution_sql = self._storage.get_text(job.solution_query_key)
+
+            sandbox = self._sandbox_manager.create(job.submission_id)
+            try:
+                self._sandbox_manager.apply_schema(sandbox, schema_sql)
+                cases = []
+                for test_case in job.test_cases:
+                    case_id = test_case.id
+                    self._load_case(sandbox, test_case)
+                    remaining_ms = int((deadline - monotonic()) * 1000)
+                    if remaining_ms <= 0:
+                        raise QueryTimeoutError("Expected output generation timed out")
+                    expected = self._execute_solution(
+                        sandbox, solution_sql, min(job.time_limit_ms, remaining_ms)
+                    )
+                    output_key = None
+                    if test_case.save_output:
+                        output_key = f"{attempt_prefix}{case_id}.json"
+                        self._storage.put_text(output_key, expected.model_dump_json())
+                    cases.append(PreparedCase(
+                        id=case_id,
+                        expected_hash=self._comparator.fingerprint(expected),
+                        expected_output_key=output_key,
+                    ))
+                return PreparationResult(cases=cases)
+            finally:
+                self._sandbox_manager.drop(sandbox)
+        except Exception:
+            logger.exception(
+                "Reference execution failed job=%s case=%s", job.submission_id, case_id
+            )
+            return PreparationResult(failed_case_id=case_id)
+
+    def _load_case(self, sandbox: Sandbox, test_case: SeededTestCase) -> None:
+        self._sandbox_manager.truncate(sandbox)
+        if test_case.seed_data_key is not None:
+            seed_sql = self._storage.get_text(test_case.seed_data_key)
+            self._sandbox_manager.apply_seed(sandbox, seed_sql)
+
     def _judge(self, job: JudgeJob, test_cases: list[JudgeTestCase]) -> JudgeResult:
         user_sql = self._storage.get_text(job.sql_query_key)
-        solution_sql = self._storage.get_text(job.solution_query_key)
+        solution_sql = (
+            self._storage.get_text(job.solution_query_key) if job.solution_query_key else None
+        )
         schema_sql = self._storage.get_text(job.schema_key)
 
         sandbox = self._sandbox_manager.create(job.submission_id)
@@ -82,19 +139,21 @@ class JudgeService:
         job: JudgeJob,
         test_cases: list[JudgeTestCase],
         sandbox: Sandbox,
-        solution_sql: str,
+        solution_sql: str | None,
         user_sql: str,
     ) -> JudgeResult:
         case_results: list[CaseResult] = []
         passed_cases = 0
 
         for test_case in test_cases:
-            self._sandbox_manager.truncate(sandbox)
-            if test_case.seed_data_key is not None:
-                seed_sql = self._storage.get_text(test_case.seed_data_key)
-                self._sandbox_manager.apply_seed(sandbox, seed_sql)
-
-            expected = self._execute_solution(sandbox, solution_sql, job.time_limit_ms)
+            self._load_case(sandbox, test_case)
+            expected = None
+            if solution_sql is not None:
+                expected = self._execute_solution(sandbox, solution_sql, job.time_limit_ms)
+            elif job.kind is JobKind.RUN and test_case.expected_output_key is not None:
+                expected = ResultSet.model_validate_json(
+                    self._storage.get_text(test_case.expected_output_key)
+                )
             case_result = self._execute_user(
                 sandbox, test_case, user_sql, job.time_limit_ms, expected
             )
@@ -140,9 +199,9 @@ class JudgeService:
             )
         return result
 
-    def _execute_solution(self, sandbox: Sandbox, sql: str, timeout_ms: int) -> ExecutionResult:
+    def _execute_solution(self, sandbox: Sandbox, sql: str, timeout_ms: int) -> ResultSet:
         try:
-            return self._executor.execute(sandbox, sql, timeout_ms)
+            return self._executor.execute(sandbox, sql, timeout_ms).result_set
         except (QuerySyntaxError, QueryTimeoutError, QueryRuntimeError) as error:
             raise RuntimeError("Reference solution execution failed") from error
 
@@ -152,7 +211,7 @@ class JudgeService:
         test_case: JudgeTestCase,
         sql: str,
         timeout_ms: int,
-        expected: ExecutionResult,
+        expected: ResultSet | None,
     ) -> CaseResult:
         mappings: list[tuple[type[Exception], Verdict]] = [
             (ResultLimitError, Verdict.OUTPUT_LIMIT_EXCEEDED),
@@ -162,13 +221,18 @@ class JudgeService:
         ]
         try:
             actual = self._executor.execute(sandbox, sql, timeout_ms)
-            matched = self._comparator.compare(expected.result_set, actual.result_set)
+            if test_case.expected_hash is not None:
+                matched = self._comparator.fingerprint(actual.result_set) == test_case.expected_hash
+            elif expected is not None:
+                matched = self._comparator.compare(expected, actual.result_set)
+            else:
+                raise RuntimeError("Missing reference result")
             return CaseResult(
                 test_case_id=test_case.id,
                 verdict=Verdict.ACCEPTED if matched else Verdict.WRONG_ANSWER,
                 execution_time_ms=actual.execution_time_ms,
                 actual_output=actual.result_set,
-                expected_output=expected.result_set,
+                expected_output=expected,
             )
         except tuple(error for error, _ in mappings) as error:
             verdict = next(
@@ -178,7 +242,7 @@ class JudgeService:
                 test_case_id=test_case.id,
                 verdict=verdict,
                 execution_time_ms=0,
-                expected_output=expected.result_set,
+                expected_output=expected,
                 error_message=str(error) if verdict is Verdict.RUNTIME_ERROR else None,
             )
 

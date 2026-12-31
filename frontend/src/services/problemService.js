@@ -376,17 +376,9 @@ export const saveProblem = async (formData) => {
             const rawSchema = getRawSchema(d).trim();
             const dSchema = rawSchema || (fallbackSchema.trim() ? (d === schemaSource ? fallbackSchema.trim() : convertSchemaSql(fallbackSchema, d)) : "");
             const prevSchema = (initialSnapshot?.schemasByDialect?.[d] || "").trim();
-            if (dSchema && (!initialSnapshot || dSchema !== prevSchema)) {
-                await addProblemSchema(problemId, {content: dSchema}, d);
-            }
-
             const rawSolution = getRawSolution(d).trim();
             const dSolution = rawSolution || (fallbackSolution.trim() ? (d === solutionSource ? fallbackSolution.trim() : convertQuerySql(fallbackSolution, d)) : "");
             const prevSolution = (initialSnapshot?.solutionsByDialect?.[d] || "").trim();
-            if (dSolution && (!initialSnapshot || dSolution !== prevSolution)) {
-                await saveProblemSolution(problemId, dSolution, d);
-            }
-
             const rawCases = getRawCases(d);
             const dTestcases = rawCases.some((tc) => tc.sql?.trim())
                 ? rawCases
@@ -398,56 +390,55 @@ export const saveProblem = async (formData) => {
                         sql: convertTestCaseSql(tc.sql, d, parsedSourceTables)
                     })));
 
-            if (Array.isArray(dTestcases)) {
-                let existingList = [];
-                if (initialSnapshot?.testcasesByDialect?.[d]) {
-                    existingList = initialSnapshot.testcasesByDialect[d];
-                } else if (id) {
-                    const res = await getProblemTestCases(problemId, d);
-                    existingList = res?.data || res || [];
-                    if (!Array.isArray(existingList)) existingList = [];
-                }
+            let existingList = initialSnapshot?.testcasesByDialect?.[d];
+            if (!Array.isArray(existingList)) {
+                const res = id ? await getProblemTestCases(problemId, d) : [];
+                existingList = res?.data || res || [];
+            }
 
-                const existingMap = new Map(existingList.map((tc) => [String(tc.id), tc]));
-                const currentIds = new Set(dTestcases.map((tc) => String(tc.id)));
-
-                for (const [oldId] of existingMap) {
-                    if (!currentIds.has(oldId)) {
-                        await deleteProblemTestCase(problemId, oldId);
+            const existingMap = new Map(existingList.map((tc) => [String(tc.id), tc]));
+            const validCases = dTestcases.filter((tc) => tc.sql?.trim());
+            const hasAnyVisible = validCases.some((tc) => Boolean(tc.visible));
+            const cases = [];
+            let casesChanged = false;
+            for (let i = 0; i < dTestcases.length; i++) {
+                const tc = dTestcases[i];
+                const existing = existingMap.get(String(tc.id));
+                const seed = tc.sql?.trim();
+                if (!seed) {
+                    if (existing) {
+                        cases.push({
+                            id: existing.id,
+                            isSample: Boolean(existing.isSample ?? existing.visible),
+                            orderIndex: existing.orderIndex ?? i
+                        });
                     }
+                    continue;
                 }
 
-                const validCases = dTestcases.filter((tc) => tc.sql && tc.sql.trim());
-                const hasAnyVisible = validCases.some((tc) => Boolean(tc.visible));
+                const isSample = hasAnyVisible
+                    ? (tc.visible === undefined || Boolean(tc.visible))
+                    : validCases[0] === tc;
+                const previousSeed = (existing?.seed ?? existing?.sql ?? "").trim();
+                const seedChanged = !existing || seed !== previousSeed;
+                casesChanged ||= seedChanged
+                    || isSample !== Boolean(existing?.isSample ?? existing?.visible)
+                    || i !== (existing?.orderIndex ?? i);
+                cases.push({
+                    id: existing?.id,
+                    seed: seedChanged ? seed : undefined,
+                    isSample,
+                    orderIndex: i
+                });
+            }
 
-                for (let i = 0; i < dTestcases.length; i++) {
-                    const tc = dTestcases[i];
-                    if (!tc.sql || !tc.sql.trim()) continue;
-                    const strId = String(tc.id);
-                    const isFirstValid = validCases[0]?.id === tc.id;
-                    const isSample = hasAnyVisible
-                        ? (tc.visible !== undefined ? Boolean(tc.visible) : true)
-                        : isFirstValid;
-                    const existingTc = existingMap.get(strId);
-                    if (existingTc) {
-                        const prevSeed = (existingTc.seed ?? existingTc.sql ?? "").trim();
-                        const prevSample = Boolean(existingTc.isSample ?? existingTc.visible);
-                        const prevOrder = existingTc.orderIndex ?? i;
-                        if (prevSeed !== tc.sql.trim() || prevSample !== isSample || prevOrder !== i) {
-                            await updateProblemTestCase(problemId, strId, {
-                                seed: tc.sql.trim(),
-                                isSample,
-                                orderIndex: i
-                            });
-                        }
-                    } else {
-                        await addProblemTestCase(problemId, {
-                            seed: tc.sql.trim(),
-                            isSample,
-                            orderIndex: i
-                        }, d);
-                    }
-                }
+            const configuration = {};
+            if (dSchema && dSchema !== prevSchema) configuration.schema = dSchema;
+            if (dSolution && dSolution !== prevSolution) configuration.solution = dSolution;
+            if (casesChanged || cases.length !== existingList.length) configuration.testCases = cases;
+            if (Object.keys(configuration).length > 0) {
+                await v1HttpClient.put(PROBLEM_ENDPOINTS.ADMIN_JUDGING_CONFIGURATION(problemId),
+                    configuration, {params: {dialect: d}});
             }
 
             if (!initialSnapshot || initialSnapshot.dialectStatusMap?.[d] !== true) {

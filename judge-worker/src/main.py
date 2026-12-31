@@ -41,7 +41,7 @@ def build_worker(settings: Settings) -> RabbitMQWorker:
         comparator=ResultComparator(),
         max_run_result_bytes=settings.max_run_result_bytes,
     )
-    return RabbitMQWorker(settings, service.judge)
+    return RabbitMQWorker(settings, service.judge, service.prepare)
 
 
 def main() -> None:

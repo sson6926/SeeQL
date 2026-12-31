@@ -99,22 +99,63 @@ def test_worker_processes_run_and_submit_jobs(sandbox_settings: Settings) -> Non
     time.sleep(0.2)
 
     try:
-        for kind, expected_total, has_cases in (("RUN", 1, True), ("SUBMIT", 2, False)):
-            test_cases = [
-                {"id": 1, "seedDataKey": f"{prefix}/seed-1.sql"},
-                {"id": 2, "seedDataKey": f"{prefix}/seed-2.sql"},
-            ]
+        test_cases = [
+            {
+                "id": 1, "seedDataKey": f"{prefix}/seed-1.sql",
+                "saveOutput": True,
+            },
+            {"id": 2, "seedDataKey": f"{prefix}/seed-2.sql"},
+        ]
+        preparation_queue = channel.queue_declare(
+            queue="", exclusive=True, auto_delete=True
+        ).method.queue
+        channel.basic_publish(
+            exchange="judge.jobs",
+            routing_key=f"run.{settings.db_engine}",
+            body=json.dumps({
+                "submissionId": 8800,
+                "solutionQueryKey": f"{prefix}/solution.sql",
+                "schemaKey": f"{prefix}/schema.sql",
+                "testCases": test_cases,
+                "timeLimitMs": 2000,
+                "budgetMs": 10_000,
+                "outputPrefix": f"{prefix}/expected/",
+            }).encode(),
+            properties=pika.BasicProperties(
+                type="JudgePreparation", reply_to=preparation_queue, correlation_id="prep-8800",
+            ),
+            mandatory=True,
+        )
+        method, properties, body = wait_for_result(channel, preparation_queue)  # type: ignore[misc]
+        channel.basic_ack(delivery_tag=method.delivery_tag)
+        assert properties.correlation_id == "prep-8800"
+        prepared = json.loads(body)["cases"]
+        assert [case["id"] for case in prepared] == [1, 2]
+
+        legacy_output = None
+        for kind, expected_total, use_hash in (
+            ("RUN", 1, False), ("SUBMIT", 2, False), ("RUN", 1, True), ("SUBMIT", 2, True)
+        ):
+            payload_cases = []
+            for test, output in zip(test_cases[:expected_total], prepared, strict=False):
+                payload_case = {"id": test["id"], "seedDataKey": test["seedDataKey"]}
+                if use_hash:
+                    payload_case["expectedHash"] = output["expectedHash"]
+                    if kind == "RUN":
+                        payload_case["expectedOutputKey"] = output["expectedOutputKey"]
+                payload_cases.append(payload_case)
             payload = {
                 "submissionId": 8801,
                 "kind": kind,
                 "dialect": settings.db_engine.upper(),
                 "questionType": "QUERY",
                 "sqlQueryKey": f"{prefix}/query.sql",
-                "solutionQueryKey": f"{prefix}/solution.sql",
                 "schemaKey": f"{prefix}/schema.sql",
-                "testCases": test_cases[:expected_total],
+                "testCases": payload_cases,
                 "timeLimitMs": 2000,
             }
+            if not use_hash:
+                payload["solutionQueryKey"] = f"{prefix}/solution.sql"
             channel.basic_publish(
                 exchange="judge.jobs",
                 routing_key=f"{kind.lower()}.{settings.db_engine}",
@@ -131,7 +172,15 @@ def test_worker_processes_run_and_submit_jobs(sandbox_settings: Settings) -> Non
             assert result["verdict"] == "ACCEPTED"
             assert result["passedCount"] == expected_total
             assert result["totalCount"] == expected_total
-            assert (result["cases"] is not None) is has_cases
+            if kind == "RUN":
+                expected_output = result["cases"][0]["expectedOutput"]
+                assert float(expected_output["rows"][0][0]) == 3
+                if use_hash:
+                    assert expected_output == legacy_output
+                else:
+                    legacy_output = expected_output
+            else:
+                assert result["cases"] is None
     finally:
         worker.stop()
         thread.join(timeout=10)

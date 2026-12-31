@@ -46,3 +46,17 @@ docker run --rm --entrypoint python --network seeql_default -v "${PWD}:/workspac
 
 - **Đấu trường Truy vấn Nâng cao Lớp Chuyên đề** (`ONGOING`): `SEEQL2026`
 - **Vòng loại Data Analytics SQL Challenge** (`UPCOMING`): `PTIT2026`
+
+### Tạo hash đáp án cho đề đã có
+
+Sau khi cập nhật judge worker cho cả hai dialect và chạy migration V13 ở backend,
+chạy script sau với access token của admin trong biến môi trường `SEEQL_ADMIN_TOKEN`.
+
+```bash
+python3 data/seeder/backfill_expected_outputs.py http://localhost:8080
+```
+
+Có thể truyền `--problem-id ID` để chạy cho một đề. Script bỏ qua dialect đã có đủ
+hash và bảng Expected cho sample. Dialect thiếu hash vẫn dùng luồng chấm cũ cho
+đến khi backfill hoặc lưu lại cấu hình chấm thành công. Chạy lại script sau khi
+import đề bằng seeder.

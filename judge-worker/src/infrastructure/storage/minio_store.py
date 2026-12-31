@@ -1,3 +1,4 @@
+from io import BytesIO
 from typing import Any
 
 from minio import Minio
@@ -23,3 +24,12 @@ class MinioStore:
             if response is not None:
                 response.close()
                 response.release_conn()
+
+    def put_text(self, key: str, text: str) -> None:
+        data = text.encode("utf-8")
+        try:
+            self._client.put_object(
+                self._bucket, key, BytesIO(data), len(data), content_type="application/json"
+            )
+        except Exception as error:
+            raise StorageError(f"Unable to write object: {key}") from error
