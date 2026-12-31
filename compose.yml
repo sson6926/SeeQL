@@ -303,21 +303,8 @@ services:
     restart: unless-stopped
 
   # ==========================================
-  # API Gateway (Nginx Reverse Proxy)
+  # DB Playground (API + Docker Broker)
   # ==========================================
-  playground-sandbox:
-    image: seeql-playground-sandbox:local
-    build: ./playground/sandboxes/sqlite
-    network_mode: none
-    command: ["check"]
-
-  playground-postgres:
-    image: seeql-playground-postgres:local
-    build: ./playground/sandboxes/postgres
-    profiles: ["postgres"]
-    network_mode: none
-    command: ["check"]
-
   playground-broker:
     image: seeql-playground-service:local
     build: ./playground/service
@@ -331,9 +318,6 @@ services:
       IPC_VOLUME: ${COMPOSE_PROJECT_NAME}_playground_ipc
       PLAYGROUND_ENABLED_ENGINES: ${PLAYGROUND_ENABLED_ENGINES:-sqlite}
       PLAYGROUND_DEFAULT_ENGINE: ${PLAYGROUND_DEFAULT_ENGINE:-sqlite}
-    depends_on:
-      playground-sandbox:
-        condition: service_completed_successfully
     restart: unless-stopped
 
   playground-service:
@@ -354,6 +338,9 @@ services:
       - backend
     restart: unless-stopped
 
+  # ==========================================
+  # API Gateway (Nginx Reverse Proxy)
+  # ==========================================
   nginx-gateway:
     image: nginx:alpine
     container_name: seeql-nginx-gateway

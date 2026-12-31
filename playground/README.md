@@ -7,14 +7,14 @@ Mỗi tài khoản đăng nhập có một phiên SQLite mặc định 60 phút 
 Cần Docker Engine hỗ trợ API 1.48 và volume subpath. Dùng Docker Compose tại thư mục gốc, cùng project với Redis và backend SeeQL. Nếu hai dịch vụ này đang chạy, có thể chỉ khởi động phần Playground.
 
 ```sh
-docker compose build playground-sandbox playground-service playground-broker
-docker compose up -d --no-deps playground-sandbox
+bash playground/build-sandboxes.sh sqlite
+docker compose build playground-service playground-broker
 docker compose up -d --no-deps playground-broker playground-service
 cd frontend
 VITE_BACKEND_TARGET=http://127.0.0.1:18081 npm run dev -- --host 127.0.0.1
 ```
 
-Điều chỉnh VITE_BACKEND_TARGET theo cổng backend hiện tại. Vite chuyển tiếp API và WebSocket đến 127.0.0.1:18083. Đăng nhập và mở /playground. Với bản triển khai Compose, build lại frontend và nạp lại cấu hình gateway. Container playground-sandbox chạy lệnh check rồi thoát thành công là bình thường. Broker dùng image này để tạo các phiên riêng.
+Điều chỉnh VITE_BACKEND_TARGET theo cổng backend hiện tại. Vite chuyển tiếp API và WebSocket đến 127.0.0.1:18083. Đăng nhập và mở /playground. Với bản triển khai Compose, build lại frontend và nạp lại cấu hình gateway. Các image sandbox không chạy trong Compose mà do broker tạo động theo `runtime.image` trong `playground/service/engines.json`.
 
 ## Vòng đời
 
@@ -32,11 +32,10 @@ Danh sách engine, giới hạn tài nguyên mặc định/biên (`limits`, `lim
 
 - Mặc định chỉ bật `sqlite`; `postgres` (đã có sandbox tại `playground/sandboxes/postgres/`) và `mysql` (khung cấu hình) mặc định đặt `enabled: false`.
 - Có thể ghi đè danh sách engine bật qua biến môi trường `PLAYGROUND_ENABLED_ENGINES` (ví dụ `sqlite,postgres`), engine mặc định qua `PLAYGROUND_DEFAULT_ENGINE`, hoặc đường dẫn file qua `PLAYGROUND_ENGINES_FILE`.
-- Để bật thêm PostgreSQL 16 với Docker Compose:
+- Để bật thêm PostgreSQL 16 (không cần sửa `compose.yml`):
 
 ```sh
-docker compose --profile postgres build playground-postgres
-docker compose --profile postgres up -d --no-deps playground-postgres
+bash playground/build-sandboxes.sh sqlite postgres
 PLAYGROUND_ENABLED_ENGINES=sqlite,postgres docker compose up -d --no-deps playground-broker playground-service
 ```
 
