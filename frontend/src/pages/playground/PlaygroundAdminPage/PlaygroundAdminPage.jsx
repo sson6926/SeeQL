@@ -4,7 +4,6 @@ import {
     Box,
     Button,
     CircularProgress,
-    Divider,
     InputAdornment,
     Paper,
     Stack,
@@ -14,19 +13,16 @@ import {
     Typography
 } from "@mui/material";
 import {SearchOutlined, SettingsOutlined} from "@mui/icons-material";
-import {
-    PLAYGROUND_ADMIN_ACTIONS,
-    PLAYGROUND_FALLBACK_ENGINE
-} from "@constants/playgroundConstants.js";
+import {PLAYGROUND_FALLBACK_ENGINE} from "@constants/playgroundConstants.js";
 import {useAppSnackbar} from "@hooks/useAppSnackbar.js";
 import {useDocumentTitle} from "@hooks/useDocumentTitle.js";
 import {stopPlaygroundAdminSession} from "@services/playgroundService.js";
 import {StatusBadge} from "@ui/badge/StatusBadge.jsx";
 import {CardEmptyState} from "@ui/card/CardEmptyState.jsx";
-import {formatUnixDateTime} from "@utils/date/dateHelpers.js";
 import {lazyNamed} from "@utils/routing/lazyNamed.js";
 import {usePlaygroundMonitor} from "./usePlaygroundMonitor.js";
 import {AdminActionDialog} from "./components/AdminActionDialog.jsx";
+import {AuditLogTable} from "./components/AuditLogTable.jsx";
 import {PlaygroundSummaryStats} from "./components/PlaygroundSummaryStats.jsx";
 import {SessionRowItem} from "./components/SessionRowItem.jsx";
 
@@ -34,11 +30,6 @@ const DeleteConfirmDialog = lazyNamed(
     () => import("@ui/modal/DeleteConfirmDialog.jsx"),
     "DeleteConfirmDialog"
 );
-
-const formatLimitsText = (limits) => {
-    if (!limits) return "—";
-    return `${limits.ttl} phút · ${limits.capacity} phiên · ${limits.cpu}% CPU · ${limits.memory} MiB`;
-};
 
 export const PlaygroundAdminPage = () => {
     useDocumentTitle("Phiên Playground");
@@ -55,9 +46,9 @@ export const PlaygroundAdminPage = () => {
         [data]
     );
 
-    const getEngineName = (id) => {
-        return engineList.find((item) => item.id === id)?.displayName || id || engineList[0].displayName;
-    };
+    const getEngineName = (id) => (
+        engineList.find((item) => item.id === id)?.displayName || id || engineList[0].displayName
+    );
 
     const handleConfirmStop = async () => {
         if (!stopTarget) return;
@@ -125,7 +116,8 @@ export const PlaygroundAdminPage = () => {
                         </StatusBadge>
                         <Button
                             variant="outlined"
-                            startIcon={<SettingsOutlined />}
+                            size="small"
+                            startIcon={<SettingsOutlined sx={{fontSize: 17}} />}
                             disabled={isOffline}
                             onClick={() => setDialog({action: "settings"})}
                         >
@@ -152,13 +144,27 @@ export const PlaygroundAdminPage = () => {
                             alignItems: "center",
                             justifyContent: "space-between",
                             px: 2,
-                            py: 1,
-                            gap: 1.5
+                            gap: 1.5,
+                            borderBottom: "1px solid",
+                            borderColor: "divider"
                         }}
                     >
-                        <Tabs value={tab} onChange={(_, value) => setTab(value)}>
-                            <Tab label={`Phiên (${sessions.length})`} />
-                            <Tab label="Nhật ký quản trị" />
+                        <Tabs
+                            value={tab}
+                            onChange={(_, value) => setTab(value)}
+                            sx={{
+                                minHeight: 48,
+                                "& .MuiTab-root": {
+                                    textTransform: "none",
+                                    fontWeight: 600,
+                                    fontSize: "0.875rem",
+                                    minHeight: 48,
+                                    px: 2
+                                }
+                            }}
+                        >
+                            <Tab label={`Phiên đang hoạt động (${sessions.length})`} />
+                            <Tab label={`Nhật ký quản trị (${audit.length})`} />
                         </Tabs>
 
                         {tab === 0 && (
@@ -167,7 +173,7 @@ export const PlaygroundAdminPage = () => {
                                 placeholder="Tìm người dùng, tên hoặc mã phiên"
                                 value={search}
                                 onChange={(e) => setSearch(e.target.value)}
-                                sx={{width: {xs: "100%", sm: 300}}}
+                                sx={{width: {xs: "100%", sm: 300}, my: 0.75}}
                                 slotProps={{
                                     input: {
                                         startAdornment: (
@@ -180,8 +186,6 @@ export const PlaygroundAdminPage = () => {
                             />
                         )}
                     </Stack>
-
-                    <Divider />
 
                     {tab === 0 ? (
                         filteredSessions.length > 0 ? (
@@ -203,28 +207,7 @@ export const PlaygroundAdminPage = () => {
                             />
                         )
                     ) : audit.length > 0 ? (
-                        audit.map((entry, idx) => (
-                            <Box
-                                key={`${entry.at}-${idx}`}
-                                sx={{
-                                    p: 2,
-                                    borderBottom: "1px solid",
-                                    borderColor: "divider",
-                                    "&:last-child": {borderBottom: 0},
-                                    overflowWrap: "anywhere"
-                                }}
-                            >
-                                <Typography variant="subtitle2" sx={{fontWeight: 600}}>
-                                    {PLAYGROUND_ADMIN_ACTIONS[entry.action]} · {entry.actor} #{entry.actorId}
-                                </Typography>
-                                <Typography variant="body2" sx={{color: "text.secondary", mt: 0.25}}>
-                                    {formatUnixDateTime(entry.at)} ·{" "}
-                                    {entry.sid
-                                        ? `${entry.name} (#${entry.userId})${entry.engine ? ` · ${getEngineName(entry.engine)}` : ""} · ${entry.sid}`
-                                        : `${entry.engine ? `${getEngineName(entry.engine)} · ` : ""}${formatLimitsText(entry.limits)}`}
-                                </Typography>
-                            </Box>
-                        ))
+                        <AuditLogTable audit={audit} getEngineName={getEngineName} />
                     ) : (
                         <CardEmptyState message="Chưa có thao tác quản trị." />
                     )}
