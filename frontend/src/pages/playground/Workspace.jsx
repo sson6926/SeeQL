@@ -2,9 +2,10 @@ import {enqueueSnackbar} from "notistack";
 import {useEffect, useRef, useState} from "react";
 import {Link} from "react-router-dom";
 import Editor from "@monaco-editor/react";
-import {ArrowBack as ArrowLeft, Schedule as Clock3, Storage as Database, FileDownloadOutlined as Download, DescriptionOutlined as FileCode2, Key as KeyRound, PlayArrow as Play, Add as Plus, RestartAlt as RotateCcw, Stop as Square, TableChartOutlined as Table2, FileUploadOutlined as Upload, Close as X, ViewSidebarOutlined as PanelLeft, History} from "@mui/icons-material";
+import {ArrowBack as ArrowLeft, Schedule as Clock3, Storage as Database, FileDownloadOutlined as Download, DescriptionOutlined as FileCode2, Key as KeyRound, PlayArrow as Play, Add as Plus, RestartAlt as RotateCcw, Stop as Square, TableChartOutlined as Table2, FileUploadOutlined as Upload, Close as X, ViewSidebarOutlined as PanelLeft} from "@mui/icons-material";
 import {IconThemeToggle} from "@ui/navbar/sub-components/ThemeToggle.jsx";
 import {AccountTreeOutlined} from "@mui/icons-material";
+import {QueryHistory} from "./QueryHistory.jsx";
 import {SchemaDiagram} from "./SchemaDiagram.jsx";
 import {connect, download, examples} from "./playground";
 
@@ -94,6 +95,7 @@ export function Workspace({id, dark}) {
         let stopped = false, retry, attempts = 0;
         function reconnect() {
             if (stopped) return;
+            setHistory(items => items.map(item => item.pending ? {...item, pending: false, error: "Mất kết nối khi đang chạy."} : item));
             diagramRequest.current = null;
             setShowMap(false);
             setStatus("Đang kết nối lại…");
@@ -138,6 +140,9 @@ export function Workspace({id, dark}) {
                     } else if (event.type === "done" || event.type === "error") {
                         setBusy(false);
                         setStatus("Online");
+                        setHistory(items => items.map(item => item.pending
+                            ? {...item, pending: false, error: event.message, ms: event.ms}
+                            : item));
                         if (event.type === "done") setInfo(event);
                         else setError(event.message);
                     }
@@ -169,13 +174,16 @@ export function Workspace({id, dark}) {
             return setError("Dữ liệu gửi vượt quá 1 MB.");
         }
         socket.current.send(frame);
+        if (type === "execute") {
+            const entry = {sql: text, time: Date.now(), pending: true};
+            setHistory(items => [entry, ...items.filter(item => item.sql !== text)].slice(0, 15));
+        }
     }
     function run() {
         const instance = editor.current;
         const text = instance?.getModel()?.getValueInRange(instance.getSelection()) || sql;
         if (!text.trim()) return;
         if (new Blob([text]).size > 900000) return setError("SQL vượt quá 900 KB.");
-        setHistory(prev => [text, ...prev.filter(x => x !== text)].slice(0, 15));
         send("execute", text);
     }
     function openDiagram() {
@@ -283,10 +291,7 @@ export function Workspace({id, dark}) {
                         add(await file.text());
                     }}/>
                     <button onClick={() => upload.current.click()} title="Mở tệp SQL"><Upload sx={{fontSize: 16}}/><span>Mở .sql</span></button>
-                    <History sx={{fontSize: 16}}/><select aria-label="Lịch sử" value="" onChange={e => add(history[e.target.value])}>
-                        <option value="" disabled>Lịch sử</option>
-                        {history.map((text, i) => <option key={i} value={i}>{text.slice(0, 64)}</option>)}
-                    </select>
+                    <QueryHistory items={history} dark={dark} onOpen={add}/>
                     <span className="pg-spacer"/>
                     {busy && !diagram?.loading ? <button className="pg-stop" onClick={() => send("cancel")}><Square sx={{fontSize: 14}}/>Dừng</button> :
                         <button className="pg-run" disabled={busy} onClick={run}><Play sx={{fontSize: 15}} fill="currentColor"/>Chạy SQL <kbd>Ctrl ↵</kbd></button>}
