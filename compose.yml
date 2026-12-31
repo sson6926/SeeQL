@@ -307,20 +307,20 @@ services:
   # ==========================================
   playground-sandbox:
     image: seeql-playground-sandbox:local
-    build: ./playground-sandbox
+    build: ./playground/sandboxes/sqlite
     network_mode: none
     command: ["check"]
 
   playground-postgres:
     image: seeql-playground-postgres:local
-    build: ./playground-sandbox-postgres
+    build: ./playground/sandboxes/postgres
     profiles: ["postgres"]
     network_mode: none
     command: ["check"]
 
   playground-broker:
     image: seeql-playground-service:local
-    build: ./playground-service
+    build: ./playground/service
     user: "0:0"
     network_mode: none
     command: ["uvicorn", "broker:app", "--uds", "/ipc/control.sock"]
@@ -338,7 +338,7 @@ services:
 
   playground-service:
     image: seeql-playground-service:local
-    build: ./playground-service
+    build: ./playground/service
     environment:
       REDIS_URL: redis://:redis@redis:6379/0
       BACKEND_URL: http://backend:8080

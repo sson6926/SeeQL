@@ -28,9 +28,9 @@ VITE_BACKEND_TARGET=http://127.0.0.1:18081 npm run dev -- --host 127.0.0.1
 
 ## Cấu hình đa hệ quản trị (engines.json)
 
-Danh sách engine, giới hạn tài nguyên mặc định/biên (`limits`, `limitsBounds`), cấu hình container (`runtime`: `image`, `cmd`, `user`, `pidsLimit`, `tmpfs`, `startupTimeoutSec`) và capability (`export`, `diagram`, `reset`, `cancel`) được khai báo tập trung tại `playground-service/engines.json`.
+Danh sách engine, giới hạn tài nguyên mặc định/biên (`limits`, `limitsBounds`), cấu hình container (`runtime`: `image`, `cmd`, `user`, `pidsLimit`, `tmpfs`, `startupTimeoutSec`) và capability (`export`, `diagram`, `reset`, `cancel`) được khai báo tập trung tại `playground/service/engines.json`.
 
-- Mặc định chỉ bật `sqlite`; `postgres` (đã có sandbox tại `playground-sandbox-postgres/`) và `mysql` (khung cấu hình) mặc định đặt `enabled: false`.
+- Mặc định chỉ bật `sqlite`; `postgres` (đã có sandbox tại `playground/sandboxes/postgres/`) và `mysql` (khung cấu hình) mặc định đặt `enabled: false`.
 - Có thể ghi đè danh sách engine bật qua biến môi trường `PLAYGROUND_ENABLED_ENGINES` (ví dụ `sqlite,postgres`), engine mặc định qua `PLAYGROUND_DEFAULT_ENGINE`, hoặc đường dẫn file qua `PLAYGROUND_ENGINES_FILE`.
 - Để bật thêm PostgreSQL 16 với Docker Compose:
 
@@ -48,7 +48,7 @@ PLAYGROUND_ENABLED_ENGINES=sqlite,postgres docker compose up -d --no-deps playgr
 Chạy tests/smoke.py trong môi trường có httpx và websockets. Dùng tài khoản thử không có phiên hoạt động, đặt TEST_TOKEN và tùy chọn OTHER_TOKEN của tài khoản thứ hai trong môi trường. PLAYGROUND_URL mặc định là http://localhost:8000 trong container, hoặc dùng http://127.0.0.1:18083 từ host.
 
 ```sh
-docker compose exec -T -e TEST_TOKEN -e OTHER_TOKEN playground-service python - < playground-service/tests/smoke.py
+docker compose exec -T -e TEST_TOKEN -e OTHER_TOKEN playground-service python - < playground/service/tests/smoke.py
 ```
 
 ## Quản trị
@@ -64,7 +64,7 @@ Chạy tests/admin.py trên stack thử nghiệm riêng, trống, với TEST_TOK
 Trên máy thử có Docker và hai image Playground đã build từ mã cần đo, chạy từ thư mục gốc dự án.
 
 ```sh
-bash playground-service/tests/load.sh
+bash playground/service/tests/load.sh
 ```
 
 Script tạo network nội bộ, Redis, broker và volume riêng. Các phiên dùng image seeql-playground-sandbox:local. Broker cần Docker socket. Script không mở cổng, dùng tài khoản giả lập và gọi thẳng Playground Service. Khi thoát, script xóa tài nguyên của lượt thử. Nên chạy trên máy thử vì vẫn dùng chung CPU, RAM và Docker daemon của host.
