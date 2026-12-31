@@ -111,3 +111,41 @@ export const resetPlaygroundAdminDatasets = async () => {
     const {data} = await v1HttpClient.post(PLAYGROUND_ENDPOINTS.ADMIN_DATASETS_RESET);
     return data;
 };
+
+export const getPlaygroundAdminAudit = async ({page = 1, size = 20, action = ""} = {}) => {
+    const params = {page, size};
+    if (action) params.action = action;
+    const {data} = await v1HttpClient.get(PLAYGROUND_ENDPOINTS.ADMIN_AUDIT, {params});
+    return data;
+};
+
+export const getPlaygroundAdminHistory = async ({page = 1, size = 20, engine = "", dataset = "", status = ""} = {}) => {
+    const params = {page, size};
+    if (engine) params.engine = engine;
+    if (dataset) params.dataset = dataset;
+    if (status) params.status = status;
+    const {data} = await v1HttpClient.get(PLAYGROUND_ENDPOINTS.ADMIN_HISTORY, {params});
+    return data;
+};
+
+export const getPlaygroundSavedQueries = async ({dataset = "", engine = ""} = {}) => {
+    const params = {};
+    if (dataset) params.dataset = dataset;
+    if (engine) params.engine = engine;
+    const {data} = await v1HttpClient.get(PLAYGROUND_ENDPOINTS.SAVED_QUERIES, {params});
+    return data;
+};
+
+export const createPlaygroundSavedQuery = async (payload) => {
+    const {data} = await v1HttpClient.post(PLAYGROUND_ENDPOINTS.SAVED_QUERIES, payload);
+    return data;
+};
+
+export const updatePlaygroundSavedQuery = async (id, payload) => {
+    const {data} = await v1HttpClient.put(PLAYGROUND_ENDPOINTS.SAVED_QUERY_DETAIL(id), payload);
+    return data;
+};
+
+export const deletePlaygroundSavedQuery = async (id) => {
+    await v1HttpClient.delete(PLAYGROUND_ENDPOINTS.SAVED_QUERY_DETAIL(id));
+};

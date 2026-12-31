@@ -20,6 +20,7 @@ import {MonacoCodeEditor} from "@ui/editor/code/MonacoCodeEditor.jsx";
 import {lazyNamed} from "@utils/routing/lazyNamed.js";
 import {usePlaygroundSession} from "./usePlaygroundSession.js";
 import {QueryHistoryDrawer} from "./components/QueryHistoryDrawer.jsx";
+import {SavedQueriesDrawer} from "./components/SavedQueriesDrawer.jsx";
 import {SchemaSidebar} from "./components/SchemaSidebar.jsx";
 import {WorkspaceHeader} from "./components/WorkspaceHeader.jsx";
 import {WorkspaceOutputPanel} from "./components/WorkspaceOutputPanel.jsx";
@@ -478,6 +479,13 @@ export const PlaygroundWorkspace = ({id}) => {
                         </Tooltip>
 
                         <QueryHistoryDrawer items={history} onOpen={addTab} />
+
+                        <SavedQueriesDrawer
+                            currentSql={sql}
+                            engineId={session?.engine}
+                            datasetKey={session?.dataset}
+                            onOpen={addTab}
+                        />
 
                         <Box sx={{flex: 1}} />
 

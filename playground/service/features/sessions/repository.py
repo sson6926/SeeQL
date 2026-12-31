@@ -86,3 +86,19 @@ class SessionRepository:
 
     async def consume_ticket(self, token: str, *, namespace: str = "ticket") -> str | None:
         return await self.redis.getdel(f"{REDIS_PREFIX}{namespace}:{token}")
+
+    async def increment_query_count(self, sid: str, *, ttl_sec: int = 86400) -> None:
+        key = f"{REDIS_PREFIX}qcount:{sid}"
+        try:
+            await self.redis.incr(key)
+            await self.redis.expire(key, ttl_sec)
+        except Exception:
+            pass
+
+    async def pop_query_count(self, sid: str) -> int:
+        key = f"{REDIS_PREFIX}qcount:{sid}"
+        try:
+            raw = await self.redis.getdel(key)
+            return int(raw) if raw else 0
+        except Exception:
+            return 0

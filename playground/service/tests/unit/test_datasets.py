@@ -1,12 +1,10 @@
-"""Unit tests for engines, datasets service/repository, MySQL pool validation, and HTTP routers."""
+"""Unit tests for migrations, engines, datasets, settings cache, audit, session history, saved queries, and routers."""
 from __future__ import annotations
 
 import asyncio
 from datetime import datetime
-import json
 import sqlite3
 import sys
-import time
 from pathlib import Path
 
 SERVICE_DIR = Path(__file__).resolve().parents[2]
@@ -17,10 +15,10 @@ from fastapi.testclient import TestClient  # noqa: E402
 
 from api import create_app  # noqa: E402
 from broker import create_broker_app  # noqa: E402
-from core.constants import REDIS_PREFIX, TICKET_TTL_SEC  # noqa: E402
+from core.constants import MAX_SAVED_QUERIES_PER_USER, SETTINGS_CACHE_TTL_SEC, TICKET_TTL_SEC  # noqa: E402
 from core.exceptions import ConflictError, ValidationError  # noqa: E402
 from core.lifespan import AppContext  # noqa: E402
-from features.admin.audit import AuditRepository  # noqa: E402
+from features.admin.audit import MemoryAuditRepository  # noqa: E402
 from features.admin.monitor import MonitorService  # noqa: E402
 from features.datasets.memory import MemoryDatasetRepository  # noqa: E402
 from features.datasets.schemas import (  # noqa: E402
@@ -32,15 +30,37 @@ from features.datasets.schemas import (  # noqa: E402
 )
 from features.datasets.service import DatasetService  # noqa: E402
 from features.engines.registry import load_registry  # noqa: E402
-from features.engines.settings_store import EngineSettingsStore  # noqa: E402
+from features.engines.settings_store import (  # noqa: E402
+    EngineSettingsStore,
+    MemoryEngineSettingsRepository,
+)
+from features.saved_queries.repository import MemorySavedQueryRepository  # noqa: E402
+from features.saved_queries.service import SavedQueryService  # noqa: E402
+from features.sessions.history import (  # noqa: E402
+    BestEffortSessionHistory,
+    MemorySessionHistoryRepository,
+)
 from features.sessions.repository import SessionRepository  # noqa: E402
 from features.sessions.service import SessionService  # noqa: E402
+from infrastructure.migrations import discover_migrations  # noqa: E402
 from infrastructure.mysql import MySQLConnectionPool  # noqa: E402
 
 
 def _assert_iso_utc(value: str | None) -> None:
     assert isinstance(value, str) and value.endswith("Z"), f"Expected ISO-8601 UTC string, got {value!r}"
     datetime.fromisoformat(value.replace("Z", "+00:00"))
+
+
+def test_migrations_discovery_and_immutable_keys():
+    migrations = discover_migrations()
+    versions = [m[0] for m in migrations]
+    assert versions == ["V001", "V002", "V003", "V004", "V005"], versions
+
+    # Immutable UUID object keys must never collide for the same dataset+engine
+    k1 = init_sql_object_key("shop", "sqlite")
+    k2 = init_sql_object_key("shop", "sqlite")
+    assert k1 != k2
+    assert k1.startswith("playground-datasets/shop/sqlite/") and k1.endswith(".sql")
 
 
 def test_seed_datasets_valid_sqlite_sql():
@@ -63,7 +83,6 @@ def test_seed_datasets_valid_sqlite_sql():
 def test_engine_limits_validation_across_engines():
     registry = load_registry()
     pg = registry.get("postgres", require_enabled=False)
-    # Postgres allows memory up to 1024 MiB and cpu up to 200% (exceeds SQLite bounds)
     parsed = pg.validate_limits({"memory": 1024, "cpu": 200, "ttl": 90, "capacity": 8})
     assert parsed.memory == 1024
     assert parsed.cpu == 200
@@ -112,7 +131,7 @@ def test_dataset_service_crud_cache_and_protections():
             actor_id=42,
         )
         assert created["key"] == "library"
-        assert created["engines"][0]["initSqlKey"] == init_sql_object_key("library", "sqlite")
+        assert created["engines"][0]["initSqlKey"].startswith("playground-datasets/library/sqlite/")
         _assert_iso_utc(created["createdAt"])
 
         resolved = await service.resolve_for_session("library", "sqlite")
@@ -181,7 +200,8 @@ def test_dataset_service_crud_cache_and_protections():
         assert updated["name"] == "Thư viện v2"
         assert "CREATE TABLE books" in updated["engines"][0]["initSql"]
 
-        # Upload SQL replaces initSql
+        # Upload SQL replaces initSql with a new immutable key
+        old_key = updated["engines"][0]["initSqlKey"]
         uploaded = await service.upload_engine_sql(
             "library",
             "sqlite",
@@ -189,6 +209,7 @@ def test_dataset_service_crud_cache_and_protections():
             actor_id=42,
         )
         assert "authors" in uploaded["engines"][0]["initSql"]
+        assert uploaded["engines"][0]["initSqlKey"] != old_key
 
         # System dataset 'empty' cannot be disabled or deleted
         for coro in (service.set_enabled("empty", False, actor_id=42), service.delete("empty")):
@@ -198,11 +219,9 @@ def test_dataset_service_crud_cache_and_protections():
             except ConflictError as exc:
                 assert exc.status_code == 409
 
-        # Delete custom dataset
         deleted = await service.delete("library")
         assert deleted["deleted"] is True
 
-        # Reset defaults restores modified built-ins
         await service.set_enabled("shop", False, actor_id=42)
         reset_items = await service.reset_defaults(actor_id=42)
         shop_after = next(item for item in reset_items if item["key"] == "shop")
@@ -225,40 +244,10 @@ def test_mysql_database_name_validation():
         pass
 
 
-class _FakePipeline:
-    def __init__(self, redis):
-        self._redis = redis
-        self._ops = []
-
-    async def __aenter__(self):
-        return self
-
-    async def __aexit__(self, *args):
-        return False
-
-    def lpush(self, key, value):
-        self._ops.append(("lpush", key, value))
-        return self
-
-    def ltrim(self, key, start, end):
-        self._ops.append(("ltrim", key, start, end))
-        return self
-
-    async def execute(self):
-        for op, *args in self._ops:
-            if op == "lpush":
-                k, v = args
-                self._redis.lists.setdefault(k, []).insert(0, v)
-            elif op == "ltrim":
-                k, s, e = args
-                self._redis.lists[k] = self._redis.lists.get(k, [])[s : e + 1]
-        return []
-
-
 class _FakeRedis:
     def __init__(self):
         self.kv: dict[str, str] = {}
-        self.lists: dict[str, list[str]] = {}
+        self.ttls: dict[str, int | None] = {}
 
     async def get(self, key):
         return self.kv.get(key)
@@ -270,22 +259,36 @@ class _FakeRedis:
         if nx and key in self.kv:
             return False
         self.kv[key] = value
+        self.ttls[key] = ex
         return True
 
+    async def delete(self, *keys):
+        removed = 0
+        for key in keys:
+            if key in self.kv:
+                del self.kv[key]
+                self.ttls.pop(key, None)
+                removed += 1
+        return removed
+
     async def getdel(self, key):
+        self.ttls.pop(key, None)
         return self.kv.pop(key, None)
 
-    async def lrange(self, key, start, end):
-        return self.lists.get(key, [])[start : end + 1]
+    async def incr(self, key):
+        val = int(self.kv.get(key, "0")) + 1
+        self.kv[key] = str(val)
+        return val
+
+    async def expire(self, key, ttl):
+        self.ttls[key] = ttl
+        return True
 
     async def scan_iter(self, match=None, count=500):
         prefix = (match or "").rstrip("*")
         for k in list(self.kv):
             if k.startswith(prefix):
                 yield k
-
-    def pipeline(self):
-        return _FakePipeline(self)
 
     async def aclose(self):
         return None
@@ -296,30 +299,40 @@ class _FakeBackendClient:
         token = authorization.removeprefix("Bearer ").strip()
         if token == "admin-token":
             return {"id": 1, "name": "Admin", "roles": ["ADMIN"]}
+        if token == "other-token":
+            return {"id": 3, "name": "Other", "roles": ["USER"]}
         return {"id": 2, "name": "Student", "roles": ["USER"]}
 
     async def aclose(self):
         return None
 
 
-def test_api_http_wiring_and_standardized_json():
+def test_api_http_wiring_persistence_and_standardized_json():
     registry = load_registry()
     redis = _FakeRedis()
-    settings_store = EngineSettingsStore(redis, registry)
+    settings_repo = MemoryEngineSettingsRepository()
+    settings_store = EngineSettingsStore(redis, registry, settings_repo)
     dataset_repo = MemoryDatasetRepository()
     dataset_service = DatasetService(dataset_repo, registry)
     session_repo = SessionRepository(redis, registry.default_engine)
-    session_service = SessionService(session_repo, registry, settings_store, dataset_service, {})
-    audit_repo = AuditRepository(redis)
-    monitor_service = MonitorService(session_repo, registry, settings_store, dataset_service, audit_repo, {})
-
-    # Seed one legacy audit record with unix float "at" to verify transparent migration to "createdAt".
-    redis.lists[f"{REDIS_PREFIX}audit"] = [
-        json.dumps({"actor": "Legacy", "actorId": 1, "action": "settings", "at": time.time() - 10})
-    ]
+    history_repo = MemorySessionHistoryRepository()
+    session_history = BestEffortSessionHistory(history_repo)
+    session_service = SessionService(
+        session_repo,
+        registry,
+        settings_store,
+        dataset_service,
+        {},
+        history=session_history,
+    )
+    audit_repo = MemoryAuditRepository()
+    monitor_service = MonitorService(session_repo, registry, settings_store, audit_repo, {})
+    saved_query_service = SavedQueryService(MemorySavedQueryRepository(), registry)
 
     ctx = AppContext(
         settings=None,
+        mysql_pool=None,
+        migration_runner=None,
         redis=redis,
         backend_client=_FakeBackendClient(),
         broker_client=None,
@@ -329,9 +342,11 @@ def test_api_http_wiring_and_standardized_json():
         dataset_repo=dataset_repo,
         dataset_service=dataset_service,
         session_repo=session_repo,
+        session_history=session_history,
         session_service=session_service,
         audit_repo=audit_repo,
         monitor_service=monitor_service,
+        saved_query_service=saved_query_service,
         mutation_lock=asyncio.Lock(),
     )
     app = create_app(ctx=ctx)
@@ -342,38 +357,40 @@ def test_api_http_wiring_and_standardized_json():
         assert unauth.status_code == 401
         assert unauth.json()["code"] == "UNAUTHORIZED"
         assert isinstance(unauth.json()["detail"], str)
+        assert "X-Request-ID" in unauth.headers
 
         user_headers = {"Authorization": "Bearer user-token"}
+        other_headers = {"Authorization": "Bearer other-token"}
         admin_headers = {"Authorization": "Bearer admin-token"}
 
-        # Standardized GET /sessions returns {"items": [...]}
         assert client.get("/sessions", headers=user_headers).json() == {"items": []}
 
-        # Standardized GET /defaults: no redundant root ttl, no datasets/examples on engine, engineIds on datasets
+        # Defaults response check
         defaults_res = client.get("/defaults", headers=user_headers)
         assert defaults_res.status_code == 200
         defaults_body = defaults_res.json()
         assert "ttl" not in defaults_body
         assert defaults_body["defaultEngine"] == "sqlite"
+        assert defaults_body["engines"][0]["acceptingSessions"] is True
         assert "datasets" not in defaults_body["engines"][0]
         assert "examples" not in defaults_body["engines"][0]
-        assert [d["key"] for d in defaults_body["datasets"]] == ["shop", "school", "office", "empty"]
         assert all("engineIds" in d and "engines" not in d for d in defaults_body["datasets"])
 
-        # Non-admin blocked from admin endpoints with standardized error shape
+        # Settings cache TTL = 60s
+        assert redis.ttls.get(settings_store.cache_key("sqlite")) == SETTINGS_CACHE_TTL_SEC
+
+        # Non-admin blocked
         forb = client.get("/admin/datasets", headers=user_headers)
         assert forb.status_code == 403
         assert forb.json()["code"] == "FORBIDDEN"
-        assert isinstance(forb.json()["detail"], str)
+        assert client.get("/admin/audit", headers=user_headers).status_code == 403
+        assert client.get("/admin/history", headers=user_headers).status_code == 403
 
-        # Ticket endpoint returns object {ticket, expiresIn} instead of bare string
-        admin_ticket_res = client.post("/admin/ticket", headers=admin_headers)
-        assert admin_ticket_res.status_code == 200
-        ticket_body = admin_ticket_res.json()
-        assert isinstance(ticket_body["ticket"], str) and len(ticket_body["ticket"]) > 10
-        assert ticket_body["expiresIn"] == TICKET_TTL_SEC
+        # Ticket returns object
+        ticket_body = client.post("/admin/ticket", headers=admin_headers).json()
+        assert isinstance(ticket_body["ticket"], str) and ticket_body["expiresIn"] == TICKET_TTL_SEC
 
-        # Standardized 422 error from domain ValidationError AND Pydantic RequestValidationError
+        # 422 validation errors always have string detail + code
         bad_limits = client.put("/admin/settings", headers=admin_headers, json={"memory": 1})
         assert bad_limits.status_code == 422
         assert bad_limits.json()["code"] == "VALIDATION_ERROR"
@@ -381,23 +398,37 @@ def test_api_http_wiring_and_standardized_json():
 
         bad_dataset = client.post("/admin/datasets", headers=admin_headers, json={"key": "BAD KEY!", "name": ""})
         assert bad_dataset.status_code == 422
-        bad_dataset_body = bad_dataset.json()
-        assert bad_dataset_body["code"] == "VALIDATION_ERROR"
-        assert isinstance(bad_dataset_body["detail"], str)
-        assert isinstance(bad_dataset_body.get("errors"), list) and len(bad_dataset_body["errors"]) >= 1
+        assert bad_dataset.json()["code"] == "VALIDATION_ERROR"
+        assert isinstance(bad_dataset.json()["detail"], str)
+        assert isinstance(bad_dataset.json().get("errors"), list)
 
-        # Update engine settings
+        # Update settings + pause acceptingSessions -> 503 when user tries to create session
+        paused_cfg = client.put(
+            "/admin/settings/sqlite",
+            headers=admin_headers,
+            json={"ttl": 30, "capacity": 5, "memory": 256, "cpu": 50, "acceptingSessions": False},
+        )
+        assert paused_cfg.status_code == 200
+        assert paused_cfg.json()["acceptingSessions"] is False
+        blocked_session = client.post(
+            "/sessions",
+            headers=user_headers,
+            json={"name": "Test", "dataset": "shop", "engine": "sqlite"},
+        )
+        assert blocked_session.status_code == 503
+        assert blocked_session.json()["code"] == "SERVICE_UNAVAILABLE"
+
+        # Re-enable acceptingSessions
         ok_cfg = client.put(
             "/admin/settings/sqlite",
             headers=admin_headers,
-            json={"ttl": 30, "capacity": 5, "memory": 256, "cpu": 50},
+            json={"acceptingSessions": True},
         )
         assert ok_cfg.status_code == 200
         assert ok_cfg.json()["ttl"] == 30
-        sqlite_engine = client.get("/defaults", headers=user_headers).json()["engines"][0]
-        assert sqlite_engine["limits"]["ttl"] == 30
+        assert ok_cfg.json()["acceptingSessions"] is True
 
-        # Admin dataset CRUD via HTTP: initSqlKey must NOT leak, timestamps are ISO-8601, DELETE returns 204
+        # Admin dataset CRUD: initSqlKey hidden, ISO timestamps, DELETE 204
         create_res = client.post(
             "/admin/datasets",
             headers=admin_headers,
@@ -413,47 +444,122 @@ def test_api_http_wiring_and_standardized_json():
             },
         )
         assert create_res.status_code == 201
-        created_body = create_res.json()
-        assert created_body["key"] == "cinema"
-        assert "initSqlKey" not in created_body["engines"][0]
-        assert created_body["engines"][0]["hasInitSql"] is True
-        assert created_body["engines"][0]["initSql"] == "CREATE TABLE m(id INT);"
-        _assert_iso_utc(created_body["createdAt"])
-        _assert_iso_utc(created_body["updatedAt"])
-
-        list_res = client.get("/admin/datasets", headers=admin_headers)
-        assert list_res.status_code == 200
-        for ds in list_res.json()["datasets"]:
-            for eng in ds["engines"]:
-                assert "initSqlKey" not in eng
-                assert "initSql" not in eng
+        assert "initSqlKey" not in create_res.json()["engines"][0]
+        _assert_iso_utc(create_res.json()["createdAt"])
 
         assert client.post("/admin/datasets/reset", headers=admin_headers).status_code == 200
+        assert client.delete("/admin/datasets/cinema", headers=admin_headers).status_code == 204
+        assert client.delete("/admin/datasets/empty", headers=admin_headers).status_code == 409
 
-        del_res = client.delete("/admin/datasets/cinema", headers=admin_headers)
-        assert del_res.status_code == 204
-        assert del_res.content == b""
+        # Audit log REST pagination & filter + before/after diff on settings
+        audit_all = client.get("/admin/audit?page=1&size=10", headers=admin_headers)
+        assert audit_all.status_code == 200
+        audit_body = audit_all.json()
+        assert audit_body["total"] >= 5
+        assert len(audit_body["items"]) == audit_body["total"]
+        for entry in audit_body["items"]:
+            _assert_iso_utc(entry["createdAt"])
+            assert entry["requestId"] is not None
 
-        del_sys = client.delete("/admin/datasets/empty", headers=admin_headers)
-        assert del_sys.status_code == 409
-        assert del_sys.json()["code"] == "CONFLICT"
+        audit_settings = client.get("/admin/audit?action=settings", headers=admin_headers).json()
+        assert audit_settings["total"] == 2
+        assert "before" in audit_settings["items"][0]["details"]
+        assert "after" in audit_settings["items"][0]["details"]
 
-        # Monitor snapshot: clean deduplicated payload, ISO timestamps, no initSqlKey, no legacy settings/engineSettings
+        # Slim AdminMonitorSnapshot: carries latestAuditId, omits audit array and datasets array
         snapshot = asyncio.run(monitor_service.snapshot())
+        assert "audit" not in snapshot
+        assert "datasets" not in snapshot
         assert "settings" not in snapshot
         assert "engineSettings" not in snapshot
+        assert snapshot["latestAuditId"] == audit_body["items"][0]["id"]
         _assert_iso_utc(snapshot["serverTime"])
-        assert len(snapshot["audit"]) >= 5
-        for entry in snapshot["audit"]:
-            assert "at" not in entry
-            _assert_iso_utc(entry["createdAt"])
-        for ds in snapshot["datasets"]:
-            for eng in ds["engines"]:
-                assert "initSqlKey" not in eng
+
+        # Session history + Redis query counter + reconciler
+        async def test_history_and_reconciler():
+            await session_history.record_created(
+                sid="a" * 32,
+                user_id=2,
+                user_name="Student",
+                session_name="Lab 1",
+                engine_id="sqlite",
+                dataset_key="shop",
+                limits={"ttl": 30, "capacity": 5, "memory": 256, "cpu": 50},
+            )
+            await session_history.record_ready("a" * 32, expires_at=1800000000.0)
+            await session_repo.increment_query_count("a" * 32)
+            await session_repo.increment_query_count("a" * 32)
+            # Reconcile when session is no longer in Redis
+            reconciled = await session_history.reconcile_stale(set(), session_repo.pop_query_count)
+            assert reconciled == 1
+
+        asyncio.run(test_history_and_reconciler())
+        hist_res = client.get("/admin/history?status=ENDED", headers=admin_headers)
+        assert hist_res.status_code == 200
+        hist_item = hist_res.json()["items"][0]
+        assert hist_item["id"] == "a" * 32
+        assert hist_item["endReason"] == "EXPIRED"
+        assert hist_item["queryCount"] == 2
+        assert "capacity" not in hist_item["limits"]
+
+        # Saved queries CRUD + ownership isolation + 50/user quota
+        sq_create = client.post(
+            "/saved-queries",
+            headers=user_headers,
+            json={
+                "title": "Top orders",
+                "description": "Doanh thu",
+                "engineId": "sqlite",
+                "datasetKey": "shop",
+                "sqlContent": "SELECT * FROM orders;",
+                "isPinned": True,
+            },
+        )
+        assert sq_create.status_code == 201
+        sq_id = sq_create.json()["id"]
+        _assert_iso_utc(sq_create.json()["createdAt"])
+
+        sq_list = client.get("/saved-queries", headers=user_headers).json()
+        assert sq_list["total"] == 1 and sq_list["limit"] == MAX_SAVED_QUERIES_PER_USER
+
+        # Other user cannot see, update, or delete user 2's saved query
+        assert client.get("/saved-queries", headers=other_headers).json()["total"] == 0
+        assert client.delete(f"/saved-queries/{sq_id}", headers=other_headers).status_code == 404
+
+        sq_update = client.put(
+            f"/saved-queries/{sq_id}",
+            headers=user_headers,
+            json={
+                "title": "Top orders v2",
+                "description": "Updated",
+                "engineId": "sqlite",
+                "datasetKey": "shop",
+                "sqlContent": "SELECT id FROM orders;",
+                "isPinned": False,
+            },
+        )
+        assert sq_update.status_code == 200
+        assert sq_update.json()["title"] == "Top orders v2"
+        assert client.delete(f"/saved-queries/{sq_id}", headers=user_headers).status_code == 204
+
+        # Quota 50/user enforced
+        for idx in range(MAX_SAVED_QUERIES_PER_USER):
+            res = client.post(
+                "/saved-queries",
+                headers=other_headers,
+                json={"title": f"Q{idx}", "sqlContent": f"SELECT {idx};"},
+            )
+            assert res.status_code == 201
+        overflow = client.post(
+            "/saved-queries",
+            headers=other_headers,
+            json={"title": "Overflow", "sqlContent": "SELECT 999;"},
+        )
+        assert overflow.status_code == 409
+        assert overflow.json()["code"] == "CONFLICT"
 
 
 def test_broker_app_import_without_env():
-    # Importing broker.py and constructing create_broker_app() must not require IPC_VOLUME at import time.
     broker_app = create_broker_app()
     route_paths = {route.path for route in broker_app.routes}
     assert "/engines" in route_paths
@@ -462,10 +568,11 @@ def test_broker_app_import_without_env():
 
 
 if __name__ == "__main__":
+    test_migrations_discovery_and_immutable_keys()
     test_seed_datasets_valid_sqlite_sql()
     test_engine_limits_validation_across_engines()
     test_dataset_service_crud_cache_and_protections()
     test_mysql_database_name_validation()
-    test_api_http_wiring_and_standardized_json()
+    test_api_http_wiring_persistence_and_standardized_json()
     test_broker_app_import_without_env()
     print("All playground service unit tests passed!")

@@ -1,4 +1,5 @@
 import {
+    Alert,
     Button,
     Dialog,
     DialogActions,
@@ -115,6 +116,12 @@ export const CreateSessionDialog = ({
                         {selectedEngine.displayName} · {selectedEngine.diskMb ?? 50} MB · Tự xóa sau{" "}
                         {selectedEngine.limits?.ttl ?? ttl} phút
                     </Typography>
+
+                    {selectedEngine.acceptingSessions === false && (
+                        <Alert severity="warning" sx={{borderRadius: 1.5}}>
+                            {selectedEngine.displayName} hiện đang tạm ngưng tạo phiên mới để bảo trì.
+                        </Alert>
+                    )}
                 </Stack>
             </DialogContent>
 
@@ -125,7 +132,7 @@ export const CreateSessionDialog = ({
                 <Button
                     type="submit"
                     variant="contained"
-                    disabled={!form.name.trim() || isBusy}
+                    disabled={!form.name.trim() || isBusy || selectedEngine.acceptingSessions === false}
                 >
                     {isBusy ? "Đang khởi tạo…" : "Khởi tạo"}
                 </Button>

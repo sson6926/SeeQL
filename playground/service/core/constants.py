@@ -7,6 +7,7 @@ from pathlib import Path
 SERVICE_ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_ENGINES_CONFIG_PATH = SERVICE_ROOT / "config" / "engines.json"
 DEFAULT_DATASETS_SEED_PATH = SERVICE_ROOT / "config" / "datasets.json"
+MIGRATIONS_DIR = SERVICE_ROOT / "migrations"
 
 REDIS_PREFIX = "seeql:playground:"
 MINIO_DATASET_PREFIX = "playground-datasets"
@@ -30,6 +31,8 @@ ALLOWED_COLORS = frozenset({"primary", "secondary", "success", "warning", "error
 
 MAX_INIT_SQL_BYTES = 5 * 1024 * 1024  # 5 MiB
 MAX_EXAMPLE_SQL_BYTES = 32 * 1024  # 32 KiB
+MAX_SAVED_QUERY_SQL_BYTES = 128 * 1024  # 128 KiB
+MAX_SAVED_QUERIES_PER_USER = 50
 
 BROKER_CONTROL_SOCKET = "/ipc/control.sock"
 IPC_ROOT = Path("/ipc")
@@ -47,3 +50,5 @@ ADMIN_WS_REAUTH_SEC = 60
 ADMIN_WS_POLL_SEC = 3
 USAGE_CACHE_TTL_SEC = 5
 DATASET_CACHE_TTL_SEC = 30
+SETTINGS_CACHE_TTL_SEC = 60
+SESSION_RECONCILE_INTERVAL_SEC = 60

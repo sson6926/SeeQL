@@ -16,6 +16,20 @@ class Limits(BaseModel):
     cpu: int = Field(default=25, ge=1)
 
 
+class EngineSettingState(Limits):
+    """Persisted engine runtime settings including maintenance pause toggle."""
+
+    acceptingSessions: bool = True
+
+    def to_limits(self) -> Limits:
+        return Limits(
+            ttl=self.ttl,
+            capacity=self.capacity,
+            memory=self.memory,
+            cpu=self.cpu,
+        )
+
+
 class LimitsBounds(BaseModel):
     ttl: tuple[int, int] = (5, 240)
     capacity: tuple[int, int] = (1, 50)
@@ -71,6 +85,7 @@ class PublicEngineResponse(BaseModel):
     id: str
     displayName: str
     enabled: bool
+    acceptingSessions: bool = True
     mode: Literal["container", "shared_server"]
     quoteChar: Literal['"', "`"]
     exportFormat: Literal["db", "sql"]
@@ -104,12 +119,27 @@ class EngineSpec(BaseModel):
     def default_limits(self) -> Limits:
         return Limits.model_validate(self.limits)
 
+    def default_setting_state(self) -> EngineSettingState:
+        return EngineSettingState(**self.limits, acceptingSessions=True)
+
     def validate_limits(self, payload: dict | str | None) -> Limits:
         if payload is None or payload == "":
             return self.default_limits()
         data = json.loads(payload) if isinstance(payload, str) else dict(payload)
         merged = {**self.limits, **{k: v for k, v in data.items() if v is not None}}
         return self.limitsBounds.validate_limits(merged)
+
+    def validate_setting_state(self, payload: dict | str | None) -> EngineSettingState:
+        if payload is None or payload == "":
+            return self.default_setting_state()
+        data = json.loads(payload) if isinstance(payload, str) else dict(payload)
+        limits = self.validate_limits(data)
+        accepting = data.get("acceptingSessions")
+        if accepting is None:
+            accepting = True
+        elif not isinstance(accepting, bool):
+            raise ValueError("acceptingSessions phải là kiểu boolean.")
+        return EngineSettingState(**limits.model_dump(), acceptingSessions=accepting)
 
     def render_cmd(self, dataset: str, limits: Limits) -> list[str]:
         context = {
@@ -121,12 +151,23 @@ class EngineSpec(BaseModel):
         }
         return [part.format(**context) for part in self.runtime.cmd]
 
-    def public_metadata(self, limits: Limits | None = None) -> dict:
-        active_limits = limits or self.default_limits()
+    def public_metadata(
+        self,
+        limits: Limits | EngineSettingState | None = None,
+        *,
+        accepting_sessions: bool | None = None,
+    ) -> dict:
+        if isinstance(limits, EngineSettingState):
+            active_limits = limits.to_limits()
+            accepting = limits.acceptingSessions if accepting_sessions is None else accepting_sessions
+        else:
+            active_limits = limits or self.default_limits()
+            accepting = True if accepting_sessions is None else accepting_sessions
         return PublicEngineResponse(
             id=self.id,
             displayName=self.displayName,
             enabled=self.enabled,
+            acceptingSessions=accepting,
             mode=self.mode,
             quoteChar=self.quoteChar,
             exportFormat=self.exportFormat,

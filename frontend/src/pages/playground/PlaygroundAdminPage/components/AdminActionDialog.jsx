@@ -6,8 +6,10 @@ import {
     DialogActions,
     DialogContent,
     DialogTitle,
+    FormControlLabel,
     MenuItem,
     Stack,
+    Switch,
     TextField,
     Typography
 } from "@mui/material";
@@ -36,9 +38,12 @@ export const AdminActionDialog = ({
     const engineList = engines?.length ? engines : [PLAYGROUND_FALLBACK_ENGINE];
     const [engineId, setEngineId] = useState(defaultEngine || engineList[0].id);
     const activeEngine = engineList.find((item) => item.id === engineId) || engineList[0];
-    const activeSettings = activeEngine.limits || defaultSettings;
+    const buildDraft = (eng) => ({
+        ...(eng?.limits || defaultSettings),
+        acceptingSessions: eng?.acceptingSessions ?? true
+    });
 
-    const [draft, setDraft] = useState(activeSettings);
+    const [draft, setDraft] = useState(() => buildDraft(activeEngine));
     const [isBusy, setIsBusy] = useState(false);
     const [errorMessage, setErrorMessage] = useState("");
     const {showSuccess} = useAppSnackbar();
@@ -114,7 +119,7 @@ export const AdminActionDialog = ({
                                     const nextId = e.target.value;
                                     const nextEngine = engineList.find((item) => item.id === nextId);
                                     setEngineId(nextId);
-                                    setDraft(nextEngine?.limits || defaultSettings);
+                                    setDraft(buildDraft(nextEngine));
                                 }}
                             >
                                 {engineList.map((item) => (
@@ -147,6 +152,16 @@ export const AdminActionDialog = ({
                                 />
                             );
                         })}
+
+                        <FormControlLabel
+                            control={
+                                <Switch
+                                    checked={Boolean(draft.acceptingSessions)}
+                                    onChange={(e) => setDraft({...draft, acceptingSessions: e.target.checked})}
+                                />
+                            }
+                            label="Cho phép tạo phiên mới"
+                        />
                     </Stack>
                 ) : (
                     <Stack spacing={1.25}>
