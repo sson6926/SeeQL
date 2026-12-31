@@ -179,38 +179,54 @@ export const PlaygroundWorkspace = ({id}) => {
                 >
                     <Box
                         sx={{
-                            minHeight: 44,
-                            px: 1,
+                            height: 42,
                             borderBottom: "1px solid",
                             borderColor: "divider",
                             display: "flex",
                             alignItems: "center",
-                            gap: 0.5,
                             overflowX: "auto",
+                            overflowY: "hidden",
                             flexShrink: 0
                         }}
                     >
-                        <Tooltip title="Danh sách bảng">
-                            <IconButton size="small" onClick={toggleSidebar}>
-                                <ViewSidebarOutlined sx={{fontSize: 18}} />
-                            </IconButton>
-                        </Tooltip>
+                        <Box
+                            sx={{
+                                display: "flex",
+                                alignItems: "center",
+                                justifyContent: "center",
+                                height: "100%",
+                                px: 0.75,
+                                borderRight: "1px solid",
+                                borderColor: "divider",
+                                flexShrink: 0
+                            }}
+                        >
+                            <Tooltip title="Danh sách bảng">
+                                <IconButton size="small" onClick={toggleSidebar}>
+                                    <ViewSidebarOutlined sx={{fontSize: 18}} />
+                                </IconButton>
+                            </Tooltip>
+                        </Box>
 
                         {tabs.map((_, idx) => {
                             const isSelected = !showDiagram && activeTab === idx;
+                            const canClose = tabs.length > 1;
                             return (
                                 <Stack
                                     key={idx}
                                     direction="row"
                                     sx={{
                                         alignItems: "center",
-                                        height: 44,
-                                        px: 0.5,
+                                        height: "100%",
                                         borderRight: "1px solid",
                                         borderColor: "divider",
                                         backgroundColor: isSelected ? "var(--pg-tint)" : "transparent",
                                         boxShadow: isSelected ? "inset 0 -2px 0 var(--pg-primary)" : "none",
-                                        flexShrink: 0
+                                        transition: "background-color 0.14s ease",
+                                        flexShrink: 0,
+                                        "&:hover": {
+                                            backgroundColor: isSelected ? "var(--pg-tint)" : "action.hover"
+                                        }
                                     }}
                                 >
                                     <Button
@@ -219,16 +235,32 @@ export const PlaygroundWorkspace = ({id}) => {
                                         startIcon={<DescriptionOutlined sx={{fontSize: 15}} />}
                                         onClick={() => selectTab(idx)}
                                         sx={{
-                                            minHeight: 32,
-                                            px: 1,
-                                            color: isSelected ? "primary.main" : "text.secondary"
+                                            height: "100%",
+                                            minHeight: "100%",
+                                            borderRadius: 0,
+                                            pl: 1.5,
+                                            pr: canClose ? 0.5 : 1.5,
+                                            fontSize: "0.8125rem",
+                                            fontWeight: isSelected ? 600 : 500,
+                                            color: isSelected ? "primary.main" : "text.secondary",
+                                            "&:hover": {backgroundColor: "transparent"}
                                         }}
                                     >
                                         Query {idx + 1}
                                     </Button>
-                                    {tabs.length > 1 && (
+                                    {canClose && (
                                         <Tooltip title="Đóng tab">
-                                            <IconButton size="small" onClick={() => handleRequestCloseTab(idx)} sx={{p: 0.35}}>
+                                            <IconButton
+                                                size="small"
+                                                onClick={() => handleRequestCloseTab(idx)}
+                                                sx={{
+                                                    mr: 0.5,
+                                                    p: 0.35,
+                                                    borderRadius: 1,
+                                                    color: "text.secondary",
+                                                    "&:hover": {color: "text.primary", backgroundColor: "action.selected"}
+                                                }}
+                                            >
                                                 <Close sx={{fontSize: 14}} />
                                             </IconButton>
                                         </Tooltip>
@@ -243,13 +275,16 @@ export const PlaygroundWorkspace = ({id}) => {
                                 direction="row"
                                 sx={{
                                     alignItems: "center",
-                                    height: 44,
-                                    px: 0.5,
+                                    height: "100%",
                                     borderRight: "1px solid",
                                     borderColor: "divider",
                                     backgroundColor: showDiagram ? "var(--pg-tint)" : "transparent",
                                     boxShadow: showDiagram ? "inset 0 -2px 0 var(--pg-primary)" : "none",
-                                    flexShrink: 0
+                                    transition: "background-color 0.14s ease",
+                                    flexShrink: 0,
+                                    "&:hover": {
+                                        backgroundColor: showDiagram ? "var(--pg-tint)" : "action.hover"
+                                    }
                                 }}
                             >
                                 <Button
@@ -259,9 +294,15 @@ export const PlaygroundWorkspace = ({id}) => {
                                     startIcon={<AccountTreeOutlined sx={{fontSize: 16}} />}
                                     onClick={openDiagram}
                                     sx={{
-                                        minHeight: 32,
-                                        px: 1,
-                                        color: showDiagram ? "primary.main" : "text.secondary"
+                                        height: "100%",
+                                        minHeight: "100%",
+                                        borderRadius: 0,
+                                        pl: 1.5,
+                                        pr: 0.5,
+                                        fontSize: "0.8125rem",
+                                        fontWeight: showDiagram ? 600 : 500,
+                                        color: showDiagram ? "primary.main" : "text.secondary",
+                                        "&:hover": {backgroundColor: "transparent"}
                                     }}
                                 >
                                     Diagram
@@ -272,7 +313,13 @@ export const PlaygroundWorkspace = ({id}) => {
                                             size="small"
                                             disabled={Boolean(diagram.loading)}
                                             onClick={closeDiagram}
-                                            sx={{p: 0.35}}
+                                            sx={{
+                                                mr: 0.5,
+                                                p: 0.35,
+                                                borderRadius: 1,
+                                                color: "text.secondary",
+                                                "&:hover": {color: "text.primary", backgroundColor: "action.selected"}
+                                            }}
                                         >
                                             <Close sx={{fontSize: 14}} />
                                         </IconButton>
@@ -282,7 +329,7 @@ export const PlaygroundWorkspace = ({id}) => {
                         )}
 
                         <Tooltip title="Thêm tab">
-                            <IconButton size="small" onClick={() => addTab("")}>
+                            <IconButton size="small" onClick={() => addTab("")} sx={{mx: 0.75}}>
                                 <Add sx={{fontSize: 18}} />
                             </IconButton>
                         </Tooltip>
