@@ -6,11 +6,17 @@ export const list = async () => (await v1HttpClient.get(sessions)).data;
 export const create = async (data) => (await v1HttpClient.post(sessions, data)).data;
 export const destroy = (id) => v1HttpClient.delete(sessions + "/" + id);
 
-export async function download(id) {
-    const {data} = await v1HttpClient.get(sessions + "/" + id + "/export", {responseType: "blob"});
+export function quoteIdent(name, quoteChar = '"') {
+    return quoteChar + String(name).replaceAll(quoteChar, quoteChar + quoteChar) + quoteChar;
+}
+
+export async function download(id, fallbackFilename = "playground.db") {
+    const response = await v1HttpClient.get(sessions + "/" + id + "/export", {responseType: "blob"});
+    const disposition = response.headers?.["content-disposition"] || "";
+    const match = disposition.match(/filename="?([^";]+)"?/i);
     const link = document.createElement("a");
-    link.href = URL.createObjectURL(data);
-    link.download = "playground.db";
+    link.href = URL.createObjectURL(response.data);
+    link.download = match?.[1] || fallbackFilename;
     link.click();
     setTimeout(() => URL.revokeObjectURL(link.href), 5000);
 }

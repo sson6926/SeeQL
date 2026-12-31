@@ -1,7 +1,7 @@
 import {useEffect, useState} from "react";
 import {
     Alert, Avatar, Box, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle, Divider,
-    LinearProgress, Paper, Stack, Tab, Tabs, TextField, Typography
+    LinearProgress, MenuItem, Paper, Stack, Tab, Tabs, TextField, Typography
 } from "@mui/material";
 import {DnsOutlined, MemoryOutlined, SpeedOutlined, SettingsOutlined, StorageOutlined} from "@mui/icons-material";
 import {useSnackbar} from "notistack";
@@ -10,11 +10,16 @@ import {ROOT_URL, v1HttpClient as http} from "@utils/http/httpClient.js";
 const base = "/playground/admin";
 const statuses = {READY: "Đang chạy", FAILED: "Lỗi", PROVISIONING: "Đang tạo"};
 const actions = {stop: "Dừng phiên", extend: "Gia hạn 30 phút", settings: "Cấu hình", details: "Chi tiết phiên"};
-const fields = {
+const fieldLabels = {
     ttl: ["Thời hạn (phút)", 5, 240],
     capacity: ["Số phiên tối đa", 1, 50],
     cpu: ["CPU (% một lõi)", 10, 100],
     memory: ["RAM (MiB)", 128, 512]
+};
+const fallbackEngine = {
+    id: "sqlite",
+    displayName: "SQLite 3",
+    limitsBounds: {ttl: [5, 240], capacity: [1, 50], cpu: [10, 100], memory: [128, 512]},
 };
 const date = value => value ? new Date(value * 1000).toLocaleString("vi-VN") : "—";
 const limitsText = l => l ? `${l.ttl} phút · ${l.capacity} phiên · ${l.cpu}% CPU · ${l.memory} MiB` : "—";
@@ -100,17 +105,22 @@ function Summary({sessions, settings}) {
     </Box>;
 }
 
-function ActionDialog({action, row, settings, close}) {
-    const [draft, setDraft] = useState(settings);
+function ActionDialog({action, row, settings, engines, engineSettings, defaultEngine, close}) {
+    const engineList = engines?.length ? engines : [fallbackEngine];
+    const [engineId, setEngineId] = useState(defaultEngine || engineList[0].id);
+    const activeEngine = engineList.find(e => e.id === engineId) || engineList[0];
+    const activeSettings = engineSettings?.[activeEngine.id] || settings;
+    const [draft, setDraft] = useState(activeSettings);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState("");
     const {enqueueSnackbar} = useSnackbar();
+    const engineName = id => engineList.find(e => e.id === id)?.displayName || id || engineList[0].displayName;
     async function save(event) {
         event.preventDefault();
         setBusy(true);
         try {
             const path = row && base + "/sessions/" + row.userId + "/" + row.id;
-            if (action === "settings") await http.put(base + "/settings", draft);
+            if (action === "settings") await http.put(base + "/settings/" + activeEngine.id, draft);
             else if (action === "extend") await http.post(path + "/extend");
             else await http.delete(path);
             enqueueSnackbar("Đã " + actions[action].toLowerCase() + " thành công.", {variant: "success"});
@@ -127,16 +137,27 @@ function ActionDialog({action, row, settings, close}) {
             <DialogContent sx={{overflowWrap: "anywhere"}}>
                 {action === "settings" ? <Stack spacing={2}>
                     <Typography color="text.secondary">Thay đổi áp dụng cho các phiên mới. Phiên đang chạy vẫn giữ giới hạn hiện tại.</Typography>
-                    {Object.entries(fields).map(([key, [label, min, max]]) => <TextField key={key} required type="number"
-                        label={label} helperText={`Từ ${min} đến ${max}`} slotProps={{htmlInput: {min, max, step: 1}}}
-                        value={draft[key]} onChange={e => setDraft({...draft, [key]: e.target.value === "" ? "" : Number(e.target.value)})}/>)}
+                    {engineList.length > 1 && <TextField select label="Hệ quản trị" value={activeEngine.id}
+                        onChange={e => {
+                            const nextId = e.target.value;
+                            setEngineId(nextId);
+                            setDraft(engineSettings?.[nextId] || settings);
+                        }}>
+                        {engineList.map(item => <MenuItem key={item.id} value={item.id}>{item.displayName}</MenuItem>)}
+                    </TextField>}
+                    {Object.entries(fieldLabels).map(([key, [label, defaultMin, defaultMax]]) => {
+                        const [min, max] = activeEngine.limitsBounds?.[key] || [defaultMin, defaultMax];
+                        return <TextField key={key} required type="number"
+                            label={label} helperText={`Từ ${min} đến ${max}`} slotProps={{htmlInput: {min, max, step: 1}}}
+                            value={draft[key]} onChange={e => setDraft({...draft, [key]: e.target.value === "" ? "" : Number(e.target.value)})}/>;
+                    })}
                 </Stack> : <Stack spacing={1.5}>
                     <Typography sx={{fontWeight: 600}}>{row.name} · {row.userName} #{row.userId}</Typography>
                     {action === "stop" && <Alert severity="warning">Dừng ngay sẽ xóa toàn bộ dữ liệu của phiên. Không thể hoàn tác.</Alert>}
                     {action === "extend" && <Typography>Thời điểm hết hạn mới là {date(row.expiresAt + 1800)}.</Typography>}
                     {action === "details" && <>
                         <Typography>Mã phiên · {row.id}</Typography>
-                        <Typography>SQLite · {row.dataset} · {statuses[row.status]}</Typography>
+                        <Typography>{engineName(row.engine)} · {row.dataset} · {statuses[row.status]}</Typography>
                         <Typography>Tạo lúc {date(row.createdAt)}</Typography>
                         <Typography>Hết hạn lúc {date(row.expiresAt)}</Typography>
                         <Typography>Giới hạn · {row.limits?.cpu ?? 25}% CPU · {row.limits?.memory ?? 128} MiB</Typography>
@@ -160,13 +181,15 @@ export function PlaygroundAdmin() {
     const [search, setSearch] = useState("");
     const [dialog, setDialog] = useState(null);
     if (!data) return offline ? <Alert severity="error">Không thể tải dữ liệu quản trị. Kiểm tra quyền truy cập và kết nối.</Alert> : <LinearProgress/>;
-    const {sessions, settings, audit, offset} = data;
-    const rows = sessions.filter(r => [r.userName, r.userId, r.name, r.id, r.dataset].join(" ").toLowerCase().includes(search.trim().toLowerCase()));
+    const {sessions, settings, engineSettings, engines, defaultEngine, audit, offset} = data;
+    const engineList = engines?.length ? engines : [fallbackEngine];
+    const engineName = id => engineList.find(e => e.id === id)?.displayName || id || engineList[0].displayName;
+    const rows = sessions.filter(r => [r.userName, r.userId, r.name, r.id, r.dataset, engineName(r.engine)].join(" ").toLowerCase().includes(search.trim().toLowerCase()));
     return <Stack spacing={2.5} sx={{maxWidth: 1280, mx: "auto", p: {xs: 1.5, md: 3}}}>
         <Stack direction="row" sx={{gap: 2, alignItems: "center", justifyContent: "space-between", flexWrap: "wrap"}}>
             <Box>
                 <Typography variant="h5" sx={{fontWeight: 700}}>Phiên Playground</Typography>
-                <Typography variant="body2" color="text.secondary">SQLite · {settings.ttl} phút mặc định · {settings.cpu}% CPU và {settings.memory} MiB mỗi phiên</Typography>
+                <Typography variant="body2" color="text.secondary">{engineList.map(e => e.displayName).join(", ")} · {settings.ttl} phút mặc định · {settings.cpu}% CPU và {settings.memory} MiB mỗi phiên</Typography>
             </Box>
             <Stack direction="row" sx={{alignItems: "center", gap: 1.5}}>
                 <Chip size="small" color={offline ? "warning" : "success"} variant="outlined" label={offline ? "Mất kết nối" : "Trực tuyến"}/>
@@ -188,7 +211,7 @@ export function PlaygroundAdmin() {
                 <Avatar variant="rounded" sx={{bgcolor: "action.hover", color: "primary.main"}}><StorageOutlined/></Avatar>
                 <Box sx={{flex: "1 1 160px", minWidth: 0, overflowWrap: "anywhere"}}>
                     <Typography sx={{fontWeight: 600}}>{row.name}</Typography>
-                    <Typography variant="body2" color="text.secondary">{row.userName || "Người dùng"} #{row.userId} · {row.dataset}</Typography>
+                    <Typography variant="body2" color="text.secondary">{row.userName || "Người dùng"} #{row.userId} · {engineName(row.engine)} · {row.dataset}</Typography>
                 </Box>
                 <Chip size="small" variant="outlined" color={row.status === "READY" ? "success" : row.status === "FAILED" ? "error" : "warning"} label={statuses[row.status]}/>
                 <Box sx={{minWidth: 145}}><Typography variant="caption" color="text.secondary">Tạo lúc</Typography>
@@ -204,12 +227,13 @@ export function PlaygroundAdmin() {
             </Stack>) : audit.map(entry => <Box key={entry.at} sx={{p: 2, borderBottom: 1, borderColor: "divider", overflowWrap: "anywhere"}}>
                 <Typography sx={{fontWeight: 600}}>{actions[entry.action]} · {entry.actor} #{entry.actorId}</Typography>
                 <Typography variant="body2" color="text.secondary">{date(entry.at)} · {entry.sid ?
-                    `${entry.name} (#${entry.userId}) · ${entry.sid}` : limitsText(entry.limits)}</Typography>
+                    `${entry.name} (#${entry.userId})${entry.engine ? ` · ${engineName(entry.engine)}` : ""} · ${entry.sid}` :
+                    `${entry.engine ? engineName(entry.engine) + " · " : ""}${limitsText(entry.limits)}`}</Typography>
             </Box>)}
             {!(tab ? audit : rows).length && <Typography align="center" color="text.secondary" sx={{py: 7}}>
                 {tab ? "Chưa có thao tác quản trị." : search ? "Không tìm thấy phiên phù hợp." : "Chưa có phiên Playground nào."}
             </Typography>}
         </Paper>
-        {dialog && <ActionDialog {...dialog} settings={settings} close={() => setDialog(null)}/>}
+        {dialog && <ActionDialog {...dialog} settings={settings} engineSettings={engineSettings} engines={engineList} defaultEngine={defaultEngine} close={() => setDialog(null)}/>}
     </Stack>;
 }

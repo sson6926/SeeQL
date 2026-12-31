@@ -7,12 +7,17 @@ import {IconThemeToggle} from "@ui/navbar/sub-components/ThemeToggle.jsx";
 import {AccountTreeOutlined} from "@mui/icons-material";
 import {QueryHistory} from "./QueryHistory.jsx";
 import {SchemaDiagram} from "./SchemaDiagram.jsx";
-import {connect, download, examples} from "./playground";
+import {connect, download, examples, quoteIdent} from "./playground";
 
-// Read the same SQLite connection, including uncommitted schema changes.
-const foreignKeysSql = `SELECT t.name, fk."from", fk."table", fk."to", fk.seq
-    FROM sqlite_schema AS t JOIN pragma_foreign_key_list(t.name) AS fk
-    WHERE t.type = 'table' ORDER BY t.name, fk.id, fk.seq`;
+const fallbackEngineInfo = {
+    id: "sqlite",
+    displayName: "SQLite 3",
+    quoteChar: '"',
+    exportFormat: "db",
+    exportFilename: "playground.db",
+    examples,
+    capabilities: {export: true, diagram: true, reset: true, cancel: true},
+};
 
 function Timer({until}) {
     const [now, tick] = useState(Date.now);
@@ -72,6 +77,9 @@ export function Workspace({id, dark}) {
     const [height, resize] = useState(48);
     const sql = tabs[tab] || "";
     const ready = status === "Online";
+    const engineInfo = session?.engineInfo || fallbackEngineInfo;
+    const exportExt = engineInfo.exportFormat || "db";
+    const capabilities = engineInfo.capabilities || fallbackEngineInfo.capabilities;
     useEffect(() => {
         if (showMap) diagramTab.current?.scrollIntoView({block:"nearest", inline:"nearest"});
     }, [showMap, ready]);
@@ -116,10 +124,12 @@ export function Workspace({id, dark}) {
                     const event = JSON.parse(data);
                     if (event.type === "session") {
                         attempts = 0;
-                        setSession({...event, until: Date.now() + (event.expiresAt - event.serverTime) * 1000});
+                        const meta = event.engineInfo || fallbackEngineInfo;
+                        setSession({...event, engineInfo: meta, until: Date.now() + (event.expiresAt - event.serverTime) * 1000});
                         setStatus(event.status === "READY" ? "Đang đọc schema…" :
-                            event.status === "FAILED" ? "Không thể khởi tạo database" : "Đang khởi tạo SQLite…");
-                        setTabs(t => t.length ? t : [examples[event.dataset]]);
+                            event.status === "FAILED" ? "Không thể khởi tạo database" : `Đang khởi tạo ${meta.displayName}…`);
+                        const initialSql = meta.examples?.[event.dataset] ?? examples[event.dataset] ?? "";
+                        setTabs(t => t.length ? t : [initialSql]);
                     } else if (event.type === "extended") {
                         setSession(prev => ({...prev, expiresAt: event.expiresAt,
                             until: Date.now() + (event.expiresAt - event.serverTime) * 1000}));
@@ -197,7 +207,7 @@ export function Workspace({id, dark}) {
         setDiagram({loading: true});
         setShowMap(true);
         setBusy(true);
-        socket.current.send(JSON.stringify({type:"execute", sql:foreignKeysSql}));
+        socket.current.send(JSON.stringify({type: "foreign_keys"}));
     }
     function add(text) {
         setShowMap(false);
@@ -216,25 +226,25 @@ export function Workspace({id, dark}) {
             <span className="pg-name">/ {session.name}</span>
             <span className="pg-success">● Online</span><span className="pg-spacer"/>
             <Timer until={session.until}/>
-            <button title="Tải database" onClick={() => download(id).catch(() => setError("Không thể tải. Hãy kết thúc giao dịch đang mở và thử lại."))}>
-                <Download sx={{fontSize: 17}}/><span>Xuất .db</span>
-            </button>
+            {capabilities.export !== false && <button title="Tải database" onClick={() => download(id, engineInfo.exportFilename).catch(() => setError("Không thể tải. Hãy kết thúc giao dịch đang mở và thử lại."))}>
+                <Download sx={{fontSize: 17}}/><span>Xuất .{exportExt}</span>
+            </button>}
             <IconThemeToggle/>
         </header>
-        {warning && <div className="pg-error" role="alert">Còn dưới 5 phút. Hãy xuất file .db trước khi dữ liệu bị xóa.</div>}
+        {warning && <div className="pg-error" role="alert">Còn dưới 5 phút. Hãy xuất file .{exportExt} trước khi dữ liệu bị xóa.</div>}
         <div className="pg-panes">
             {sidebar && <aside>
-                <div className="pg-bar"><Database sx={{fontSize: 18}}/><b>SQLite 3</b><span className="pg-spacer"/>{Math.ceil(info.size / 1024) || 0} KB</div>
+                <div className="pg-bar"><Database sx={{fontSize: 18}}/><b>{engineInfo.displayName}</b><span className="pg-spacer"/>{Math.ceil(info.size / 1024) || 0} KB</div>
                 <div className="pg-tree">
-                    <button className="pg-diagram-button" disabled={busy} onClick={openDiagram}>
+                    {capabilities.diagram !== false && <button className="pg-diagram-button" disabled={busy} onClick={openDiagram}>
                         <AccountTreeOutlined sx={{fontSize:17}}/> Diagram
-                    </button>
+                    </button>}
                     <small>BẢNG VÀ VIEW {info.tables?.length}</small>
                     {info.tables?.map((t, i) => <details key={t.name} open={i < 2}>
                         <summary><Table2 sx={{fontSize: 15}}/> {t.name}
                             <button title="Mở truy vấn xem dữ liệu" onClick={e => {
                                 e.preventDefault();
-                                add('SELECT * FROM "' + t.name.replaceAll('"', '""') + '" LIMIT 100;');
+                                add(`SELECT * FROM ${quoteIdent(t.name, engineInfo.quoteChar)} LIMIT 100;`);
                             }}><FileCode2 sx={{fontSize: 15}}/></button></summary>
                         {t.columns.map(([name, type, pk]) => <div className="pg-row" key={name}>
                             {pk ? <KeyRound sx={{color:"#d99415",fontSize:14}}/> : <span>‣</span>}{name}<span className="pg-spacer"/><small>{type}</small>
@@ -242,7 +252,7 @@ export function Workspace({id, dark}) {
                     </details>)}
                     {!info.tables?.length && <p>Chạy CREATE TABLE để tạo bảng đầu tiên.</p>}
                 </div>
-                <button disabled={busy} onClick={() => window.confirm("Xóa thay đổi và khôi phục dữ liệu ban đầu?") && send("reset")}><RotateCcw sx={{fontSize: 15}}/>Khôi phục dữ liệu</button>
+                {capabilities.reset !== false && <button disabled={busy} onClick={() => window.confirm("Xóa thay đổi và khôi phục dữ liệu ban đầu?") && send("reset")}><RotateCcw sx={{fontSize: 15}}/>Khôi phục dữ liệu</button>}
             </aside>}
             <main className={showMap ? "pg-query-hidden" : ""} style={{"--split": height + "%"}}>
                 <div className="pg-bar pg-tabs">

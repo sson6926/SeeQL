@@ -303,17 +303,11 @@ services:
     restart: unless-stopped
 
   # ==========================================
-  # API Gateway (Nginx Reverse Proxy)
+  # DB Playground (API + Docker Broker)
   # ==========================================
-  playground-sandbox:
-    image: seeql-playground-sandbox:local
-    build: ./playground-sandbox
-    network_mode: none
-    command: ["check"]
-
   playground-broker:
     image: seeql-playground-service:local
-    build: ./playground-service
+    build: ./playground/service
     user: "0:0"
     network_mode: none
     command: ["uvicorn", "broker:app", "--uds", "/ipc/control.sock"]
@@ -322,17 +316,18 @@ services:
       - playground_ipc:/ipc
     environment:
       IPC_VOLUME: ${COMPOSE_PROJECT_NAME}_playground_ipc
-    depends_on:
-      playground-sandbox:
-        condition: service_completed_successfully
+      PLAYGROUND_ENABLED_ENGINES: ${PLAYGROUND_ENABLED_ENGINES:-sqlite}
+      PLAYGROUND_DEFAULT_ENGINE: ${PLAYGROUND_DEFAULT_ENGINE:-sqlite}
     restart: unless-stopped
 
   playground-service:
     image: seeql-playground-service:local
-    build: ./playground-service
+    build: ./playground/service
     environment:
       REDIS_URL: redis://:redis@redis:6379/0
       BACKEND_URL: http://backend:8080
+      PLAYGROUND_ENABLED_ENGINES: ${PLAYGROUND_ENABLED_ENGINES:-sqlite}
+      PLAYGROUND_DEFAULT_ENGINE: ${PLAYGROUND_DEFAULT_ENGINE:-sqlite}
     volumes:
       - playground_ipc:/ipc:ro
     ports:
@@ -343,6 +338,9 @@ services:
       - backend
     restart: unless-stopped
 
+  # ==========================================
+  # API Gateway (Nginx Reverse Proxy)
+  # ==========================================
   nginx-gateway:
     image: nginx:alpine
     container_name: seeql-nginx-gateway

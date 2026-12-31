@@ -7,14 +7,14 @@ Mỗi tài khoản đăng nhập có một phiên SQLite mặc định 60 phút 
 Cần Docker Engine hỗ trợ API 1.48 và volume subpath. Dùng Docker Compose tại thư mục gốc, cùng project với Redis và backend SeeQL. Nếu hai dịch vụ này đang chạy, có thể chỉ khởi động phần Playground.
 
 ```sh
-docker compose build playground-sandbox playground-service playground-broker
-docker compose up -d --no-deps playground-sandbox
+bash playground/build-sandboxes.sh sqlite
+docker compose build playground-service playground-broker
 docker compose up -d --no-deps playground-broker playground-service
 cd frontend
 VITE_BACKEND_TARGET=http://127.0.0.1:18081 npm run dev -- --host 127.0.0.1
 ```
 
-Điều chỉnh VITE_BACKEND_TARGET theo cổng backend hiện tại. Vite chuyển tiếp API và WebSocket đến 127.0.0.1:18083. Đăng nhập và mở /playground. Với bản triển khai Compose, build lại frontend và nạp lại cấu hình gateway. Container playground-sandbox chạy lệnh check rồi thoát thành công là bình thường. Broker dùng image này để tạo các phiên riêng.
+Điều chỉnh VITE_BACKEND_TARGET theo cổng backend hiện tại. Vite chuyển tiếp API và WebSocket đến 127.0.0.1:18083. Đăng nhập và mở /playground. Với bản triển khai Compose, build lại frontend và nạp lại cấu hình gateway. Các image sandbox không chạy trong Compose mà do broker tạo động theo `runtime.image` trong `playground/service/engines.json`.
 
 ## Vòng đời
 
@@ -26,12 +26,28 @@ VITE_BACKEND_TARGET=http://127.0.0.1:18081 npm run dev -- --host 127.0.0.1
 - Redis hết hạn khóa theo thời điểm sẵn sàng. Sandbox tự thoát khi hết thời hạn. Docker AutoRemove dọn container và broker quét thư mục socket mỗi 30 giây. Các container động nằm ngoài Compose. Khi bảo trì hãy kết thúc các phiên trước khi gỡ stack.
 - Hiện hỗ trợ một host, một API process và một broker. Chưa hỗ trợ khôi phục khi host chết, replay kết quả, hoặc nhiều host.
 
+## Cấu hình đa hệ quản trị (engines.json)
+
+Danh sách engine, giới hạn tài nguyên mặc định/biên (`limits`, `limitsBounds`), cấu hình container (`runtime`: `image`, `cmd`, `user`, `pidsLimit`, `tmpfs`, `startupTimeoutSec`) và capability (`export`, `diagram`, `reset`, `cancel`) được khai báo tập trung tại `playground/service/engines.json`.
+
+- Mặc định chỉ bật `sqlite`; `postgres` (đã có sandbox tại `playground/sandboxes/postgres/`) và `mysql` (khung cấu hình) mặc định đặt `enabled: false`.
+- Có thể ghi đè danh sách engine bật qua biến môi trường `PLAYGROUND_ENABLED_ENGINES` (ví dụ `sqlite,postgres`), engine mặc định qua `PLAYGROUND_DEFAULT_ENGINE`, hoặc đường dẫn file qua `PLAYGROUND_ENGINES_FILE`.
+- Để bật thêm PostgreSQL 16 (không cần sửa `compose.yml`):
+
+```sh
+bash playground/build-sandboxes.sh sqlite postgres
+PLAYGROUND_ENABLED_ENGINES=sqlite,postgres docker compose up -d --no-deps playground-broker playground-service
+```
+
+- Admin cập nhật giới hạn theo engine qua `PUT /admin/settings/{engine_id}` (endpoint `PUT /admin/settings` cũ vẫn tương thích ngược cho engine mặc định).
+- Giao thức sandbox tách tường minh các thao tác `schema`, `foreign_keys`, `execute`, `reset`, `export`, `cancel`, `extend`.
+
 ## Kiểm thử
 
 Chạy tests/smoke.py trong môi trường có httpx và websockets. Dùng tài khoản thử không có phiên hoạt động, đặt TEST_TOKEN và tùy chọn OTHER_TOKEN của tài khoản thứ hai trong môi trường. PLAYGROUND_URL mặc định là http://localhost:8000 trong container, hoặc dùng http://127.0.0.1:18083 từ host.
 
 ```sh
-docker compose exec -T -e TEST_TOKEN -e OTHER_TOKEN playground-service python - < playground-service/tests/smoke.py
+docker compose exec -T -e TEST_TOKEN -e OTHER_TOKEN playground-service python - < playground/service/tests/smoke.py
 ```
 
 ## Quản trị
@@ -47,7 +63,7 @@ Chạy tests/admin.py trên stack thử nghiệm riêng, trống, với TEST_TOK
 Trên máy thử có Docker và hai image Playground đã build từ mã cần đo, chạy từ thư mục gốc dự án.
 
 ```sh
-bash playground-service/tests/load.sh
+bash playground/service/tests/load.sh
 ```
 
 Script tạo network nội bộ, Redis, broker và volume riêng. Các phiên dùng image seeql-playground-sandbox:local. Broker cần Docker socket. Script không mở cổng, dùng tài khoản giả lập và gọi thẳng Playground Service. Khi thoát, script xóa tài nguyên của lượt thử. Nên chạy trên máy thử vì vẫn dùng chung CPU, RAM và Docker daemon của host.

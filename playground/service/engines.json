@@ -1,0 +1,146 @@
+{
+  "defaultEngine": "sqlite",
+  "engines": {
+    "sqlite": {
+      "displayName": "SQLite 3",
+      "enabled": true,
+      "mode": "container",
+      "quoteChar": "\"",
+      "exportFormat": "db",
+      "exportFilename": "playground.db",
+      "datasets": ["empty", "shop", "school", "office"],
+      "examples": {
+        "shop": "SELECT o.id, c.name, p.name AS product,\n       p.price * o.quantity AS total, o.status\nFROM orders AS o\nJOIN customers AS c ON c.id = o.customer_id\nJOIN products AS p ON p.id = o.product_id\nORDER BY total DESC;",
+        "office": "SELECT e.name, d.name AS department, e.salary\nFROM employees AS e\nJOIN departments AS d ON d.id = e.department_id\nORDER BY salary DESC;",
+        "school": "SELECT s.name, c.title, g.score\nFROM grades AS g\nJOIN students AS s ON g.student_id = s.id\nJOIN courses AS c ON g.course_id = c.id\nORDER BY g.score DESC;",
+        "empty": "SELECT sqlite_version() AS version;"
+      },
+      "limits": {
+        "ttl": 60,
+        "capacity": 10,
+        "memory": 128,
+        "cpu": 25
+      },
+      "limitsBounds": {
+        "ttl": [5, 240],
+        "capacity": [1, 50],
+        "memory": [128, 512],
+        "cpu": [10, 100]
+      },
+      "runtime": {
+        "image": "seeql-playground-sandbox:local",
+        "cmd": ["{dataset}", "{ttl}"],
+        "user": "10001:10001",
+        "diskMb": 50,
+        "pidsLimit": 16,
+        "startupTimeoutSec": 10,
+        "queryTimeoutSec": 10,
+        "networkMode": "none",
+        "readonlyRootfs": true,
+        "tmpfs": {
+          "/workspace": "size=64m,uid=10001,gid=10001,mode=0700,noexec,nosuid,nodev"
+        }
+      },
+      "capabilities": {
+        "export": true,
+        "diagram": true,
+        "reset": true,
+        "cancel": true
+      }
+    },
+    "postgres": {
+      "displayName": "PostgreSQL 16",
+      "enabled": false,
+      "mode": "container",
+      "quoteChar": "\"",
+      "exportFormat": "sql",
+      "exportFilename": "playground.sql",
+      "datasets": ["empty", "shop", "school", "office"],
+      "examples": {
+        "shop": "SELECT o.id, c.name, p.name AS product,\n       p.price * o.quantity AS total, o.status\nFROM orders AS o\nJOIN customers AS c ON c.id = o.customer_id\nJOIN products AS p ON p.id = o.product_id\nORDER BY total DESC;",
+        "office": "SELECT e.name, d.name AS department, e.salary\nFROM employees AS e\nJOIN departments AS d ON d.id = e.department_id\nORDER BY salary DESC;",
+        "school": "SELECT s.name, c.title, g.score\nFROM grades AS g\nJOIN students AS s ON g.student_id = s.id\nJOIN courses AS c ON g.course_id = c.id\nORDER BY g.score DESC;",
+        "empty": "SELECT version();"
+      },
+      "limits": {
+        "ttl": 60,
+        "capacity": 5,
+        "memory": 256,
+        "cpu": 50
+      },
+      "limitsBounds": {
+        "ttl": [5, 240],
+        "capacity": [1, 50],
+        "memory": [256, 1024],
+        "cpu": [25, 200]
+      },
+      "runtime": {
+        "image": "seeql-playground-postgres:local",
+        "cmd": ["{dataset}", "{ttl}"],
+        "user": "10001:10001",
+        "diskMb": 100,
+        "pidsLimit": 64,
+        "startupTimeoutSec": 25,
+        "queryTimeoutSec": 10,
+        "networkMode": "none",
+        "readonlyRootfs": true,
+        "tmpfs": {
+          "/workspace": "size=128m,uid=10001,gid=10001,mode=0700,nosuid,nodev"
+        }
+      },
+      "capabilities": {
+        "export": true,
+        "diagram": true,
+        "reset": true,
+        "cancel": true
+      }
+    },
+    "mysql": {
+      "displayName": "MySQL 8.4",
+      "enabled": false,
+      "mode": "container",
+      "quoteChar": "`",
+      "exportFormat": "sql",
+      "exportFilename": "playground.sql",
+      "datasets": ["empty", "shop", "school", "office"],
+      "examples": {
+        "shop": "SELECT o.id, c.name, p.name AS product,\n       p.price * o.quantity AS total, o.status\nFROM orders AS o\nJOIN customers AS c ON c.id = o.customer_id\nJOIN products AS p ON p.id = o.product_id\nORDER BY total DESC;",
+        "office": "SELECT e.name, d.name AS department, e.salary\nFROM employees AS e\nJOIN departments AS d ON d.id = e.department_id\nORDER BY salary DESC;",
+        "school": "SELECT s.name, c.title, g.score\nFROM grades AS g\nJOIN students AS s ON g.student_id = s.id\nJOIN courses AS c ON g.course_id = c.id\nORDER BY g.score DESC;",
+        "empty": "SELECT VERSION() AS version;"
+      },
+      "limits": {
+        "ttl": 60,
+        "capacity": 4,
+        "memory": 512,
+        "cpu": 50
+      },
+      "limitsBounds": {
+        "ttl": [5, 240],
+        "capacity": [1, 50],
+        "memory": [512, 2048],
+        "cpu": [25, 200]
+      },
+      "runtime": {
+        "image": "seeql-playground-mysql:local",
+        "cmd": ["{dataset}", "{ttl}"],
+        "user": "10001:10001",
+        "diskMb": 150,
+        "pidsLimit": 128,
+        "startupTimeoutSec": 40,
+        "queryTimeoutSec": 10,
+        "networkMode": "none",
+        "readonlyRootfs": true,
+        "tmpfs": {
+          "/workspace": "size=256m,uid=10001,gid=10001,mode=0700,nosuid,nodev"
+        }
+      },
+      "capabilities": {
+        "export": true,
+        "diagram": true,
+        "reset": true,
+        "cancel": true
+      }
+    }
+  }
+}
