@@ -109,3 +109,37 @@ def test_internal_failure_is_failed_without_details() -> None:
     assert result.verdict is None
     assert result.error_message is None
     sandbox.drop.assert_called_once()
+
+
+@pytest.mark.parametrize("kind", ["RUN", "SUBMIT"])
+def test_hash_judge_executes_user_query_once_per_case(kind: str) -> None:
+    service, storage, _, executor = build_service(execution(1), execution(3))
+    by_key = storage.get_text.side_effect
+    storage.get_text.side_effect = lambda key: (
+        execution(1 if key == "expected-1" else 2).result_set.model_dump_json()
+        if key.startswith("expected-") else by_key(key)
+    )
+    payload = make_job(kind).model_dump(by_alias=True, exclude={"solution_query_key"})
+    payload["testCases"] = [
+        {
+            "id": case,
+            "seedDataKey": "seed-1.sql" if case == 1 else None,
+            "expectedHash": ResultComparator().fingerprint(execution(case).result_set),
+            "expectedOutputKey": f"expected-{case}" if kind == "RUN" else None,
+        }
+        for case in (1, 2)
+    ]
+    result = service.judge(JudgeJob.model_validate(payload))
+    assert result.verdict is Verdict.WRONG_ANSWER
+    assert result.passed_count == 1
+    assert executor.execute.call_count == 2
+    assert all(call.args[1] == "SELECT user" for call in executor.execute.call_args_list)
+    assert all(call.args[0] != "solution.sql" for call in storage.get_text.call_args_list)
+    if kind == "RUN":
+        assert result.cases is not None
+        assert result.cases[1].expected_output == execution(2).result_set
+    else:
+        assert result.cases is None
+        assert all(
+            not call.args[0].startswith("expected-") for call in storage.get_text.call_args_list
+        )

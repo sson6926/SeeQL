@@ -118,6 +118,7 @@ export const ProblemEditorPage = () => {
                         testcases={formData.testcases}
                         supportedDialects={formData.supportedDialects}
                         testcasesByDialect={formData.testcasesByDialect}
+                        savedTestcasesByDialect={form.savedTestcasesByDialect}
                         schemaSql={formData.schemaSql}
                         schemasByDialect={formData.schemasByDialect}
                         syncSignal={syncSignal}

@@ -6,7 +6,7 @@ from typing import Any
 import pika
 from pydantic import ValidationError
 
-from domain.models import JudgeJob, JudgeResult
+from domain.models import JudgeJob, JudgeResult, PreparationJob, PreparationResult
 from settings import Settings
 
 logger = logging.getLogger(__name__)
@@ -44,14 +44,20 @@ class JudgeJobConsumer:
         publisher: JudgeResultPublisher,
         retry_exchange: str,
         max_retries: int,
+        prepare: Callable[[PreparationJob], PreparationResult] | None = None,
     ) -> None:
         self._channel = channel
         self._handler = handler
         self._publisher = publisher
         self._retry_exchange = retry_exchange
         self._max_retries = max_retries
+        self._prepare = prepare
 
     def process(self, channel: Any, method: Any, properties: Any, body: bytes) -> None:
+        if properties.type == "JudgePreparation":
+            self._process_preparation(channel, method, properties, body)
+            return
+
         try:
             job = JudgeJob.model_validate_json(body)
         except (ValidationError, ValueError, TypeError):
@@ -70,6 +76,34 @@ class JudgeJobConsumer:
             self._retry_or_reject(channel, method, properties, body)
             return
 
+        channel.basic_ack(delivery_tag=method.delivery_tag)
+
+    def _process_preparation(
+        self, channel: Any, method: Any, properties: Any, body: bytes
+    ) -> None:
+        if self._prepare is None or not properties.reply_to or not properties.correlation_id:
+            channel.basic_reject(delivery_tag=method.delivery_tag, requeue=False)
+            return
+        try:
+            job = PreparationJob.model_validate_json(body)
+        except ValidationError:
+            logger.warning("Rejecting invalid preparation job")
+            channel.basic_reject(delivery_tag=method.delivery_tag, requeue=False)
+            return
+
+        result = self._prepare(job)
+        try:
+            channel.basic_publish(
+                exchange="",
+                routing_key=properties.reply_to,
+                body=result.model_dump_json(by_alias=True).encode("utf-8"),
+                properties=pika.BasicProperties(
+                    content_type="application/json", correlation_id=properties.correlation_id
+                ),
+            )
+        except pika.exceptions.UnroutableError:
+            # The requester may have timed out. Preparation does not commit DB state.
+            logger.info("Preparation requester disconnected job=%s", job.submission_id)
         channel.basic_ack(delivery_tag=method.delivery_tag)
 
     def _retry_or_reject(self, channel: Any, method: Any, properties: Any, body: bytes) -> None:
@@ -114,9 +148,11 @@ class RabbitMQWorker:
         self,
         settings: Settings,
         handler: Callable[[JudgeJob], JudgeResult],
+        prepare: Callable[[PreparationJob], PreparationResult] | None = None,
     ) -> None:
         self._settings = settings
         self._handler = handler
+        self._prepare = prepare
         self._connection: Any | None = None
         self._channel: Any | None = None
 
@@ -137,6 +173,7 @@ class RabbitMQWorker:
             ),
             retry_exchange=self._settings.rabbitmq_retry_exchange,
             max_retries=self._settings.rabbitmq_max_retries,
+            prepare=self._prepare,
         )
         for queue in (self._settings.rabbitmq_run_queue, self._settings.rabbitmq_submit_queue):
             channel.basic_consume(

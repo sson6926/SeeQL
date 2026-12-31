@@ -16,6 +16,8 @@ import com.shawnix.seeql.service.MinioService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
+import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.databind.ObjectMapper;
 
 import java.util.List;
@@ -37,6 +39,7 @@ public class AiJudgeService {
     @Value("${app.judge.ai-timeout-ms:45000}")
     private long timeoutMs;
 
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     public JudgeMessages.Result run(AiSqlRunRequest request) {
         Problem problem = problems.findByIdAndDeletedAtIsNull(request.problemId())
                 .orElseThrow(() -> new AppException(ErrorCode.PROBLEM_NOT_FOUND));
@@ -50,7 +53,7 @@ public class AiJudgeService {
 
         var dialect = dialects.findByProblem_IdAndDialectAndIsActiveTrue(problem.getId(), request.dialect())
                 .orElseThrow(() -> new AppException(ErrorCode.UNSUPPORTED_DIALECT_FOR_PROBLEM));
-        if (dialect.getSchemaContentKey() == null || dialect.getSolutionQueryKey() == null) {
+        if (dialect.getSchemaContentKey().isBlank() || dialect.getSolutionQueryKey().isBlank()) {
             throw new AppException(ErrorCode.INVALID_JUDGING_CONFIGURATION);
         }
 
@@ -65,7 +68,7 @@ public class AiJudgeService {
         var future = requests.register(id);
         try {
             minio.saveText(request.sql(), sqlKey);
-            var job = new JudgeMessages.Job(
+            var job = JudgeMessages.Job.forSubmission(
                     id,
                     SubmissionKind.RUN,
                     request.dialect(),
@@ -73,9 +76,7 @@ public class AiJudgeService {
                     sqlKey,
                     dialect.getSchemaContentKey(),
                     dialect.getSolutionQueryKey(),
-                    selected.stream()
-                            .map(test -> new JudgeMessages.TestCase(test.getId(), test.getSeedDataKey()))
-                            .toList(),
+                    selected,
                     problem.getTimeLimit()
             );
             String routing = "run." + request.dialect().name().toLowerCase();

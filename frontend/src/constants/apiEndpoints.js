@@ -52,6 +52,7 @@ export const PROBLEM_ENDPOINTS = {
     ADMIN_DELETE: (id) => `${ADMIN_PROBLEMS_API_PATH}/${id}`,
     ADMIN_DIALECTS: (id) => `${ADMIN_PROBLEMS_API_PATH}/${id}/dialects`,
     ADMIN_SOLUTION: (id) => `${ADMIN_PROBLEMS_API_PATH}/${id}/solution`,
+    ADMIN_JUDGING_CONFIGURATION: (id) => `${ADMIN_PROBLEMS_API_PATH}/${id}/judging-configuration`,
     ADMIN_SCHEMA: (id) => `${ADMIN_PROBLEMS_API_PATH}/${id}/schema`,
     ADMIN_SCHEMA_UPLOAD: (id) => `${ADMIN_PROBLEMS_API_PATH}/${id}/schema/upload`,
     ADMIN_TESTCASES: (id) => `${ADMIN_PROBLEMS_API_PATH}/${id}/testcases`,

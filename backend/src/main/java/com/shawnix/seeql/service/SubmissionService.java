@@ -128,9 +128,6 @@ public class SubmissionService {
         registerObjectCleanupAfterRollback(submissionObjectPrefix);
 
         minioService.saveText(submissionRequest.sql(), submissionObjectPrefix + "query.sql");
-        List<JudgeMessages.TestCase> selectedJudgeTests = selectedTests.stream()
-                .map(testCase -> new JudgeMessages.TestCase(testCase.getId(), testCase.getSeedDataKey()))
-                .toList();
         Submission submission = saveSubmission(
                 user,
                 problem,
@@ -148,7 +145,7 @@ public class SubmissionService {
                 submissionRequest,
                 schemaKey,
                 solutionKey,
-                selectedJudgeTests
+                selectedTests
         );
         SubmissionResponse response = SubmissionResponse.from(submission, null);
         submissionResultCache.putAfterCommit(response);
@@ -279,7 +276,7 @@ public class SubmissionService {
     private void validateJudgingConfiguration(String solutionKey, List<TestCase> selectedTests) {
         if (selectedTests.isEmpty()
                 || selectedTests.size() > MAX_TEST_CASES
-                || solutionKey == null) {
+                || solutionKey == null || solutionKey.isBlank()) {
             throw new AppException(ErrorCode.INVALID_JUDGING_CONFIGURATION);
         }
     }
@@ -336,9 +333,9 @@ public class SubmissionService {
             SubmissionRequest submissionRequest,
             String schemaKey,
             String solutionKey,
-            List<JudgeMessages.TestCase> judgeTests
+            List<TestCase> judgeTests
     ) {
-        JudgeMessages.Job judgeJob = new JudgeMessages.Job(
+        JudgeMessages.Job judgeJob = JudgeMessages.Job.forSubmission(
                 submission.getId(),
                 submissionKind,
                 submissionRequest.dialect(),

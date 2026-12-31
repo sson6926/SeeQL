@@ -82,6 +82,7 @@ export const mapProblemTestcases = (rawTestcases = []) => {
         id: String(tc.id ?? idx),
         name: tc.name || `Testcase ${idx + 1}`,
         sql: tc.sql || tc.seed || tc.input || "",
+        expectedHash: tc.expectedHash ?? null,
         visible: tc.visible !== undefined ? Boolean(tc.visible) : (tc.isSample !== undefined ? Boolean(tc.isSample) : !tc.isHidden)
     }));
 };
