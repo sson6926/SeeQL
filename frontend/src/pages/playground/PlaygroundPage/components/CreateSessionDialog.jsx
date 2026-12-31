@@ -9,6 +9,7 @@ import {
     TextField,
     Typography
 } from "@mui/material";
+import {StorageOutlined} from "@mui/icons-material";
 import {DatabaseEngineIcon} from "@ui/icon/DatabaseEngineIcon.jsx";
 
 export const CreateSessionDialog = ({
@@ -62,7 +63,7 @@ export const CreateSessionDialog = ({
                     mb: 2.5
                 }}
             >
-                <DatabaseEngineIcon engine={selectedEngine.id} label={selectedEngine.displayName} size={22} />
+                <StorageOutlined sx={{color: "primary.main", fontSize: 22}} />
                 Tạo Playground
             </DialogTitle>
 
@@ -110,13 +111,10 @@ export const CreateSessionDialog = ({
                         ))}
                     </TextField>
 
-                    <Stack direction="row" spacing={0.75} sx={{alignItems: "center", color: "text.secondary"}}>
-                        <DatabaseEngineIcon engine={selectedEngine.id} label={selectedEngine.displayName} size={15} />
-                        <Typography variant="caption" sx={{color: "inherit"}}>
-                            {selectedEngine.displayName} · {selectedEngine.diskMb ?? 50} MB · Tự xóa sau{" "}
-                            {selectedEngine.limits?.ttl ?? ttl} phút
-                        </Typography>
-                    </Stack>
+                    <Typography variant="caption" sx={{color: "text.secondary"}}>
+                        {selectedEngine.displayName} · {selectedEngine.diskMb ?? 50} MB · Tự xóa sau{" "}
+                        {selectedEngine.limits?.ttl ?? ttl} phút
+                    </Typography>
                 </Stack>
             </DialogContent>
 

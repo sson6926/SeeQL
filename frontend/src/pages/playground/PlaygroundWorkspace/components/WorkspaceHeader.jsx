@@ -4,7 +4,6 @@ import {Box, Button, Stack, Tooltip, Typography} from "@mui/material";
 import {ArrowBack, FileDownloadOutlined, ScheduleOutlined} from "@mui/icons-material";
 import {PLAYGROUND_PATHS} from "@constants/routePaths.js";
 import {StatusBadge} from "@ui/badge/StatusBadge.jsx";
-import {DatabaseEngineIcon} from "@ui/icon/DatabaseEngineIcon.jsx";
 import {IconThemeToggle} from "@ui/navbar/sub-components/ThemeToggle.jsx";
 
 const SessionTimer = ({until}) => {
@@ -68,28 +67,17 @@ export const WorkspaceHeader = ({
                 DB Playground
             </Button>
 
-            <Stack
-                direction="row"
-                spacing={0.75}
+            <Typography
+                variant="subtitle2"
+                noWrap
                 sx={{
-                    alignItems: "center",
-                    minWidth: 0,
-                    maxWidth: {xs: 150, md: "26vw"},
-                    display: {xs: "none", sm: "flex"}
+                    fontWeight: 600,
+                    maxWidth: {xs: 120, md: "26vw"},
+                    display: {xs: "none", sm: "block"}
                 }}
             >
-                <Typography variant="subtitle2" sx={{color: "text.secondary"}}>
-                    /
-                </Typography>
-                <DatabaseEngineIcon
-                    engine={session.engine || session.engineInfo?.id}
-                    label={session.engineInfo?.displayName}
-                    size={17}
-                />
-                <Typography variant="subtitle2" noWrap sx={{fontWeight: 600}}>
-                    {session.name}
-                </Typography>
-            </Stack>
+                / {session.name}
+            </Typography>
 
             <Box sx={{display: {xs: "none", md: "inline-flex"}}}>
                 <StatusBadge size="small" status="success">

@@ -1,5 +1,5 @@
 import {Box, Button, Chip, Stack, Typography} from "@mui/material";
-import {ArrowForward, DeleteOutlined} from "@mui/icons-material";
+import {ArrowForward, DeleteOutlined, StorageOutlined} from "@mui/icons-material";
 import {PLAYGROUND_SESSION_STATUS} from "@constants/playgroundConstants.js";
 import {DashboardCard} from "@ui/card/DashboardCard.jsx";
 import {StatusBadge} from "@ui/badge/StatusBadge.jsx";
@@ -22,7 +22,7 @@ export const ActiveSessionCard = ({
 
     return (
         <DashboardCard
-            icon={<DatabaseEngineIcon engine={session.engine} label={engineLabel} size={20} />}
+            icon={<StorageOutlined sx={{color: "primary.main", fontSize: 20}} />}
             title="Phiên đang hoạt động"
             sx={{mb: 3}}
         >
