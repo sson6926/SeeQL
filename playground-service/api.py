@@ -11,6 +11,7 @@ from fastapi import BackgroundTasks, Depends, FastAPI, Header, HTTPException, We
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 from redis.asyncio import Redis
+from limits import Limits
 
 app = FastAPI(docs_url=None, redoc_url=None)
 store = Redis.from_url(os.environ["REDIS_URL"], decode_responses=True)
@@ -25,7 +26,7 @@ class Template(BaseModel):
     dataset: Literal["empty", "shop", "school", "office"]
 
 
-async def owner(authorization: str = Header("")):
+async def identity(authorization: str = Header("")):
     if not authorization.startswith("Bearer "):
         raise HTTPException(401)
     try:
@@ -33,10 +34,30 @@ async def owner(authorization: str = Header("")):
         if res.status_code in (401, 403):
             raise HTTPException(res.status_code)
         body = res.raise_for_status().json()
-        uid = int(body.get("data", body)["id"])
+        user = body.get("data", body)
+        user["id"] = int(user["id"])
     except (httpx.HTTPError, ValueError, TypeError, KeyError):
         raise HTTPException(503, "Không thể xác thực tài khoản.")
-    return prefix + "user:" + str(uid)
+    return user
+
+
+def owner(user=Depends(identity)):
+    return prefix + "user:" + str(user["id"])
+
+
+def admin(user=Depends(identity)):
+    if "admin" not in [role.lower() for role in user.get("roles", [])]:
+        raise HTTPException(403, "Cần quyền quản trị.")
+    return user
+
+
+async def settings():
+    return Limits.model_validate_json(await store.get(prefix + "limits") or "{}")
+
+
+@app.get("/defaults")
+async def defaults(key=Depends(owner)):
+    return {"ttl": (await settings()).ttl}
 
 
 async def current(key, sid=None):
@@ -77,7 +98,7 @@ async def provision(key, item):
     sid = item["id"]
     original = json.dumps(item)
     try:
-        response = await broker.post("/" + sid, params={"dataset": item["dataset"]})
+        response = await broker.post("/" + sid, params={"dataset": item["dataset"]}, json=item["limits"])
         response.raise_for_status()
         for _ in range(100):
             try:
@@ -104,8 +125,9 @@ async def get_sessions(key=Depends(owner)):
 
 
 @app.post("/sessions", status_code=202)
-async def create(data: Template, tasks: BackgroundTasks, key=Depends(owner)):
-    item = dict(**data.model_dump(), id=uuid4().hex, status="PROVISIONING")
+async def create(data: Template, tasks: BackgroundTasks, key=Depends(owner), user=Depends(identity)):
+    item = dict(**data.model_dump(), id=uuid4().hex, status="PROVISIONING",
+                createdAt=time.time(), userName=user.get("name"), limits=(await settings()).model_dump())
     if not await store.set(key, json.dumps(item), ex=60, nx=True):
         raise HTTPException(409, "Bạn đã có một phiên.")
     tasks.add_task(provision, key, item)
@@ -114,6 +136,11 @@ async def create(data: Template, tasks: BackgroundTasks, key=Depends(owner)):
 
 @app.delete("/sessions/{sid}")
 async def destroy(sid: str, key=Depends(owner)):
+    async with changes:
+        return await remove_session(key, sid)
+
+
+async def remove_session(key, sid):
     item = await current(key, sid)
     if item["status"] == "PROVISIONING":
         raise HTTPException(409)
@@ -190,6 +217,11 @@ async def workspace(ws: WebSocket, sid: str):
         await run(ws, sid, {"type": "schema"}, None)
         warned = False
         while True:
+            latest = await current(key, sid)
+            if latest["expiresAt"] != item["expiresAt"]:
+                item = latest
+                warned = False
+                await ws.send_json({"type": "extended", "expiresAt": item["expiresAt"], "serverTime": time.time()})
             remaining = item["expiresAt"] - time.time()
             if remaining <= 0:
                 raise HTTPException(410)
@@ -199,7 +231,6 @@ async def workspace(ws: WebSocket, sid: str):
             try:
                 msg = await asyncio.wait_for(ws.receive_json(), min(5, remaining))
             except TimeoutError:
-                await current(key, sid)
                 continue
             await current(key, sid)
             if not isinstance(msg, dict):
@@ -222,3 +253,107 @@ async def workspace(ws: WebSocket, sid: str):
                 await single(sid, "cancel", id=qid)
             except OSError:
                 pass
+
+
+# One API process owns lifecycle mutations. Provisioning has its own Redis CAS.
+changes = asyncio.Lock()
+usage_lock = asyncio.Lock()
+usage_at = 0
+usage_cache = {}
+
+
+async def audit(actor, action, **details):
+    record = dict(actor=actor.get("name"), actorId=actor["id"], action=action, at=time.time(), **details)
+    async with store.pipeline() as pipe:
+        await pipe.lpush(prefix + "audit", json.dumps(record)).ltrim(prefix + "audit", 0, 499).execute()
+
+
+@app.put("/admin/settings")
+async def configure(data: Limits, actor=Depends(admin)):
+    async with changes:
+        await store.set(prefix + "limits", data.model_dump_json())
+        await audit(actor, "settings", limits=data.model_dump())
+    return data
+
+
+@app.post("/admin/sessions/{uid}/{sid}/extend")
+async def extend(uid: int, sid: str, actor=Depends(admin)):
+    key = prefix + "user:" + str(uid)
+    async with changes:
+        item = await current(key, sid)
+        if item["status"] != "READY" or "limits" not in item:
+            raise HTTPException(409, "Phiên này chưa hỗ trợ gia hạn.")
+        original = json.dumps(item)
+        target = item["expiresAt"] + 1800
+        try:
+            result = await single(sid, "extend", until=target)
+        except OSError:
+            raise HTTPException(410, "Sandbox không còn khả dụng.")
+        if result.get("expiresAt") != target:
+            raise HTTPException(409, "Không thể gia hạn quá 24 giờ kể từ lúc tạo.")
+        item["expiresAt"] = target
+        if not await replace(key, original, item, int(target * 1000)):
+            await broker.delete("/" + sid)
+            raise HTTPException(410, "Phiên đã hết hạn.")
+        await audit(actor, "extend", userId=uid, sid=sid, name=item["name"])
+        return item
+
+
+@app.delete("/admin/sessions/{uid}/{sid}")
+async def stop(uid: int, sid: str, actor=Depends(admin)):
+    key = prefix + "user:" + str(uid)
+    async with changes:
+        item = await current(key, sid)
+        result = await remove_session(key, sid)
+        await audit(actor, "stop", userId=uid, sid=sid, name=item["name"])
+        return result
+
+
+async def snapshot():
+    global usage_at, usage_cache
+    async with usage_lock:
+        if time.monotonic() - usage_at >= 5 or not usage_at:
+            try:
+                usage_cache = (await broker.get("/usage", timeout=6)).raise_for_status().json()
+            except httpx.HTTPError:
+                usage_cache = {}
+            usage_at = time.monotonic()
+    keys = set([key async for key in store.scan_iter(match=prefix + "user:*", count=500)])
+    sessions = []
+    if keys:
+        for key, raw in zip(keys, await store.mget(list(keys))):
+            if raw:
+                item = json.loads(raw)
+                sessions.append(dict(**item, userId=int(key.split(":")[-1]), usage=usage_cache.get(item["id"])))
+    return dict(sessions=sorted(sessions, key=lambda row: -row.get("createdAt", 0)),
+                settings=(await settings()).model_dump(), serverTime=time.time(),
+                audit=[json.loads(row) for row in await store.lrange(prefix + "audit", 0, 499)])
+
+
+@app.post("/admin/ticket")
+async def admin_ticket(actor=Depends(admin)):
+    token = uuid4().hex
+    await store.set(prefix + "admin-ticket:" + token, actor["id"], ex=20)
+    return token
+
+
+@app.websocket("/admin/ws")
+async def monitor(ws: WebSocket):
+    await ws.accept()
+    try:
+        token = await asyncio.wait_for(ws.receive_text(), 5)
+        if not await store.getdel(prefix + "admin-ticket:" + token):
+            await ws.close(4401)
+            return
+        # Require a fresh authorization check every minute.
+        until = time.monotonic() + 60
+        while time.monotonic() < until:
+            await ws.send_json(await snapshot())
+            try:
+                await asyncio.wait_for(ws.receive_text(), 3)
+                break
+            except TimeoutError:
+                pass
+        await ws.close(1000)
+    except (WebSocketDisconnect, TimeoutError, OSError):
+        pass

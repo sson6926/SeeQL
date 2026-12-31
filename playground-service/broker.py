@@ -11,6 +11,7 @@ from uuid import UUID
 
 import httpx
 from fastapi import FastAPI, HTTPException
+from limits import Limits
 
 ROOT = Path("/ipc")
 VOLUME = os.environ["IPC_VOLUME"]
@@ -40,7 +41,7 @@ async def sweep():
             async with mutex:
                 live = set()
                 for item in await containers():
-                    if item["State"] != "running" or time.time() > item["Created"] + 3630:
+                    if item["State"] != "running" or time.time() > item["Created"] + 86460:
                         await remove(item["Id"])
                     else:
                         live.add(item["Names"][0].removeprefix("/" + PREFIX))
@@ -65,20 +66,20 @@ app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None)
 
 
 @app.post("/{sid}")
-async def provision(sid: UUID, dataset: Literal["empty", "shop", "school", "office"]):
+async def provision(sid: UUID, limits: Limits, dataset: Literal["empty", "shop", "school", "office"]):
     async with mutex:
-        if len(await containers()) >= int(os.getenv("MAX_SANDBOXES", "10")):
+        if len(await containers()) >= limits.capacity:
             raise HTTPException(429, "Hết chỗ cho phiên mới.")
         directory = ROOT / sid.hex
         directory.mkdir(mode=0o700)
         os.chown(directory, 10001, 10001)
         config = {
-            "Image": IMAGE, "Cmd": [dataset], "User": "10001:10001",
+            "Image": IMAGE, "Cmd": [dataset, str(limits.ttl)], "User": "10001:10001",
             "Labels": {LABEL: VOLUME},
             "HostConfig": {
                 "AutoRemove": True, "NetworkMode": "none", "ReadonlyRootfs": True,
                 "CapDrop": ["ALL"], "SecurityOpt": ["no-new-privileges:true"],
-                "Memory": 128 << 20, "MemorySwap": 128 << 20, "NanoCpus": 250000000,
+                "Memory": limits.memory << 20, "MemorySwap": limits.memory << 20, "NanoCpus": limits.cpu * 10_000_000,
                 "PidsLimit": 16, "LogConfig": {"Type": "none"},
                 "Tmpfs": {"/workspace": "size=64m,uid=10001,gid=10001,mode=0700,noexec,nosuid,nodev"},
                 "Mounts": [{"Type": "volume", "Source": VOLUME, "Target": "/ipc",
@@ -102,3 +103,23 @@ async def destroy(sid: UUID):
             if "/" + PREFIX + sid.hex in item["Names"]:
                 await remove(item["Id"])
     return {"removed": True}
+
+
+async def usage(item):
+    try:
+        result = await docker.get(f"/containers/{item['Id']}/stats", params={"stream": "false"}, timeout=4)
+        stats = result.raise_for_status().json()
+        cpu, previous = stats["cpu_stats"], stats["precpu_stats"]
+        elapsed = cpu["system_cpu_usage"] - previous["system_cpu_usage"]
+        consumed = cpu["cpu_usage"]["total_usage"] - previous["cpu_usage"]["total_usage"]
+        return {"cpu": round(100 * consumed * cpu["online_cpus"] / elapsed, 2),
+                "memory": round(stats["memory_stats"]["usage"] / 1048576, 1)}
+    except (httpx.HTTPError, KeyError, ZeroDivisionError):
+        return None
+
+
+@app.get("/usage")
+async def metrics():
+    live = [item for item in await containers() if item["State"] == "running"]
+    values = await asyncio.gather(*(usage(item) for item in live))
+    return {item["Names"][0].removeprefix("/" + PREFIX): value for item, value in zip(live, values)}

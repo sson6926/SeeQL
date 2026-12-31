@@ -7,6 +7,7 @@ import {SidebarLayout} from "@layouts/SidebarLayout.jsx";
 import {lazyNamed} from "@utils/routing/lazyNamed.js";
 import {ProtectedRoute} from "@routes/guards/ProtectedRoute.jsx";
 
+const PlaygroundAdmin = lazyNamed(() => import("@pages/playground/PlaygroundAdmin.jsx"), "PlaygroundAdmin");
 const UserListPage = lazyNamed(() => import("@pages/user/UserListPage/UserListPage.jsx"), "UserListPage");
 const ProfilePage = lazyNamed(() => import("@pages/user/ProfilePage/ProfilePage.jsx"), "ProfilePage");
 const AiModelListPage = lazyNamed(() => import("@pages/ai/AiModelListPage/AiModelListPage.jsx"), "AiModelListPage");
@@ -23,6 +24,7 @@ export const AdminRoutes = () => {
                     />
                 }
             >
+                <Route path="/admin/playground" element={<PlaygroundAdmin />} />
                 <Route path={ADMIN_PATHS.USERS} element={<UserListPage />} />
                 <Route path={ADMIN_PATHS.USERS_DETAIL} element={<ProfilePage />} />
                 <Route path={ADMIN_PATHS.AI_MODELS} element={<AiModelListPage />} />

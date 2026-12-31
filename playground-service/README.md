@@ -1,6 +1,6 @@
 # SeeQL DB Playground
 
-Mỗi tài khoản đăng nhập có một phiên SQLite tối đa 60 phút kể từ khi sandbox sẵn sàng. Việc mở lại trang hoặc reset dữ liệu không gia hạn phiên. Dữ liệu nằm trong tmpfs, mất khi container bị xóa hoặc Docker host khởi động lại. Xuất file .db trước khi kết thúc phiên.
+Mỗi tài khoản đăng nhập có một phiên SQLite mặc định 60 phút kể từ khi sandbox sẵn sàng. Việc mở lại trang hoặc reset dữ liệu không gia hạn phiên. Dữ liệu nằm trong tmpfs, mất khi container bị xóa hoặc Docker host khởi động lại. Xuất file .db trước khi kết thúc phiên.
 
 ## Chạy thử trên Linux
 
@@ -23,7 +23,7 @@ VITE_BACKEND_TARGET=http://127.0.0.1:18081 npm run dev -- --host 127.0.0.1
 - Mỗi sandbox chỉ thấy thư mục socket của mình. SQLite giữ một kết nối xuyên suốt phiên, kể cả sau khi đóng tab. Các tab cùng dùng một giao dịch. COMMIT hoặc ROLLBACK trước khi xuất file.
 - SQL chạy tuần tự, mặc định autocommit từng câu. Nếu một câu lỗi, các câu trước đó có thể đã được lưu. Sau khi mất kết nối cần kiểm tra lại trạng thái trước khi chạy tiếp. Không tự gửi lại câu lệnh.
 - Giới hạn mặc định gồm 10 sandbox trên một host, 128 MiB RAM và 0,25 CPU mỗi sandbox, database 50 MiB, 10 giây và 100 câu mỗi lần chạy. Kết quả tối đa 1.000 dòng mỗi câu và 5 MB mỗi lần. Tệp SQL tối đa 900 KB được mở trong tab để xem trước khi chạy.
-- Redis hết hạn khóa theo thời điểm sẵn sàng. Sandbox tự thoát sau một giờ. Docker AutoRemove dọn container và broker quét thư mục socket mỗi 30 giây. Các container động nằm ngoài Compose. Khi bảo trì hãy kết thúc các phiên trước khi gỡ stack.
+- Redis hết hạn khóa theo thời điểm sẵn sàng. Sandbox tự thoát khi hết thời hạn. Docker AutoRemove dọn container và broker quét thư mục socket mỗi 30 giây. Các container động nằm ngoài Compose. Khi bảo trì hãy kết thúc các phiên trước khi gỡ stack.
 - Hiện hỗ trợ một host, một API process và một broker. Chưa hỗ trợ khôi phục khi host chết, replay kết quả, hoặc nhiều host.
 
 ## Kiểm thử
@@ -33,3 +33,11 @@ Chạy tests/smoke.py trong môi trường có httpx và websockets. Dùng tài 
 ```sh
 docker compose exec -T -e TEST_TOKEN -e OTHER_TOKEN playground-service python - < playground-service/tests/smoke.py
 ```
+
+## Quản trị
+
+Tại /admin/playground, admin có thể xem thống kê Docker và các phiên trong Redis, dừng phiên hoặc gia hạn mỗi lần 30 phút (tổng tối đa 24 giờ). Các phiên tạo trước khi cập nhật sandbox giữ thời hạn cũ. Thay đổi giới hạn áp dụng khi tạo phiên mới. Giảm sức chứa không dừng các phiên hiện có.
+
+API kiểm tra vai trò qua /api/users/me. WebSocket quản trị dùng vé riêng một lần, yêu cầu xác thực lại sau mỗi phút. Redis giữ 500 thao tác quản trị gần nhất và cấu hình. Nhật ký không chứa câu SQL. CPU tính theo phần trăm một lõi. Khi chưa có số đo, giao diện hiển thị dấu gạch ngang.
+
+Chạy tests/admin.py trên stack thử nghiệm riêng, trống, với TEST_TOKEN của học viên và ADMIN_TOKEN của quản trị viên. Bài kiểm thử thay đổi cấu hình và đặt lại mặc định khi kết thúc.

@@ -1,6 +1,7 @@
 import {ROOT_URL, v1HttpClient} from "@utils/http/httpClient.js";
 
 const sessions = "/playground/sessions";
+export const defaults = async () => (await v1HttpClient.get("/playground/defaults")).data;
 export const list = async () => (await v1HttpClient.get(sessions)).data;
 export const create = async (data) => (await v1HttpClient.post(sessions, data)).data;
 export const destroy = (id) => v1HttpClient.delete(sessions + "/" + id);

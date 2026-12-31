@@ -82,11 +82,19 @@ class Handler(socketserver.StreamRequestHandler):
         self.wfile.write(line)
 
     def handle(self):
-        global db, active
+        global db, active, expires
         self.connection.settimeout(12)
         command = json.loads(self.rfile.readline(1_100_000))
         op = command["op"]
         self.budget = 5_000_000
+        if op == "extend":
+            with expiry_changed:
+                target = command["until"]
+                if time.time() < expires < target <= started + 86400:
+                    expires = target
+                    expiry_changed.notify()
+            self.send("deadline", expiresAt=expires)
+            return
         if op == "cancel":
             if active and active == command["id"]:
                 cancel.set()
@@ -158,7 +166,16 @@ startup_timer = threading.Timer(30, os._exit, args=(1,))
 startup_timer.start()
 db = initialize()
 with socketserver.ThreadingUnixStreamServer("/ipc/db.sock", Handler) as server:
-    expires = time.time() + 3600
-    threading.Timer(3600, os._exit, args=(0,)).start()
+    started = time.time()
+    expires = started + (int(sys.argv[2]) if len(sys.argv) > 2 else 60) * 60
+    expiry_changed = threading.Condition()
+
+    def expire():
+        with expiry_changed:
+            while (remaining := expires - time.time()) > 0:
+                expiry_changed.wait(remaining)
+            os._exit(0)
+
+    threading.Thread(target=expire, daemon=True).start()
     startup_timer.cancel()
     server.serve_forever()

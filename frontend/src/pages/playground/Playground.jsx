@@ -10,7 +10,7 @@ import {STUDENT_SIDEBAR_SECTIONS} from "@configs/sidebar/StudentSidebarConfig.js
 import {TEACHER_SIDEBAR_SECTIONS} from "@configs/sidebar/TeacherSidebarConfig.jsx";
 import {ADMIN_SIDEBAR_SECTIONS} from "@configs/sidebar/AdminSidebarConfig.jsx";
 import {useIsDarkMode} from "@stores/useThemeStore.js";
-import {list, create, destroy} from "./playground";
+import {list, create, destroy, defaults} from "./playground";
 import {Workspace} from "./Workspace.jsx";
 import "./playground.css";
 
@@ -27,6 +27,10 @@ function Dashboard({userId}) {
     const {data, isPending, isError, refetch} = useQuery({
         queryKey: ["playgrounds", userId], queryFn: list, staleTime: 0, refetchInterval: 15000
     });
+    const {data: config} = useQuery({
+        queryKey: ["playground-defaults"], queryFn: defaults, refetchInterval: 15000
+    });
+    const ttl = config?.ttl ?? "…";
     const session = data?.[0];
     const [form, setForm] = useState(null);
     const [busy, setBusy] = useState(false);
@@ -49,7 +53,7 @@ function Dashboard({userId}) {
         <div className="pg-banner">
             <div className="pg-grid"/>
             <div className="pg-art" aria-hidden="true">{[0, 1, 2].map(i => <i key={i}/>)}</div>
-            <div className="pg-row"><Database sx={{fontSize: 17}}/> SQLite 3 <span>·</span> <Clock3 sx={{fontSize: 16}}/> 60 phút <span>·</span> <HardDrive sx={{fontSize: 16}}/> 50 MB</div>
+            <div className="pg-row"><Database sx={{fontSize: 17}}/> SQLite 3 <span>·</span> <Clock3 sx={{fontSize: 16}}/> {ttl} phút <span>·</span> <HardDrive sx={{fontSize: 16}}/> 50 MB</div>
             <h1>DB Playground</h1>
             <p>Tạo database riêng và chạy SQL ngay trên trình duyệt.</p>
             <Button variant="contained" disabled={!data || busy} onClick={() => session ? navigate("/playground/" + session.id) : open("empty")}
@@ -72,7 +76,7 @@ function Dashboard({userId}) {
             }}>Xóa phiên</Button>
         </div>}
         <h2>Chọn dữ liệu khởi đầu</h2>
-        <p>{session ? "Hãy tải dữ liệu cần giữ và xóa phiên hiện tại trước khi tạo phiên mới." : "Mỗi tài khoản có một phiên. Dữ liệu tự xóa sau 60 phút."}</p>
+        <p>{session ? "Hãy tải dữ liệu cần giữ và xóa phiên hiện tại trước khi tạo phiên mới." : `Mỗi tài khoản có một phiên. Dữ liệu tự xóa sau ${ttl} phút.`}</p>
         <div className="pg-templates">
             {templates.map(([key, name, Icon, desc, color]) => <button key={key} onClick={() => open(key)} disabled={!!session || !data}>
                 <div className="pg-row"><span style={{color, background: color + "16"}}><Icon sx={{fontSize: 25}}/></span><ArrowRight sx={{fontSize: 18}}/></div>
@@ -88,7 +92,7 @@ function Dashboard({userId}) {
                     onChange={e => setForm({...form, dataset: e.target.value})}>
                     {templates.map(([key, name]) => <MenuItem key={key} value={key}>{name}</MenuItem>)}
                 </TextField>
-                <p>SQLite · 50 MB · Tự xóa sau 60 phút</p>
+                <p>SQLite · 50 MB · Tự xóa sau {ttl} phút</p>
             </DialogContent>
             <DialogActions><Button disabled={busy} onClick={() => setForm(null)}>Hủy</Button>
                 <Button variant="contained" disabled={!form.name.trim() || busy} onClick={submit}>Khởi tạo</Button></DialogActions>

@@ -120,6 +120,10 @@ export function Workspace({id, dark}) {
                         setStatus(event.status === "READY" ? "Đang đọc schema…" :
                             event.status === "FAILED" ? "Không thể khởi tạo database" : "Đang khởi tạo SQLite…");
                         setTabs(t => t.length ? t : [examples[event.dataset]]);
+                    } else if (event.type === "extended") {
+                        setSession(prev => ({...prev, expiresAt: event.expiresAt,
+                            until: Date.now() + (event.expiresAt - event.serverTime) * 1000}));
+                        setWarning(false);
                     } else if (event.type === "expiring") {
                         setWarning(true);
                     } else if (diagramRequest.current) {
