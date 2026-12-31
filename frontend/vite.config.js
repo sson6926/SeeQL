@@ -16,6 +16,12 @@ export default defineConfig({
         port: 5173,
         cors: true,
         proxy: {
+            "/api/playground": {
+                target: process.env.VITE_PLAYGROUND_TARGET || "http://127.0.0.1:18083",
+                changeOrigin: true,
+                ws: true,
+                rewrite: (path) => path.replace(/^\/api\/playground/, "")
+            },
             "/api/chat": {
                 target: AI_SERVICE_TARGET,
                 changeOrigin: true

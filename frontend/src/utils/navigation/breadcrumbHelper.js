@@ -9,6 +9,7 @@ const SEGMENT_TRANSLATIONS = {
     admin: "Quản trị viên",
     teacher: "Giảng viên",
     dashboard: "Tổng quan",
+    playground: "DB Playground",
     contests: "Danh sách kỳ thi",
     problems: "Danh sách bài tập",
     submissions: "Danh sách bài nộp",

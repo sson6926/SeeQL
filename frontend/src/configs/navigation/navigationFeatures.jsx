@@ -1,5 +1,5 @@
 import {
-    AssignmentOutlined, AutoGraphOutlined, CategoryOutlined, DashboardOutlined,
+    StorageOutlined, AssignmentOutlined, AutoGraphOutlined, CategoryOutlined, DashboardOutlined,
     EmojiEventsOutlined, HistoryOutlined, PeopleOutlined, SecurityOutlined, SettingsOutlined, SmartToyOutlined
 } from "@mui/icons-material";
 
@@ -28,6 +28,7 @@ export const NAVIGATION_FEATURES = {
         icon: <AssignmentOutlined />,
         subPath: "/problems"
     },
+    PLAYGROUND: {id: "playground", label: "DB Playground", icon: <StorageOutlined />, path: "/playground"},
     TOPICS: {
         id: "topics",
         label: "Danh sách chủ đề",
