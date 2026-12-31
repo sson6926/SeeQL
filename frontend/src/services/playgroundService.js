@@ -68,3 +68,46 @@ export const extendPlaygroundAdminSession = async (userId, sessionId) => {
 export const stopPlaygroundAdminSession = async (userId, sessionId) => {
     await v1HttpClient.delete(PLAYGROUND_ENDPOINTS.ADMIN_SESSION_DETAIL(userId, sessionId));
 };
+
+export const getPlaygroundAdminDatasets = async () => {
+    const {data} = await v1HttpClient.get(PLAYGROUND_ENDPOINTS.ADMIN_DATASETS);
+    return data;
+};
+
+export const getPlaygroundAdminDatasetDetail = async (key) => {
+    const {data} = await v1HttpClient.get(PLAYGROUND_ENDPOINTS.ADMIN_DATASET_DETAIL(key));
+    return data;
+};
+
+export const createPlaygroundAdminDataset = async (payload) => {
+    const {data} = await v1HttpClient.post(PLAYGROUND_ENDPOINTS.ADMIN_DATASETS, payload);
+    return data;
+};
+
+export const updatePlaygroundAdminDataset = async (key, payload) => {
+    const {data} = await v1HttpClient.put(PLAYGROUND_ENDPOINTS.ADMIN_DATASET_DETAIL(key), payload);
+    return data;
+};
+
+export const togglePlaygroundAdminDatasetStatus = async (key, enabled) => {
+    const {data} = await v1HttpClient.patch(PLAYGROUND_ENDPOINTS.ADMIN_DATASET_STATUS(key), {enabled});
+    return data;
+};
+
+export const uploadPlaygroundAdminDatasetSql = async (key, engineId, file) => {
+    const formData = new FormData();
+    formData.append("file", file);
+    const {data} = await v1HttpClient.post(PLAYGROUND_ENDPOINTS.ADMIN_DATASET_UPLOAD(key, engineId), formData, {
+        headers: {"Content-Type": "multipart/form-data"}
+    });
+    return data;
+};
+
+export const deletePlaygroundAdminDataset = async (key) => {
+    await v1HttpClient.delete(PLAYGROUND_ENDPOINTS.ADMIN_DATASET_DETAIL(key));
+};
+
+export const resetPlaygroundAdminDatasets = async () => {
+    const {data} = await v1HttpClient.post(PLAYGROUND_ENDPOINTS.ADMIN_DATASETS_RESET);
+    return data;
+};

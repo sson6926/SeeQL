@@ -39,7 +39,11 @@ const nameColumn = {
     sortable: false,
     render: (u) => (
         <Box sx={{display: "flex", alignItems: "center", gap: 1.5, minWidth: 0}}>
-            <Avatar sx={{width: 32, height: 32, fontSize: 13, bgcolor: "divider", color: "text.primary"}}>
+            <Avatar
+                src={u.avatarUrl || undefined}
+                alt={u.name || "Thí sinh"}
+                sx={{width: 32, height: 32, fontSize: 13, bgcolor: "divider", color: "text.primary"}}
+            >
                 {u.name ? u.name.charAt(0).toUpperCase() : "U"}
             </Avatar>
             <Typography variant="body2" noWrap sx={{fontWeight: 700}}>

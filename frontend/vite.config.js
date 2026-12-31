@@ -44,6 +44,11 @@ export default defineConfig({
                 changeOrigin: true,
                 secure: false
             },
+            "/media": {
+                target: process.env.VITE_MINIO_TARGET || "http://localhost:9000",
+                changeOrigin: true,
+                rewrite: (requestPath) => requestPath.replace(/^\/media/, "/seeql-public")
+            },
             "/socket.io": {
                 target: process.env.VITE_SOCKET_TARGET || "http://localhost:9092",
                 ws: true,

@@ -53,7 +53,11 @@ const StudentDetail = ({id}) => {
             {profile && (
                 <>
                     <Box sx={{display: "flex", alignItems: "center", gap: 2, mb: 2.5}}>
-                        <Avatar sx={{width: 56, height: 56, bgcolor: "primary.main", color: "primary.contrastText"}}>
+                        <Avatar
+                            src={profile.avatarUrl || undefined}
+                            alt={profile.name || "Học viên"}
+                            sx={{width: 56, height: 56, bgcolor: "primary.main", color: "primary.contrastText"}}
+                        >
                             {profile.name?.trim().charAt(0).toUpperCase() || <PersonOutlined />}
                         </Avatar>
                         <Box sx={{minWidth: 0, overflowWrap: "anywhere"}}>

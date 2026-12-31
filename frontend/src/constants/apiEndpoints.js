@@ -16,6 +16,7 @@ export const USER_ENDPOINTS = {
     CREATE: `${USERS_API_PATH}`,
     DELETE: (id) => `${USERS_API_PATH}/${id}`,
     UPDATE: (id) => `${USERS_API_PATH}/${id}`,
+    AVATAR: (id) => `${USERS_API_PATH}/${id}/avatar`,
     UPDATE_ROLE: (id) => `${USERS_API_PATH}/${id}/role`,
     ME: `${USERS_API_PATH}/me`,
 };
@@ -192,5 +193,11 @@ export const PLAYGROUND_ENDPOINTS = {
     ADMIN_WS: `${PLAYGROUND_ADMIN_API_PATH}/ws`,
     ADMIN_SETTINGS: (engineId) => `${PLAYGROUND_ADMIN_API_PATH}/settings/${engineId}`,
     ADMIN_SESSION_DETAIL: (userId, sessionId) => `${PLAYGROUND_ADMIN_API_PATH}/sessions/${userId}/${sessionId}`,
-    ADMIN_SESSION_EXTEND: (userId, sessionId) => `${PLAYGROUND_ADMIN_API_PATH}/sessions/${userId}/${sessionId}/extend`
+    ADMIN_SESSION_EXTEND: (userId, sessionId) => `${PLAYGROUND_ADMIN_API_PATH}/sessions/${userId}/${sessionId}/extend`,
+    ADMIN_DATASETS: `${PLAYGROUND_ADMIN_API_PATH}/datasets`,
+    ADMIN_DATASET_DETAIL: (key) => `${PLAYGROUND_ADMIN_API_PATH}/datasets/${encodeURIComponent(key)}`,
+    ADMIN_DATASET_STATUS: (key) => `${PLAYGROUND_ADMIN_API_PATH}/datasets/${encodeURIComponent(key)}/status`,
+    ADMIN_DATASET_UPLOAD: (key, engineId) =>
+        `${PLAYGROUND_ADMIN_API_PATH}/datasets/${encodeURIComponent(key)}/engines/${encodeURIComponent(engineId)}/upload`,
+    ADMIN_DATASETS_RESET: `${PLAYGROUND_ADMIN_API_PATH}/datasets/reset`
 };

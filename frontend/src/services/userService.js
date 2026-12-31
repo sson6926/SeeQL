@@ -41,6 +41,18 @@ export const updateUser = async (id, formData) => {
     return data;
 };
 
+export const uploadUserAvatar = async (id, file) => {
+    const formData = new FormData();
+    formData.append("file", file);
+    const {data} = await v1HttpClient.post(USER_ENDPOINTS.AVATAR(id), formData);
+    return data;
+};
+
+export const deleteUserAvatar = async (id) => {
+    const {data} = await v1HttpClient.delete(USER_ENDPOINTS.AVATAR(id));
+    return data;
+};
+
 export const updateUserRoles = async (id, roleIds) => {
     const ids = Array.isArray(roleIds)
         ? roleIds.map(Number)

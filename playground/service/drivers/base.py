@@ -6,7 +6,14 @@ from typing import Protocol
 
 
 class SessionDriver(Protocol):
-    async def provision(self, sid: str, engine: str, dataset: str, limits: dict) -> None: ...
+    async def provision(
+        self,
+        sid: str,
+        engine: str,
+        dataset: str,
+        limits: dict,
+        init_sql: str | None = None,
+    ) -> None: ...
 
     async def destroy(self, sid: str) -> None: ...
 

@@ -11,6 +11,10 @@ const PlaygroundAdminPage = lazyNamed(
     () => import("@pages/playground/PlaygroundAdminPage/PlaygroundAdminPage.jsx"),
     "PlaygroundAdminPage"
 );
+const PlaygroundDatasetEditorPage = lazyNamed(
+    () => import("@pages/playground/PlaygroundDatasetEditorPage/PlaygroundDatasetEditorPage.jsx"),
+    "PlaygroundDatasetEditorPage"
+);
 const UserListPage = lazyNamed(() => import("@pages/user/UserListPage/UserListPage.jsx"), "UserListPage");
 const AdminStudentPage = lazyNamed(() => import("@pages/user/AdminStudentPage/AdminStudentPage.jsx"), "AdminStudentPage");
 const AiModelListPage = lazyNamed(() => import("@pages/ai/AiModelListPage/AiModelListPage.jsx"), "AiModelListPage");
@@ -28,6 +32,8 @@ export const AdminRoutes = () => {
                 }
             >
                 <Route path={ADMIN_PATHS.PLAYGROUND} element={<PlaygroundAdminPage />} />
+                <Route path={ADMIN_PATHS.PLAYGROUND_DATASETS_CREATE} element={<PlaygroundDatasetEditorPage />} />
+                <Route path={ADMIN_PATHS.PLAYGROUND_DATASETS_EDIT} element={<PlaygroundDatasetEditorPage />} />
                 <Route path={ADMIN_PATHS.USERS} element={<UserListPage />} />
                 <Route path={ADMIN_PATHS.USERS_DETAIL} element={<AdminStudentPage />} />
                 <Route path={ADMIN_PATHS.AI_MODELS} element={<AiModelListPage />} />

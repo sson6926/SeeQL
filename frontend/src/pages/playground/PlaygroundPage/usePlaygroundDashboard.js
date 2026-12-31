@@ -1,7 +1,7 @@
 import {useMemo, useState} from "react";
 import {useNavigate} from "react-router-dom";
 import {useQuery} from "@tanstack/react-query";
-import {PLAYGROUND_FALLBACK_ENGINE, PLAYGROUND_TEMPLATES} from "@constants/playgroundConstants.js";
+import {PLAYGROUND_FALLBACK_DATASET, PLAYGROUND_FALLBACK_ENGINE} from "@constants/playgroundConstants.js";
 import {PLAYGROUND_PATHS} from "@constants/routePaths.js";
 import {useAppSnackbar} from "@hooks/useAppSnackbar.js";
 import {
@@ -11,18 +11,23 @@ import {
     getPlaygroundSessions
 } from "@services/playgroundService.js";
 
+const supportsEngine = (template, engineId) => {
+    if (!template?.engines?.length) return true;
+    return template.engines.includes(engineId);
+};
+
 export const usePlaygroundDashboard = (userId) => {
     const navigate = useNavigate();
     const {showSuccess, showError} = useAppSnackbar();
 
-    const {data, isPending, isError, refetch} = useQuery({
+    const {data, isPending: isSessionsPending, isError, refetch} = useQuery({
         queryKey: ["playgrounds", userId],
         queryFn: getPlaygroundSessions,
         staleTime: 0,
         refetchInterval: 15000
     });
 
-    const {data: config} = useQuery({
+    const {data: config, isPending: isConfigPending} = useQuery({
         queryKey: ["playground-defaults"],
         queryFn: getPlaygroundDefaults,
         refetchInterval: 15000
@@ -38,12 +43,20 @@ export const usePlaygroundDashboard = (userId) => {
         return engines.find((item) => item.id === defaultId) || engines[0];
     }, [config, engines]);
 
+    const templates = useMemo(() => {
+        if (Array.isArray(config?.datasets)) {
+            return config.datasets;
+        }
+        return config ? [] : [PLAYGROUND_FALLBACK_DATASET];
+    }, [config]);
+
     const getEngineLabel = (engineId) => {
         return engines.find((item) => item.id === engineId)?.displayName || engineId || defaultEngine.displayName;
     };
 
     const ttl = config?.ttl ?? defaultEngine.limits?.ttl ?? "…";
     const session = data?.[0] || null;
+    const isPending = isSessionsPending || (!config && isConfigPending);
 
     const [form, setForm] = useState(null);
     const [isDeleteOpen, setIsDeleteOpen] = useState(false);
@@ -55,16 +68,22 @@ export const usePlaygroundDashboard = (userId) => {
         : defaultEngine;
 
     const availableTemplates = useMemo(() => {
+        const filtered = templates.filter((item) => supportsEngine(item, selectedEngine.id));
+        if (filtered.length > 0) return filtered;
         const allowed = selectedEngine.datasets;
-        if (!allowed?.length) return PLAYGROUND_TEMPLATES;
-        return PLAYGROUND_TEMPLATES.filter((item) => allowed.includes(item.key));
-    }, [selectedEngine]);
+        if (!allowed?.length) return templates;
+        return templates.filter((item) => allowed.includes(item.key));
+    }, [selectedEngine, templates]);
 
-    const openCreateDialog = (datasetKey = "empty") => {
-        const template = PLAYGROUND_TEMPLATES.find((item) => item.key === datasetKey) || PLAYGROUND_TEMPLATES[0];
+    const openCreateDialog = (datasetKey) => {
+        const fallback = templates.find((item) => item.key === "empty") || templates[0] || PLAYGROUND_FALLBACK_DATASET;
+        const template = (datasetKey ? templates.find((item) => item.key === datasetKey) : null) || fallback;
+        const initialEngine = supportsEngine(template, defaultEngine.id)
+            ? defaultEngine
+            : (engines.find((eng) => supportsEngine(template, eng.id)) || defaultEngine);
         setErrorMessage("");
         setForm({
-            engine: defaultEngine.id,
+            engine: initialEngine.id,
             dataset: template.key,
             name: template.name
         });
@@ -78,9 +97,11 @@ export const usePlaygroundDashboard = (userId) => {
         const nextEngine = engines.find((item) => item.id === nextEngineId) || defaultEngine;
         setForm((prev) => {
             if (!prev) return prev;
-            const nextDataset = nextEngine.datasets?.includes(prev.dataset)
+            const compatible = templates.filter((item) => supportsEngine(item, nextEngine.id));
+            const keepsCurrent = compatible.some((item) => item.key === prev.dataset);
+            const nextDataset = keepsCurrent
                 ? prev.dataset
-                : (nextEngine.datasets?.[0] || "empty");
+                : (compatible[0]?.key || nextEngine.datasets?.[0] || "empty");
             return {...prev, engine: nextEngine.id, dataset: nextDataset};
         });
     };
@@ -127,10 +148,12 @@ export const usePlaygroundDashboard = (userId) => {
 
     return {
         data,
+        config,
         session,
         engines,
         defaultEngine,
         selectedEngine,
+        templates,
         availableTemplates,
         ttl,
         isPending,

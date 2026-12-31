@@ -20,7 +20,11 @@ export const ContestParticipantRow = ({item, order, canModerate = false, onOpenL
             </TableCell>
             <TableCell>
                 <Box sx={{display: "flex", alignItems: "center", gap: 1.5}}>
-                    <Avatar sx={{width: 32, height: 32, fontSize: 13, bgcolor: "divider", color: "text.primary"}}>
+                    <Avatar
+                        src={item.avatarUrl || undefined}
+                        alt={item.name || "Thí sinh"}
+                        sx={{width: 32, height: 32, fontSize: 13, bgcolor: "divider", color: "text.primary"}}
+                    >
                         {item.name ? item.name.charAt(0).toUpperCase() : "U"}
                     </Avatar>
                     <Typography variant="body2" sx={{fontWeight: 700}}>

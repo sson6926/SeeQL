@@ -18,7 +18,11 @@ const ACTION_PALETTE = {
     stop: "error",
     extend: "primary",
     settings: "info",
-    details: "primary"
+    details: "primary",
+    dataset_create: "success",
+    dataset_update: "info",
+    dataset_delete: "error",
+    dataset_reset: "warning"
 };
 
 const formatLimitsText = (limits) => {
@@ -138,6 +142,41 @@ export const AuditLogTable = ({audit, getEngineName}) => (
                                                 {shortId(entry.sid)}
                                             </Typography>
                                         </Tooltip>
+                                    </Stack>
+                                ) : entry.action === "dataset_reset" ? (
+                                    <Typography variant="body2" sx={{color: "text.secondary"}}>
+                                        Khôi phục bộ dữ liệu mẫu mặc định
+                                    </Typography>
+                                ) : entry.datasetKey ? (
+                                    <Stack direction="row" spacing={1} sx={{alignItems: "center", flexWrap: "wrap", rowGap: 0.5}}>
+                                        <Typography variant="body2" sx={{fontWeight: 600}}>
+                                            {entry.name || entry.datasetKey}
+                                        </Typography>
+                                        <Typography
+                                            component="code"
+                                            variant="caption"
+                                            sx={{
+                                                fontFamily: '"JetBrains Mono", monospace',
+                                                fontSize: "0.72rem",
+                                                color: "text.secondary",
+                                                backgroundColor: "action.hover",
+                                                px: 0.75,
+                                                py: 0.15,
+                                                borderRadius: 0.75
+                                            }}
+                                        >
+                                            {entry.datasetKey}
+                                        </Typography>
+                                        {typeof entry.enabled === "boolean" && (
+                                            <Typography variant="caption" sx={{color: "text.secondary"}}>
+                                                {entry.enabled ? "Đã bật" : "Đã tắt"}
+                                            </Typography>
+                                        )}
+                                        {entry.engine && (
+                                            <Typography variant="caption" sx={{color: "text.secondary"}}>
+                                                · {getEngineName(entry.engine)}
+                                            </Typography>
+                                        )}
                                     </Stack>
                                 ) : (
                                     <Typography variant="body2" sx={{color: "text.secondary"}}>

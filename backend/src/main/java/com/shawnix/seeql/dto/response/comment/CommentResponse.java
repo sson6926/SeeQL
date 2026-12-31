@@ -9,6 +9,7 @@ public record CommentResponse(
         Long parentId,
         Long userId,
         String userName,
+        String userAvatarUrl,
         String content,
         LocalDateTime createdAt,
         LocalDateTime updatedAt,

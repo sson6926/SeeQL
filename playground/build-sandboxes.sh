@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Build Playground sandbox images declared in playground/service/engines.json.
+# Build Playground sandbox images declared in playground/service/config/engines.json.
 # Usage:
 #   bash playground/build-sandboxes.sh                # builds enabled engines (respects PLAYGROUND_ENABLED_ENGINES)
 #   bash playground/build-sandboxes.sh sqlite postgres
 set -euo pipefail
 root="$(cd "$(dirname "$0")" && pwd)"
-config="$root/service/engines.json"
+config="$root/service/config/engines.json"
 
 mapfile -t targets < <(python3 - "$config" "$@" <<'PY'
 import json, os, pathlib, sys

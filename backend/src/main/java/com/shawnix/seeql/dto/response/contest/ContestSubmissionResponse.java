@@ -5,6 +5,7 @@ import com.shawnix.seeql.enums.SqlDialect;
 import com.shawnix.seeql.enums.SubmissionStatus;
 import com.shawnix.seeql.enums.Verdict;
 import com.shawnix.seeql.service.ContestScoring;
+import com.shawnix.seeql.util.MediaUrl;
 import lombok.Builder;
 import lombok.Data;
 
@@ -16,6 +17,7 @@ public class ContestSubmissionResponse {
     private Long id;
     private Long userId;
     private String username;
+    private String userAvatarUrl;
     private Long contestProblemId;
     private Long problemId;
     private String problemTitle;
@@ -57,6 +59,7 @@ public class ContestSubmissionResponse {
                 .id(submission.getId())
                 .userId(submission.getUser().getId())
                 .username(submission.getUser().getName())
+                .userAvatarUrl(MediaUrl.publicUrl(submission.getUser().getAvatarKey()))
                 .contestProblemId(submission.getContestProblem() != null ? submission.getContestProblem().getId() : null)
                 .problemId(submission.getProblem().getId())
                 .problemTitle(submission.getProblem().getTitle())

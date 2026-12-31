@@ -121,7 +121,7 @@ export const ActiveSessionsTable = ({
                                             {row.name}
                                         </Typography>
                                         <Typography variant="caption" sx={{color: "text.secondary"}}>
-                                            {row.userName || "Người dùng"} #{row.userId} · {row.dataset}
+                                            {row.userName || "Người dùng"} #{row.userId} · {row.datasetName || row.dataset}
                                         </Typography>
                                     </TableCell>
 

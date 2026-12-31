@@ -52,7 +52,10 @@ export const ADMIN_PATHS = {
     SETTINGS: `${ADMIN_UI_PATH}/settings`,
     AI_MODELS: `${ADMIN_UI_PATH}/ai-models`,
     AI_RECOMMENDATION: `${ADMIN_UI_PATH}/ai-recommendation`,
-    PLAYGROUND: `${ADMIN_UI_PATH}/playground`
+    PLAYGROUND: `${ADMIN_UI_PATH}/playground`,
+    PLAYGROUND_DATASETS_CREATE: `${ADMIN_UI_PATH}/playground/datasets/create`,
+    PLAYGROUND_DATASETS_EDIT: `${ADMIN_UI_PATH}/playground/datasets/:key/edit`,
+    PLAYGROUND_DATASET_EDIT_PATH: (key) => `${ADMIN_UI_PATH}/playground/datasets/${encodeURIComponent(key)}/edit`
 };
 
 export const TEACHER_PATHS = {

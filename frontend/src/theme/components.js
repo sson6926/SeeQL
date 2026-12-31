@@ -169,7 +169,7 @@ export const components = {
                 return {
                     borderRadius: "0.375rem",
                     backgroundColor: inputColors?.backgroundColor || "transparent",
-                    "&.MuiInputBase-sizeSmall": {
+                    "&.MuiInputBase-sizeSmall:not(.MuiInputBase-multiline)": {
                         height: 38,
                     },
 
@@ -191,7 +191,7 @@ export const components = {
             input: ({theme}) => ({
                 padding: "0.375rem 0.75rem",
                 fontSize: "0.875rem",
-                "&.MuiInputBase-inputSizeSmall": {
+                "&.MuiInputBase-inputSizeSmall:not(.MuiInputBase-inputMultiline)": {
                     height: "100%",
                     boxSizing: "border-box",
                     padding: "0 0.75rem",

@@ -1,4 +1,6 @@
 import {Suspense, useMemo, useState} from "react";
+import {useNavigate, useSearchParams} from "react-router-dom";
+import {useQuery, useQueryClient} from "@tanstack/react-query";
 import {
     Alert,
     Box,
@@ -13,11 +15,18 @@ import {
     TextField,
     Typography
 } from "@mui/material";
-import {SearchOutlined, SettingsOutlined} from "@mui/icons-material";
+import {Add, RestartAltOutlined, SearchOutlined, SettingsOutlined} from "@mui/icons-material";
 import {PLAYGROUND_FALLBACK_ENGINE} from "@constants/playgroundConstants.js";
+import {ADMIN_PATHS} from "@constants/routePaths.js";
 import {useAppSnackbar} from "@hooks/useAppSnackbar.js";
 import {useDocumentTitle} from "@hooks/useDocumentTitle.js";
-import {stopPlaygroundAdminSession} from "@services/playgroundService.js";
+import {
+    deletePlaygroundAdminDataset,
+    getPlaygroundAdminDatasets,
+    resetPlaygroundAdminDatasets,
+    stopPlaygroundAdminSession,
+    togglePlaygroundAdminDatasetStatus
+} from "@services/playgroundService.js";
 import {StatusBadge} from "@ui/badge/StatusBadge.jsx";
 import {CardEmptyState} from "@ui/card/CardEmptyState.jsx";
 import {lazyNamed} from "@utils/routing/lazyNamed.js";
@@ -26,6 +35,7 @@ import {ActiveSessionsTable} from "./components/ActiveSessionsTable.jsx";
 import {AdminActionDialog} from "./components/AdminActionDialog.jsx";
 import {AuditLogTable} from "./components/AuditLogTable.jsx";
 import {DatabaseEnginesCard} from "./components/DatabaseEnginesCard.jsx";
+import {DatasetsTable} from "./components/DatasetsTable.jsx";
 import {PlaygroundSummaryStats} from "./components/PlaygroundSummaryStats.jsx";
 import {ResourceUtilizationCard} from "./components/ResourceUtilizationCard.jsx";
 
@@ -37,21 +47,67 @@ const DeleteConfirmDialog = lazyNamed(
 export const PlaygroundAdminPage = () => {
     useDocumentTitle("Phiên Playground");
 
+    const navigate = useNavigate();
+    const [searchParams, setSearchParams] = useSearchParams();
+    const queryClient = useQueryClient();
     const {data, samples, isOffline} = usePlaygroundMonitor();
     const {showSuccess, showError} = useAppSnackbar();
-    const [tab, setTab] = useState(0);
+    const tabParam = searchParams.get("tab");
+    const tab = tabParam === "datasets" ? 1 : tabParam === "audit" ? 2 : 0;
+    const handleTabChange = (_, value) => {
+        const next = new URLSearchParams(searchParams);
+        if (value === 1) next.set("tab", "datasets");
+        else if (value === 2) next.set("tab", "audit");
+        else next.delete("tab");
+        setSearchParams(next, {replace: true});
+    };
     const [search, setSearch] = useState("");
+    const [datasetSearch, setDatasetSearch] = useState("");
     const [dialog, setDialog] = useState(null);
     const [stopTarget, setStopTarget] = useState(null);
+    const [deleteDatasetTarget, setDeleteDatasetTarget] = useState(null);
+    const [isResetConfirmOpen, setIsResetConfirmOpen] = useState(false);
+    const [togglingKey, setTogglingKey] = useState(null);
+
+    const {data: adminDatasetPayload, refetch: refetchDatasets} = useQuery({
+        queryKey: ["playground-admin-datasets"],
+        queryFn: getPlaygroundAdminDatasets,
+        enabled: Boolean(data),
+        staleTime: 10000
+    });
 
     const engineList = useMemo(
         () => (data?.engines?.length ? data.engines : [PLAYGROUND_FALLBACK_ENGINE]),
         [data]
     );
 
-    const getEngineName = (id) => (
-        engineList.find((item) => item.id === id)?.displayName || id || engineList[0].displayName
+    const allEngines = useMemo(() => {
+        if (adminDatasetPayload?.engines?.length) return adminDatasetPayload.engines;
+        if (data?.allEngines?.length) return data.allEngines;
+        return engineList.map((item) => ({
+            id: item.id,
+            displayName: item.displayName,
+            enabled: item.enabled ?? true
+        }));
+    }, [adminDatasetPayload, data, engineList]);
+
+    const datasets = useMemo(
+        () => adminDatasetPayload?.datasets ?? data?.datasets ?? [],
+        [adminDatasetPayload, data]
     );
+
+    const getEngineName = (id) => (
+        allEngines.find((item) => item.id === id)?.displayName
+        || engineList.find((item) => item.id === id)?.displayName
+        || id
+        || engineList[0].displayName
+    );
+
+    const invalidateDatasets = () => {
+        queryClient.invalidateQueries({queryKey: ["playground-admin-datasets"]});
+        queryClient.invalidateQueries({queryKey: ["playground-defaults"]});
+        refetchDatasets();
+    };
 
     const handleConfirmStop = async () => {
         if (!stopTarget) return;
@@ -62,6 +118,44 @@ export const PlaygroundAdminPage = () => {
         } catch (err) {
             const detail = err.response?.data?.detail;
             showError(typeof detail === "string" ? detail : "Không thể dừng phiên Playground.");
+        }
+    };
+
+    const handleToggleDataset = async (item, nextEnabled) => {
+        setTogglingKey(item.key);
+        try {
+            await togglePlaygroundAdminDatasetStatus(item.key, nextEnabled);
+            showSuccess(nextEnabled ? `Đã bật dữ liệu mẫu "${item.name}".` : `Đã ẩn dữ liệu mẫu "${item.name}".`);
+            invalidateDatasets();
+        } catch (err) {
+            const detail = err.response?.data?.detail;
+            showError(typeof detail === "string" ? detail : "Không thể cập nhật trạng thái dữ liệu mẫu.");
+        } finally {
+            setTogglingKey(null);
+        }
+    };
+
+    const handleConfirmDeleteDataset = async () => {
+        if (!deleteDatasetTarget) return;
+        const target = deleteDatasetTarget;
+        try {
+            await deletePlaygroundAdminDataset(target.key);
+            showSuccess(`Đã xóa dữ liệu mẫu "${target.name}".`);
+            invalidateDatasets();
+        } catch (err) {
+            const detail = err.response?.data?.detail;
+            showError(typeof detail === "string" ? detail : "Không thể xóa dữ liệu mẫu.");
+        }
+    };
+
+    const handleConfirmResetDatasets = async () => {
+        try {
+            await resetPlaygroundAdminDatasets();
+            showSuccess("Đã khôi phục bộ dữ liệu mẫu mặc định.");
+            invalidateDatasets();
+        } catch (err) {
+            const detail = err.response?.data?.detail;
+            showError(typeof detail === "string" ? detail : "Không thể khôi phục dữ liệu mẫu mặc định.");
         }
     };
 
@@ -85,10 +179,18 @@ export const PlaygroundAdminPage = () => {
     const {sessions, settings, engineSettings, defaultEngine, audit, offset} = data;
     const keyword = search.trim().toLowerCase();
     const filteredSessions = sessions.filter((row) => (
-        [row.userName, row.userId, row.name, row.id, row.dataset, getEngineName(row.engine)]
+        [row.userName, row.userId, row.name, row.id, row.dataset, row.datasetName, getEngineName(row.engine)]
             .join(" ")
             .toLowerCase()
             .includes(keyword)
+    ));
+
+    const datasetKeyword = datasetSearch.trim().toLowerCase();
+    const filteredDatasets = datasets.filter((item) => (
+        [item.name, item.key, item.description]
+            .join(" ")
+            .toLowerCase()
+            .includes(datasetKeyword)
     ));
 
     return (
@@ -169,7 +271,7 @@ export const PlaygroundAdminPage = () => {
                     >
                         <Tabs
                             value={tab}
-                            onChange={(_, value) => setTab(value)}
+                            onChange={handleTabChange}
                             sx={{
                                 minHeight: 48,
                                 "& .MuiTab-root": {
@@ -182,6 +284,7 @@ export const PlaygroundAdminPage = () => {
                             }}
                         >
                             <Tab label={`Phiên đang hoạt động (${sessions.length})`} />
+                            <Tab label={`Dữ liệu mẫu (${datasets.length})`} />
                             <Tab label={`Nhật ký quản trị (${audit.length})`} />
                         </Tabs>
 
@@ -203,6 +306,56 @@ export const PlaygroundAdminPage = () => {
                                 }}
                             />
                         )}
+
+                        {tab === 1 && (
+                            <Stack
+                                direction="row"
+                                spacing={1}
+                                sx={{
+                                    alignItems: "center",
+                                    flexWrap: "wrap",
+                                    rowGap: 1,
+                                    my: 0.75,
+                                    width: {xs: "100%", md: "auto"}
+                                }}
+                            >
+                                <TextField
+                                    size="small"
+                                    placeholder="Tìm dữ liệu mẫu"
+                                    value={datasetSearch}
+                                    onChange={(e) => setDatasetSearch(e.target.value)}
+                                    sx={{width: {xs: "100%", sm: 220}}}
+                                    slotProps={{
+                                        input: {
+                                            startAdornment: (
+                                                <InputAdornment position="start">
+                                                    <SearchOutlined sx={{fontSize: 18, color: "text.secondary"}} />
+                                                </InputAdornment>
+                                            )
+                                        }
+                                    }}
+                                />
+                                <Button
+                                    size="small"
+                                    variant="outlined"
+                                    color="inherit"
+                                    startIcon={<RestartAltOutlined sx={{fontSize: 17}} />}
+                                    disabled={isOffline}
+                                    onClick={() => setIsResetConfirmOpen(true)}
+                                >
+                                    Khôi phục mặc định
+                                </Button>
+                                <Button
+                                    size="small"
+                                    variant="contained"
+                                    startIcon={<Add sx={{fontSize: 17}} />}
+                                    disabled={isOffline}
+                                    onClick={() => navigate(ADMIN_PATHS.PLAYGROUND_DATASETS_CREATE)}
+                                >
+                                    Thêm dữ liệu mẫu
+                                </Button>
+                            </Stack>
+                        )}
                     </Stack>
 
                     {tab === 0 ? (
@@ -219,6 +372,22 @@ export const PlaygroundAdminPage = () => {
                         ) : (
                             <CardEmptyState
                                 message={search ? "Không tìm thấy phiên phù hợp." : "Chưa có phiên Playground nào."}
+                            />
+                        )
+                    ) : tab === 1 ? (
+                        filteredDatasets.length > 0 ? (
+                            <DatasetsTable
+                                datasets={filteredDatasets}
+                                getEngineName={getEngineName}
+                                togglingKey={togglingKey}
+                                isOffline={isOffline}
+                                onToggleEnabled={handleToggleDataset}
+                                onEdit={(item) => navigate(ADMIN_PATHS.PLAYGROUND_DATASET_EDIT_PATH(item.key))}
+                                onDelete={(item) => setDeleteDatasetTarget(item)}
+                            />
+                        ) : (
+                            <CardEmptyState
+                                message={datasetSearch ? "Không tìm thấy dữ liệu mẫu phù hợp." : "Chưa có dữ liệu mẫu nào."}
                             />
                         )
                     ) : audit.length > 0 ? (
@@ -251,6 +420,30 @@ export const PlaygroundAdminPage = () => {
                         itemName={`${stopTarget.name} · ${stopTarget.userName || "Người dùng"} #${stopTarget.userId}`}
                         description="Dừng ngay sẽ xóa toàn bộ dữ liệu của phiên này. Thao tác không thể hoàn tác."
                         confirmText="Dừng phiên"
+                    />
+                )}
+                {deleteDatasetTarget && (
+                    <DeleteConfirmDialog
+                        open={Boolean(deleteDatasetTarget)}
+                        onClose={() => setDeleteDatasetTarget(null)}
+                        onConfirm={handleConfirmDeleteDataset}
+                        title="Xác nhận xóa dữ liệu mẫu?"
+                        entityLabel="dữ liệu mẫu"
+                        itemName={`${deleteDatasetTarget.name} (${deleteDatasetTarget.key})`}
+                        description="Dữ liệu mẫu và các tệp SQL khởi tạo trên MinIO sẽ bị xóa vĩnh viễn. Các phiên đang chạy sẽ không bị ảnh hưởng."
+                        confirmText="Xóa dữ liệu mẫu"
+                    />
+                )}
+                {isResetConfirmOpen && (
+                    <DeleteConfirmDialog
+                        open={isResetConfirmOpen}
+                        onClose={() => setIsResetConfirmOpen(false)}
+                        onConfirm={handleConfirmResetDatasets}
+                        title="Khôi phục dữ liệu mẫu mặc định?"
+                        entityLabel="bộ dữ liệu mẫu"
+                        itemName="Cửa hàng, Trường học, Nhân sự, Database trống"
+                        description="4 dữ liệu mẫu mặc định sẽ được đặt lại về cấu hình và SQL khởi tạo gốc. Các dữ liệu mẫu tùy chỉnh bạn tạo thêm vẫn được giữ nguyên."
+                        confirmText="Khôi phục"
                     />
                 )}
             </Suspense>

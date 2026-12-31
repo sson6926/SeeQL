@@ -40,7 +40,11 @@ export const CurrentParticipantsPanel = ({
                 const isDisqualified = item.status === "DISQUALIFIED";
                 return (
                     <Box sx={{display: "flex", alignItems: "center", gap: 1.5}}>
-                        <Avatar sx={{width: 30, height: 30, fontSize: 12, bgcolor: isDisqualified ? "error.main" : "primary.main", flexShrink: 0}}>
+                        <Avatar
+                            src={item.avatarUrl || undefined}
+                            alt={item.name || "Thí sinh"}
+                            sx={{width: 30, height: 30, fontSize: 12, bgcolor: isDisqualified ? "error.main" : "primary.main", flexShrink: 0}}
+                        >
                             {item.name?.charAt(0) || "U"}
                         </Avatar>
                         <Box sx={{minWidth: 0}}>

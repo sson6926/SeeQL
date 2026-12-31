@@ -15,10 +15,12 @@ const DeleteConfirmDialog = lazyNamed(
 export const PlaygroundDashboard = ({userId}) => {
     const {
         data,
+        config,
         session,
         engines,
         defaultEngine,
         selectedEngine,
+        templates,
         availableTemplates,
         ttl,
         isPending,
@@ -45,8 +47,8 @@ export const PlaygroundDashboard = ({userId}) => {
                 defaultEngine={defaultEngine}
                 ttl={ttl}
                 session={session}
-                disabled={!data || isBusy}
-                onAction={() => (session ? handleOpenSession() : openCreateDialog("empty"))}
+                disabled={!data || (!session && (!config || !templates.length)) || isBusy}
+                onAction={() => (session ? handleOpenSession() : openCreateDialog())}
             />
 
             {isPending ? (
@@ -83,7 +85,8 @@ export const PlaygroundDashboard = ({userId}) => {
                     </Box>
 
                     <TemplateCardGrid
-                        disabled={Boolean(session) || !data}
+                        templates={templates}
+                        disabled={Boolean(session) || !data || !config}
                         onSelect={openCreateDialog}
                     />
                 </>

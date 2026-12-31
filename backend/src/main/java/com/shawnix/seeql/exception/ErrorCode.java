@@ -29,6 +29,8 @@ public enum ErrorCode {
     TOPIC_EXISTED(409, "Topic already exists"),
     LANGUAGE_NOT_SUPPORTED(404, "Language not supported"),
     MINIO_OPERATION_FAILED(500, "MinIO operation failed"),
+    INVALID_AVATAR_FILE(400, "Avatar must be a valid JPEG, PNG, or WebP image"),
+    AVATAR_TOO_LARGE(400, "Avatar file size must not exceed 5 MB"),
     USER_UNAVAILABLE(401, "User unavailable"),
     PROBLEM_NOT_PUBLISHED(409, "Problem is not published"),
     UNSUPPORTED_JUDGING_QUESTION_TYPE(422, "Only QUERY judging is supported"),

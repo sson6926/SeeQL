@@ -1,36 +1,36 @@
-import {Box, ButtonBase, Grid, Typography} from "@mui/material";
+import {Box, ButtonBase, Grid, Paper, Typography} from "@mui/material";
 import {alpha, useTheme} from "@mui/material/styles";
-import {
-    ArrowForward,
-    BusinessOutlined,
-    SchoolOutlined,
-    ShoppingBagOutlined,
-    StorageOutlined
-} from "@mui/icons-material";
-import {PLAYGROUND_TEMPLATES} from "@constants/playgroundConstants.js";
+import {ArrowForward} from "@mui/icons-material";
+import {DatasetIcon} from "../../DatasetIcon.jsx";
+import {resolveDatasetColor} from "../../datasetVisuals.js";
 
-const TEMPLATE_ICONS = {
-    shop: ShoppingBagOutlined,
-    school: SchoolOutlined,
-    office: BusinessOutlined,
-    empty: StorageOutlined
-};
-
-const resolveTemplateColor = (theme, colorKey) => {
-    if (colorKey === "primary") return theme.palette.primary.main;
-    if (colorKey === "secondary") return theme.palette.info.main;
-    if (colorKey === "success") return theme.palette.success.main;
-    return theme.palette.text.secondary;
-};
-
-export const TemplateCardGrid = ({disabled, onSelect}) => {
+export const TemplateCardGrid = ({templates = [], disabled, onSelect}) => {
     const theme = useTheme();
+
+    if (!templates.length) {
+        return (
+            <Paper
+                variant="outlined"
+                sx={{
+                    p: 3,
+                    borderRadius: 1.5,
+                    textAlign: "center",
+                    color: "text.secondary",
+                    backgroundColor: "background.paper",
+                    backgroundImage: "none"
+                }}
+            >
+                <Typography variant="body2">
+                    Chưa có dữ liệu khởi đầu nào được kích hoạt.
+                </Typography>
+            </Paper>
+        );
+    }
 
     return (
         <Grid container spacing={2}>
-            {PLAYGROUND_TEMPLATES.map((template) => {
-                const Icon = TEMPLATE_ICONS[template.iconKey] || StorageOutlined;
-                const accent = resolveTemplateColor(theme, template.colorKey);
+            {templates.map((template) => {
+                const accent = resolveDatasetColor(theme, template.colorKey);
 
                 return (
                     <Grid key={template.key} size={{xs: 12, sm: 6, lg: 3}}>
@@ -80,7 +80,7 @@ export const TemplateCardGrid = ({disabled, onSelect}) => {
                                         backgroundColor: alpha(accent, 0.12)
                                     }}
                                 >
-                                    <Icon sx={{fontSize: 22}} />
+                                    <DatasetIcon iconKey={template.iconKey} sx={{fontSize: 22}} />
                                 </Box>
                                 <ArrowForward sx={{fontSize: 18, color: "text.secondary"}} />
                             </Box>
@@ -89,7 +89,7 @@ export const TemplateCardGrid = ({disabled, onSelect}) => {
                                 {template.name}
                             </Typography>
                             <Typography variant="body2" sx={{color: "text.secondary", lineHeight: 1.6}}>
-                                {template.description}
+                                {template.description || "Khởi tạo môi trường thực thi SQL với dữ liệu mẫu này."}
                             </Typography>
                         </ButtonBase>
                     </Grid>

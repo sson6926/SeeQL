@@ -167,7 +167,7 @@ export const AdminActionDialog = ({
                                     <Typography variant="body2">Môi trường:</Typography>
                                     <DatabaseEngineIcon engine={row.engine} label={getEngineName(row.engine)} size={16} />
                                     <Typography variant="body2">
-                                        <strong>{getEngineName(row.engine)}</strong> · {row.dataset} · {statusLabel}
+                                        <strong>{getEngineName(row.engine)}</strong> · {row.datasetName || row.dataset} · {statusLabel}
                                     </Typography>
                                 </Stack>
                                 <Typography variant="body2">Tạo lúc: {formatUnixDateTime(row.createdAt)}</Typography>

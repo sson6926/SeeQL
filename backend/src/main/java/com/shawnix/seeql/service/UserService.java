@@ -1,6 +1,7 @@
 package com.shawnix.seeql.service;
 
 import com.shawnix.seeql.util.ApplicationTime;
+import com.shawnix.seeql.util.MediaUrl;
 
 import com.shawnix.seeql.dto.common.PaginationResponse;
 import com.shawnix.seeql.dto.request.user.*;
@@ -244,7 +245,7 @@ public class UserService {
                 .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));
     }
 
-    private UserResponse toResponse(User user) {
+    UserResponse toResponse(User user) {
         return toResponse(user, userRoleRepository.findAllByUser_Id(user.getId()).stream()
                 .map(UserRole::getRole).toList());
     }
@@ -257,6 +258,7 @@ public class UserService {
                 .id(user.getId())
                 .name(user.getName())
                 .email(user.getEmail())
+                .avatarUrl(MediaUrl.publicUrl(user.getAvatarKey()))
                 .roles(roles.stream().map(RoleEntity::getName).toList())
                 .createdAt(user.getCreatedAt())
                 .updatedAt(user.getUpdatedAt())

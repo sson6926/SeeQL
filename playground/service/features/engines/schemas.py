@@ -1,16 +1,19 @@
-"""Engine registry loaded from engines.json with optional env overrides."""
+"""Engine configuration and resource limit schemas."""
 from __future__ import annotations
 
 import json
-import os
-from pathlib import Path
 from typing import Literal
 
-from pydantic import BaseModel, Field, ValidationError, model_validator
+from pydantic import BaseModel, Field, model_validator
 
-from limits import Limits
 
-CONFIG_PATH = Path(os.environ.get("PLAYGROUND_ENGINES_FILE", Path(__file__).with_name("engines.json")))
+class Limits(BaseModel):
+    """Per-session resource limits. Engine-specific bounds are enforced by LimitsBounds."""
+
+    ttl: int = Field(default=60, ge=1)
+    capacity: int = Field(default=10, ge=1)
+    memory: int = Field(default=128, ge=1)
+    cpu: int = Field(default=25, ge=1)
 
 
 class LimitsBounds(BaseModel):
@@ -20,26 +23,21 @@ class LimitsBounds(BaseModel):
     cpu: tuple[int, int] = (10, 100)
 
     def validate_limits(self, data: dict) -> Limits:
-        """Validate a limits payload against this engine's min/max bounds."""
-        raw = {
-            "ttl": data.get("ttl"),
-            "capacity": data.get("capacity"),
-            "memory": data.get("memory"),
-            "cpu": data.get("cpu"),
-        }
-        filtered = {k: v for k, v in raw.items() if v is not None}
-        # First validate types using unconstrained bounds, then enforce engine bounds.
-        parsed = {
-            field: value
-            for field, value in filtered.items()
-        }
-        for field, value in parsed.items():
+        """Validate a limits dict against this engine's min/max bounds."""
+        defaults = Limits().model_dump()
+        merged: dict[str, int] = {}
+        for field in ("ttl", "capacity", "memory", "cpu"):
+            value = data.get(field)
+            if value is None:
+                merged[field] = defaults[field]
+                continue
             if not isinstance(value, int) or isinstance(value, bool):
                 raise ValueError(f"{field} phải là số nguyên.")
             low, high = getattr(self, field)
             if not (low <= value <= high):
                 raise ValueError(f"{field} phải nằm trong khoảng {low}–{high}.")
-        return Limits.model_construct(**{**Limits().model_dump(), **parsed})
+            merged[field] = value
+        return Limits.model_validate(merged)
 
 
 class RuntimeSpec(BaseModel):
@@ -84,7 +82,7 @@ class EngineSpec(BaseModel):
         return self
 
     def default_limits(self) -> Limits:
-        return Limits.model_construct(**self.limits)
+        return Limits.model_validate(self.limits)
 
     def validate_limits(self, payload: dict | str | None) -> Limits:
         if payload is None or payload == "":
@@ -120,45 +118,3 @@ class EngineSpec(BaseModel):
             "limits": active_limits,
             "limitsBounds": self.limitsBounds.model_dump(),
         }
-
-
-class EngineRegistry:
-    def __init__(self, default_engine: str, engines: dict[str, EngineSpec]):
-        if default_engine not in engines:
-            raise ValueError(f"Default engine '{default_engine}' is not defined.")
-        if not engines[default_engine].enabled:
-            raise ValueError(f"Default engine '{default_engine}' must be enabled.")
-        self.default_engine = default_engine
-        self.engines = engines
-
-    def get(self, engine_id: str | None = None, *, require_enabled: bool = True) -> EngineSpec:
-        key = engine_id or self.default_engine
-        spec = self.engines.get(key)
-        if not spec:
-            raise KeyError(f"Engine không được hỗ trợ: {key}")
-        if require_enabled and not spec.enabled:
-            raise ValueError(f"Engine hiện chưa được bật: {key}")
-        return spec
-
-    def enabled(self) -> list[EngineSpec]:
-        return [spec for spec in self.engines.values() if spec.enabled]
-
-
-def load_registry(path: Path = CONFIG_PATH) -> EngineRegistry:
-    raw = json.loads(path.read_text(encoding="utf-8"))
-    enabled_override = os.environ.get("PLAYGROUND_ENABLED_ENGINES", "").strip()
-    enabled_set = {item.strip() for item in enabled_override.split(",") if item.strip()} if enabled_override else None
-    default_engine = os.environ.get("PLAYGROUND_DEFAULT_ENGINE", raw["defaultEngine"]).strip()
-    specs: dict[str, EngineSpec] = {}
-    for engine_id, entry in raw["engines"].items():
-        data = {**entry, "id": engine_id}
-        if enabled_set is not None:
-            data["enabled"] = engine_id in enabled_set
-        try:
-            specs[engine_id] = EngineSpec.model_validate(data)
-        except ValidationError as exc:
-            raise ValueError(f"Invalid engine config for '{engine_id}': {exc}") from exc
-    return EngineRegistry(default_engine, specs)
-
-
-registry = load_registry()

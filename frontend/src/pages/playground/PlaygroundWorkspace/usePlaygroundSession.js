@@ -3,8 +3,7 @@ import {
     PLAYGROUND_FALLBACK_ENGINE,
     PLAYGROUND_MAX_FRAME_BYTES,
     PLAYGROUND_MAX_HISTORY_ITEMS,
-    PLAYGROUND_MAX_SQL_BYTES,
-    PLAYGROUND_SQL_EXAMPLES
+    PLAYGROUND_MAX_SQL_BYTES
 } from "@constants/playgroundConstants.js";
 import {useAppSnackbar} from "@hooks/useAppSnackbar.js";
 import {useMobileMode} from "@hooks/useMobileMode.js";
@@ -115,7 +114,7 @@ export const usePlaygroundSession = (id) => {
                                     ? "Không thể khởi tạo database"
                                     : `Đang khởi tạo ${meta.displayName}…`
                         );
-                        const initialSql = meta.examples?.[event.dataset] ?? PLAYGROUND_SQL_EXAMPLES[event.dataset] ?? "";
+                        const initialSql = event.exampleSql ?? meta.examples?.[event.dataset] ?? "";
                         setTabs((prev) => (prev.length ? prev : [initialSql]));
                     } else if (event.type === "extended") {
                         setSession((prev) => ({
