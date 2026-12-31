@@ -4,10 +4,10 @@ from __future__ import annotations
 import asyncio
 import time
 
-from fastapi import APIRouter, Body, Depends, WebSocket, WebSocketDisconnect
+from fastapi import APIRouter, Body, Depends, Response, WebSocket, WebSocketDisconnect
 
 from core.auth import require_admin
-from core.constants import ADMIN_WS_POLL_SEC, ADMIN_WS_REAUTH_SEC
+from core.constants import ADMIN_WS_POLL_SEC, ADMIN_WS_REAUTH_SEC, TICKET_TTL_SEC
 from core.dependencies import (
     get_audit_repo,
     get_engine_registry,
@@ -20,8 +20,10 @@ from core.dependencies import (
 from features.admin.audit import AuditRepository
 from features.admin.schemas import AdminSettingsPayload
 from features.engines.registry import EngineRegistry
+from features.engines.schemas import Limits
 from features.engines.settings_store import EngineSettingsStore
 from features.sessions.repository import SessionRepository
+from features.sessions.schemas import AdminSessionResponse, TicketResponse
 from features.sessions.service import SessionService
 
 router = APIRouter(prefix="/admin", tags=["admin"])
@@ -45,7 +47,7 @@ async def _save_settings(
     return data.model_dump()
 
 
-@router.put("/settings")
+@router.put("/settings", response_model=Limits)
 async def configure_default_engine(
     payload: AdminSettingsPayload = Body(default_factory=AdminSettingsPayload),
     actor: dict = Depends(require_admin),
@@ -60,7 +62,7 @@ async def configure_default_engine(
     )
 
 
-@router.put("/settings/{engine_id}")
+@router.put("/settings/{engine_id}", response_model=Limits)
 async def configure_engine(
     engine_id: str,
     payload: AdminSettingsPayload = Body(default_factory=AdminSettingsPayload),
@@ -75,7 +77,7 @@ async def configure_engine(
     )
 
 
-@router.post("/sessions/{uid}/{sid}/extend")
+@router.post("/sessions/{uid}/{sid}/extend", response_model=AdminSessionResponse)
 async def extend_session(
     uid: int,
     sid: str,
@@ -97,7 +99,7 @@ async def extend_session(
         return item
 
 
-@router.delete("/sessions/{uid}/{sid}")
+@router.delete("/sessions/{uid}/{sid}", status_code=204, response_class=Response)
 async def stop_session(
     uid: int,
     sid: str,
@@ -106,11 +108,11 @@ async def stop_session(
     session_service: SessionService = Depends(get_session_service),
     audit_repo: AuditRepository = Depends(get_audit_repo),
     mutation_lock: asyncio.Lock = Depends(get_mutation_lock),
-) -> dict:
+) -> Response:
     key = session_repo.user_key(uid)
     async with mutation_lock:
         item = await session_repo.get_current(key, sid)
-        result = await session_service.remove_session(key, sid)
+        await session_service.remove_session(key, sid)
         await audit_repo.record(
             actor,
             "stop",
@@ -119,15 +121,16 @@ async def stop_session(
             name=item["name"],
             engine=item.get("engine"),
         )
-        return result
+    return Response(status_code=204)
 
 
-@router.post("/ticket")
+@router.post("/ticket", response_model=TicketResponse)
 async def create_admin_ticket(
     actor: dict = Depends(require_admin),
     session_repo: SessionRepository = Depends(get_session_repo),
-) -> str:
-    return await session_repo.issue_ticket(actor["id"], namespace="admin-ticket")
+) -> dict:
+    token = await session_repo.issue_ticket(actor["id"], namespace="admin-ticket")
+    return {"ticket": token, "expiresIn": TICKET_TTL_SEC}
 
 
 @router.websocket("/ws")

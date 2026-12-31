@@ -1,7 +1,7 @@
 import {useState} from "react";
 import {Box, Paper, Stack, Typography} from "@mui/material";
 import {alpha, useTheme} from "@mui/material/styles";
-import {formatUnixTime} from "@utils/date/dateHelpers.js";
+import {formatTime} from "@utils/date/dateHelpers.js";
 
 const VIEW_W = 600;
 const VIEW_H = 148;
@@ -108,7 +108,7 @@ export const ResourceUtilizationCard = ({samples}) => {
                                 fontSize: "0.7rem"
                             }}
                         >
-                            {formatUnixTime(activeSample.at)}
+                            {formatTime(activeSample.at)}
                         </Typography>
                     )}
                 </Stack>

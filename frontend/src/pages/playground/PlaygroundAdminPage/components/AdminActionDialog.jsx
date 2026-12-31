@@ -23,21 +23,20 @@ import {
     updatePlaygroundAdminSettings
 } from "@services/playgroundService.js";
 import {DatabaseEngineIcon} from "@ui/icon/DatabaseEngineIcon.jsx";
-import {formatUnixDateTime} from "@utils/date/dateHelpers.js";
+import {formatDateTime} from "@utils/date/dateHelpers.js";
 
 export const AdminActionDialog = ({
     action,
     row,
-    settings,
+    defaultSettings,
     engines,
-    engineSettings,
     defaultEngine,
     onClose
 }) => {
     const engineList = engines?.length ? engines : [PLAYGROUND_FALLBACK_ENGINE];
     const [engineId, setEngineId] = useState(defaultEngine || engineList[0].id);
     const activeEngine = engineList.find((item) => item.id === engineId) || engineList[0];
-    const activeSettings = engineSettings?.[activeEngine.id] || settings;
+    const activeSettings = activeEngine.limits || defaultSettings;
 
     const [draft, setDraft] = useState(activeSettings);
     const [isBusy, setIsBusy] = useState(false);
@@ -113,8 +112,9 @@ export const AdminActionDialog = ({
                                 value={activeEngine.id}
                                 onChange={(e) => {
                                     const nextId = e.target.value;
+                                    const nextEngine = engineList.find((item) => item.id === nextId);
                                     setEngineId(nextId);
-                                    setDraft(engineSettings?.[nextId] || settings);
+                                    setDraft(nextEngine?.limits || defaultSettings);
                                 }}
                             >
                                 {engineList.map((item) => (
@@ -156,7 +156,7 @@ export const AdminActionDialog = ({
 
                         {action === "extend" && (
                             <Typography variant="body2" sx={{color: "text.secondary"}}>
-                                Thời điểm hết hạn mới là {formatUnixDateTime(row.expiresAt + 1800)}.
+                                Thời điểm hết hạn mới là {formatDateTime(Date.parse(row.expiresAt) + 1800 * 1000)}.
                             </Typography>
                         )}
 
@@ -170,8 +170,8 @@ export const AdminActionDialog = ({
                                         <strong>{getEngineName(row.engine)}</strong> · {row.datasetName || row.dataset} · {statusLabel}
                                     </Typography>
                                 </Stack>
-                                <Typography variant="body2">Tạo lúc: {formatUnixDateTime(row.createdAt)}</Typography>
-                                <Typography variant="body2">Hết hạn lúc: {formatUnixDateTime(row.expiresAt)}</Typography>
+                                <Typography variant="body2">Tạo lúc: {formatDateTime(row.createdAt)}</Typography>
+                                <Typography variant="body2">Hết hạn lúc: {formatDateTime(row.expiresAt)}</Typography>
                                 <Typography variant="body2">
                                     Giới hạn: {row.limits?.cpu ?? 25}% CPU · {row.limits?.memory ?? 128} MiB
                                 </Typography>

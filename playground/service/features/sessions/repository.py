@@ -9,6 +9,7 @@ from redis.asyncio import Redis
 
 from core.constants import REDIS_PREFIX, TICKET_TTL_SEC
 from core.exceptions import GoneError
+from core.time_utils import to_unix
 
 _CAS_REPLACE_LUA = """
 if redis.call('get', KEYS[1]) == ARGV[1] then
@@ -35,8 +36,10 @@ class SessionRepository:
     async def get_current(self, key: str, sid: str | None = None) -> dict | None:
         raw = await self.redis.get(key)
         item = json.loads(raw) if raw else None
-        if item and item.get("expiresAt", float("inf")) <= time.time():
-            item = None
+        if item:
+            expires_at = to_unix(item.get("expiresAt"))
+            if expires_at is not None and expires_at <= time.time():
+                item = None
         if sid and (not item or item["id"] != sid):
             raise GoneError("Phiên không còn khả dụng.")
         if item:

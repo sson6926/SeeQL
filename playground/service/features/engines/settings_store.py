@@ -48,17 +48,10 @@ class EngineSettingsStore:
         await self.redis.set(self.limits_key(spec.id), data.model_dump_json())
         return spec, data
 
-    async def build_public_engines(self, public_datasets: list[dict]) -> list[dict]:
+    async def build_public_engines(self) -> list[dict]:
         enabled_specs = self.registry.enabled()
         limits_by_engine = await self.get_limits_for_specs(enabled_specs)
-        items = []
-        for spec in enabled_specs:
-            meta = spec.public_metadata(limits_by_engine[spec.id])
-            meta["datasets"] = [d["key"] for d in public_datasets if spec.id in d["engines"]]
-            meta["examples"] = {
-                d["key"]: d["examples"][spec.id]
-                for d in public_datasets
-                if spec.id in d["engines"] and d.get("examples", {}).get(spec.id)
-            }
-            items.append(meta)
-        return items
+        return [
+            spec.public_metadata(limits_by_engine[spec.id])
+            for spec in enabled_specs
+        ]

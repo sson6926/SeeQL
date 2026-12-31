@@ -176,7 +176,12 @@ export const PlaygroundAdminPage = () => {
         );
     }
 
-    const {sessions, settings, engineSettings, defaultEngine, audit, offset} = data;
+    const {sessions, defaultEngine, audit, offsetMs} = data;
+    const defaultSettings = (
+        engineList.find((item) => item.id === defaultEngine)?.limits
+        || engineList[0].limits
+        || PLAYGROUND_FALLBACK_ENGINE.limits
+    );
     const keyword = search.trim().toLowerCase();
     const filteredSessions = sessions.filter((row) => (
         [row.userName, row.userId, row.name, row.id, row.dataset, row.datasetName, getEngineName(row.engine)]
@@ -230,7 +235,7 @@ export const PlaygroundAdminPage = () => {
                     </Stack>
                 </Box>
 
-                <PlaygroundSummaryStats sessions={sessions} settings={settings} />
+                <PlaygroundSummaryStats sessions={sessions} settings={defaultSettings} />
 
                 <Grid container spacing={2}>
                     <Grid size={{xs: 12, lg: 8}}>
@@ -241,8 +246,7 @@ export const PlaygroundAdminPage = () => {
                             engines={engineList}
                             sessions={sessions}
                             defaultEngine={defaultEngine}
-                            engineSettings={engineSettings}
-                            settings={settings}
+                            defaultSettings={defaultSettings}
                             isOffline={isOffline}
                         />
                     </Grid>
@@ -363,7 +367,7 @@ export const PlaygroundAdminPage = () => {
                             <ActiveSessionsTable
                                 sessions={filteredSessions}
                                 getEngineName={getEngineName}
-                                offset={offset}
+                                offsetMs={offsetMs}
                                 isOffline={isOffline}
                                 onViewDetails={(row) => setDialog({action: "details", row})}
                                 onExtend={(row) => setDialog({action: "extend", row})}
@@ -401,8 +405,7 @@ export const PlaygroundAdminPage = () => {
             {dialog && (
                 <AdminActionDialog
                     {...dialog}
-                    settings={settings}
-                    engineSettings={engineSettings}
+                    defaultSettings={defaultSettings}
                     engines={engineList}
                     defaultEngine={defaultEngine}
                     onClose={() => setDialog(null)}

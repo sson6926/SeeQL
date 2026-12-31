@@ -6,8 +6,7 @@ export const DatabaseEnginesCard = ({
     engines,
     sessions,
     defaultEngine,
-    engineSettings,
-    settings,
+    defaultSettings,
     isOffline
 }) => {
     const countByEngine = sessions.reduce((acc, row) => {
@@ -36,7 +35,7 @@ export const DatabaseEnginesCard = ({
             <Stack spacing={1.25} sx={{flex: 1, justifyContent: "center"}}>
                 {engines.map((engine) => {
                     const activeCount = countByEngine[engine.id] || 0;
-                    const limits = engineSettings?.[engine.id] || settings;
+                    const limits = engine.limits || defaultSettings;
                     const isDefault = engine.id === defaultEngine;
 
                     return (

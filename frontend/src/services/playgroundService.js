@@ -18,7 +18,7 @@ export const getPlaygroundDefaults = async () => {
 
 export const getPlaygroundSessions = async () => {
     const {data} = await v1HttpClient.get(PLAYGROUND_ENDPOINTS.SESSIONS);
-    return data;
+    return Array.isArray(data?.items) ? data.items : [];
 };
 
 export const createPlaygroundSession = async (payload) => {
@@ -46,14 +46,14 @@ export const downloadPlaygroundExport = async (id, fallbackFilename = "playgroun
 export const connectPlaygroundSocket = async (id) => {
     const {data} = await v1HttpClient.post(PLAYGROUND_ENDPOINTS.SESSION_TICKET(id));
     const ws = new WebSocket(buildWebSocketUrl(PLAYGROUND_ENDPOINTS.SESSION_WS(id)));
-    ws.onopen = () => ws.send(data);
+    ws.onopen = () => ws.send(data.ticket);
     return ws;
 };
 
 export const connectPlaygroundAdminSocket = async () => {
     const {data} = await v1HttpClient.post(PLAYGROUND_ENDPOINTS.ADMIN_TICKET);
     const ws = new WebSocket(buildWebSocketUrl(PLAYGROUND_ENDPOINTS.ADMIN_WS));
-    ws.onopen = () => ws.send(data);
+    ws.onopen = () => ws.send(data.ticket);
     return ws;
 };
 

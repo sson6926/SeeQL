@@ -12,8 +12,8 @@ import {
 } from "@services/playgroundService.js";
 
 const supportsEngine = (template, engineId) => {
-    if (!template?.engines?.length) return true;
-    return template.engines.includes(engineId);
+    if (!template?.engineIds?.length) return true;
+    return template.engineIds.includes(engineId);
 };
 
 export const usePlaygroundDashboard = (userId) => {
@@ -54,7 +54,7 @@ export const usePlaygroundDashboard = (userId) => {
         return engines.find((item) => item.id === engineId)?.displayName || engineId || defaultEngine.displayName;
     };
 
-    const ttl = config?.ttl ?? defaultEngine.limits?.ttl ?? "…";
+    const ttl = defaultEngine.limits?.ttl ?? "…";
     const session = data?.[0] || null;
     const isPending = isSessionsPending || (!config && isConfigPending);
 
@@ -69,10 +69,7 @@ export const usePlaygroundDashboard = (userId) => {
 
     const availableTemplates = useMemo(() => {
         const filtered = templates.filter((item) => supportsEngine(item, selectedEngine.id));
-        if (filtered.length > 0) return filtered;
-        const allowed = selectedEngine.datasets;
-        if (!allowed?.length) return templates;
-        return templates.filter((item) => allowed.includes(item.key));
+        return filtered.length > 0 ? filtered : templates;
     }, [selectedEngine, templates]);
 
     const openCreateDialog = (datasetKey) => {
@@ -101,7 +98,7 @@ export const usePlaygroundDashboard = (userId) => {
             const keepsCurrent = compatible.some((item) => item.key === prev.dataset);
             const nextDataset = keepsCurrent
                 ? prev.dataset
-                : (compatible[0]?.key || nextEngine.datasets?.[0] || "empty");
+                : (compatible[0]?.key || "empty");
             return {...prev, engine: nextEngine.id, dataset: nextDataset};
         });
     };

@@ -12,7 +12,7 @@ import {
 } from "@mui/material";
 import {alpha} from "@mui/material/styles";
 import {PLAYGROUND_ADMIN_ACTIONS} from "@constants/playgroundConstants.js";
-import {formatUnixDateTime} from "@utils/date/dateHelpers.js";
+import {formatDateTime} from "@utils/date/dateHelpers.js";
 
 const ACTION_PALETTE = {
     stop: "error",
@@ -61,7 +61,7 @@ export const AuditLogTable = ({audit, getEngineName}) => (
 
                     return (
                         <TableRow
-                            key={`${entry.at}-${idx}`}
+                            key={`${entry.createdAt}-${idx}`}
                             hover
                             sx={{"&:last-child td": {borderBottom: 0}}}
                         >
@@ -208,7 +208,7 @@ export const AuditLogTable = ({audit, getEngineName}) => (
                                     fontSize: "0.8125rem"
                                 }}
                             >
-                                {formatUnixDateTime(entry.at)}
+                                {formatDateTime(entry.createdAt)}
                             </TableCell>
                         </TableRow>
                     );

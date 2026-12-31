@@ -27,13 +27,15 @@ import {PLAYGROUND_SESSION_STATUS} from "@constants/playgroundConstants.js";
 import {StatusBadge} from "@ui/badge/StatusBadge.jsx";
 import {DatabaseEngineIcon} from "@ui/icon/DatabaseEngineIcon.jsx";
 
-const TtlCell = ({row, offset, now}) => {
+const TtlCell = ({row, offsetMs, now}) => {
     if (!row.expiresAt) {
         return <Typography variant="body2" sx={{color: "text.secondary"}}>—</Typography>;
     }
 
-    const left = Math.max(0, Math.ceil(row.expiresAt - now / 1000 - offset));
-    const duration = Math.max(1, row.expiresAt - (row.createdAt || row.expiresAt - 3600));
+    const expiresMs = Date.parse(row.expiresAt);
+    const createdMs = row.createdAt ? Date.parse(row.createdAt) : (expiresMs - 3600 * 1000);
+    const left = Math.max(0, Math.ceil((expiresMs - now - offsetMs) / 1000));
+    const duration = Math.max(1, (expiresMs - createdMs) / 1000);
     const mins = Math.floor(left / 60);
     const secs = String(left % 60).padStart(2, "0");
 
@@ -55,7 +57,7 @@ const TtlCell = ({row, offset, now}) => {
 export const ActiveSessionsTable = ({
     sessions,
     getEngineName,
-    offset,
+    offsetMs,
     isOffline,
     onViewDetails,
     onExtend,
@@ -157,7 +159,7 @@ export const ActiveSessionsTable = ({
                                     </TableCell>
 
                                     <TableCell sx={{py: 1.5, whiteSpace: "nowrap"}}>
-                                        <TtlCell row={row} offset={offset} now={now} />
+                                        <TtlCell row={row} offsetMs={offsetMs} now={now} />
                                     </TableCell>
 
                                     <TableCell sx={{py: 1.5, whiteSpace: "nowrap"}}>

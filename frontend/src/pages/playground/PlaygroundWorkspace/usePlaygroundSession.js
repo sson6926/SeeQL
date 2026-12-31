@@ -102,10 +102,12 @@ export const usePlaygroundSession = (id) => {
                     if (event.type === "session") {
                         attempts = 0;
                         const meta = event.engineInfo || PLAYGROUND_FALLBACK_ENGINE;
+                        const expiresMs = event.expiresAt ? Date.parse(event.expiresAt) : NaN;
+                        const serverMs = event.serverTime ? Date.parse(event.serverTime) : Date.now();
                         setSession({
                             ...event,
                             engineInfo: meta,
-                            until: Date.now() + (event.expiresAt - event.serverTime) * 1000
+                            until: Number.isFinite(expiresMs) ? Date.now() + (expiresMs - serverMs) : null
                         });
                         setStatus(
                             event.status === "READY"
@@ -114,13 +116,15 @@ export const usePlaygroundSession = (id) => {
                                     ? "Không thể khởi tạo database"
                                     : `Đang khởi tạo ${meta.displayName}…`
                         );
-                        const initialSql = event.exampleSql ?? meta.examples?.[event.dataset] ?? "";
+                        const initialSql = event.exampleSql ?? "";
                         setTabs((prev) => (prev.length ? prev : [initialSql]));
                     } else if (event.type === "extended") {
+                        const expiresMs = Date.parse(event.expiresAt);
+                        const serverMs = event.serverTime ? Date.parse(event.serverTime) : Date.now();
                         setSession((prev) => ({
                             ...prev,
                             expiresAt: event.expiresAt,
-                            until: Date.now() + (event.expiresAt - event.serverTime) * 1000
+                            until: Number.isFinite(expiresMs) ? Date.now() + (expiresMs - serverMs) : prev?.until
                         }));
                         setIsExpiringWarning(false);
                     } else if (event.type === "expiring") {

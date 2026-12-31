@@ -1,8 +1,9 @@
-"""Dataset Pydantic DTOs and seed loader."""
+"""Dataset Pydantic request/response DTOs and seed loader."""
 from __future__ import annotations
 
 import json
 from pathlib import Path
+from typing import Any
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
@@ -15,6 +16,8 @@ from core.constants import (
     MAX_INIT_SQL_BYTES,
     MINIO_DATASET_PREFIX,
 )
+from core.time_utils import to_iso
+from features.engines.schemas import EngineSummaryResponse
 
 
 def init_sql_object_key(dataset_key: str, engine_id: str) -> str:
@@ -127,3 +130,59 @@ class DatasetUpdateRequest(DatasetUpsertBase):
 
 class DatasetStatusRequest(BaseModel):
     enabled: bool
+
+
+# --- Response schemas (explicit public/admin contracts; internal initSqlKey omitted) ---
+
+
+class PublicDatasetResponse(BaseModel):
+    key: str
+    name: str
+    description: str
+    iconKey: str
+    colorKey: str
+    isSystem: bool
+    sortOrder: int
+    engineIds: list[str]
+
+
+class AdminDatasetEngineResponse(BaseModel):
+    engineId: str
+    active: bool
+    hasInitSql: bool
+    exampleSql: str = ""
+
+
+class AdminDatasetEngineDetailResponse(AdminDatasetEngineResponse):
+    initSql: str = ""
+
+
+class AdminDatasetSummaryResponse(BaseModel):
+    id: int
+    key: str
+    name: str
+    description: str
+    iconKey: str
+    colorKey: str
+    enabled: bool
+    isSystem: bool
+    sortOrder: int
+    createdBy: int | None = None
+    updatedBy: int | None = None
+    createdAt: str | None = None
+    updatedAt: str | None = None
+    engines: list[AdminDatasetEngineResponse]
+
+    @field_validator("createdAt", "updatedAt", mode="before")
+    @classmethod
+    def normalize_timestamps(cls, value: Any) -> str | None:
+        return to_iso(value)
+
+
+class AdminDatasetDetailResponse(AdminDatasetSummaryResponse):
+    engines: list[AdminDatasetEngineDetailResponse]
+
+
+class AdminDatasetListResponse(BaseModel):
+    datasets: list[AdminDatasetSummaryResponse]
+    engines: list[EngineSummaryResponse]
