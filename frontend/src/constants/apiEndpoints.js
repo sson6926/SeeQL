@@ -176,3 +176,21 @@ export const AI_ENDPOINTS = {
     ADMIN_REC_TRAIN: `${AI_API_PATH}/admin/recommendations/train`,
     ADMIN_REC_ACTIVATE: (version) => `${AI_API_PATH}/admin/recommendations/models/${version}/activate`
 };
+
+const PLAYGROUND_API_PATH = "/playground";
+const PLAYGROUND_SESSIONS_API_PATH = `${PLAYGROUND_API_PATH}/sessions`;
+const PLAYGROUND_ADMIN_API_PATH = `${PLAYGROUND_API_PATH}/admin`;
+
+export const PLAYGROUND_ENDPOINTS = {
+    DEFAULTS: `${PLAYGROUND_API_PATH}/defaults`,
+    SESSIONS: PLAYGROUND_SESSIONS_API_PATH,
+    SESSION_DETAIL: (id) => `${PLAYGROUND_SESSIONS_API_PATH}/${id}`,
+    SESSION_EXPORT: (id) => `${PLAYGROUND_SESSIONS_API_PATH}/${id}/export`,
+    SESSION_TICKET: (id) => `${PLAYGROUND_SESSIONS_API_PATH}/${id}/ticket`,
+    SESSION_WS: (id) => `${PLAYGROUND_API_PATH}/ws/${id}`,
+    ADMIN_TICKET: `${PLAYGROUND_ADMIN_API_PATH}/ticket`,
+    ADMIN_WS: `${PLAYGROUND_ADMIN_API_PATH}/ws`,
+    ADMIN_SETTINGS: (engineId) => `${PLAYGROUND_ADMIN_API_PATH}/settings/${engineId}`,
+    ADMIN_SESSION_DETAIL: (userId, sessionId) => `${PLAYGROUND_ADMIN_API_PATH}/sessions/${userId}/${sessionId}`,
+    ADMIN_SESSION_EXTEND: (userId, sessionId) => `${PLAYGROUND_ADMIN_API_PATH}/sessions/${userId}/${sessionId}/extend`
+};

@@ -1,74 +1,11 @@
 import {useState} from "react";
-import {Box, Chip, CircularProgress, Divider, Tab, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Tabs, Typography} from "@mui/material";
+import {Box, Chip, CircularProgress, Divider, Tab, Tabs, Typography} from "@mui/material";
 import {alpha} from "@mui/material/styles";
 import {CheckCircleOutlined, ErrorOutlineOutlined} from "@mui/icons-material";
+import {SqlResultTable} from "@ui/table/SqlResultTable.jsx";
 import {AiDiagnosePanel} from "./ai/AiDiagnosePanel.jsx";
 
-export const SqlResultTable = ({columns = [], rows = [], emptyMessage = "Không có dòng dữ liệu nào."}) => {
-    if (!columns.length) {
-        return (
-            <Typography variant="body2" sx={{color: "text.secondary", fontStyle: "italic", py: 1}}>
-                {emptyMessage}
-            </Typography>
-        );
-    }
-
-    return (
-        <Box sx={{width: "100%", overflow: "hidden", border: "1px solid", borderColor: "divider", borderRadius: 1}}>
-            <TableContainer sx={{overflowX: "auto"}}>
-                <Table size="small" stickyHeader sx={{minWidth: Math.max(columns.length * 110, 320)}}>
-                    <TableHead>
-                        <TableRow>
-                            {columns.map((col) => (
-                                <TableCell
-                                    key={col}
-                                    sx={{
-                                        fontWeight: 700,
-                                        fontSize: "0.8125rem",
-                                        py: 1,
-                                        backgroundColor: "action.hover",
-                                        borderBottom: "1px solid",
-                                        borderColor: "divider",
-                                        whiteSpace: "nowrap"
-                                    }}
-                                >
-                                    {col}
-                                </TableCell>
-                            ))}
-                        </TableRow>
-                    </TableHead>
-                    <TableBody>
-                        {rows.length === 0 ? (
-                            <TableRow>
-                                <TableCell colSpan={columns.length} align="center" sx={{py: 2, color: "text.secondary"}}>
-                                    {emptyMessage}
-                                </TableCell>
-                            </TableRow>
-                        ) : (
-                            rows.map((row, rIdx) => (
-                                <TableRow key={rIdx} hover>
-                                    {columns.map((_, cIdx) => (
-                                        <TableCell
-                                            key={cIdx}
-                                            sx={{
-                                                fontSize: "0.8125rem",
-                                                py: 0.75,
-                                                fontFamily: "monospace",
-                                                whiteSpace: "nowrap"
-                                            }}
-                                        >
-                                            {row[cIdx] !== null && row[cIdx] !== undefined ? String(row[cIdx]) : "NULL"}
-                                        </TableCell>
-                                    ))}
-                                </TableRow>
-                            ))
-                        )}
-                    </TableBody>
-                </Table>
-            </TableContainer>
-        </Box>
-    );
-};
+export {SqlResultTable};
 
 export const PracticeOutputPanel = ({result, isLoading, diagnose}) => {
     const [tabState, setTabState] = useState({result: null, index: 0});

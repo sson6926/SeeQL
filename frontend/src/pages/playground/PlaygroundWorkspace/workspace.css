@@ -1,0 +1,195 @@
+.pg-workspace {
+    height: 100dvh;
+    background: var(--pg-bg);
+    color: var(--pg-ink);
+    display: flex;
+    flex-direction: column;
+    font-size: 13px;
+}
+
+.pg-panes {
+    display: flex;
+    gap: 12px;
+    padding: 12px;
+    min-height: 0;
+    flex: 1;
+    position: relative;
+}
+
+.pg-pane-sidebar,
+.pg-pane-main {
+    display: flex;
+    flex-direction: column;
+    border: 1px solid var(--pg-line);
+    border-radius: 6px;
+    background: var(--pg-paper);
+    overflow: hidden;
+}
+
+.pg-pane-sidebar {
+    width: clamp(240px, 21vw, 320px);
+    flex-shrink: 0;
+}
+
+.pg-pane-main {
+    flex: 1;
+    min-width: 0;
+}
+
+.pg-editor-host {
+    height: calc(var(--split, 48%) - 92px);
+    min-height: 80px;
+}
+
+.pg-editor-fallback {
+    width: 100%;
+    height: 100%;
+    background: var(--pg-paper);
+    color: var(--pg-ink);
+    font: 14px/1.7 "JetBrains Mono", monospace;
+    border: none;
+    padding: 16px;
+    resize: none;
+    outline: none;
+}
+
+.pg-drag-handle {
+    background: var(--pg-bg);
+    height: 6px;
+    cursor: row-resize;
+    touch-action: none;
+    flex: none;
+    border-top: 1px solid var(--pg-line);
+    border-bottom: 1px solid var(--pg-line);
+    transition: background-color 0.15s ease;
+}
+
+.pg-drag-handle:hover {
+    background: var(--pg-primary);
+}
+
+.pg-query-hidden > .pg-editor-host,
+.pg-query-hidden > .pg-action-bar,
+.pg-query-hidden > .pg-output-section,
+.pg-query-hidden > .pg-drag-handle {
+    display: none;
+}
+
+.pg-diagram {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+    flex-direction: column;
+}
+
+.pg-map-scroll {
+    display: flex;
+    overflow: auto;
+    flex: 1;
+    background: radial-gradient(var(--pg-line) 1.2px, transparent 1.2px) 0 0 / 18px 18px var(--pg-bg);
+}
+
+.pg-map {
+    position: relative;
+    transform-origin: top left;
+}
+
+.pg-map article {
+    position: absolute;
+    overflow: hidden;
+    background: var(--pg-paper);
+    border: 1px solid var(--pg-line);
+    border-radius: 6px;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
+}
+
+.pg-map svg {
+    position: relative;
+    z-index: 1;
+    pointer-events: none;
+}
+
+.pg-map-head,
+.pg-map-field {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 12px;
+}
+
+.pg-map-head {
+    color: var(--pg-primary);
+    background: var(--pg-tint);
+    font-size: 13px;
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+}
+
+.pg-map-head:active {
+    cursor: grabbing;
+}
+
+.pg-map-field {
+    border-top: 1px solid var(--pg-line);
+    font-family: "JetBrains Mono", monospace;
+    font-size: 12px;
+}
+
+.pg-map-field:hover {
+    background: var(--pg-hover);
+}
+
+.pg-map b,
+.pg-map small {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.pg-map-field b {
+    font-weight: 500;
+}
+
+.pg-map-field small {
+    margin-left: auto;
+    color: var(--pg-muted);
+    max-width: 42%;
+}
+
+.pg-tree-details summary {
+    cursor: pointer;
+    font-weight: 600;
+    line-height: 32px;
+    padding: 0 6px;
+    border-radius: 6px;
+    white-space: nowrap;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    user-select: none;
+}
+
+.pg-tree-details summary:hover {
+    background: var(--pg-tint);
+    color: var(--pg-primary);
+}
+
+.pg-tree-details summary::marker {
+    content: "";
+}
+
+@media (max-width: 900px) {
+    .pg-panes {
+        padding: 8px;
+    }
+
+    .pg-pane-sidebar {
+        position: absolute;
+        z-index: 10;
+        top: 8px;
+        bottom: 8px;
+        left: 8px;
+        box-shadow: 0 10px 28px rgba(0, 0, 0, 0.2);
+    }
+}

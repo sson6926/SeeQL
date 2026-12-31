@@ -1,0 +1,70 @@
+import {PLAYGROUND_ENDPOINTS} from "@constants/apiEndpoints.js";
+import {ROOT_URL, v1HttpClient} from "@utils/http/httpClient.js";
+
+const buildWebSocketUrl = (path) => {
+    const url = new URL(`${ROOT_URL}${path}`, window.location.href);
+    url.protocol = url.protocol === "https:" ? "wss:" : "ws:";
+    return url;
+};
+
+export const quoteSqlIdentifier = (name, quoteChar = '"') => {
+    return `${quoteChar}${String(name).replaceAll(quoteChar, quoteChar + quoteChar)}${quoteChar}`;
+};
+
+export const getPlaygroundDefaults = async () => {
+    const {data} = await v1HttpClient.get(PLAYGROUND_ENDPOINTS.DEFAULTS);
+    return data;
+};
+
+export const getPlaygroundSessions = async () => {
+    const {data} = await v1HttpClient.get(PLAYGROUND_ENDPOINTS.SESSIONS);
+    return data;
+};
+
+export const createPlaygroundSession = async (payload) => {
+    const {data} = await v1HttpClient.post(PLAYGROUND_ENDPOINTS.SESSIONS, payload);
+    return data;
+};
+
+export const deletePlaygroundSession = async (id) => {
+    await v1HttpClient.delete(PLAYGROUND_ENDPOINTS.SESSION_DETAIL(id));
+};
+
+export const downloadPlaygroundExport = async (id, fallbackFilename = "playground.db") => {
+    const response = await v1HttpClient.get(PLAYGROUND_ENDPOINTS.SESSION_EXPORT(id), {
+        responseType: "blob"
+    });
+    const disposition = response.headers?.["content-disposition"] || "";
+    const match = disposition.match(/filename="?([^";]+)"?/i);
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(response.data);
+    link.download = match?.[1] || fallbackFilename;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 5000);
+};
+
+export const connectPlaygroundSocket = async (id) => {
+    const {data} = await v1HttpClient.post(PLAYGROUND_ENDPOINTS.SESSION_TICKET(id));
+    const ws = new WebSocket(buildWebSocketUrl(PLAYGROUND_ENDPOINTS.SESSION_WS(id)));
+    ws.onopen = () => ws.send(data);
+    return ws;
+};
+
+export const connectPlaygroundAdminSocket = async () => {
+    const {data} = await v1HttpClient.post(PLAYGROUND_ENDPOINTS.ADMIN_TICKET);
+    const ws = new WebSocket(buildWebSocketUrl(PLAYGROUND_ENDPOINTS.ADMIN_WS));
+    ws.onopen = () => ws.send(data);
+    return ws;
+};
+
+export const updatePlaygroundAdminSettings = async (engineId, payload) => {
+    await v1HttpClient.put(PLAYGROUND_ENDPOINTS.ADMIN_SETTINGS(engineId), payload);
+};
+
+export const extendPlaygroundAdminSession = async (userId, sessionId) => {
+    await v1HttpClient.post(PLAYGROUND_ENDPOINTS.ADMIN_SESSION_EXTEND(userId, sessionId));
+};
+
+export const stopPlaygroundAdminSession = async (userId, sessionId) => {
+    await v1HttpClient.delete(PLAYGROUND_ENDPOINTS.ADMIN_SESSION_DETAIL(userId, sessionId));
+};

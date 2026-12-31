@@ -2,6 +2,7 @@ import {
     StorageOutlined, AssignmentOutlined, AutoGraphOutlined, CategoryOutlined, DashboardOutlined,
     EmojiEventsOutlined, HistoryOutlined, PeopleOutlined, SecurityOutlined, SettingsOutlined, SmartToyOutlined
 } from "@mui/icons-material";
+import {PLAYGROUND_PATHS} from "@constants/routePaths.js";
 
 export const NAVIGATION_FEATURES = {
     DASHBOARD: {
@@ -28,8 +29,18 @@ export const NAVIGATION_FEATURES = {
         icon: <AssignmentOutlined />,
         subPath: "/problems"
     },
-    PLAYGROUND_ADMIN: {id: "playgroundAdmin", label: "Phiên Playground", icon: <StorageOutlined />, subPath: "/playground"},
-    PLAYGROUND: {id: "playground", label: "DB Playground", icon: <StorageOutlined />, path: "/playground"},
+    PLAYGROUND_ADMIN: {
+        id: "playgroundAdmin",
+        label: "Phiên Playground",
+        icon: <StorageOutlined />,
+        subPath: "/playground"
+    },
+    PLAYGROUND: {
+        id: "playground",
+        label: "DB Playground",
+        icon: <StorageOutlined />,
+        path: PLAYGROUND_PATHS.ROOT
+    },
     TOPICS: {
         id: "topics",
         label: "Danh sách chủ đề",

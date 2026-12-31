@@ -1,0 +1,460 @@
+import {Suspense, useEffect, useMemo, useRef, useState} from "react";
+import {Link as RouterLink} from "react-router-dom";
+import {Alert, Box, Button, CircularProgress, IconButton, Stack, Tooltip, Typography} from "@mui/material";
+import {alpha, useTheme} from "@mui/material/styles";
+import {
+    AccountTreeOutlined,
+    Add,
+    Close,
+    DescriptionOutlined,
+    FileUploadOutlined,
+    PlayArrow,
+    Stop,
+    StorageOutlined,
+    ViewSidebarOutlined
+} from "@mui/icons-material";
+import {PLAYGROUND_MAX_SQL_BYTES} from "@constants/playgroundConstants.js";
+import {PLAYGROUND_PATHS} from "@constants/routePaths.js";
+import {useDocumentTitle} from "@hooks/useDocumentTitle.js";
+import {MonacoCodeEditor} from "@ui/editor/code/MonacoCodeEditor.jsx";
+import {lazyNamed} from "@utils/routing/lazyNamed.js";
+import {usePlaygroundSession} from "./usePlaygroundSession.js";
+import {QueryHistoryDrawer} from "./components/QueryHistoryDrawer.jsx";
+import {SchemaDiagram} from "./components/SchemaDiagram.jsx";
+import {SchemaSidebar} from "./components/SchemaSidebar.jsx";
+import {WorkspaceHeader} from "./components/WorkspaceHeader.jsx";
+import {WorkspaceOutputPanel} from "./components/WorkspaceOutputPanel.jsx";
+import "./workspace.css";
+
+const DeleteConfirmDialog = lazyNamed(
+    () => import("@ui/modal/DeleteConfirmDialog.jsx"),
+    "DeleteConfirmDialog"
+);
+
+export const PlaygroundWorkspace = ({id}) => {
+    const theme = useTheme();
+    const uploadRef = useRef(null);
+    const diagramTabRef = useRef(null);
+    const [confirmState, setConfirmState] = useState(null);
+
+    const {
+        editorRef,
+        session,
+        status,
+        isReady,
+        isBusy,
+        errorMessage,
+        setErrorMessage,
+        results,
+        info,
+        isExpiringWarning,
+        isSidebarOpen,
+        toggleSidebar,
+        tabs,
+        activeTab,
+        sql,
+        history,
+        diagram,
+        showDiagram,
+        splitHeight,
+        setSplitHeight,
+        engineInfo,
+        exportExt,
+        capabilities,
+        sendCommand,
+        runSql,
+        openDiagram,
+        closeDiagram,
+        addTab,
+        editTab,
+        removeTab,
+        selectTab,
+        handleExportDatabase
+    } = usePlaygroundSession(id);
+
+    useDocumentTitle(session?.name ? `${session.name} - DB Playground` : "DB Playground");
+
+    useEffect(() => {
+        if (showDiagram) {
+            diagramTabRef.current?.scrollIntoView({block: "nearest", inline: "nearest"});
+        }
+    }, [showDiagram, isReady]);
+
+    const themeVars = useMemo(() => ({
+        "--pg-bg": theme.palette.background.default,
+        "--pg-paper": theme.palette.background.paper,
+        "--pg-ink": theme.palette.text.primary,
+        "--pg-muted": theme.palette.text.secondary,
+        "--pg-line": theme.palette.divider,
+        "--pg-primary": theme.palette.primary.main,
+        "--pg-tint": alpha(theme.palette.primary.main, theme.palette.mode === "dark" ? 0.16 : 0.08),
+        "--pg-hover": theme.palette.action.hover
+    }), [theme]);
+
+    const handleUploadSqlFile = async (event) => {
+        const file = event.target.files?.[0];
+        event.target.value = "";
+        if (!file) return;
+        if (file.size > PLAYGROUND_MAX_SQL_BYTES) {
+            setErrorMessage("Tệp vượt quá 900 KB.");
+            return;
+        }
+        addTab(await file.text());
+    };
+
+    const handleRequestCloseTab = (index) => {
+        if (!tabs[index]) {
+            removeTab(index);
+            return;
+        }
+        setConfirmState({type: "closeTab", index});
+    };
+
+    if (!isReady) {
+        const isTerminalStatus = status.includes("hết hạn") || status.includes("Không thể");
+        return (
+            <Stack
+                spacing={2}
+                sx={{
+                    height: "100dvh",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    backgroundColor: "background.default",
+                    color: "text.secondary",
+                    px: 2,
+                    textAlign: "center"
+                }}
+            >
+                {isTerminalStatus ? (
+                    <StorageOutlined sx={{fontSize: 42, color: "text.disabled"}} />
+                ) : (
+                    <CircularProgress size={34} />
+                )}
+                <Typography variant="h6" sx={{fontWeight: 700, color: "text.primary"}}>
+                    {status}
+                </Typography>
+                <Button component={RouterLink} to={PLAYGROUND_PATHS.ROOT} variant="outlined" size="small">
+                    Về DB Playground
+                </Button>
+            </Stack>
+        );
+    }
+
+    return (
+        <Box className="pg-workspace" style={themeVars}>
+            <WorkspaceHeader
+                session={session}
+                exportExt={exportExt}
+                canExport={capabilities.export !== false}
+                onExport={handleExportDatabase}
+            />
+
+            {isExpiringWarning && (
+                <Alert severity="warning" sx={{borderRadius: 0, py: 0.5, flexShrink: 0}}>
+                    Còn dưới 5 phút. Hãy xuất file .{exportExt} trước khi dữ liệu bị xóa.
+                </Alert>
+            )}
+
+            <Box className="pg-panes">
+                {isSidebarOpen && (
+                    <SchemaSidebar
+                        engineInfo={engineInfo}
+                        info={info}
+                        isBusy={isBusy}
+                        canDiagram={capabilities.diagram !== false}
+                        canReset={capabilities.reset !== false}
+                        onOpenDiagram={openDiagram}
+                        onQuickSelectTable={addTab}
+                        onRequestReset={() => setConfirmState({type: "reset"})}
+                    />
+                )}
+
+                <Box
+                    component="main"
+                    className={`pg-pane-main${showDiagram ? " pg-query-hidden" : ""}`}
+                    style={{"--split": `${splitHeight}%`}}
+                >
+                    <Box
+                        sx={{
+                            minHeight: 44,
+                            px: 1,
+                            borderBottom: "1px solid",
+                            borderColor: "divider",
+                            display: "flex",
+                            alignItems: "center",
+                            gap: 0.5,
+                            overflowX: "auto",
+                            flexShrink: 0
+                        }}
+                    >
+                        <Tooltip title="Danh sách bảng">
+                            <IconButton size="small" onClick={toggleSidebar}>
+                                <ViewSidebarOutlined sx={{fontSize: 18}} />
+                            </IconButton>
+                        </Tooltip>
+
+                        {tabs.map((_, idx) => {
+                            const isSelected = !showDiagram && activeTab === idx;
+                            return (
+                                <Stack
+                                    key={idx}
+                                    direction="row"
+                                    sx={{
+                                        alignItems: "center",
+                                        height: 44,
+                                        px: 0.5,
+                                        borderRight: "1px solid",
+                                        borderColor: "divider",
+                                        backgroundColor: isSelected ? "var(--pg-tint)" : "transparent",
+                                        boxShadow: isSelected ? "inset 0 -2px 0 var(--pg-primary)" : "none",
+                                        flexShrink: 0
+                                    }}
+                                >
+                                    <Button
+                                        size="small"
+                                        color={isSelected ? "primary" : "inherit"}
+                                        startIcon={<DescriptionOutlined sx={{fontSize: 15}} />}
+                                        onClick={() => selectTab(idx)}
+                                        sx={{
+                                            minHeight: 32,
+                                            px: 1,
+                                            color: isSelected ? "primary.main" : "text.secondary"
+                                        }}
+                                    >
+                                        Query {idx + 1}
+                                    </Button>
+                                    {tabs.length > 1 && (
+                                        <Tooltip title="Đóng tab">
+                                            <IconButton size="small" onClick={() => handleRequestCloseTab(idx)} sx={{p: 0.35}}>
+                                                <Close sx={{fontSize: 14}} />
+                                            </IconButton>
+                                        </Tooltip>
+                                    )}
+                                </Stack>
+                            );
+                        })}
+
+                        {diagram && (
+                            <Stack
+                                ref={diagramTabRef}
+                                direction="row"
+                                sx={{
+                                    alignItems: "center",
+                                    height: 44,
+                                    px: 0.5,
+                                    borderRight: "1px solid",
+                                    borderColor: "divider",
+                                    backgroundColor: showDiagram ? "var(--pg-tint)" : "transparent",
+                                    boxShadow: showDiagram ? "inset 0 -2px 0 var(--pg-primary)" : "none",
+                                    flexShrink: 0
+                                }}
+                            >
+                                <Button
+                                    size="small"
+                                    disabled={isBusy}
+                                    color={showDiagram ? "primary" : "inherit"}
+                                    startIcon={<AccountTreeOutlined sx={{fontSize: 16}} />}
+                                    onClick={openDiagram}
+                                    sx={{
+                                        minHeight: 32,
+                                        px: 1,
+                                        color: showDiagram ? "primary.main" : "text.secondary"
+                                    }}
+                                >
+                                    Diagram
+                                </Button>
+                                <Tooltip title="Đóng Diagram">
+                                    <span>
+                                        <IconButton
+                                            size="small"
+                                            disabled={Boolean(diagram.loading)}
+                                            onClick={closeDiagram}
+                                            sx={{p: 0.35}}
+                                        >
+                                            <Close sx={{fontSize: 14}} />
+                                        </IconButton>
+                                    </span>
+                                </Tooltip>
+                            </Stack>
+                        )}
+
+                        <Tooltip title="Thêm tab">
+                            <IconButton size="small" onClick={() => addTab("")}>
+                                <Add sx={{fontSize: 18}} />
+                            </IconButton>
+                        </Tooltip>
+                    </Box>
+
+                    {showDiagram && (
+                        diagram?.loading ? (
+                            <Stack spacing={1.5} sx={{flex: 1, alignItems: "center", justifyContent: "center"}}>
+                                <CircularProgress size={26} />
+                                <Typography variant="body2" sx={{color: "text.secondary"}}>
+                                    Đang đọc schema…
+                                </Typography>
+                            </Stack>
+                        ) : diagram?.error ? (
+                            <Alert severity="error" sx={{m: 2, borderRadius: 1.5}}>
+                                {diagram.error}
+                            </Alert>
+                        ) : (
+                            <>
+                                {(diagram.truncated || (info.tables?.length ?? 0) >= 100) && (
+                                    <Alert severity="warning" sx={{borderRadius: 0, py: 0.5, flexShrink: 0}}>
+                                        Sơ đồ hiển thị tối đa 100 bảng và 1.000 liên kết.
+                                    </Alert>
+                                )}
+                                <SchemaDiagram tables={info.tables || []} keys={diagram.keys || []} />
+                            </>
+                        )
+                    )}
+
+                    <Box
+                        className="pg-editor-host"
+                        onKeyDownCapture={(event) => {
+                            if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
+                                event.preventDefault();
+                                event.stopPropagation();
+                                if (!isBusy) runSql();
+                            }
+                        }}
+                    >
+                        <MonacoCodeEditor
+                            ref={editorRef}
+                            language="sql"
+                            height="100%"
+                            fontSize={14}
+                            value={sql}
+                            onChange={editTab}
+                            loading={(
+                                <textarea
+                                    aria-label="SQL"
+                                    className="pg-editor-fallback"
+                                    value={sql}
+                                    onChange={(e) => editTab(e.target.value)}
+                                />
+                            )}
+                            options={{lineHeight: 24, padding: {top: 14, bottom: 14}}}
+                        />
+                    </Box>
+
+                    <Box
+                        className="pg-action-bar"
+                        sx={{
+                            minHeight: 48,
+                            px: 1.5,
+                            borderTop: "1px solid",
+                            borderColor: "divider",
+                            display: "flex",
+                            alignItems: "center",
+                            gap: 1,
+                            flexShrink: 0
+                        }}
+                    >
+                        <input
+                            ref={uploadRef}
+                            hidden
+                            type="file"
+                            accept=".sql"
+                            onChange={handleUploadSqlFile}
+                        />
+                        <Tooltip title="Mở tệp SQL">
+                            <Button
+                                size="small"
+                                color="inherit"
+                                startIcon={<FileUploadOutlined sx={{fontSize: 17}} />}
+                                onClick={() => uploadRef.current?.click()}
+                                sx={{color: "text.secondary"}}
+                            >
+                                <Box component="span" sx={{display: {xs: "none", sm: "inline"}}}>
+                                    Mở .sql
+                                </Box>
+                            </Button>
+                        </Tooltip>
+
+                        <QueryHistoryDrawer items={history} onOpen={addTab} />
+
+                        <Box sx={{flex: 1}} />
+
+                        {isBusy && !diagram?.loading ? (
+                            <Button
+                                size="small"
+                                variant="contained"
+                                color="error"
+                                startIcon={<Stop sx={{fontSize: 16}} />}
+                                onClick={() => sendCommand("cancel")}
+                            >
+                                Dừng
+                            </Button>
+                        ) : (
+                            <Button
+                                size="small"
+                                variant="contained"
+                                disabled={isBusy}
+                                startIcon={<PlayArrow sx={{fontSize: 17}} />}
+                                onClick={runSql}
+                            >
+                                Chạy SQL
+                                <Box
+                                    component="kbd"
+                                    sx={{
+                                        ml: 1,
+                                        fontSize: "0.7rem",
+                                        opacity: 0.85,
+                                        fontFamily: "inherit",
+                                        display: {xs: "none", sm: "inline"}
+                                    }}
+                                >
+                                    Ctrl ↵
+                                </Box>
+                            </Button>
+                        )}
+                    </Box>
+
+                    <Box
+                        className="pg-drag-handle"
+                        onPointerDown={(event) => event.currentTarget.setPointerCapture(event.pointerId)}
+                        onPointerMove={(event) => {
+                            if (!event.currentTarget.hasPointerCapture(event.pointerId)) return;
+                            const box = event.currentTarget.parentNode.getBoundingClientRect();
+                            setSplitHeight(Math.max(20, Math.min(72, (100 * (event.clientY - box.top)) / box.height)));
+                        }}
+                    />
+
+                    <WorkspaceOutputPanel
+                        key={isBusy ? "running" : "finished"}
+                        results={results}
+                        isBusy={isBusy}
+                        errorMessage={errorMessage}
+                        ms={info.ms}
+                    />
+                </Box>
+            </Box>
+
+            <Suspense fallback={null}>
+                {confirmState?.type === "reset" && (
+                    <DeleteConfirmDialog
+                        open
+                        onClose={() => setConfirmState(null)}
+                        onConfirm={() => sendCommand("reset")}
+                        title="Khôi phục dữ liệu ban đầu?"
+                        description="Toàn bộ thay đổi hiện tại trong database sẽ bị xóa và khôi phục về dữ liệu khởi tạo ban đầu."
+                        confirmText="Khôi phục"
+                        cancelText="Hủy"
+                    />
+                )}
+                {confirmState?.type === "closeTab" && (
+                    <DeleteConfirmDialog
+                        open
+                        onClose={() => setConfirmState(null)}
+                        onConfirm={() => removeTab(confirmState.index)}
+                        title={`Đóng Query ${confirmState.index + 1}?`}
+                        description="Nội dung SQL đang viết trong tab này sẽ bị bỏ và không thể hoàn tác."
+                        confirmText="Đóng tab"
+                        cancelText="Giữ lại"
+                    />
+                )}
+            </Suspense>
+        </Box>
+    );
+};

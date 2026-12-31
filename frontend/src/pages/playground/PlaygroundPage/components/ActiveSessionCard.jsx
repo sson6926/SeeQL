@@ -1,0 +1,72 @@
+import {Box, Button, Chip, Stack, Typography} from "@mui/material";
+import {ArrowForward, DeleteOutlined, StorageOutlined} from "@mui/icons-material";
+import {PLAYGROUND_SESSION_STATUS} from "@constants/playgroundConstants.js";
+import {DashboardCard} from "@ui/card/DashboardCard.jsx";
+import {StatusBadge} from "@ui/badge/StatusBadge.jsx";
+import {formatUnixTime} from "@utils/date/dateHelpers.js";
+
+export const ActiveSessionCard = ({
+    session,
+    engineLabel,
+    isBusy,
+    onOpen,
+    onRequestDelete
+}) => {
+    const statusMeta = PLAYGROUND_SESSION_STATUS[session.status] || PLAYGROUND_SESSION_STATUS.PROVISIONING;
+    const expiryText = session.expiresAt
+        ? `Hết hạn lúc ${formatUnixTime(session.expiresAt)}`
+        : session.status === "FAILED"
+            ? "Khởi tạo thất bại"
+            : "Đang khởi tạo…";
+
+    return (
+        <DashboardCard
+            icon={<StorageOutlined sx={{color: "primary.main", fontSize: 20}} />}
+            title="Phiên đang hoạt động"
+            sx={{mb: 3}}
+        >
+            <Stack
+                direction={{xs: "column", sm: "row"}}
+                spacing={2}
+                sx={{alignItems: {xs: "flex-start", sm: "center"}, justifyContent: "space-between"}}
+            >
+                <Box sx={{minWidth: 0, flex: 1}}>
+                    <Stack direction="row" spacing={1.25} sx={{alignItems: "center", flexWrap: "wrap", rowGap: 1}}>
+                        <Typography variant="subtitle1" sx={{fontWeight: 700}} noWrap>
+                            {session.name}
+                        </Typography>
+                        <Chip size="small" variant="outlined" label={engineLabel} />
+                        <StatusBadge size="small" status={statusMeta.badgeStatus}>
+                            {statusMeta.label}
+                        </StatusBadge>
+                    </Stack>
+                    <Typography variant="body2" sx={{color: "text.secondary", mt: 0.75}}>
+                        {expiryText}
+                    </Typography>
+                </Box>
+
+                <Stack direction="row" spacing={1} sx={{flexShrink: 0, flexWrap: "wrap"}}>
+                    <Button
+                        variant="contained"
+                        size="small"
+                        endIcon={<ArrowForward sx={{fontSize: 16}} />}
+                        disabled={isBusy}
+                        onClick={onOpen}
+                    >
+                        Mở phiên
+                    </Button>
+                    <Button
+                        variant="outlined"
+                        color="error"
+                        size="small"
+                        startIcon={<DeleteOutlined sx={{fontSize: 16}} />}
+                        disabled={isBusy || session.status === "PROVISIONING"}
+                        onClick={onRequestDelete}
+                    >
+                        Xóa phiên
+                    </Button>
+                </Stack>
+            </Stack>
+        </DashboardCard>
+    );
+};
