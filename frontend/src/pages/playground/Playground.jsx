@@ -21,6 +21,13 @@ const templates = [
     ["office", "Nhân sự", Building2, "Phòng ban, nhân viên và tiền lương", "#008d78"],
     ["empty", "Database trống", Database, "Tự tạo bảng và nhập dữ liệu", "#677388"]
 ];
+const fallbackEngine = {
+    id: "sqlite",
+    displayName: "SQLite 3",
+    diskMb: 50,
+    datasets: templates.map(t => t[0]),
+    limits: {ttl: 60},
+};
 
 function Dashboard({userId}) {
     const navigate = useNavigate();
@@ -30,19 +37,30 @@ function Dashboard({userId}) {
     const {data: config} = useQuery({
         queryKey: ["playground-defaults"], queryFn: defaults, refetchInterval: 15000
     });
-    const ttl = config?.ttl ?? "…";
+    const engines = config?.engines?.length ? config.engines : [fallbackEngine];
+    const defaultEngineId = config?.defaultEngine || engines[0].id;
+    const defaultEngine = engines.find(e => e.id === defaultEngineId) || engines[0];
+    const engineLabel = (id) => engines.find(e => e.id === id)?.displayName || id || defaultEngine.displayName;
+    const ttl = config?.ttl ?? defaultEngine.limits?.ttl ?? "…";
     const session = data?.[0];
     const [form, setForm] = useState(null);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState("");
-    const open = (dataset) => setForm({dataset, name: templates.find(t => t[0] === dataset)[1]});
+    const open = (dataset) => setForm({
+        engine: defaultEngine.id,
+        dataset,
+        name: templates.find(t => t[0] === dataset)[1],
+    });
+    const selectedEngine = form ? (engines.find(e => e.id === form.engine) || defaultEngine) : defaultEngine;
+    const availableTemplates = templates.filter(([key]) => selectedEngine.datasets?.includes(key));
     async function submit() {
         setBusy(true);
         try {
             const result = await create(form);
             navigate("/playground/" + result.id);
         } catch (e) {
-            setError(e.response?.data?.detail || "Không thể tạo phiên.");
+            const detail = e.response?.data?.detail;
+            setError(typeof detail === "string" ? detail : "Không thể tạo phiên.");
             setForm(null);
             refetch();
         } finally {
@@ -53,7 +71,11 @@ function Dashboard({userId}) {
         <div className="pg-banner">
             <div className="pg-grid"/>
             <div className="pg-art" aria-hidden="true">{[0, 1, 2].map(i => <i key={i}/>)}</div>
-            <div className="pg-row"><Database sx={{fontSize: 17}}/> SQLite 3 <span>·</span> <Clock3 sx={{fontSize: 16}}/> {ttl} phút <span>·</span> <HardDrive sx={{fontSize: 16}}/> 50 MB</div>
+            <div className="pg-row">
+                <Database sx={{fontSize: 17}}/> {engines.map(e => e.displayName).join(" · ")}
+                <span>·</span> <Clock3 sx={{fontSize: 16}}/> {ttl} phút
+                <span>·</span> <HardDrive sx={{fontSize: 16}}/> {defaultEngine.diskMb ?? 50} MB
+            </div>
             <h1>DB Playground</h1>
             <p>Tạo database riêng và chạy SQL ngay trên trình duyệt.</p>
             <Button variant="contained" disabled={!data || busy} onClick={() => session ? navigate("/playground/" + session.id) : open("empty")}
@@ -63,16 +85,17 @@ function Dashboard({userId}) {
         {(error || isError) && <Alert severity="error">{error || "Không thể tải danh sách phiên."}</Alert>}
         {session && <div className="pg-session pg-row">
             <Database/><b>{session.name}</b>
+            <span>{engineLabel(session.engine)}</span>
             <span>{session.expiresAt ? "Hết hạn lúc " + new Date(session.expiresAt * 1000).toLocaleTimeString("vi-VN") :
                 session.status === "FAILED" ? "Khởi tạo thất bại" : "Đang khởi tạo…"}</span>
             <Button color="error" disabled={session.status === "PROVISIONING"} startIcon={<Trash2 sx={{fontSize: 16}}/>} onClick={async () => {
                 if (!window.confirm("Xóa phiên và toàn bộ dữ liệu?")) return;
                 try {
-                        await destroy(session.id);
-                        await refetch();
-                    } catch {
-                        setError("Không thể xóa phiên.");
-                    }
+                    await destroy(session.id);
+                    await refetch();
+                } catch {
+                    setError("Không thể xóa phiên.");
+                }
             }}>Xóa phiên</Button>
         </div>}
         <h2>Chọn dữ liệu khởi đầu</h2>
@@ -88,11 +111,19 @@ function Dashboard({userId}) {
             <DialogContent>
                 <TextField fullWidth margin="normal" label="Tên phiên" value={form.name}
                     onChange={e => setForm({...form, name: e.target.value.slice(0, 64)})}/>
+                {engines.length > 1 && <TextField select fullWidth margin="normal" label="Hệ quản trị" value={form.engine}
+                    onChange={e => {
+                        const next = engines.find(item => item.id === e.target.value) || defaultEngine;
+                        const dataset = next.datasets?.includes(form.dataset) ? form.dataset : (next.datasets?.[0] || "empty");
+                        setForm({...form, engine: next.id, dataset});
+                    }}>
+                    {engines.map(item => <MenuItem key={item.id} value={item.id}>{item.displayName}</MenuItem>)}
+                </TextField>}
                 <TextField select fullWidth margin="normal" label="Dữ liệu ban đầu" value={form.dataset}
                     onChange={e => setForm({...form, dataset: e.target.value})}>
-                    {templates.map(([key, name]) => <MenuItem key={key} value={key}>{name}</MenuItem>)}
+                    {availableTemplates.map(([key, name]) => <MenuItem key={key} value={key}>{name}</MenuItem>)}
                 </TextField>
-                <p>SQLite · 50 MB · Tự xóa sau {ttl} phút</p>
+                <p>{selectedEngine.displayName} · {selectedEngine.diskMb ?? 50} MB · Tự xóa sau {selectedEngine.limits?.ttl ?? ttl} phút</p>
             </DialogContent>
             <DialogActions><Button disabled={busy} onClick={() => setForm(null)}>Hủy</Button>
                 <Button variant="contained" disabled={!form.name.trim() || busy} onClick={submit}>Khởi tạo</Button></DialogActions>

@@ -3,27 +3,56 @@ import json
 import logging
 import os
 import time
-from typing import Literal
 from uuid import uuid4
 
 import httpx
-from fastapi import BackgroundTasks, Depends, FastAPI, Header, HTTPException, WebSocket, WebSocketDisconnect
+from fastapi import BackgroundTasks, Body, Depends, FastAPI, Header, HTTPException, WebSocket, WebSocketDisconnect
 from fastapi.responses import StreamingResponse
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 from redis.asyncio import Redis
-from limits import Limits
+
+from drivers import create_drivers, get_driver
+from engines import EngineSpec, registry
 
 app = FastAPI(docs_url=None, redoc_url=None)
 store = Redis.from_url(os.environ["REDIS_URL"], decode_responses=True)
 prefix = "seeql:playground:"
 backend = httpx.AsyncClient(base_url=os.environ["BACKEND_URL"])
-broker = httpx.AsyncClient(base_url="http://broker", timeout=25,
-                           transport=httpx.AsyncHTTPTransport(uds="/ipc/control.sock"))
+broker = httpx.AsyncClient(
+    base_url="http://broker",
+    timeout=25,
+    transport=httpx.AsyncHTTPTransport(uds="/ipc/control.sock"),
+)
+drivers = create_drivers(broker)
 
 
 class Template(BaseModel):
     name: str = Field(min_length=1, max_length=64)
-    dataset: Literal["empty", "shop", "school", "office"]
+    dataset: str
+    engine: str | None = None
+
+    @model_validator(mode="after")
+    def check_engine_and_dataset(self):
+        try:
+            spec = registry.get(self.engine, require_enabled=True)
+        except KeyError as exc:
+            raise ValueError(str(exc)) from exc
+        if self.dataset not in spec.datasets:
+            raise ValueError(f"Dataset '{self.dataset}' không hợp lệ cho {spec.displayName}.")
+        self.engine = spec.id
+        return self
+
+
+def session_engine(item: dict | None, *, require_enabled: bool = False) -> EngineSpec:
+    engine_id = (item or {}).get("engine") or registry.default_engine
+    return registry.get(engine_id, require_enabled=require_enabled)
+
+
+def limits_key(engine_id: str) -> str:
+    # Keep default engine key unchanged for backward compatibility with existing Redis state.
+    if engine_id == registry.default_engine:
+        return prefix + "limits"
+    return prefix + "limits:" + engine_id
 
 
 async def identity(authorization: str = Header("")):
@@ -51,13 +80,31 @@ def admin(user=Depends(identity)):
     return user
 
 
+async def engine_limits(engine_id: str):
+    spec = registry.get(engine_id, require_enabled=False)
+    raw = await store.get(limits_key(spec.id))
+    return spec.validate_limits(raw)
+
+
 async def settings():
-    return Limits.model_validate_json(await store.get(prefix + "limits") or "{}")
+    return await engine_limits(registry.default_engine)
+
+
+async def public_engines():
+    items = []
+    for spec in registry.enabled():
+        items.append(spec.public_metadata(await engine_limits(spec.id)))
+    return items
 
 
 @app.get("/defaults")
 async def defaults(key=Depends(owner)):
-    return {"ttl": (await settings()).ttl}
+    default_limits = await settings()
+    return {
+        "ttl": default_limits.ttl,
+        "defaultEngine": registry.default_engine,
+        "engines": await public_engines(),
+    }
 
 
 async def current(key, sid=None):
@@ -66,23 +113,9 @@ async def current(key, sid=None):
         item = None
     if sid and (not item or item["id"] != sid):
         raise HTTPException(410, "Phiên không còn khả dụng.")
+    if item:
+        item.setdefault("engine", registry.default_engine)
     return item
-
-
-async def open_command(sid, **command):
-    reader, writer = await asyncio.open_unix_connection(f"/ipc/{sid}/db.sock", limit=5_100_000)
-    writer.write(json.dumps(command, ensure_ascii=False).encode() + b"\n")
-    await writer.drain()
-    return reader, writer
-
-
-async def single(sid, op, **params):
-    reader, writer = await open_command(sid, op=op, **params)
-    try:
-        line = await asyncio.wait_for(reader.readline(), 12)
-        return json.loads(line) if line else {}
-    finally:
-        writer.close()
 
 
 async def replace(key, original, item, deadline):
@@ -96,13 +129,15 @@ async def replace(key, original, item, deadline):
 
 async def provision(key, item):
     sid = item["id"]
+    spec = session_engine(item, require_enabled=True)
+    driver = get_driver(drivers, spec)
     original = json.dumps(item)
     try:
-        response = await broker.post("/" + sid, params={"dataset": item["dataset"]}, json=item["limits"])
-        response.raise_for_status()
-        for _ in range(100):
+        await driver.provision(sid, spec.id, item["dataset"], item["limits"])
+        attempts = max(1, int(spec.runtime.startupTimeoutSec * 10))
+        for _ in range(attempts):
             try:
-                info = await single(sid, "schema")
+                info = await driver.single(sid, "schema")
                 break
             except (FileNotFoundError, ConnectionRefusedError):
                 await asyncio.sleep(.1)
@@ -112,10 +147,10 @@ async def provision(key, item):
         if await replace(key, original, item, int(info["expiresAt"] * 1000)):
             return
     except Exception:
-        logging.exception("Provisioning failed")
+        logging.exception("Provisioning failed for engine=%s", spec.id)
         item.update(status="FAILED")
         await replace(key, original, item, int((time.time() + 30) * 1000))
-    await broker.delete("/" + sid)
+    await driver.destroy(sid)
 
 
 @app.get("/sessions")
@@ -126,8 +161,16 @@ async def get_sessions(key=Depends(owner)):
 
 @app.post("/sessions", status_code=202)
 async def create(data: Template, tasks: BackgroundTasks, key=Depends(owner), user=Depends(identity)):
-    item = dict(**data.model_dump(), id=uuid4().hex, status="PROVISIONING",
-                createdAt=time.time(), userName=user.get("name"), limits=(await settings()).model_dump())
+    spec = registry.get(data.engine, require_enabled=True)
+    limits = await engine_limits(spec.id)
+    item = dict(
+        **data.model_dump(),
+        id=uuid4().hex,
+        status="PROVISIONING",
+        createdAt=time.time(),
+        userName=user.get("name"),
+        limits=limits.model_dump(),
+    )
     if not await store.set(key, json.dumps(item), ex=60, nx=True):
         raise HTTPException(409, "Bạn đã có một phiên.")
     tasks.add_task(provision, key, item)
@@ -144,9 +187,12 @@ async def remove_session(key, sid):
     item = await current(key, sid)
     if item["status"] == "PROVISIONING":
         raise HTTPException(409)
-    (await broker.delete("/" + sid)).raise_for_status()
-    await store.eval("if redis.call('get',KEYS[1])==ARGV[1] then return redis.call('del',KEYS[1]) end",
-                     1, key, json.dumps(item))
+    driver = get_driver(drivers, session_engine(item))
+    await driver.destroy(sid)
+    await store.eval(
+        "if redis.call('get',KEYS[1])==ARGV[1] then return redis.call('del',KEYS[1]) end",
+        1, key, json.dumps(item),
+    )
     return {"removed": True}
 
 
@@ -160,38 +206,29 @@ async def ticket(sid: str, key=Depends(owner)):
 
 @app.get("/sessions/{sid}/export")
 async def export(sid: str, key=Depends(owner)):
-    await current(key, sid)
-    reader, writer = await open_command(sid, op="export")
-    head = json.loads(await reader.readline())
-    if head["type"] != "file":
-        writer.close()
-        raise HTTPException(409, head["message"])
-
-    async def chunks():
-        try:
-            while chunk := await reader.read(65536):
-                yield chunk
-        finally:
-            writer.close()
-
-    return StreamingResponse(chunks(), media_type="application/octet-stream",
-                             headers={"Content-Length": str(head["size"])})
+    item = await current(key, sid)
+    spec = session_engine(item)
+    driver = get_driver(drivers, spec)
+    head, chunks = await driver.open_export(sid)
+    if head.get("type") != "file":
+        raise HTTPException(409, head.get("message", "Không thể xuất dữ liệu."))
+    filename = head.get("filename") or spec.exportFilename
+    media_type = head.get("contentType") or "application/octet-stream"
+    headers = {"Content-Disposition": f'attachment; filename="{filename}"'}
+    if head.get("size") is not None:
+        headers["Content-Length"] = str(head["size"])
+    return StreamingResponse(chunks, media_type=media_type, headers=headers)
 
 
-async def run(ws, sid, msg, qid):
+async def run(ws, spec: EngineSpec, driver, sid, msg, qid):
     try:
-        reader, writer = await open_command(sid, op=msg["type"], id=qid, sql=msg.get("sql", ""))
-        try:
-            async for line in reader:
-                event = json.loads(line)
-                await asyncio.wait_for(ws.send_json(dict(**event, queryId=qid)), 12)
-                if event["type"] in ("done", "error"):
-                    return
-            raise ConnectionError()
-        finally:
-            writer.close()
+        async for event in driver.stream_events(sid, msg["type"], id=qid, sql=msg.get("sql", "")):
+            await asyncio.wait_for(ws.send_json(dict(**event, queryId=qid)), 12)
+            if event["type"] in ("done", "error"):
+                return
+        raise ConnectionError()
     except (ValueError, OSError):
-        await ws.send_json({"type": "error", "message": "Mất kết nối với SQLite. Hãy tạo lại phiên."})
+        await ws.send_json({"type": "error", "message": f"Mất kết nối với {spec.displayName}. Hãy tạo lại phiên."})
 
 
 @app.websocket("/ws/{sid}")
@@ -199,6 +236,7 @@ async def workspace(ws: WebSocket, sid: str):
     await ws.accept()
     running = None
     qid = None
+    driver = None
     try:
         token = await asyncio.wait_for(ws.receive_text(), 5)
         key = await store.getdel(prefix + "ticket:" + token)
@@ -207,14 +245,21 @@ async def workspace(ws: WebSocket, sid: str):
             return
         while True:
             item = await current(key, sid)
-            await ws.send_json({"type": "session", **item, "serverTime": time.time()})
+            spec = session_engine(item)
+            driver = get_driver(drivers, spec)
+            await ws.send_json({
+                "type": "session",
+                **item,
+                "engineInfo": spec.public_metadata(spec.validate_limits(item.get("limits"))),
+                "serverTime": time.time(),
+            })
             if item["status"] == "FAILED":
                 await ws.close(4500)
                 return
             if item["status"] == "READY":
                 break
             await asyncio.sleep(.4)
-        await run(ws, sid, {"type": "schema"}, None)
+        await run(ws, spec, driver, sid, {"type": "schema"}, None)
         warned = False
         while True:
             latest = await current(key, sid)
@@ -237,20 +282,20 @@ async def workspace(ws: WebSocket, sid: str):
                 continue
             if running and not running.done():
                 if msg.get("type") == "cancel":
-                    await single(sid, "cancel", id=qid)
+                    await driver.single(sid, "cancel", id=qid)
                 continue
-            if msg.get("type") in ("execute", "reset", "schema") and isinstance(msg.get("sql", ""), str):
+            if msg.get("type") in ("execute", "reset", "schema", "foreign_keys") and isinstance(msg.get("sql", ""), str):
                 qid = uuid4().hex
-                running = asyncio.create_task(run(ws, sid, msg, qid))
+                running = asyncio.create_task(run(ws, spec, driver, sid, msg, qid))
     except HTTPException:
         await ws.close(4410)
     except (WebSocketDisconnect, TimeoutError, ValueError, OSError):
         pass
     finally:
-        if running and not running.done():
+        if running and not running.done() and driver is not None:
             running.cancel()
             try:
-                await single(sid, "cancel", id=qid)
+                await driver.single(sid, "cancel", id=qid)
             except OSError:
                 pass
 
@@ -268,12 +313,32 @@ async def audit(actor, action, **details):
         await pipe.lpush(prefix + "audit", json.dumps(record)).ltrim(prefix + "audit", 0, 499).execute()
 
 
-@app.put("/admin/settings")
-async def configure(data: Limits, actor=Depends(admin)):
+async def _save_settings(engine_id: str, payload: dict, actor):
+    try:
+        spec = registry.get(engine_id, require_enabled=True)
+        # Validate against engine-specific defaults when empty payload is sent (reset to defaults).
+        clean = {k: v for k, v in payload.items() if k != "engine"}
+        data = spec.default_limits() if not clean else spec.validate_limits(clean)
+    except (KeyError, ValueError) as exc:
+        raise HTTPException(422, str(exc))
     async with changes:
-        await store.set(prefix + "limits", data.model_dump_json())
-        await audit(actor, "settings", limits=data.model_dump())
+        await store.set(limits_key(spec.id), data.model_dump_json())
+        details = {"limits": data.model_dump()}
+        if spec.id != registry.default_engine:
+            details["engine"] = spec.id
+        await audit(actor, "settings", **details)
     return data
+
+
+@app.put("/admin/settings")
+async def configure(payload: dict = Body(default_factory=dict), actor=Depends(admin)):
+    engine_id = payload.get("engine") or registry.default_engine
+    return await _save_settings(engine_id, payload, actor)
+
+
+@app.put("/admin/settings/{engine_id}")
+async def configure_engine(engine_id: str, payload: dict = Body(default_factory=dict), actor=Depends(admin)):
+    return await _save_settings(engine_id, payload, actor)
 
 
 @app.post("/admin/sessions/{uid}/{sid}/extend")
@@ -283,19 +348,20 @@ async def extend(uid: int, sid: str, actor=Depends(admin)):
         item = await current(key, sid)
         if item["status"] != "READY" or "limits" not in item:
             raise HTTPException(409, "Phiên này chưa hỗ trợ gia hạn.")
+        driver = get_driver(drivers, session_engine(item))
         original = json.dumps(item)
         target = item["expiresAt"] + 1800
         try:
-            result = await single(sid, "extend", until=target)
+            result = await driver.single(sid, "extend", until=target)
         except OSError:
             raise HTTPException(410, "Sandbox không còn khả dụng.")
         if result.get("expiresAt") != target:
             raise HTTPException(409, "Không thể gia hạn quá 24 giờ kể từ lúc tạo.")
         item["expiresAt"] = target
         if not await replace(key, original, item, int(target * 1000)):
-            await broker.delete("/" + sid)
+            await driver.destroy(sid)
             raise HTTPException(410, "Phiên đã hết hạn.")
-        await audit(actor, "extend", userId=uid, sid=sid, name=item["name"])
+        await audit(actor, "extend", userId=uid, sid=sid, name=item["name"], engine=item.get("engine"))
         return item
 
 
@@ -305,18 +371,25 @@ async def stop(uid: int, sid: str, actor=Depends(admin)):
     async with changes:
         item = await current(key, sid)
         result = await remove_session(key, sid)
-        await audit(actor, "stop", userId=uid, sid=sid, name=item["name"])
+        await audit(actor, "stop", userId=uid, sid=sid, name=item["name"], engine=item.get("engine"))
         return result
+
+
+async def _collect_usage():
+    merged = {}
+    for driver in drivers.values():
+        try:
+            merged.update(await driver.usage())
+        except httpx.HTTPError:
+            pass
+    return merged
 
 
 async def snapshot():
     global usage_at, usage_cache
     async with usage_lock:
         if time.monotonic() - usage_at >= 5 or not usage_at:
-            try:
-                usage_cache = (await broker.get("/usage", timeout=6)).raise_for_status().json()
-            except httpx.HTTPError:
-                usage_cache = {}
+            usage_cache = await _collect_usage()
             usage_at = time.monotonic()
     keys = set([key async for key in store.scan_iter(match=prefix + "user:*", count=500)])
     sessions = []
@@ -324,10 +397,19 @@ async def snapshot():
         for key, raw in zip(keys, await store.mget(list(keys))):
             if raw:
                 item = json.loads(raw)
+                item.setdefault("engine", registry.default_engine)
                 sessions.append(dict(**item, userId=int(key.split(":")[-1]), usage=usage_cache.get(item["id"])))
-    return dict(sessions=sorted(sessions, key=lambda row: -row.get("createdAt", 0)),
-                settings=(await settings()).model_dump(), serverTime=time.time(),
-                audit=[json.loads(row) for row in await store.lrange(prefix + "audit", 0, 499)])
+    engines = await public_engines()
+    engine_settings = {entry["id"]: entry["limits"] for entry in engines}
+    return dict(
+        sessions=sorted(sessions, key=lambda row: -row.get("createdAt", 0)),
+        settings=(await settings()).model_dump(),
+        engineSettings=engine_settings,
+        engines=engines,
+        defaultEngine=registry.default_engine,
+        serverTime=time.time(),
+        audit=[json.loads(row) for row in await store.lrange(prefix + "audit", 0, 499)],
+    )
 
 
 @app.post("/admin/ticket")
