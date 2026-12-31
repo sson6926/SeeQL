@@ -82,79 +82,40 @@
     flex-direction: column;
 }
 
-.pg-map-scroll {
-    display: flex;
-    overflow: auto;
-    flex: 1;
-    background: radial-gradient(var(--pg-line) 1.2px, transparent 1.2px) 0 0 / 18px 18px var(--pg-bg);
+.pg-erd-canvas .react-flow {
+    background-color: var(--pg-bg);
 }
 
-.pg-map {
-    position: relative;
-    transform-origin: top left;
-}
-
-.pg-map article {
-    position: absolute;
-    overflow: hidden;
-    background: var(--pg-paper);
-    border: 1px solid var(--pg-line);
-    border-radius: 6px;
-    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
-}
-
-.pg-map svg {
-    position: relative;
-    z-index: 1;
+.pg-erd-canvas .react-flow__handle.pg-erd-handle {
+    width: 8px;
+    height: 8px;
+    min-width: 8px;
+    min-height: 8px;
+    border-radius: 999px;
+    border: 1.5px solid var(--pg-primary);
     pointer-events: none;
 }
 
-.pg-map-head,
-.pg-map-field {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 0 12px;
+.pg-erd-canvas .react-flow__handle.pg-erd-handle-source {
+    background: var(--pg-paper);
 }
 
-.pg-map-head {
-    color: var(--pg-primary);
-    background: var(--pg-tint);
-    font-size: 13px;
-    cursor: grab;
-    touch-action: none;
-    user-select: none;
+.pg-erd-canvas .react-flow__handle.pg-erd-handle-target {
+    background: var(--pg-primary);
 }
 
-.pg-map-head:active {
-    cursor: grabbing;
-}
-
-.pg-map-field {
-    border-top: 1px solid var(--pg-line);
-    font-family: "JetBrains Mono", monospace;
-    font-size: 12px;
-}
-
-.pg-map-field:hover {
-    background: var(--pg-hover);
-}
-
-.pg-map b,
-.pg-map small {
-    white-space: nowrap;
+.pg-erd-minimap {
+    background-color: var(--pg-paper) !important;
+    border: 1px solid var(--pg-line);
+    border-radius: 6px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
     overflow: hidden;
-    text-overflow: ellipsis;
 }
 
-.pg-map-field b {
-    font-weight: 500;
-}
-
-.pg-map-field small {
-    margin-left: auto;
-    color: var(--pg-muted);
-    max-width: 42%;
+@media (max-width: 900px) {
+    .pg-erd-minimap {
+        display: none;
+    }
 }
 
 .pg-tree-details summary {

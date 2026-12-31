@@ -20,7 +20,6 @@ import {MonacoCodeEditor} from "@ui/editor/code/MonacoCodeEditor.jsx";
 import {lazyNamed} from "@utils/routing/lazyNamed.js";
 import {usePlaygroundSession} from "./usePlaygroundSession.js";
 import {QueryHistoryDrawer} from "./components/QueryHistoryDrawer.jsx";
-import {SchemaDiagram} from "./components/SchemaDiagram.jsx";
 import {SchemaSidebar} from "./components/SchemaSidebar.jsx";
 import {WorkspaceHeader} from "./components/WorkspaceHeader.jsx";
 import {WorkspaceOutputPanel} from "./components/WorkspaceOutputPanel.jsx";
@@ -29,6 +28,10 @@ import "./workspace.css";
 const DeleteConfirmDialog = lazyNamed(
     () => import("@ui/modal/DeleteConfirmDialog.jsx"),
     "DeleteConfirmDialog"
+);
+const SchemaDiagram = lazyNamed(
+    () => import("./components/SchemaDiagram.jsx"),
+    "SchemaDiagram"
 );
 
 export const PlaygroundWorkspace = ({id}) => {
@@ -304,7 +307,18 @@ export const PlaygroundWorkspace = ({id}) => {
                                         Sơ đồ hiển thị tối đa 100 bảng và 1.000 liên kết.
                                     </Alert>
                                 )}
-                                <SchemaDiagram tables={info.tables || []} keys={diagram.keys || []} />
+                                <Suspense
+                                    fallback={(
+                                        <Stack spacing={1.5} sx={{flex: 1, alignItems: "center", justifyContent: "center"}}>
+                                            <CircularProgress size={26} />
+                                            <Typography variant="body2" sx={{color: "text.secondary"}}>
+                                                Đang tải sơ đồ…
+                                            </Typography>
+                                        </Stack>
+                                    )}
+                                >
+                                    <SchemaDiagram tables={info.tables || []} keys={diagram.keys || []} />
+                                </Suspense>
                             </>
                         )
                     )}

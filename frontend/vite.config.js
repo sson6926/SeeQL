@@ -59,6 +59,9 @@ export default defineConfig({
                         if (id.includes("monaco-editor") || id.includes("@monaco-editor")) {
                             return "monaco";
                         }
+                        if (id.includes("@xyflow") || id.includes("@dagrejs") || id.includes("d3-")) {
+                            return "erd";
+                        }
                         if (id.includes("highlight.js") || id.includes("rehype") || id.includes("remark") || id.includes("react-markdown")) {
                             return "markdown";
                         }

@@ -1,246 +1,418 @@
-import {useMemo, useRef, useState} from "react";
-import {Box, IconButton, Stack, Tooltip, Typography} from "@mui/material";
+import {useCallback, useMemo, useState} from "react";
+import {
+    Background,
+    BackgroundVariant,
+    MarkerType,
+    MiniMap,
+    ReactFlow,
+    ReactFlowProvider,
+    useNodesState,
+    useReactFlow,
+    useViewport
+} from "@xyflow/react";
+import "@xyflow/react/dist/style.css";
+import {
+    Box,
+    Button,
+    Divider,
+    IconButton,
+    MenuItem,
+    Select,
+    Stack,
+    Tooltip,
+    Typography
+} from "@mui/material";
+import {alpha, useTheme} from "@mui/material/styles";
 import {
     Add,
+    AutoFixHighOutlined,
+    CenterFocusWeakOutlined,
     KeyOutlined,
     LinkOutlined,
     Remove,
-    RestartAltOutlined,
-    TableChartOutlined,
-    VisibilityOutlined
+    SwapHorizOutlined,
+    SwapVertOutlined,
+    TableChartOutlined
 } from "@mui/icons-material";
+import {
+    EDGE_STYLE_OPTIONS,
+    buildSchemaSignature,
+    computeDagrePositions,
+    parseSchemaRelations,
+    pickRelationHandles
+} from "./erdLayout.js";
+import {SchemaTableNode} from "./SchemaTableNode.jsx";
 
-const CARD_WIDTH = 252;
-const HEADER_HEIGHT = 42;
-const ROW_HEIGHT = 34;
-const COLUMN_GAP = 126;
-const CANVAS_PADDING = 54;
+const NODE_TYPES = {schemaTable: SchemaTableNode};
+const FIT_VIEW_OPTIONS = {padding: 0.16, duration: 280};
+const PRO_OPTIONS = {hideAttribution: true};
 
-const normalizeName = (name) => name.replace(/[A-Z]/g, (letter) => letter.toLowerCase());
+const buildInitialNodes = (tables, relations, tableMeta, direction) => {
+    const positions = computeDagrePositions(tables, relations, direction);
+    return tables.map((table) => {
+        const meta = tableMeta.get(table.name);
+        return {
+            id: table.name,
+            type: "schemaTable",
+            dragHandle: ".pg-erd-drag-handle",
+            position: positions.get(table.name) ?? {x: 0, y: 0},
+            data: {
+                table,
+                outgoingCols: meta.outgoingCols,
+                incomingCols: meta.incomingCols
+            }
+        };
+    });
+};
 
-const computeLayout = (tables, keys) => {
-    const nodes = tables.map((table) => ({
-        ...table,
-        height: HEADER_HEIGHT + table.columns.length * ROW_HEIGHT,
-        depth: 0
-    }));
-    const byName = new Map(nodes.map((table) => [normalizeName(table.name), table]));
-    const edges = [];
+const SchemaDiagramCanvas = ({tables, keys}) => {
+    const theme = useTheme();
+    const {fitView, zoomIn, zoomOut, zoomTo} = useReactFlow();
+    const {zoom} = useViewport();
 
-    for (const [name, from, parent, to, seq] of keys) {
-        const source = byName.get(normalizeName(name));
-        const target = byName.get(normalizeName(parent));
-        if (!source || !target) continue;
-        const a = source.columns.findIndex(([col]) => normalizeName(col) === normalizeName(from));
-        const b = target.columns.findIndex(([col, , pk]) => (
-            to == null ? pk === seq + 1 : normalizeName(col) === normalizeName(to)
-        ));
-        if (a >= 0 && b >= 0) edges.push({source, target, a, b});
-    }
+    const {relations, tableMeta} = useMemo(() => parseSchemaRelations(tables, keys), [tables, keys]);
+    const [direction, setDirection] = useState("LR");
+    const [edgeStyle, setEdgeStyle] = useState("smoothstep");
+    const [hoveredTable, setHoveredTable] = useState(null);
+    const [hoveredEdgeId, setHoveredEdgeId] = useState(null);
+    const [nodes, setNodes, handleNodesChange] = useNodesState(() => (
+        buildInitialNodes(tables, relations, tableMeta, "LR")
+    ));
 
-    for (let pass = 0; pass < Math.min(nodes.length, 6); pass++) {
-        for (const {source, target} of edges) {
-            if (source !== target && target.depth >= source.depth && target.depth < 5) {
-                source.depth = target.depth + 1;
+    const runAutoLayout = useCallback((nextDirection) => {
+        const positions = computeDagrePositions(tables, relations, nextDirection);
+        setDirection(nextDirection);
+        setNodes((prev) => prev.map((node) => ({
+            ...node,
+            position: positions.get(node.id) ?? node.position
+        })));
+        requestAnimationFrame(() => {
+            fitView(FIT_VIEW_OPTIONS);
+        });
+    }, [tables, relations, fitView, setNodes]);
+
+    const handleBeautify = useCallback(() => {
+        runAutoLayout(direction);
+    }, [direction, runAutoLayout]);
+
+    const handleToggleDirection = useCallback(() => {
+        runAutoLayout(direction === "LR" ? "TB" : "LR");
+    }, [direction, runAutoLayout]);
+
+    const hoveredEdge = useMemo(
+        () => (hoveredEdgeId ? relations.find((rel) => rel.id === hoveredEdgeId) || null : null),
+        [hoveredEdgeId, relations]
+    );
+
+    const hasHighlight = Boolean(hoveredTable || hoveredEdge);
+
+    const displayNodes = useMemo(() => {
+        const activeColsByTable = new Map();
+        const addActiveCol = (tableName, colIdx) => {
+            if (!activeColsByTable.has(tableName)) {
+                activeColsByTable.set(tableName, new Set());
+            }
+            activeColsByTable.get(tableName).add(colIdx);
+        };
+
+        if (hoveredEdge) {
+            addActiveCol(hoveredEdge.sourceTable, hoveredEdge.sourceColIdx);
+            addActiveCol(hoveredEdge.targetTable, hoveredEdge.targetColIdx);
+        } else if (hoveredTable) {
+            for (const rel of relations) {
+                if (rel.sourceTable === hoveredTable || rel.targetTable === hoveredTable) {
+                    addActiveCol(rel.sourceTable, rel.sourceColIdx);
+                    addActiveCol(rel.targetTable, rel.targetColIdx);
+                }
             }
         }
-    }
 
-    const groups = new Map();
-    for (const node of nodes) {
-        const depth = edges.length
-            ? node.depth
-            : nodes.indexOf(node) % Math.ceil(Math.sqrt(nodes.length));
-        if (!groups.has(depth)) groups.set(depth, []);
-        groups.get(depth).push(node);
-    }
-
-    const columns = [...groups.keys()].sort((a, b) => a - b).map((depth) => groups.get(depth));
-    const heights = columns.map((col) => col.reduce((sum, table) => sum + table.height + 54, -54));
-    const maxHeight = Math.max(0, ...heights);
-
-    columns.forEach((col, colIdx) => {
-        let y = CANVAS_PADDING + (maxHeight - heights[colIdx]) / 2;
-        for (const table of col) {
-            table.x = CANVAS_PADDING + colIdx * (CARD_WIDTH + COLUMN_GAP);
-            table.y = y;
-            y += table.height + 54;
+        const highlightedTables = new Set();
+        if (hoveredEdge) {
+            highlightedTables.add(hoveredEdge.sourceTable);
+            highlightedTables.add(hoveredEdge.targetTable);
+        } else if (hoveredTable) {
+            highlightedTables.add(hoveredTable);
+            const meta = tableMeta.get(hoveredTable);
+            if (meta) {
+                for (const neighbor of meta.neighbors) {
+                    highlightedTables.add(neighbor);
+                }
+            }
         }
-    });
 
-    return {
-        nodes,
-        edges,
-        w: CANVAS_PADDING * 2 + columns.length * (CARD_WIDTH + COLUMN_GAP) - COLUMN_GAP,
-        h: maxHeight + CANVAS_PADDING * 2
-    };
-};
+        return nodes.map((node) => {
+            const isHighlighted = hasHighlight && highlightedTables.has(node.id);
+            const isDimmed = hasHighlight && !isHighlighted;
+            return {
+                ...node,
+                data: {
+                    ...node.data,
+                    isHighlighted,
+                    isDimmed,
+                    activeColIndices: activeColsByTable.get(node.id)
+                }
+            };
+        });
+    }, [nodes, hoveredTable, hoveredEdge, hasHighlight, relations, tableMeta]);
 
-const RelationPath = ({edge, getPosition}) => {
-    const {source, target, a, b} = edge;
-    const start = getPosition(source);
-    const end = getPosition(target);
-    const right = start.x <= end.x;
-    const sameColumn = Math.abs(start.x - end.x) < CARD_WIDTH;
-    const x = start.x + (right || sameColumn ? CARD_WIDTH : 0);
-    const u = end.x + (!right || sameColumn ? CARD_WIDTH : 0);
-    const y = start.y + HEADER_HEIGHT + ROW_HEIGHT * (a + 0.5);
-    const v = end.y + HEADER_HEIGHT + ROW_HEIGHT * (b + 0.5);
-    const mid = sameColumn ? Math.max(x, u) + 43 : (x + u) / 2;
-    const strokeColor = "var(--pg-primary)";
+    const displayEdges = useMemo(() => {
+        const posById = new Map(nodes.map((node) => [node.id, node.position]));
+        const isDark = theme.palette.mode === "dark";
+        const idleColor = alpha(theme.palette.primary.main, isDark ? 0.58 : 0.65);
+        const activeColor = theme.palette.primary.main;
+        const dimmedColor = alpha(theme.palette.text.secondary, isDark ? 0.18 : 0.22);
 
-    return (
-        <g stroke={strokeColor} strokeWidth="1.8" fill="none">
-            <title>{source.name}.{source.columns[a][0]} → {target.name}.{target.columns[b][0]}</title>
-            <path d={`M ${x} ${y} C ${mid} ${y}, ${mid} ${v}, ${u} ${v}`} />
-            <circle cx={x} cy={y} r="4" fill="var(--pg-paper)" />
-            <circle cx={u} cy={v} r="4" fill={strokeColor} />
-        </g>
-    );
-};
+        return relations.map((rel) => {
+            const sourcePos = posById.get(rel.sourceTable) ?? {x: 0, y: 0};
+            const targetPos = posById.get(rel.targetTable) ?? {x: 0, y: 0};
+            const {sourceHandle, targetHandle} = pickRelationHandles(sourcePos, targetPos, rel);
 
-export const SchemaDiagram = ({tables, keys}) => {
-    const {nodes, edges, w, h} = useMemo(() => computeLayout(tables, keys), [tables, keys]);
-    const [offsets, setOffsets] = useState(() => new Map());
-    const [zoom, setZoom] = useState(1);
-    const dragRef = useRef(null);
+            const isEdgeHovered = hoveredEdgeId === rel.id;
+            const isRelatedToHoveredTable = Boolean(
+                hoveredTable && (rel.sourceTable === hoveredTable || rel.targetTable === hoveredTable)
+            );
+            const isHighlighted = isEdgeHovered || isRelatedToHoveredTable;
+            const isDimmed = hasHighlight && !isHighlighted;
+            const strokeColor = isHighlighted ? activeColor : isDimmed ? dimmedColor : idleColor;
 
-    const getPosition = (table) => offsets.get(table.name) ?? table;
+            return {
+                id: rel.id,
+                source: rel.sourceTable,
+                target: rel.targetTable,
+                sourceHandle,
+                targetHandle,
+                type: edgeStyle,
+                pathOptions: edgeStyle === "smoothstep" ? {borderRadius: 12, offset: 22} : undefined,
+                animated: isHighlighted,
+                zIndex: isHighlighted ? 10 : 0,
+                interactionWidth: 16,
+                style: {
+                    stroke: strokeColor,
+                    strokeWidth: isHighlighted ? 2.2 : 1.6,
+                    transition: "stroke 0.15s ease, stroke-width 0.15s ease"
+                },
+                markerEnd: {
+                    type: MarkerType.ArrowClosed,
+                    width: 15,
+                    height: 15,
+                    color: strokeColor
+                },
+                label: isEdgeHovered ? `${rel.sourceCol} → ${rel.targetCol}` : undefined,
+                labelStyle: {
+                    fill: theme.palette.text.primary,
+                    fontSize: 11,
+                    fontWeight: 600,
+                    fontFamily: "\"JetBrains Mono\", monospace"
+                },
+                labelBgStyle: {
+                    fill: theme.palette.background.paper,
+                    stroke: theme.palette.primary.main,
+                    strokeWidth: 1
+                },
+                labelBgPadding: [6, 3],
+                labelBgBorderRadius: 4
+            };
+        });
+    }, [nodes, relations, edgeStyle, hoveredTable, hoveredEdgeId, hasHighlight, theme]);
 
-    if (!nodes.length) {
-        return (
-            <Stack
-                spacing={1}
-                sx={{flex: 1, alignItems: "center", justifyContent: "center", color: "text.secondary"}}
-            >
-                <TableChartOutlined />
-                <Typography variant="body2" sx={{color: "text.secondary"}}>
-                    Chưa có bảng. Mở Query và chạy CREATE TABLE để bắt đầu.
-                </Typography>
-            </Stack>
-        );
-    }
-
-    const canvasWidth = Math.max(w, ...nodes.map((table) => getPosition(table).x + CARD_WIDTH + CANVAS_PADDING));
-    const canvasHeight = Math.max(h, ...nodes.map((table) => getPosition(table).y + table.height + CANVAS_PADDING));
+    const isDark = theme.palette.mode === "dark";
 
     return (
         <Box component="section" className="pg-diagram" aria-label="Sơ đồ schema">
             <Box
                 sx={{
-                    minHeight: 42,
-                    px: 2,
+                    minHeight: 44,
+                    px: 1.5,
+                    py: 0.5,
                     borderBottom: "1px solid",
                     borderColor: "divider",
                     backgroundColor: "background.paper",
                     display: "flex",
                     alignItems: "center",
-                    gap: 1,
+                    flexWrap: "wrap",
+                    gap: 0.75,
                     flexShrink: 0
                 }}
             >
                 <Typography variant="body2" sx={{fontWeight: 700}}>
-                    {nodes.length} bảng và view
+                    {tables.length} bảng và view
                 </Typography>
                 <Typography variant="body2" sx={{color: "text.secondary"}}>
-                    · {edges.length} liên kết
+                    · {relations.length} liên kết
                 </Typography>
-                <Box sx={{flex: 1}} />
+
+                <Box sx={{flex: 1, minWidth: 8}} />
+
+                <Tooltip title="Tự động sắp xếp lại sơ đồ (Dagre)">
+                    <Button
+                        size="small"
+                        variant="outlined"
+                        color="inherit"
+                        startIcon={<AutoFixHighOutlined sx={{fontSize: 15}} />}
+                        onClick={handleBeautify}
+                        sx={{
+                            height: 28,
+                            px: 1.1,
+                            fontSize: "0.75rem",
+                            fontWeight: 600,
+                            borderColor: "divider",
+                            color: "text.primary",
+                            "&:hover": {
+                                borderColor: "primary.main",
+                                color: "primary.main",
+                                backgroundColor: "var(--pg-tint)"
+                            }
+                        }}
+                    >
+                        Beautify
+                    </Button>
+                </Tooltip>
+
+                <Tooltip title={direction === "LR" ? "Đổi sang hướng dọc (Top → Bottom)" : "Đổi sang hướng ngang (Left → Right)"}>
+                    <Button
+                        size="small"
+                        variant="outlined"
+                        color="inherit"
+                        startIcon={direction === "LR"
+                            ? <SwapHorizOutlined sx={{fontSize: 16}} />
+                            : <SwapVertOutlined sx={{fontSize: 16}} />}
+                        onClick={handleToggleDirection}
+                        sx={{
+                            height: 28,
+                            px: 1,
+                            minWidth: 0,
+                            fontSize: "0.75rem",
+                            fontWeight: 600,
+                            borderColor: "divider",
+                            color: "text.secondary",
+                            "&:hover": {
+                                borderColor: "primary.main",
+                                color: "primary.main",
+                                backgroundColor: "var(--pg-tint)"
+                            }
+                        }}
+                    >
+                        {direction === "LR" ? "Ngang" : "Dọc"}
+                    </Button>
+                </Tooltip>
+
+                <Select
+                    size="small"
+                    aria-label="Kiểu đường nối"
+                    value={edgeStyle}
+                    onChange={(event) => setEdgeStyle(event.target.value)}
+                    sx={{
+                        height: 28,
+                        fontSize: "0.75rem",
+                        fontWeight: 600,
+                        minWidth: 118,
+                        "& .MuiSelect-select": {
+                            py: 0.25,
+                            pl: 1.1,
+                            pr: "26px !important"
+                        },
+                        "& .MuiOutlinedInput-notchedOutline": {
+                            borderColor: "divider"
+                        }
+                    }}
+                >
+                    {EDGE_STYLE_OPTIONS.map((option) => (
+                        <MenuItem key={option.value} value={option.value} sx={{fontSize: "0.8125rem"}}>
+                            {option.label}
+                        </MenuItem>
+                    ))}
+                </Select>
+
+                <Divider orientation="vertical" flexItem sx={{my: 0.5, mx: 0.25}} />
 
                 <Tooltip title="Thu nhỏ">
                     <span>
-                        <IconButton size="small" disabled={zoom <= 0.4} onClick={() => setZoom((z) => Math.max(0.4, z - 0.15))}>
+                        <IconButton size="small" disabled={zoom <= 0.26} onClick={() => zoomOut({duration: 180})}>
                             <Remove fontSize="small" />
                         </IconButton>
                     </span>
                 </Tooltip>
-                <Typography variant="caption" sx={{minWidth: 38, textAlign: "center", fontVariantNumeric: "tabular-nums"}}>
-                    {Math.round(zoom * 100)}%
-                </Typography>
+
+                <Tooltip title="Đặt về 100%">
+                    <Button
+                        size="small"
+                        color="inherit"
+                        onClick={() => zoomTo(1, {duration: 180})}
+                        sx={{
+                            minWidth: 44,
+                            height: 26,
+                            px: 0.5,
+                            fontSize: "0.75rem",
+                            fontVariantNumeric: "tabular-nums",
+                            color: "text.secondary"
+                        }}
+                    >
+                        {Math.round(zoom * 100)}%
+                    </Button>
+                </Tooltip>
+
                 <Tooltip title="Phóng to">
                     <span>
-                        <IconButton size="small" disabled={zoom >= 2} onClick={() => setZoom((z) => Math.min(2, z + 0.15))}>
+                        <IconButton size="small" disabled={zoom >= 1.99} onClick={() => zoomIn({duration: 180})}>
                             <Add fontSize="small" />
                         </IconButton>
                     </span>
                 </Tooltip>
-                <Tooltip title="Đặt lại bố cục">
-                    <IconButton
-                        size="small"
-                        onClick={() => {
-                            setOffsets(new Map());
-                            setZoom(1);
-                        }}
-                    >
-                        <RestartAltOutlined fontSize="small" />
+
+                <Tooltip title="Vừa khung nhìn (Fit View)">
+                    <IconButton size="small" onClick={() => fitView(FIT_VIEW_OPTIONS)}>
+                        <CenterFocusWeakOutlined fontSize="small" />
                     </IconButton>
                 </Tooltip>
             </Box>
 
-            <div className="pg-map-scroll">
-                <div style={{width: canvasWidth * zoom, height: canvasHeight * zoom, margin: "auto", flex: "none", overflow: "hidden"}}>
-                    <div className="pg-map" style={{width: canvasWidth, height: canvasHeight, transform: `scale(${zoom})`}}>
-                        <svg width={canvasWidth} height={canvasHeight}>
-                            {edges.map((edge, idx) => (
-                                <RelationPath key={idx} edge={edge} getPosition={getPosition} />
-                            ))}
-                        </svg>
-
-                        {nodes.map((table) => {
-                            const pos = getPosition(table);
-                            return (
-                                <article key={table.name} style={{left: pos.x, top: pos.y, width: CARD_WIDTH}}>
-                                    <div
-                                        className="pg-map-head"
-                                        style={{height: HEADER_HEIGHT}}
-                                        onPointerDown={(event) => {
-                                            event.currentTarget.setPointerCapture(event.pointerId);
-                                            dragRef.current = {x: event.clientX, y: event.clientY, start: getPosition(table)};
-                                        }}
-                                        onPointerMove={(event) => {
-                                            if (!event.currentTarget.hasPointerCapture(event.pointerId)) return;
-                                            const {start, x, y} = dragRef.current;
-                                            setOffsets((prev) => new Map(prev).set(table.name, {
-                                                x: Math.max(10, start.x + (event.clientX - x) / zoom),
-                                                y: Math.max(10, start.y + (event.clientY - y) / zoom)
-                                            }));
-                                        }}
-                                    >
-                                        {table.kind === "view"
-                                            ? <VisibilityOutlined fontSize="small" />
-                                            : <TableChartOutlined fontSize="small" />}
-                                        <b title={table.name}>{table.name}</b>
-                                    </div>
-
-                                    {table.columns.map(([colName, colType, pk], colIdx) => {
-                                        const refs = edges.filter((edge) => edge.source === table && edge.a === colIdx);
-                                        const targets = refs.map((edge) => `${edge.target.name}.${edge.target.columns[edge.b][0]}`);
-                                        return (
-                                            <div
-                                                key={colName}
-                                                className="pg-map-field"
-                                                style={{height: ROW_HEIGHT}}
-                                                title={[colName, colType, ...targets].filter(Boolean).join(" · ")}
-                                            >
-                                                {pk > 0 && <KeyOutlined sx={{color: "warning.main", fontSize: 15}} />}
-                                                {refs.length > 0 && <LinkOutlined sx={{color: "primary.main", fontSize: 16}} />}
-                                                <b>{colName}</b>
-                                                <small>{colType}</small>
-                                            </div>
-                                        );
-                                    })}
-                                </article>
-                            );
-                        })}
-                    </div>
-                </div>
-            </div>
+            <Box className="pg-erd-canvas" sx={{flex: 1, minHeight: 0, position: "relative"}}>
+                <ReactFlow
+                    nodes={displayNodes}
+                    edges={displayEdges}
+                    nodeTypes={NODE_TYPES}
+                    onNodesChange={handleNodesChange}
+                    onNodeMouseEnter={(_, node) => setHoveredTable(node.id)}
+                    onNodeMouseLeave={() => setHoveredTable(null)}
+                    onEdgeMouseEnter={(_, edge) => setHoveredEdgeId(edge.id)}
+                    onEdgeMouseLeave={() => setHoveredEdgeId(null)}
+                    colorMode={theme.palette.mode}
+                    nodesConnectable={false}
+                    elementsSelectable={false}
+                    fitView
+                    fitViewOptions={{padding: 0.16}}
+                    minZoom={0.25}
+                    maxZoom={2}
+                    proOptions={PRO_OPTIONS}
+                    onlyRenderVisibleElements
+                >
+                    <Background
+                        variant={BackgroundVariant.Dots}
+                        gap={18}
+                        size={1.2}
+                        color={alpha(theme.palette.text.secondary, isDark ? 0.28 : 0.26)}
+                    />
+                    <MiniMap
+                        className="pg-erd-minimap"
+                        pannable
+                        zoomable
+                        nodeBorderRadius={4}
+                        nodeColor={(node) => (
+                            node.data?.isHighlighted
+                                ? theme.palette.primary.main
+                                : alpha(theme.palette.primary.main, isDark ? 0.45 : 0.35)
+                        )}
+                        maskColor={alpha(theme.palette.background.default, isDark ? 0.72 : 0.65)}
+                    />
+                </ReactFlow>
+            </Box>
 
             <Stack
                 direction="row"
                 spacing={2.5}
                 sx={{
-                    minHeight: 38,
+                    minHeight: 36,
                     px: 2,
                     borderTop: "1px solid",
                     borderColor: "divider",
@@ -258,7 +430,38 @@ export const SchemaDiagram = ({tables, keys}) => {
                     <LinkOutlined sx={{color: "primary.main", fontSize: 16}} />
                     <Typography variant="caption">Khóa ngoại</Typography>
                 </Stack>
+                <Box sx={{flex: 1}} />
+                <Typography
+                    variant="caption"
+                    sx={{color: "text.disabled", display: {xs: "none", sm: "inline"}}}
+                >
+                    Di chuột vào bảng hoặc đường nối để làm nổi bật quan hệ · Cuộn để thu phóng
+                </Typography>
             </Stack>
         </Box>
+    );
+};
+
+export const SchemaDiagram = ({tables, keys}) => {
+    const schemaSignature = useMemo(() => buildSchemaSignature(tables, keys), [tables, keys]);
+
+    if (!tables.length) {
+        return (
+            <Stack
+                spacing={1}
+                sx={{flex: 1, alignItems: "center", justifyContent: "center", color: "text.secondary"}}
+            >
+                <TableChartOutlined />
+                <Typography variant="body2" sx={{color: "text.secondary"}}>
+                    Chưa có bảng. Mở Query và chạy CREATE TABLE để bắt đầu.
+                </Typography>
+            </Stack>
+        );
+    }
+
+    return (
+        <ReactFlowProvider>
+            <SchemaDiagramCanvas key={schemaSignature} tables={tables} keys={keys} />
+        </ReactFlowProvider>
     );
 };
