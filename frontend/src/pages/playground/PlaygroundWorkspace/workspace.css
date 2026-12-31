@@ -164,7 +164,9 @@
 }
 
 .pg-erd-canvas .react-flow {
-    background-color: var(--pg-bg);
+    background-color: var(--pg-erd-bg, var(--pg-bg));
+    --xy-background-color: var(--pg-erd-bg, var(--pg-bg));
+    --xy-minimap-background-color: var(--pg-paper);
 }
 
 .pg-erd-canvas .react-flow__handle.pg-erd-handle {

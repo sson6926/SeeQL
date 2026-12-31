@@ -222,6 +222,9 @@ const SchemaDiagramCanvas = ({tables, keys}) => {
     }, [nodes, relations, edgeStyle, hoveredTable, hoveredEdgeId, hasHighlight, theme]);
 
     const isDark = theme.palette.mode === "dark";
+    const canvasBg = isDark
+        ? theme.palette.background.default
+        : (theme.palette.background.paper2 || "#f6f6f6");
     const currentEdgeOption = EDGE_STYLE_OPTIONS.find((opt) => opt.value === edgeStyle) || EDGE_STYLE_OPTIONS[0];
     const toolbarButtonSx = {
         height: 30,
@@ -404,8 +407,13 @@ const SchemaDiagramCanvas = ({tables, keys}) => {
                 </Tooltip>
             </Box>
 
-            <Box className="pg-erd-canvas" sx={{flex: 1, minHeight: 0, position: "relative"}}>
+            <Box
+                className="pg-erd-canvas"
+                style={{"--pg-erd-bg": canvasBg}}
+                sx={{flex: 1, minHeight: 0, position: "relative"}}
+            >
                 <ReactFlow
+                    className={theme.palette.mode}
                     nodes={displayNodes}
                     edges={displayEdges}
                     nodeTypes={NODE_TYPES}
@@ -414,7 +422,6 @@ const SchemaDiagramCanvas = ({tables, keys}) => {
                     onNodeMouseLeave={() => setHoveredTable(null)}
                     onEdgeMouseEnter={(_, edge) => setHoveredEdgeId(edge.id)}
                     onEdgeMouseLeave={() => setHoveredEdgeId(null)}
-                    colorMode={theme.palette.mode}
                     nodesConnectable={false}
                     elementsSelectable={false}
                     fitView
@@ -428,10 +435,12 @@ const SchemaDiagramCanvas = ({tables, keys}) => {
                         variant={BackgroundVariant.Dots}
                         gap={18}
                         size={1.2}
-                        color={alpha(theme.palette.text.secondary, isDark ? 0.28 : 0.26)}
+                        bgColor={canvasBg}
+                        color={alpha(theme.palette.text.secondary, isDark ? 0.28 : 0.34)}
                     />
                     <MiniMap
                         className="pg-erd-minimap"
+                        bgColor={theme.palette.background.paper}
                         pannable
                         zoomable
                         nodeBorderRadius={4}
@@ -440,7 +449,7 @@ const SchemaDiagramCanvas = ({tables, keys}) => {
                                 ? theme.palette.primary.main
                                 : alpha(theme.palette.primary.main, isDark ? 0.45 : 0.35)
                         )}
-                        maskColor={alpha(theme.palette.background.default, isDark ? 0.72 : 0.65)}
+                        maskColor={alpha(canvasBg, isDark ? 0.72 : 0.65)}
                     />
                 </ReactFlow>
             </Box>
