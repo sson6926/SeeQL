@@ -1,16 +1,13 @@
 import {useState} from "react";
 import {
-    Alert,
     Box,
     Button,
-    Chip,
-    Divider,
+    ButtonBase,
     Drawer,
     IconButton,
-    InputAdornment,
+    InputBase,
     Paper,
     Stack,
-    TextField,
     Tooltip,
     Typography
 } from "@mui/material";
@@ -53,14 +50,19 @@ const HistoryEntryCard = ({item, onCopy, onOpen}) => {
         <Paper
             variant="outlined"
             sx={{
-                p: 1.75,
-                borderRadius: 1.5,
+                px: {xs: 1.5, sm: 2},
+                pt: {xs: 1.5, sm: 1.75},
+                pb: 1.25,
+                borderRadius: 2.5,
                 backgroundColor: "background.paper",
-                backgroundImage: "none"
+                backgroundImage: "none",
+                color: "text.secondary",
+                fontSize: "0.75rem",
+                fontVariantNumeric: "tabular-nums"
             }}
         >
-            <Stack direction="row" spacing={1} sx={{alignItems: "center", fontVariantNumeric: "tabular-nums"}}>
-                <Stack direction="row" spacing={0.5} sx={{alignItems: "center", color: stateColor}}>
+            <Stack direction="row" spacing={1} sx={{alignItems: "center"}}>
+                <Stack direction="row" spacing={0.625} sx={{alignItems: "center", color: stateColor}}>
                     <StateIcon sx={{fontSize: 16}} />
                     <Typography variant="caption" sx={{fontWeight: 700, color: "inherit"}}>
                         {stateLabel}
@@ -73,10 +75,8 @@ const HistoryEntryCard = ({item, onCopy, onOpen}) => {
                     </Typography>
                 )}
 
-                <Box sx={{flex: 1}} />
-
-                <Stack direction="row" spacing={0.5} sx={{alignItems: "center", color: "text.secondary"}}>
-                    <ScheduleOutlined sx={{fontSize: 14}} />
+                <Stack direction="row" spacing={0.5} sx={{alignItems: "center", ml: "auto", color: "text.secondary"}}>
+                    <ScheduleOutlined sx={{fontSize: 15}} />
                     <Typography variant="caption" sx={{color: "inherit"}}>
                         {formatTime(time)}
                     </Typography>
@@ -86,17 +86,14 @@ const HistoryEntryCard = ({item, onCopy, onOpen}) => {
             <Box
                 component="pre"
                 sx={{
-                    my: 1.25,
-                    p: 1.25,
-                    borderRadius: 1,
-                    backgroundColor: "action.hover",
+                    my: 1.75,
                     color: "text.primary",
                     fontFamily: '"JetBrains Mono", monospace',
-                    fontSize: "0.8rem",
-                    lineHeight: 1.6,
+                    fontSize: "0.8125rem",
+                    lineHeight: 1.65,
                     whiteSpace: "pre-wrap",
                     overflowWrap: "anywhere",
-                    maxHeight: "34vh",
+                    maxHeight: "38vh",
                     overflowY: "auto",
                     tabSize: 2
                 }}
@@ -105,30 +102,74 @@ const HistoryEntryCard = ({item, onCopy, onOpen}) => {
             </Box>
 
             {error && (
-                <Alert severity="error" sx={{mb: 1.25, py: 0.25, borderRadius: 1, fontSize: "0.75rem"}}>
+                <Typography
+                    variant="caption"
+                    sx={{
+                        display: "block",
+                        mt: -0.5,
+                        mb: 1.5,
+                        color: "error.main",
+                        overflowWrap: "anywhere",
+                        lineHeight: 1.5
+                    }}
+                >
                     {error}
-                </Alert>
+                </Typography>
             )}
 
-            <Divider sx={{mb: 1}} />
-
-            <Stack direction="row" spacing={0.75} sx={{alignItems: "center"}}>
+            <Stack
+                direction="row"
+                spacing={0.75}
+                sx={{
+                    alignItems: "center",
+                    borderTop: "1px solid",
+                    borderColor: "divider",
+                    pt: 1
+                }}
+            >
                 {isLong && (
-                    <Button size="small" onClick={() => setExpanded((prev) => !prev)} sx={{px: 0.75}}>
+                    <Button
+                        size="small"
+                        color="inherit"
+                        onClick={() => setExpanded((prev) => !prev)}
+                        sx={{
+                            minHeight: 28,
+                            px: 0.75,
+                            fontSize: "0.75rem",
+                            fontWeight: 600,
+                            color: "text.secondary",
+                            "&:hover": {color: "primary.main"}
+                        }}
+                    >
                         {expanded ? "Thu gọn" : "Xem đầy đủ"}
                     </Button>
                 )}
-                <Box sx={{flex: 1}} />
+
                 <Tooltip title="Sao chép SQL">
-                    <IconButton size="small" onClick={() => onCopy(sql)}>
+                    <IconButton
+                        size="small"
+                        onClick={() => onCopy(sql)}
+                        sx={{ml: "auto", color: "text.secondary"}}
+                    >
                         <ContentCopyOutlined sx={{fontSize: 16}} />
                     </IconButton>
                 </Tooltip>
+
                 <Button
                     size="small"
-                    variant="outlined"
                     startIcon={<OpenInNewOutlined sx={{fontSize: 15}} />}
                     onClick={() => onOpen(sql)}
+                    sx={(theme) => ({
+                        minHeight: 30,
+                        px: 1.25,
+                        fontSize: "0.75rem",
+                        fontWeight: 600,
+                        color: "primary.main",
+                        backgroundColor: alpha(theme.palette.primary.main, theme.palette.mode === "dark" ? 0.16 : 0.1),
+                        "&:hover": {
+                            backgroundColor: alpha(theme.palette.primary.main, theme.palette.mode === "dark" ? 0.24 : 0.18)
+                        }
+                    })}
                 >
                     Mở tab mới
                 </Button>
@@ -178,18 +219,22 @@ export const QueryHistoryDrawer = ({items, onOpen}) => {
                     Lịch sử
                 </Box>
                 {items.length > 0 && (
-                    <Chip
-                        size="small"
-                        label={items.length}
+                    <Box
+                        component="span"
                         sx={(theme) => ({
                             ml: 0.75,
-                            height: 20,
+                            px: 0.75,
+                            py: "1px",
+                            borderRadius: 1,
                             fontSize: "0.7rem",
                             fontWeight: 700,
-                            backgroundColor: alpha(theme.palette.primary.main, 0.12),
+                            lineHeight: 1.5,
+                            backgroundColor: alpha(theme.palette.primary.main, theme.palette.mode === "dark" ? 0.18 : 0.1),
                             color: "primary.main"
                         })}
-                    />
+                    >
+                        {items.length}
+                    </Box>
                 )}
             </Button>
 
@@ -198,10 +243,13 @@ export const QueryHistoryDrawer = ({items, onOpen}) => {
                 anchor="right"
                 onClose={handleClose}
                 slotProps={{
+                    backdrop: {
+                        sx: {backgroundColor: "rgba(12, 24, 48, 0.28)"}
+                    },
                     paper: {
                         "aria-label": "Lịch sử truy vấn",
                         sx: {
-                            width: {xs: "100vw", sm: 460},
+                            width: {xs: "100vw", sm: 470},
                             backgroundColor: "background.default",
                             backgroundImage: "none",
                             display: "flex",
@@ -212,7 +260,8 @@ export const QueryHistoryDrawer = ({items, onOpen}) => {
             >
                 <Box
                     sx={{
-                        p: 2.5,
+                        px: {xs: 2, sm: 2.75},
+                        pt: {xs: 2.25, sm: 3},
                         pb: 2,
                         backgroundColor: "background.paper",
                         borderBottom: "1px solid",
@@ -222,73 +271,104 @@ export const QueryHistoryDrawer = ({items, onOpen}) => {
                     <Stack direction="row" spacing={1.5} sx={{alignItems: "center"}}>
                         <Box
                             sx={(theme) => ({
-                                width: 40,
-                                height: 40,
-                                borderRadius: 1.5,
+                                width: 42,
+                                height: 42,
+                                borderRadius: 2.5,
                                 display: "grid",
                                 placeItems: "center",
-                                backgroundColor: alpha(theme.palette.primary.main, 0.12),
+                                backgroundColor: alpha(theme.palette.primary.main, theme.palette.mode === "dark" ? 0.18 : 0.1),
                                 color: "primary.main",
                                 flexShrink: 0
                             })}
                         >
-                            <HistoryOutlined fontSize="small" />
+                            <HistoryOutlined />
                         </Box>
                         <Box sx={{minWidth: 0, flex: 1}}>
-                            <Typography variant="subtitle1" sx={{fontWeight: 700}}>
+                            <Typography
+                                variant="h6"
+                                sx={{fontSize: "1.15rem", fontWeight: 700, letterSpacing: "-0.02em", lineHeight: 1.25}}
+                            >
                                 Lịch sử truy vấn
                             </Typography>
-                            <Typography variant="caption" sx={{color: "text.secondary"}}>
+                            <Typography variant="caption" sx={{color: "text.secondary", display: "block", mt: 0.25}}>
                                 Tối đa 15 truy vấn gần nhất · Xóa khi tải lại trang
                             </Typography>
                         </Box>
-                        <IconButton size="small" title="Đóng lịch sử" onClick={handleClose}>
+                        <IconButton title="Đóng lịch sử" onClick={handleClose} sx={{color: "text.secondary"}}>
                             <Close fontSize="small" />
                         </IconButton>
                     </Stack>
 
-                    <TextField
-                        fullWidth
-                        size="small"
-                        placeholder="Tìm theo câu SQL, tên bảng hoặc cột…"
-                        value={term}
-                        onChange={(e) => setTerm(e.target.value)}
-                        sx={{mt: 2, mb: 1.5}}
-                        slotProps={{
-                            input: {
-                                startAdornment: (
-                                    <InputAdornment position="start">
-                                        <SearchOutlined sx={{fontSize: 18, color: "text.secondary"}} />
-                                    </InputAdornment>
-                                ),
-                                endAdornment: term ? (
-                                    <InputAdornment position="end">
-                                        <IconButton size="small" onClick={() => setTerm("")}>
-                                            <Close sx={{fontSize: 16}} />
-                                        </IconButton>
-                                    </InputAdornment>
-                                ) : null
+                    <Box
+                        sx={(theme) => ({
+                            height: 40,
+                            mt: 2.5,
+                            mb: 1.75,
+                            px: 1.25,
+                            borderRadius: 2,
+                            backgroundColor: "background.default",
+                            border: "1px solid",
+                            borderColor: "divider",
+                            display: "flex",
+                            alignItems: "center",
+                            gap: 1,
+                            color: "text.secondary",
+                            transition: "border-color 0.15s ease",
+                            "&:focus-within": {
+                                borderColor: theme.palette.primary.main
                             }
-                        }}
-                    />
+                        })}
+                    >
+                        <SearchOutlined sx={{fontSize: 19, color: "text.secondary", flexShrink: 0}} />
+                        <InputBase
+                            fullWidth
+                            inputProps={{"aria-label": "Tìm truy vấn"}}
+                            placeholder="Tìm theo câu SQL, tên bảng hoặc cột…"
+                            value={term}
+                            onChange={(e) => setTerm(e.target.value)}
+                            sx={{fontSize: "0.8125rem", color: "text.primary"}}
+                        />
+                        {term && (
+                            <IconButton size="small" title="Xóa tìm kiếm" onClick={() => setTerm("")}>
+                                <Close sx={{fontSize: 16}} />
+                            </IconButton>
+                        )}
+                    </Box>
 
-                    <Stack direction="row" spacing={1}>
-                        {PLAYGROUND_HISTORY_FILTERS.map((option) => (
-                            <Chip
-                                key={option.value}
-                                label={option.label}
-                                size="small"
-                                clickable
-                                color={filter === option.value ? "primary" : "default"}
-                                variant={filter === option.value ? "filled" : "outlined"}
-                                onClick={() => setFilter(option.value)}
-                            />
-                        ))}
+                    <Stack direction="row" spacing={0.75}>
+                        {PLAYGROUND_HISTORY_FILTERS.map((option) => {
+                            const isSelected = filter === option.value;
+                            return (
+                                <ButtonBase
+                                    key={option.value}
+                                    aria-pressed={isSelected}
+                                    onClick={() => setFilter(option.value)}
+                                    sx={(theme) => ({
+                                        px: 1.25,
+                                        py: 0.75,
+                                        borderRadius: 1.75,
+                                        fontSize: "0.8125rem",
+                                        fontWeight: 600,
+                                        color: isSelected ? "primary.main" : "text.secondary",
+                                        backgroundColor: isSelected
+                                            ? alpha(theme.palette.primary.main, theme.palette.mode === "dark" ? 0.18 : 0.1)
+                                            : "transparent",
+                                        transition: "background-color 0.15s ease, color 0.15s ease",
+                                        "&:hover": {
+                                            color: "primary.main",
+                                            backgroundColor: alpha(theme.palette.primary.main, theme.palette.mode === "dark" ? 0.18 : 0.1)
+                                        }
+                                    })}
+                                >
+                                    {option.label}
+                                </ButtonBase>
+                            );
+                        })}
                     </Stack>
                 </Box>
 
                 {visibleItems.length > 0 ? (
-                    <Stack spacing={1.5} sx={{p: 2, overflowY: "auto", flex: 1}}>
+                    <Stack spacing={1.5} sx={{p: {xs: 1.25, sm: 2}, overflowY: "auto", flex: 1}}>
                         {visibleItems.map((item) => (
                             <HistoryEntryCard
                                 key={item.time}
@@ -314,14 +394,14 @@ export const QueryHistoryDrawer = ({items, onOpen}) => {
                         }}
                     >
                         {items.length > 0 ? (
-                            <SearchOffOutlined sx={{fontSize: 36, opacity: 0.7}} />
+                            <SearchOffOutlined sx={{fontSize: 40, color: "text.secondary"}} />
                         ) : (
-                            <HistoryOutlined sx={{fontSize: 36, opacity: 0.7}} />
+                            <HistoryOutlined sx={{fontSize: 40, color: "text.secondary"}} />
                         )}
-                        <Typography variant="subtitle2" sx={{fontWeight: 700, color: "text.primary"}}>
+                        <Typography variant="subtitle2" sx={{fontWeight: 700, color: "text.primary", pt: 0.5}}>
                             {items.length > 0 ? "Không tìm thấy truy vấn" : "Chưa có truy vấn"}
                         </Typography>
-                        <Typography variant="body2" sx={{color: "text.secondary"}}>
+                        <Typography variant="caption" sx={{color: "text.secondary"}}>
                             {items.length > 0 ? "Thử từ khóa hoặc bộ lọc khác." : "Chạy SQL để xem lịch sử tại đây."}
                         </Typography>
                     </Stack>
