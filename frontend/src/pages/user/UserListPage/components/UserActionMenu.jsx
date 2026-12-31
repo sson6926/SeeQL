@@ -1,7 +1,9 @@
 import {ListItemIcon, ListItemText, Menu, MenuItem, Typography} from "@mui/material";
 import {alpha} from "@mui/material/styles";
-import {AdminPanelSettingsOutlined, DeleteOutlined, EditOutlined} from "@mui/icons-material";
+import {AdminPanelSettingsOutlined, DeleteOutlined, EditOutlined, PersonSearchOutlined} from "@mui/icons-material";
+import {Link as RouterLink} from "react-router-dom";
 import {useAuthStore} from "@stores/useAuthStore.js";
+import {getAdminStudentPath} from "@utils/user/userHelpers.js";
 
 export const UserActionMenu = ({menu, onEditClick, onRoleClick, onDeleteClick}) => {
     const {anchorEl, selectedUser, onClose} = menu || {};
@@ -9,6 +11,7 @@ export const UserActionMenu = ({menu, onEditClick, onRoleClick, onDeleteClick}) 
 
     if (!selectedUser) return null;
 
+    const detailPath = getAdminStudentPath(selectedUser);
     const isSelf = Boolean(
         currentUser &&
         ((selectedUser.id && currentUser.id && selectedUser.id === currentUser.id) ||
@@ -22,6 +25,14 @@ export const UserActionMenu = ({menu, onEditClick, onRoleClick, onDeleteClick}) 
             onClose={onClose}
             slotProps={{paper: {sx: {borderRadius: 1.5, minWidth: 200, mt: 0.5}}}}
         >
+            {detailPath && (
+                <MenuItem component={RouterLink} to={detailPath} onClick={onClose} sx={{py: 1.25}}>
+                    <ListItemIcon sx={{minWidth: 32}}>
+                        <PersonSearchOutlined sx={{fontSize: 20}} />
+                    </ListItemIcon>
+                    <ListItemText>Xem chi tiết</ListItemText>
+                </MenuItem>
+            )}
             <MenuItem
                 onClick={() => {
                     const target = selectedUser;

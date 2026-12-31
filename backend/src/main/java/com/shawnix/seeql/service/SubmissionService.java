@@ -17,6 +17,7 @@ import com.shawnix.seeql.enums.SubmissionKind;
 import com.shawnix.seeql.enums.ContestStatus;
 import com.shawnix.seeql.enums.ParticipantStatus;
 import com.shawnix.seeql.enums.SubmissionStatus;
+import com.shawnix.seeql.enums.Verdict;
 import com.shawnix.seeql.exception.AppException;
 import com.shawnix.seeql.exception.ErrorCode;
 import com.shawnix.seeql.judge.JudgeMessages;
@@ -36,6 +37,7 @@ import jakarta.persistence.LockModeType;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
@@ -248,6 +250,17 @@ public class SubmissionService {
             Pageable pageable
     ) {
         return history(null, submissionKind, authenticatedUser, pageable);
+    }
+
+    public PaginationResponse<SubmissionResponse> studentHistory(
+            Long userId, Boolean contest, Verdict verdict, LocalDateTime from, LocalDateTime until, Pageable pageable
+    ) {
+        validatePageable(pageable);
+        Pageable newestFirst = PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(),
+                Sort.by(Sort.Direction.DESC, "submittedAt", "id"));
+        return PaginationResponse.from(
+                submissionRepository.searchStudentHistory(userId, contest, verdict, from, until, newestFirst),
+                submission -> SubmissionResponse.from(submission, null));
     }
 
     private User findActiveUserForUpdate(Long userId) {

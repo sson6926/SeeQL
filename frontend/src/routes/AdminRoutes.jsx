@@ -8,7 +8,7 @@ import {lazyNamed} from "@utils/routing/lazyNamed.js";
 import {ProtectedRoute} from "@routes/guards/ProtectedRoute.jsx";
 
 const UserListPage = lazyNamed(() => import("@pages/user/UserListPage/UserListPage.jsx"), "UserListPage");
-const ProfilePage = lazyNamed(() => import("@pages/user/ProfilePage/ProfilePage.jsx"), "ProfilePage");
+const AdminStudentPage = lazyNamed(() => import("@pages/user/AdminStudentPage/AdminStudentPage.jsx"), "AdminStudentPage");
 const AiModelListPage = lazyNamed(() => import("@pages/ai/AiModelListPage/AiModelListPage.jsx"), "AiModelListPage");
 const AiRecommendationPage = lazyNamed(() => import("@pages/ai/AiRecommendationPage/AiRecommendationPage.jsx"), "AiRecommendationPage");
 
@@ -24,7 +24,7 @@ export const AdminRoutes = () => {
                 }
             >
                 <Route path={ADMIN_PATHS.USERS} element={<UserListPage />} />
-                <Route path={ADMIN_PATHS.USERS_DETAIL} element={<ProfilePage />} />
+                <Route path={ADMIN_PATHS.USERS_DETAIL} element={<AdminStudentPage />} />
                 <Route path={ADMIN_PATHS.AI_MODELS} element={<AiModelListPage />} />
                 <Route path={ADMIN_PATHS.AI_RECOMMENDATION} element={<AiRecommendationPage />} />
             </Route>

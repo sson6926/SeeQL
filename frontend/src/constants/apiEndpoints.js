@@ -20,6 +20,13 @@ export const USER_ENDPOINTS = {
     ME: `${USERS_API_PATH}/me`,
 };
 
+export const ADMIN_STUDENT_ENDPOINTS = {
+    DETAIL: (id) => `/v1/admin/students/${id}`,
+    OVERVIEW: (id) => `/v1/admin/students/${id}/overview`,
+    ACTIVITY: (id) => `/v1/admin/students/${id}/activity`,
+    SUBMISSIONS: (id) => `/v1/admin/students/${id}/submissions`
+};
+
 export const ROLE_ENDPOINTS = {
     LIST: `${ROLES_API_PATH}`,
     CREATE: `${ROLES_API_PATH}`,
