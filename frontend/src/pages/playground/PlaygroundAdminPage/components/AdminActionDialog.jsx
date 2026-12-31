@@ -22,6 +22,7 @@ import {
     extendPlaygroundAdminSession,
     updatePlaygroundAdminSettings
 } from "@services/playgroundService.js";
+import {DatabaseEngineIcon} from "@ui/icon/DatabaseEngineIcon.jsx";
 import {formatUnixDateTime} from "@utils/date/dateHelpers.js";
 
 export const AdminActionDialog = ({
@@ -118,7 +119,10 @@ export const AdminActionDialog = ({
                             >
                                 {engineList.map((item) => (
                                     <MenuItem key={item.id} value={item.id}>
-                                        {item.displayName}
+                                        <Stack direction="row" spacing={1.25} sx={{alignItems: "center"}}>
+                                            <DatabaseEngineIcon engine={item.id} label={item.displayName} size={18} />
+                                            <span>{item.displayName}</span>
+                                        </Stack>
                                     </MenuItem>
                                 ))}
                             </TextField>
@@ -159,9 +163,13 @@ export const AdminActionDialog = ({
                         {action === "details" && (
                             <Stack spacing={0.75} sx={{typography: "body2", color: "text.secondary"}}>
                                 <Typography variant="body2">Mã phiên: <strong>{row.id}</strong></Typography>
-                                <Typography variant="body2">
-                                    Môi trường: <strong>{getEngineName(row.engine)}</strong> · {row.dataset} · {statusLabel}
-                                </Typography>
+                                <Stack direction="row" spacing={0.75} sx={{alignItems: "center"}}>
+                                    <Typography variant="body2">Môi trường:</Typography>
+                                    <DatabaseEngineIcon engine={row.engine} label={getEngineName(row.engine)} size={16} />
+                                    <Typography variant="body2">
+                                        <strong>{getEngineName(row.engine)}</strong> · {row.dataset} · {statusLabel}
+                                    </Typography>
+                                </Stack>
                                 <Typography variant="body2">Tạo lúc: {formatUnixDateTime(row.createdAt)}</Typography>
                                 <Typography variant="body2">Hết hạn lúc: {formatUnixDateTime(row.expiresAt)}</Typography>
                                 <Typography variant="body2">

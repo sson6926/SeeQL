@@ -5,10 +5,10 @@ import {
     DescriptionOutlined,
     KeyOutlined,
     RestartAltOutlined,
-    StorageOutlined,
     TableChartOutlined
 } from "@mui/icons-material";
 import {quoteSqlIdentifier} from "@services/playgroundService.js";
+import {DatabaseEngineIcon} from "@ui/icon/DatabaseEngineIcon.jsx";
 
 export const SchemaSidebar = ({
     engineInfo,
@@ -36,7 +36,7 @@ export const SchemaSidebar = ({
                     flexShrink: 0
                 }}
             >
-                <StorageOutlined sx={{fontSize: 18, color: "primary.main"}} />
+                <DatabaseEngineIcon engine={engineInfo.id} label={engineInfo.displayName} size={20} />
                 <Typography variant="subtitle2" sx={{fontWeight: 700}} noWrap>
                     {engineInfo.displayName}
                 </Typography>

@@ -1,6 +1,7 @@
 import {Box, Button, Stack, Typography} from "@mui/material";
 import {alpha} from "@mui/material/styles";
-import {Add, ArrowForward, DnsOutlined, ScheduleOutlined, StorageOutlined} from "@mui/icons-material";
+import {Add, ArrowForward, DnsOutlined, ScheduleOutlined} from "@mui/icons-material";
+import {DatabaseEngineIcon} from "@ui/icon/DatabaseEngineIcon.jsx";
 
 export const PlaygroundHeroBanner = ({
     engines,
@@ -103,16 +104,42 @@ export const PlaygroundHeroBanner = ({
                 sx={{
                     alignItems: "center",
                     flexWrap: "wrap",
-                    rowGap: 0.5,
+                    rowGap: 0.75,
                     color: "#dbeafe",
                     fontSize: "0.875rem",
                     fontWeight: 500
                 }}
             >
-                <Stack direction="row" spacing={0.75} sx={{alignItems: "center"}}>
-                    <StorageOutlined sx={{fontSize: 17}} />
-                    <span>{engines.map((item) => item.displayName).join(" · ")}</span>
-                </Stack>
+                {engines.map((item) => (
+                    <Stack
+                        key={item.id}
+                        direction="row"
+                        spacing={0.75}
+                        sx={{
+                            alignItems: "center",
+                            px: 1,
+                            py: 0.35,
+                            borderRadius: 1,
+                            backgroundColor: "rgba(255, 255, 255, 0.14)",
+                            border: "1px solid rgba(255, 255, 255, 0.2)"
+                        }}
+                    >
+                        <Box
+                            sx={{
+                                width: 20,
+                                height: 20,
+                                borderRadius: 0.75,
+                                backgroundColor: "rgba(255, 255, 255, 0.92)",
+                                display: "grid",
+                                placeItems: "center",
+                                flexShrink: 0
+                            }}
+                        >
+                            <DatabaseEngineIcon engine={item.id} label={item.displayName} size={15} />
+                        </Box>
+                        <span>{item.displayName}</span>
+                    </Stack>
+                ))}
                 <span>·</span>
                 <Stack direction="row" spacing={0.5} sx={{alignItems: "center"}}>
                     <ScheduleOutlined sx={{fontSize: 16}} />

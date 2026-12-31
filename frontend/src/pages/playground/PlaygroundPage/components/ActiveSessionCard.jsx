@@ -1,8 +1,9 @@
 import {Box, Button, Chip, Stack, Typography} from "@mui/material";
-import {ArrowForward, DeleteOutlined, StorageOutlined} from "@mui/icons-material";
+import {ArrowForward, DeleteOutlined} from "@mui/icons-material";
 import {PLAYGROUND_SESSION_STATUS} from "@constants/playgroundConstants.js";
 import {DashboardCard} from "@ui/card/DashboardCard.jsx";
 import {StatusBadge} from "@ui/badge/StatusBadge.jsx";
+import {DatabaseEngineIcon} from "@ui/icon/DatabaseEngineIcon.jsx";
 import {formatUnixTime} from "@utils/date/dateHelpers.js";
 
 export const ActiveSessionCard = ({
@@ -21,7 +22,7 @@ export const ActiveSessionCard = ({
 
     return (
         <DashboardCard
-            icon={<StorageOutlined sx={{color: "primary.main", fontSize: 20}} />}
+            icon={<DatabaseEngineIcon engine={session.engine} label={engineLabel} size={20} />}
             title="Phiên đang hoạt động"
             sx={{mb: 3}}
         >
@@ -35,7 +36,12 @@ export const ActiveSessionCard = ({
                         <Typography variant="subtitle1" sx={{fontWeight: 700}} noWrap>
                             {session.name}
                         </Typography>
-                        <Chip size="small" variant="outlined" label={engineLabel} />
+                        <Chip
+                            size="small"
+                            variant="outlined"
+                            icon={<DatabaseEngineIcon engine={session.engine} label={engineLabel} size={15} sx={{ml: 0.75}} />}
+                            label={engineLabel}
+                        />
                         <StatusBadge size="small" status={statusMeta.badgeStatus}>
                             {statusMeta.label}
                         </StatusBadge>

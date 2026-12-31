@@ -1,8 +1,8 @@
 import {useEffect, useState} from "react";
 import {Avatar, Box, Button, LinearProgress, Stack, Typography} from "@mui/material";
-import {StorageOutlined} from "@mui/icons-material";
 import {PLAYGROUND_SESSION_STATUS} from "@constants/playgroundConstants.js";
 import {StatusBadge} from "@ui/badge/StatusBadge.jsx";
+import {DatabaseEngineIcon} from "@ui/icon/DatabaseEngineIcon.jsx";
 import {formatUnixDateTime} from "@utils/date/dateHelpers.js";
 
 const SessionCountdown = ({row, offset}) => {
@@ -63,11 +63,12 @@ export const SessionRowItem = ({
                 variant="rounded"
                 sx={{
                     bgcolor: "action.hover",
-                    color: "primary.main",
+                    border: "1px solid",
+                    borderColor: "divider",
                     borderRadius: 1.5
                 }}
             >
-                <StorageOutlined fontSize="small" />
+                <DatabaseEngineIcon engine={row.engine} label={engineName} size={22} />
             </Avatar>
 
             <Box sx={{flex: "1 1 180px", minWidth: 0, overflowWrap: "anywhere"}}>
