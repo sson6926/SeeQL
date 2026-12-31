@@ -1,10 +1,10 @@
 import {Suspense} from "react";
-import {Alert, Box, Button, Chip, CircularProgress, Stack, Typography} from "@mui/material";
-import {Add, ArrowForward, DnsOutlined, ScheduleOutlined, StorageOutlined} from "@mui/icons-material";
+import {Alert, Box, CircularProgress, Typography} from "@mui/material";
 import {lazyNamed} from "@utils/routing/lazyNamed.js";
 import {usePlaygroundDashboard} from "../usePlaygroundDashboard.js";
 import {ActiveSessionCard} from "./ActiveSessionCard.jsx";
 import {CreateSessionDialog} from "./CreateSessionDialog.jsx";
+import {PlaygroundHeroBanner} from "./PlaygroundHeroBanner.jsx";
 import {TemplateCardGrid} from "./TemplateCardGrid.jsx";
 
 const DeleteConfirmDialog = lazyNamed(
@@ -40,54 +40,14 @@ export const PlaygroundDashboard = ({userId}) => {
 
     return (
         <Box sx={{pb: 6}}>
-            <Box
-                sx={{
-                    display: "flex",
-                    flexDirection: {xs: "column", md: "row"},
-                    justifyContent: "space-between",
-                    alignItems: {xs: "flex-start", md: "center"},
-                    gap: 2,
-                    mb: 3
-                }}
-            >
-                <Box sx={{minWidth: 0}}>
-                    <Typography variant="h5" sx={{fontWeight: 700, fontSize: {xs: "1.25rem", sm: "1.5rem"}}}>
-                        DB Playground
-                    </Typography>
-                    <Typography variant="body2" sx={{color: "text.secondary", mt: 0.5}}>
-                        Tạo database riêng và chạy SQL trực tiếp ngay trên trình duyệt.
-                    </Typography>
-                    <Stack direction="row" spacing={1} sx={{mt: 1.5, flexWrap: "wrap", rowGap: 1}}>
-                        <Chip
-                            size="small"
-                            variant="outlined"
-                            icon={<StorageOutlined sx={{fontSize: 15}} />}
-                            label={engines.map((item) => item.displayName).join(" · ")}
-                        />
-                        <Chip
-                            size="small"
-                            variant="outlined"
-                            icon={<ScheduleOutlined sx={{fontSize: 15}} />}
-                            label={`${ttl} phút`}
-                        />
-                        <Chip
-                            size="small"
-                            variant="outlined"
-                            icon={<DnsOutlined sx={{fontSize: 15}} />}
-                            label={`${defaultEngine.diskMb ?? 50} MB`}
-                        />
-                    </Stack>
-                </Box>
-
-                <Button
-                    variant="contained"
-                    disabled={!data || isBusy}
-                    startIcon={session ? <ArrowForward /> : <Add />}
-                    onClick={() => (session ? handleOpenSession() : openCreateDialog("empty"))}
-                >
-                    {session ? "Mở phiên hiện tại" : "Tạo Playground"}
-                </Button>
-            </Box>
+            <PlaygroundHeroBanner
+                engines={engines}
+                defaultEngine={defaultEngine}
+                ttl={ttl}
+                session={session}
+                disabled={!data || isBusy}
+                onAction={() => (session ? handleOpenSession() : openCreateDialog("empty"))}
+            />
 
             {isPending ? (
                 <Box sx={{py: 8, display: "flex", justifyContent: "center"}}>
