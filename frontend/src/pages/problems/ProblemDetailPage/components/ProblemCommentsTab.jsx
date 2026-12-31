@@ -1,63 +1,22 @@
 import {useState} from "react";
-import {Alert, Box, Button, LinearProgress, Stack, TextField, Typography} from "@mui/material";
+import {Alert, Box, Button, LinearProgress, Stack, Typography} from "@mui/material";
 import {useInfiniteQuery, useMutation, useQueryClient} from "@tanstack/react-query";
 import {useAppSnackbar} from "@hooks/useAppSnackbar.js";
 import {createProblemComment, deleteProblemComment, getProblemComments, updateProblemComment} from "@services/commentService.js";
 import {useAuthStore} from "@stores/useAuthStore.js";
 import {DeleteConfirmDialog} from "@ui/modal/DeleteConfirmDialog.jsx";
-import {formatDateTime} from "@utils/date/dateHelpers.js";
-
-const MAX_COMMENT_LENGTH = 2000;
-
-const CommentForm = ({value, onChange, onSubmit, onCancel, isPending, disabled}) => {
-    const isEditing = Boolean(onCancel);
-    const content = value.trim();
-
-    const handleSubmit = (event) => {
-        event.preventDefault();
-        if (content && value.length <= MAX_COMMENT_LENGTH && !disabled) {
-            onSubmit(content);
-        }
-    };
-
-    return (
-        <Box component="form" onSubmit={handleSubmit}>
-            <TextField
-                label={isEditing ? "Sửa bình luận" : "Viết bình luận"}
-                value={value}
-                onChange={(event) => onChange(event.target.value)}
-                multiline
-                minRows={3}
-                fullWidth
-                size="small"
-                slotProps={{htmlInput: {maxLength: MAX_COMMENT_LENGTH, readOnly: isPending}}}
-            />
-            <Stack direction="row" spacing={1} sx={{justifyContent: "flex-end", mt: 1}}>
-                {isEditing && <Button onClick={onCancel} disabled={isPending}>Hủy</Button>}
-                <Button
-                    type="submit"
-                    variant="contained"
-                    size="small"
-                    loading={isPending}
-                    disabled={!content || value.length > MAX_COMMENT_LENGTH || disabled}
-                >
-                    {isEditing ? "Lưu" : "Đăng bình luận"}
-                </Button>
-            </Stack>
-        </Box>
-    );
-};
+import {CommentForm} from "./CommentForm.jsx";
+import {CommentItem} from "./CommentItem.jsx";
 
 export const ProblemCommentsTab = ({problemId, isVisible}) => {
     const userId = useAuthStore((state) => state.user?.id);
     const queryClient = useQueryClient();
     const {showError} = useAppSnackbar();
-    const [draft, setDraft] = useState("");
-    const [edit, setEdit] = useState(null);
-    const [deleteId, setDeleteId] = useState(null);
+    const [replyTo, setReplyTo] = useState(null);
+    const [deleteTarget, setDeleteTarget] = useState(null);
     const queryKey = ["problem-comments", problemId];
     const commentsQuery = useInfiniteQuery({
-        queryKey,
+        queryKey: [...queryKey, "threads"],
         enabled: isVisible,
         initialPageParam: 0,
         queryFn: ({pageParam, signal}) => getProblemComments(problemId, pageParam, signal),
@@ -66,19 +25,13 @@ export const ProblemCommentsTab = ({problemId, isVisible}) => {
 
     const refreshComments = () => queryClient.invalidateQueries({queryKey});
     const createComment = useMutation({
-        mutationFn: (content) => createProblemComment(problemId, content),
-        onSuccess: () => {
-            setDraft("");
-            return refreshComments();
-        },
+        mutationFn: ({content, parentId}) => createProblemComment(problemId, content, parentId),
+        onSuccess: refreshComments,
         onError: () => showError("Không thể đăng bình luận. Vui lòng thử lại.")
     });
     const updateComment = useMutation({
         mutationFn: ({id, content}) => updateProblemComment(id, content),
-        onSuccess: () => {
-            setEdit(null);
-            return refreshComments();
-        },
+        onSuccess: refreshComments,
         onError: () => showError("Không thể lưu bình luận. Vui lòng thử lại.")
     });
     const deleteComment = useMutation({
@@ -90,13 +43,20 @@ export const ProblemCommentsTab = ({problemId, isVisible}) => {
     const isMutating = createComment.isPending || updateComment.isPending || deleteComment.isPending;
     const comments = commentsQuery.data?.pages.flatMap((page) => page.content) ?? [];
 
+    const itemProps = {
+        userId,
+        disabled: isMutating,
+        onReply: setReplyTo,
+        onDelete: setDeleteTarget,
+        onEdit: (id, content, onSuccess) => updateComment.mutate({id, content}, {onSuccess})
+    };
+
     return (
         <Stack spacing={2} sx={{p: 2}}>
             <CommentForm
-                value={draft}
-                onChange={setDraft}
-                onSubmit={createComment.mutate}
-                isPending={createComment.isPending}
+                placeholder="Viết bình luận của bạn..."
+                submitLabel="Đăng bình luận"
+                onSubmit={(content, reset) => createComment.mutate({content}, {onSuccess: reset})}
                 disabled={isMutating || !userId}
             />
 
@@ -112,44 +72,35 @@ export const ProblemCommentsTab = ({problemId, isVisible}) => {
                 <Typography variant="body2" color="text.secondary">Chưa có bình luận nào.</Typography>
             )}
 
-            {comments.map((comment) => (
-                <Box
-                    key={comment.id}
-                    component="article"
-                    sx={{borderTop: "1px solid", borderColor: "divider", pt: 1.5}}
-                >
-                    <Stack direction="row" spacing={1} sx={{alignItems: "baseline", flexWrap: "wrap", mb: 0.75}}>
-                        <Typography variant="subtitle2" sx={{overflowWrap: "anywhere"}}>{comment.userName}</Typography>
-                        <Typography variant="caption" color="text.secondary">{formatDateTime(comment.createdAt)}</Typography>
-                    </Stack>
-                    {edit?.id === comment.id ? (
-                        <CommentForm
-                            value={edit.content}
-                            onChange={(content) => setEdit({...edit, content})}
-                            onSubmit={(content) => updateComment.mutate({id: comment.id, content})}
-                            onCancel={() => setEdit(null)}
-                            isPending={updateComment.isPending}
-                            disabled={isMutating}
-                        />
-                    ) : (
-                        <>
-                            <Typography variant="body2" sx={{whiteSpace: "pre-wrap", overflowWrap: "anywhere"}}>
-                                {comment.content}
-                            </Typography>
-                            {String(userId) === String(comment.userId) && (
-                                <Stack direction="row" spacing={0.5} sx={{mt: 0.5}}>
-                                    <Button size="small" disabled={isMutating} onClick={() => setEdit({id: comment.id, content: comment.content})}>
-                                        Sửa
-                                    </Button>
-                                    <Button size="small" color="error" disabled={isMutating} onClick={() => setDeleteId(comment.id)}>
-                                        Xóa
-                                    </Button>
-                                </Stack>
-                            )}
-                        </>
-                    )}
-                </Box>
-            ))}
+            {comments.map((comment) => {
+                const replying = (replyTo?.parentId ?? replyTo?.id) === comment.id;
+                return (
+                    <Box key={comment.id} sx={{borderTop: "1px solid", borderColor: "divider", pt: 2}}>
+                        <CommentItem comment={comment} {...itemProps} />
+                        {(comment.replies?.length > 0 || replying) && (
+                            <Stack spacing={1.5} sx={{ml: 2, pl: {xs: 1.5, sm: 3}, mt: 1, borderLeft: "1px solid", borderColor: "divider"}}>
+                                {comment.replies?.map((reply) => (
+                                    <CommentItem key={reply.id} comment={reply} {...itemProps} />
+                                ))}
+                                {replying && (
+                                    <CommentForm
+                                        key={`reply-form-${replyTo.id}`}
+                                        placeholder={`Trả lời ${replyTo.userName}...`}
+                                        initialValue={replyTo.parentId ? `@${replyTo.userName} ` : ""}
+                                        submitLabel="Gửi trả lời"
+                                        disabled={isMutating}
+                                        onCancel={() => setReplyTo(null)}
+                                        onSubmit={(content) => createComment.mutate(
+                                            {content, parentId: comment.id},
+                                            {onSuccess: () => setReplyTo(null)}
+                                        )}
+                                    />
+                                )}
+                            </Stack>
+                        )}
+                    </Box>
+                );
+            })}
 
             {commentsQuery.hasNextPage && (
                 <Button
@@ -164,11 +115,13 @@ export const ProblemCommentsTab = ({problemId, isVisible}) => {
             )}
 
             <DeleteConfirmDialog
-                open={deleteId !== null}
-                onClose={() => setDeleteId(null)}
-                onConfirm={() => deleteComment.mutate(deleteId)}
+                open={deleteTarget !== null}
+                onClose={() => setDeleteTarget(null)}
+                onConfirm={() => deleteComment.mutate(deleteTarget.id)}
                 entityLabel="bình luận"
-                description="Bình luận sẽ bị xóa vĩnh viễn."
+                description={deleteTarget?.replies?.length
+                    ? "Các phản hồi sẽ được giữ lại dưới dạng bình luận độc lập."
+                    : "Bình luận sẽ bị xóa vĩnh viễn."}
             />
         </Stack>
     );

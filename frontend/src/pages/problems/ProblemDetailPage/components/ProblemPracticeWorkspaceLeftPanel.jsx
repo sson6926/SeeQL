@@ -1,4 +1,6 @@
 import {useId, useMemo, useState} from "react";
+import {useQuery} from "@tanstack/react-query";
+import {getCommentCount} from "@services/commentService.js";
 import {Box, Card, Tab, Tabs} from "@mui/material";
 import {AutoAwesomeOutlined, ChatBubbleOutlined, DescriptionOutlined, FactCheckOutlined, HistoryOutlined, SchoolOutlined, VerifiedOutlined} from "@mui/icons-material";
 import {ProblemDescriptionTab} from "./ProblemDescriptionTab.jsx";
@@ -23,6 +25,12 @@ export const ProblemPracticeWorkspaceLeftPanel = ({
 }) => {
     const [activeTab, setActiveTab] = useState("description");
     const commentsTabId = useId();
+
+    const {data: commentCount} = useQuery({
+        queryKey: ["problem-comments", problem.id, "count"],
+        queryFn: ({signal}) => getCommentCount(problem.id, signal),
+        enabled: showComments
+    });
 
     const currentTab = useMemo(() => {
         if (!showComments && activeTab === "comments") return "description";
@@ -109,7 +117,7 @@ export const ProblemPracticeWorkspaceLeftPanel = ({
                             value="comments"
                             icon={<ChatBubbleOutlined sx={{fontSize: 16}} />}
                             iconPosition="start"
-                            label="Bình luận"
+                            label={commentCount == null ? "Bình luận" : `Bình luận (${commentCount})`}
                         />
                     )}
 
