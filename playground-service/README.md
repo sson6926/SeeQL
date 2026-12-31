@@ -41,3 +41,19 @@ Tại /admin/playground, admin có thể xem thống kê Docker và các phiên 
 API kiểm tra vai trò qua /api/users/me. WebSocket quản trị dùng vé riêng một lần, yêu cầu xác thực lại sau mỗi phút. Redis giữ 500 thao tác quản trị gần nhất và cấu hình. Nhật ký không chứa câu SQL. CPU tính theo phần trăm một lõi. Khi chưa có số đo, giao diện hiển thị dấu gạch ngang.
 
 Chạy tests/admin.py trên stack thử nghiệm riêng, trống, với TEST_TOKEN của học viên và ADMIN_TOKEN của quản trị viên. Bài kiểm thử thay đổi cấu hình và đặt lại mặc định khi kết thúc.
+
+## Kiểm thử tải và trường hợp biên
+
+Trên máy thử có Docker và hai image Playground đã build từ mã cần đo, chạy từ thư mục gốc dự án.
+
+```sh
+bash playground-service/tests/load.sh
+```
+
+Script tạo network nội bộ, Redis, broker và volume riêng. Các phiên dùng image seeql-playground-sandbox:local. Broker cần Docker socket. Script không mở cổng, dùng tài khoản giả lập và gọi thẳng Playground Service. Khi thoát, script xóa tài nguyên của lượt thử. Nên chạy trên máy thử vì vẫn dùng chung CPU, RAM và Docker daemon của host.
+
+- Thử 12 yêu cầu tạo phiên cho cùng tài khoản và 15 tài khoản đồng thời với sức chứa mặc định 10. Độ trễ khởi tạo đo từ lúc gửi POST tới khi nhận schema qua WebSocket, chỉ tính phiên thành công.
+- Chạy 100 lần đếm đơn hàng trên mỗi kết nối ở mức 1, 5, 10 kết nối. Sau đó chạy 20 truy vấn đệ quy hữu hạn mỗi kết nối với 10 kết nối. Mỗi kết nối chờ kết quả xong mới gửi truy vấn tiếp. Độ trễ tính từ lúc gửi SQL tới sự kiện cuối cùng, tính bằng mili giây.
+- Kiểm tra giới hạn kết quả và số câu lệnh, quyền truy cập, hai kết nối cùng phiên, ngắt kết nối khi đang chạy, timeout đồng thời, ba kết nối quản trị, gia hạn và dừng phiên, tạo lại và dọn socket.
+
+Đây là phép đo tải ngắn. Kết quả phụ thuộc máy và tải nền, chưa bao gồm gateway, đăng nhập thực hoặc quá trình chờ hết TTL.
