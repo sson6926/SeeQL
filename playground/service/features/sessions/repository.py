@@ -1,0 +1,85 @@
+"""Redis persistence for playground sessions and one-time WebSocket tickets."""
+from __future__ import annotations
+
+import json
+import time
+from uuid import uuid4
+
+from redis.asyncio import Redis
+
+from core.constants import REDIS_PREFIX, TICKET_TTL_SEC
+from core.exceptions import GoneError
+
+_CAS_REPLACE_LUA = """
+if redis.call('get', KEYS[1]) == ARGV[1] then
+    return redis.call('set', KEYS[1], ARGV[2], 'PXAT', ARGV[3])
+end
+"""
+
+_CAS_DELETE_LUA = """
+if redis.call('get', KEYS[1]) == ARGV[1] then
+    return redis.call('del', KEYS[1])
+end
+"""
+
+
+class SessionRepository:
+    def __init__(self, redis: Redis, default_engine: str):
+        self.redis = redis
+        self.default_engine = default_engine
+
+    @staticmethod
+    def user_key(uid: int) -> str:
+        return f"{REDIS_PREFIX}user:{uid}"
+
+    async def get_current(self, key: str, sid: str | None = None) -> dict | None:
+        raw = await self.redis.get(key)
+        item = json.loads(raw) if raw else None
+        if item and item.get("expiresAt", float("inf")) <= time.time():
+            item = None
+        if sid and (not item or item["id"] != sid):
+            raise GoneError("Phiên không còn khả dụng.")
+        if item:
+            item.setdefault("engine", self.default_engine)
+        return item
+
+    async def create_if_absent(self, key: str, item: dict, *, ttl_sec: int) -> bool:
+        return bool(await self.redis.set(key, json.dumps(item), ex=ttl_sec, nx=True))
+
+    async def replace_if_match(self, key: str, original_raw: str, item: dict, deadline_ms: int):
+        # A delayed provisioner must never overwrite a newer session for the same user.
+        return await self.redis.eval(
+            _CAS_REPLACE_LUA,
+            1,
+            key,
+            original_raw,
+            json.dumps(item),
+            deadline_ms,
+        )
+
+    async def delete_if_match(self, key: str, item: dict):
+        return await self.redis.eval(_CAS_DELETE_LUA, 1, key, json.dumps(item))
+
+    async def list_all_sessions(self) -> list[dict]:
+        seen = {key async for key in self.redis.scan_iter(match=f"{REDIS_PREFIX}user:*", count=500)}
+        if not seen:
+            return []
+        key_list = list(seen)
+        raw_values = await self.redis.mget(key_list)
+        sessions: list[dict] = []
+        for key, raw in zip(key_list, raw_values):
+            if not raw:
+                continue
+            item = json.loads(raw)
+            item.setdefault("engine", self.default_engine)
+            item["userId"] = int(key.split(":")[-1])
+            sessions.append(item)
+        return sessions
+
+    async def issue_ticket(self, value: str | int, *, namespace: str = "ticket") -> str:
+        token = uuid4().hex
+        await self.redis.set(f"{REDIS_PREFIX}{namespace}:{token}", str(value), ex=TICKET_TTL_SEC)
+        return token
+
+    async def consume_ticket(self, token: str, *, namespace: str = "ticket") -> str | None:
+        return await self.redis.getdel(f"{REDIS_PREFIX}{namespace}:{token}")

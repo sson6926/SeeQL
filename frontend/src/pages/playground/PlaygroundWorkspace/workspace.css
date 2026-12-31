@@ -1,0 +1,268 @@
+.pg-workspace {
+    height: 100dvh;
+    background: var(--pg-bg);
+    color: var(--pg-ink);
+    display: flex;
+    flex-direction: column;
+    font-size: 13px;
+}
+
+.pg-panes {
+    display: flex;
+    padding: 12px;
+    min-height: 0;
+    flex: 1;
+    position: relative;
+}
+
+.pg-sidebar-backdrop {
+    display: none;
+}
+
+.pg-sidebar-shell {
+    width: clamp(240px, 21vw, 320px);
+    margin-right: 12px;
+    flex-shrink: 0;
+    display: flex;
+    overflow: hidden;
+    opacity: 1;
+    visibility: visible;
+    transition:
+        width 220ms cubic-bezier(0.4, 0, 0.2, 1),
+        margin-right 220ms cubic-bezier(0.4, 0, 0.2, 1),
+        opacity 180ms ease,
+        visibility 0s linear 0s;
+}
+
+.pg-sidebar-shell.pg-sidebar-closed {
+    width: 0;
+    margin-right: 0;
+    opacity: 0;
+    pointer-events: none;
+    visibility: hidden;
+    transition:
+        width 220ms cubic-bezier(0.4, 0, 0.2, 1),
+        margin-right 220ms cubic-bezier(0.4, 0, 0.2, 1),
+        opacity 160ms ease,
+        visibility 0s linear 220ms;
+}
+
+.pg-pane-sidebar,
+.pg-pane-main {
+    display: flex;
+    flex-direction: column;
+    border: 1px solid var(--pg-line);
+    border-radius: 6px;
+    background: var(--pg-paper);
+    overflow: hidden;
+}
+
+.pg-pane-sidebar {
+    width: clamp(240px, 21vw, 320px);
+    flex-shrink: 0;
+    transform: translateX(0);
+    transition: transform 220ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.pg-sidebar-shell.pg-sidebar-closed .pg-pane-sidebar {
+    transform: translateX(-16px);
+}
+
+.pg-pane-main {
+    flex: 1;
+    min-width: 0;
+}
+
+@keyframes pg-tab-in {
+    from {
+        opacity: 0;
+        transform: translateY(3px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.pg-tab-item {
+    max-width: 200px;
+    overflow: hidden;
+    animation: pg-tab-in 160ms ease-out;
+    transition:
+        max-width 170ms cubic-bezier(0.4, 0, 0.2, 1),
+        opacity 140ms ease,
+        background-color 140ms ease,
+        border-color 140ms ease;
+}
+
+.pg-tab-item.pg-tab-closing {
+    max-width: 0;
+    opacity: 0;
+    border-right-color: transparent !important;
+    pointer-events: none;
+}
+
+@keyframes pg-panel-fade {
+    from {
+        opacity: 0;
+    }
+
+    to {
+        opacity: 1;
+    }
+}
+
+.pg-panel-enter {
+    animation: pg-panel-fade 180ms ease-out;
+}
+
+.pg-editor-host {
+    height: calc(var(--split, 48%) - 92px);
+    min-height: 80px;
+}
+
+.pg-editor-fallback {
+    width: 100%;
+    height: 100%;
+    background: var(--pg-paper);
+    color: var(--pg-ink);
+    font: 14px/1.7 "JetBrains Mono", monospace;
+    border: none;
+    padding: 16px;
+    resize: none;
+    outline: none;
+}
+
+.pg-drag-handle {
+    background: var(--pg-bg);
+    height: 6px;
+    cursor: row-resize;
+    touch-action: none;
+    flex: none;
+    border-top: 1px solid var(--pg-line);
+    border-bottom: 1px solid var(--pg-line);
+    transition: background-color 0.15s ease;
+}
+
+.pg-drag-handle:hover {
+    background: var(--pg-primary);
+}
+
+.pg-query-hidden > .pg-editor-host,
+.pg-query-hidden > .pg-action-bar,
+.pg-query-hidden > .pg-output-section,
+.pg-query-hidden > .pg-drag-handle {
+    display: none;
+}
+
+.pg-diagram {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+    flex-direction: column;
+}
+
+.pg-erd-canvas .react-flow {
+    background-color: var(--pg-erd-bg, var(--pg-bg));
+    --xy-background-color: var(--pg-erd-bg, var(--pg-bg));
+    --xy-minimap-background-color: var(--pg-paper);
+}
+
+.pg-erd-canvas .react-flow__handle.pg-erd-handle {
+    width: 8px;
+    height: 8px;
+    min-width: 8px;
+    min-height: 8px;
+    border-radius: 999px;
+    border: 1.5px solid var(--pg-primary);
+    pointer-events: none;
+}
+
+.pg-erd-canvas .react-flow__handle.pg-erd-handle-source {
+    background: var(--pg-paper);
+}
+
+.pg-erd-canvas .react-flow__handle.pg-erd-handle-target {
+    background: var(--pg-primary);
+}
+
+.pg-erd-minimap {
+    background-color: var(--pg-paper) !important;
+    border: 1px solid var(--pg-line);
+    border-radius: 6px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+    overflow: hidden;
+}
+
+@media (max-width: 900px) {
+    .pg-panes {
+        padding: 8px;
+    }
+
+    .pg-sidebar-backdrop {
+        display: block;
+        position: absolute;
+        inset: 0;
+        z-index: 9;
+        background: rgba(0, 0, 0, 0.32);
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 200ms ease;
+    }
+
+    .pg-sidebar-backdrop.pg-sidebar-backdrop-open {
+        opacity: 1;
+        pointer-events: auto;
+    }
+
+    .pg-sidebar-shell {
+        position: absolute;
+        z-index: 10;
+        top: 8px;
+        bottom: 8px;
+        left: 8px;
+        width: clamp(240px, 76vw, 310px);
+        margin-right: 0;
+        overflow: visible;
+        transform: translateX(0);
+        transition:
+            transform 220ms cubic-bezier(0.4, 0, 0.2, 1),
+            opacity 180ms ease,
+            visibility 0s linear 0s;
+    }
+
+    .pg-sidebar-shell.pg-sidebar-closed {
+        width: clamp(240px, 76vw, 310px);
+        transform: translateX(calc(-100% - 16px));
+        opacity: 0;
+        transition:
+            transform 220ms cubic-bezier(0.4, 0, 0.2, 1),
+            opacity 160ms ease,
+            visibility 0s linear 220ms;
+    }
+
+    .pg-sidebar-shell.pg-sidebar-closed .pg-pane-sidebar {
+        transform: none;
+    }
+
+    .pg-pane-sidebar {
+        width: 100%;
+        box-shadow: 0 10px 28px rgba(0, 0, 0, 0.22);
+    }
+
+    .pg-erd-minimap {
+        display: none;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .pg-sidebar-shell,
+    .pg-pane-sidebar,
+    .pg-sidebar-backdrop,
+    .pg-tab-item,
+    .pg-panel-enter {
+        transition: none !important;
+        animation: none !important;
+    }
+}

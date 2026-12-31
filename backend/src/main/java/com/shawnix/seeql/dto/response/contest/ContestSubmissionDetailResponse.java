@@ -14,6 +14,7 @@ public class ContestSubmissionDetailResponse {
     private Long id;
     private Long userId;
     private String username;
+    private String userAvatarUrl;
     private String label;
     private SqlDialect dialect;
     private SubmissionStatus status;

@@ -11,5 +11,6 @@ public class ContestParticipantAdminResponse {
     private Long userId;
     private String name;
     private String email;
+    private String avatarUrl;
     private ParticipantStatus status;
 }

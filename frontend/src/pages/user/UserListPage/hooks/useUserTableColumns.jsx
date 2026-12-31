@@ -26,6 +26,8 @@ export const useUserTableColumns = () => {
                 return (
                     <Box sx={{display: "flex", alignItems: "center", gap: 1.5}}>
                         <Avatar
+                            src={user.avatarUrl || undefined}
+                            alt={user.name || "Người dùng"}
                             sx={{
                                 width: 36,
                                 height: 36,

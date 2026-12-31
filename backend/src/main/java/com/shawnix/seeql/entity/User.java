@@ -25,6 +25,9 @@ public class User extends SoftDeletableEntity {
     @Column(nullable = false, length = 255)
     private String password;
 
+    @Column(name = "avatar_key", length = 512)
+    private String avatarKey;
+
     @OneToMany(mappedBy = "user", fetch = FetchType.LAZY)
     @Builder.Default
     private java.util.List<Submission> submissions = new java.util.ArrayList<>();

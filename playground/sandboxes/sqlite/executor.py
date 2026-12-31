@@ -3,6 +3,10 @@ import json
 import math
 import os
 import socketserver
+
+os.environ.setdefault("SQLITE_TMPDIR", "/workspace")
+os.environ.setdefault("TMPDIR", "/workspace")
+
 import sqlite3
 import sys
 import threading
@@ -69,7 +73,12 @@ class SQLiteAdapter:
     def initialize(self):
         con = sqlite3.connect(self.path, isolation_level=None, check_same_thread=False)
         con.executescript("PRAGMA foreign_keys=ON; PRAGMA max_page_count=12800; PRAGMA trusted_schema=OFF;")
-        if self.dataset != "empty":
+        init_script_path = Path("/ipc/init.sql")
+        if init_script_path.is_file():
+            script = init_script_path.read_text(encoding="utf-8")
+            if script.strip():
+                con.executescript(script)
+        elif self.dataset != "empty":
             con.executescript(Path(self.dataset + ".sql").read_text(encoding="utf-8"))
         con.setlimit(sqlite3.SQLITE_LIMIT_LENGTH, 1_000_000)
         con.setlimit(sqlite3.SQLITE_LIMIT_COLUMN, 200)
@@ -236,6 +245,7 @@ class Handler(socketserver.StreamRequestHandler):
 
 # Explicit exit also works as container PID 1, even during a blocked socket write.
 startup_timer = threading.Timer(30, os._exit, args=(1,))
+startup_timer.daemon = True
 startup_timer.start()
 adapter = SQLiteAdapter(dataset, path)
 with socketserver.ThreadingUnixStreamServer("/ipc/db.sock", Handler) as server:

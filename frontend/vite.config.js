@@ -44,6 +44,11 @@ export default defineConfig({
                 changeOrigin: true,
                 secure: false
             },
+            "/media": {
+                target: process.env.VITE_MINIO_TARGET || "http://localhost:9000",
+                changeOrigin: true,
+                rewrite: (requestPath) => requestPath.replace(/^\/media/, "/seeql-public")
+            },
             "/socket.io": {
                 target: process.env.VITE_SOCKET_TARGET || "http://localhost:9092",
                 ws: true,
@@ -58,6 +63,9 @@ export default defineConfig({
                     if (id.includes("node_modules")) {
                         if (id.includes("monaco-editor") || id.includes("@monaco-editor")) {
                             return "monaco";
+                        }
+                        if (id.includes("@xyflow") || id.includes("@dagrejs") || id.includes("d3-")) {
+                            return "erd";
                         }
                         if (id.includes("highlight.js") || id.includes("rehype") || id.includes("remark") || id.includes("react-markdown")) {
                             return "markdown";

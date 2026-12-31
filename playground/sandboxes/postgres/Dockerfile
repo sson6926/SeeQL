@@ -5,6 +5,7 @@ RUN apk add --no-cache python3 py3-psycopg \
     && adduser -u 10001 -G playground -S -D -H playground
 
 WORKDIR /app
+ENV TMPDIR=/workspace
 COPY executor.py *.sql ./
 
 USER 10001:10001

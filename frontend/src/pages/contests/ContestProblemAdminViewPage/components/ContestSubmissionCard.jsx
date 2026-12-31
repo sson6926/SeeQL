@@ -24,7 +24,11 @@ export const ContestSubmissionCard = ({sub, onViewCode, canViewSourceCode = true
             }}
         >
             <Box sx={{display: "flex", alignItems: "center", gap: 1.5, minWidth: 160}}>
-                <Avatar sx={{width: 32, height: 32, fontSize: 13, bgcolor: "divider", color: "text.primary"}}>
+                <Avatar
+                    src={sub.userAvatarUrl || sub.avatarUrl || undefined}
+                    alt={sub.name || sub.username || "Thí sinh"}
+                    sx={{width: 32, height: 32, fontSize: 13, bgcolor: "divider", color: "text.primary"}}
+                >
                     {sub.name ? sub.name.charAt(0).toUpperCase() : "U"}
                 </Avatar>
                 <Box>

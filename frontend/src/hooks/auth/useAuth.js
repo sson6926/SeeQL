@@ -6,6 +6,7 @@ export const useAuth = () => {
     const isInitialized = useAuthStore((state) => state.isInitialized);
 
     const setAuth = useAuthStore((state) => state.setAuth);
+    const updateAuthUser = useAuthStore((state) => state.updateAuthUser);
     const clearAuth = useAuthStore((state) => state.clearAuth);
     const switchRole = useAuthStore((state) => state.switchRole);
 
@@ -43,6 +44,7 @@ export const useAuth = () => {
         hasRole,
         hasAnyRole,
         setAuth,
+        updateAuthUser,
         clearAuth,
         switchRole
     };

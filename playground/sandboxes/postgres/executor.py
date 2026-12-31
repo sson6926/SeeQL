@@ -297,9 +297,15 @@ class PostgresAdapter:
             cur.execute(f"REVOKE ALL ON DATABASE template1 FROM {USER_ROLE}")
 
     def _seed_dataset(self):
-        if self.dataset == "empty":
+        init_script_path = Path("/ipc/init.sql")
+        if init_script_path.is_file():
+            script = init_script_path.read_text(encoding="utf-8")
+            if not script.strip():
+                return
+        elif self.dataset == "empty":
             return
-        script = Path(self.dataset + ".sql").read_text(encoding="utf-8")
+        else:
+            script = Path(self.dataset + ".sql").read_text(encoding="utf-8")
         with self.db.cursor() as cur:
             for statement in _statements(script):
                 cur.execute(statement)
@@ -526,6 +532,7 @@ def shutdown(code=0):
 
 
 startup_timer = threading.Timer(30, shutdown, args=(1,))
+startup_timer.daemon = True
 startup_timer.start()
 _start_cluster()
 adapter = PostgresAdapter(dataset)

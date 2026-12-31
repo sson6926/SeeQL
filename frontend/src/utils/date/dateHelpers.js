@@ -52,6 +52,22 @@ export const formatDatetimeLocal = (date = new Date()) => {
     return dayjs(date).format("YYYY-MM-DDTHH:mm");
 };
 
+export const formatTime = (value) => {
+    if (!value) return "—";
+    const parsed = dayjs(value);
+    return parsed.isValid() ? parsed.format("HH:mm:ss") : String(value);
+};
+
+export const formatUnixDateTime = (seconds) => {
+    if (!seconds) return "—";
+    return formatDateTime(seconds * 1000);
+};
+
+export const formatUnixTime = (seconds) => {
+    if (!seconds) return "—";
+    return formatTime(seconds * 1000);
+};
+
 export const getDefaultContestTimeRange = () => {
     const now = dayjs();
     return {

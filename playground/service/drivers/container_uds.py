@@ -8,6 +8,14 @@ from collections.abc import AsyncIterator
 import httpx
 
 
+async def _close_writer(writer: asyncio.StreamWriter) -> None:
+    try:
+        writer.close()
+        await writer.wait_closed()
+    except OSError:
+        pass
+
+
 class ContainerUdsDriver:
     def __init__(self, broker: httpx.AsyncClient, ipc_root: str = "/ipc"):
         self.broker = broker
@@ -15,15 +23,29 @@ class ContainerUdsDriver:
 
     async def open_command(self, sid: str, **command):
         reader, writer = await asyncio.open_unix_connection(f"{self.ipc_root}/{sid}/db.sock", limit=5_100_000)
-        writer.write(json.dumps(command, ensure_ascii=False).encode() + b"\n")
-        await writer.drain()
+        try:
+            writer.write(json.dumps(command, ensure_ascii=False).encode() + b"\n")
+            await writer.drain()
+        except Exception:
+            await _close_writer(writer)
+            raise
         return reader, writer
 
-    async def provision(self, sid: str, engine: str, dataset: str, limits: dict) -> None:
+    async def provision(
+        self,
+        sid: str,
+        engine: str,
+        dataset: str,
+        limits: dict,
+        init_sql: str | None = None,
+    ) -> None:
+        body: dict = {"limits": limits}
+        if init_sql is not None:
+            body["initSql"] = init_sql
         response = await self.broker.post(
             "/" + sid,
             params={"engine": engine, "dataset": dataset},
-            json=limits,
+            json=body,
         )
         response.raise_for_status()
 
@@ -36,7 +58,7 @@ class ContainerUdsDriver:
             line = await asyncio.wait_for(reader.readline(), 12)
             return json.loads(line) if line else {}
         finally:
-            writer.close()
+            await _close_writer(writer)
 
     async def stream_events(self, sid: str, op: str, **params) -> AsyncIterator[dict]:
         reader, writer = await self.open_command(sid, op=op, **params)
@@ -44,13 +66,18 @@ class ContainerUdsDriver:
             async for line in reader:
                 yield json.loads(line)
         finally:
-            writer.close()
+            await _close_writer(writer)
 
     async def open_export(self, sid: str) -> tuple[dict, AsyncIterator[bytes]]:
         reader, writer = await self.open_command(sid, op="export")
-        head = json.loads(await reader.readline())
+        try:
+            raw_head = await asyncio.wait_for(reader.readline(), 12)
+            head = json.loads(raw_head) if raw_head else {}
+        except Exception:
+            await _close_writer(writer)
+            raise
         if head.get("type") != "file":
-            writer.close()
+            await _close_writer(writer)
             return head, _empty_stream()
 
         async def chunks() -> AsyncIterator[bytes]:
@@ -58,7 +85,7 @@ class ContainerUdsDriver:
                 while chunk := await reader.read(65536):
                     yield chunk
             finally:
-                writer.close()
+                await _close_writer(writer)
 
         return head, chunks()
 

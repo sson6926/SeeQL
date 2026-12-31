@@ -35,6 +35,8 @@ export const UserCardItem = ({user, onAction}) => {
                 <Box sx={{display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 1, mb: 1.5}}>
                     <Box sx={{display: "flex", alignItems: "center", gap: 1.5}}>
                         <Avatar
+                            src={user.avatarUrl || undefined}
+                            alt={user.name || "Người dùng"}
                             sx={{
                                 width: 40,
                                 height: 40,

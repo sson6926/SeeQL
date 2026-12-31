@@ -10,6 +10,7 @@ public class ContestLeaderboardEntryResponse {
     private Integer rank;
     private Long userId;
     private String name;
+    private String avatarUrl;
     private Integer score;
     private Integer solvedCount;
     @JsonInclude(JsonInclude.Include.NON_NULL)
@@ -19,6 +20,6 @@ public class ContestLeaderboardEntryResponse {
 
     public record ProblemCell(String label, boolean accepted, int wrongAttempts, Long acceptedMinute, boolean firstSolve) {}
 
-    public record Entry(Long userId, String name, Integer score, Integer solvedCount,
+    public record Entry(Long userId, String name, String avatarUrl, Integer score, Integer solvedCount,
                         java.time.LocalDateTime lastSubmitAt) {}
 }

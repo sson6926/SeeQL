@@ -19,7 +19,11 @@ export const CommentItem = ({comment, userId, disabled, onReply, onEdit, onDelet
 
     return (
         <Stack component="article" direction="row" sx={{gap: 1.5}}>
-            <Avatar sx={{width: size, height: size, fontSize: 13, fontWeight: 600, color: "#fff", bgcolor: avatarColors[comment.userId % avatarColors.length]}}>
+            <Avatar
+                src={comment.userAvatarUrl || undefined}
+                alt={name}
+                sx={{width: size, height: size, fontSize: 13, fontWeight: 600, color: "#fff", bgcolor: avatarColors[comment.userId % avatarColors.length]}}
+            >
                 {initials}
             </Avatar>
             <Box sx={{flex: 1, minWidth: 0}}>

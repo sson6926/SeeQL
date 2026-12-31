@@ -270,7 +270,11 @@ export const ContestAllSubmissions = ({contest = {}, canViewSourceCode = true, i
                                 }}
                             >
                                 <Box sx={{display: "flex", alignItems: "center", gap: 1.5, minWidth: 160}}>
-                                    <Avatar sx={{width: 32, height: 32, fontSize: 13, bgcolor: "divider", color: "text.primary"}}>
+                                    <Avatar
+                                        src={sub.userAvatarUrl || sub.avatarUrl || undefined}
+                                        alt={sub.username || sub.name || "Thí sinh"}
+                                        sx={{width: 32, height: 32, fontSize: 13, bgcolor: "divider", color: "text.primary"}}
+                                    >
                                         {(sub.username || sub.name || "U").charAt(0).toUpperCase()}
                                     </Avatar>
                                     <Box>

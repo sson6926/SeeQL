@@ -20,8 +20,12 @@ export const ProfilePage = () => {
         isError,
         editDialog,
         isUpdating,
+        isUploadingAvatar,
+        isDeletingAvatar,
         isChangingPassword,
         handleSaveProfile,
+        handleUploadAvatar,
+        handleDeleteAvatar,
         handleChangePassword
     } = useProfile();
 
@@ -88,7 +92,13 @@ export const ProfilePage = () => {
                         overflow: "hidden"
                     }}
                 >
-                    <ProfileHeader user={userProfile} />
+                    <ProfileHeader
+                        user={userProfile}
+                        onUploadAvatar={handleUploadAvatar}
+                        onDeleteAvatar={handleDeleteAvatar}
+                        isUploadingAvatar={isUploadingAvatar}
+                        isDeletingAvatar={isDeletingAvatar}
+                    />
                 </Card>
 
                 <ProfileActivityCard user={userProfile} />

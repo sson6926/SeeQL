@@ -29,6 +29,7 @@ import com.shawnix.seeql.repository.ContestProblemRepository;
 import com.shawnix.seeql.repository.SubmissionRepository;
 import com.shawnix.seeql.repository.ContestProblemResultRepository;
 import com.shawnix.seeql.repository.UserRepository;
+import com.shawnix.seeql.util.MediaUrl;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -153,6 +154,7 @@ public class ContestService {
             return new ContestLeaderboardEntryResponse.Entry(
                     participant.getUser().getId(),
                     participant.getUser().getName(),
+                    MediaUrl.publicUrl(participant.getUser().getAvatarKey()),
                     score[0],
                     score[1],
                     lastTimes.get(participant.getUser().getId()));
@@ -168,6 +170,7 @@ public class ContestService {
                             .rank(rank++)
                             .userId(row.userId())
                             .name(row.name())
+                            .avatarUrl(row.avatarUrl())
                             .score(row.score())
                             .solvedCount(row.solvedCount())
                             .build()
@@ -217,6 +220,7 @@ public class ContestService {
             if (i == 0 || ranking.compare(row, ordered.get(i - 1)) != 0) rank = i + 1;
             response.add(ContestLeaderboardEntryResponse.builder()
                     .rank(rank).userId(row.user.getId()).name(row.user.getName())
+                    .avatarUrl(MediaUrl.publicUrl(row.user.getAvatarKey()))
                     .score(row.score).solvedCount(row.solved).penaltyMinutes(row.penaltyMinutes)
                     .problems(problems.stream().map(row::toProblemCell).toList())
                     .build());
@@ -314,6 +318,7 @@ public class ContestService {
                 .id(submission.getId())
                 .userId(submission.getUser().getId())
                 .username(submission.getUser().getName())
+                .userAvatarUrl(MediaUrl.publicUrl(submission.getUser().getAvatarKey()))
                 .label(submission.getContestProblem().getLabel())
                 .dialect(submission.getDialect())
                 .status(submission.getStatus())
@@ -616,6 +621,7 @@ public class ContestService {
                 .id(cp.getId())
                 .userId(cp.getUser().getId())
                 .name(cp.getUser().getName())
+                .avatarUrl(MediaUrl.publicUrl(cp.getUser().getAvatarKey()))
                 .status(cp.getStatus())
                 .registeredAt(cp.getCreatedAt())
                 .build());

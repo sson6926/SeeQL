@@ -21,7 +21,11 @@ export const ParticipantLogsHeader = ({participant, isDisqualified, isPending, o
         }}
     >
         <Box sx={{display: "flex", alignItems: "center", gap: 1.75, minWidth: 0}}>
-            <Avatar sx={{width: 48, height: 48, fontSize: 20, bgcolor: "divider", color: "text.primary"}}>
+            <Avatar
+                src={participant.avatarUrl || undefined}
+                alt={participant.name || "Thí sinh"}
+                sx={{width: 48, height: 48, fontSize: 20, bgcolor: "divider", color: "text.primary"}}
+            >
                 {participant.name ? participant.name.charAt(0).toUpperCase() : "U"}
             </Avatar>
             <Box sx={{minWidth: 0}}>

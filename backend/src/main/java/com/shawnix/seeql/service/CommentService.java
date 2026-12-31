@@ -9,6 +9,7 @@ import com.shawnix.seeql.exception.ErrorCode;
 import com.shawnix.seeql.repository.CommentRepository;
 import com.shawnix.seeql.repository.ProblemRepository;
 import com.shawnix.seeql.repository.UserRepository;
+import com.shawnix.seeql.util.MediaUrl;
 import java.util.List;
 import java.util.stream.Collectors;
 import org.springframework.data.domain.Pageable;
@@ -111,6 +112,7 @@ public class CommentService {
                 comment.getParentId(),
                 comment.getUser().getId(),
                 comment.getUser().getName(),
+                MediaUrl.publicUrl(comment.getUser().getAvatarKey()),
                 comment.getContent(),
                 comment.getCreatedAt(),
                 comment.getUpdatedAt(),

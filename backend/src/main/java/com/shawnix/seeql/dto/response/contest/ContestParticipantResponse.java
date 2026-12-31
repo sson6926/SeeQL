@@ -12,6 +12,7 @@ public class ContestParticipantResponse {
     private Long id;
     private Long userId;
     private String name;
+    private String avatarUrl;
     private ParticipantStatus status;
     private LocalDateTime registeredAt;
 }
