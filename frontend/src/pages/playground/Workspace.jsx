@@ -4,7 +4,14 @@ import {Link} from "react-router-dom";
 import Editor from "@monaco-editor/react";
 import {ArrowBack as ArrowLeft, Schedule as Clock3, Storage as Database, FileDownloadOutlined as Download, DescriptionOutlined as FileCode2, Key as KeyRound, PlayArrow as Play, Add as Plus, RestartAlt as RotateCcw, Stop as Square, TableChartOutlined as Table2, FileUploadOutlined as Upload, Close as X, ViewSidebarOutlined as PanelLeft, History} from "@mui/icons-material";
 import {IconThemeToggle} from "@ui/navbar/sub-components/ThemeToggle.jsx";
+import {AccountTreeOutlined} from "@mui/icons-material";
+import {SchemaDiagram} from "./SchemaDiagram.jsx";
 import {connect, download, examples} from "./playground";
+
+// Read the same SQLite connection, including uncommitted schema changes.
+const foreignKeysSql = `SELECT t.name, fk."from", fk."table", fk."to", fk.seq
+    FROM sqlite_schema AS t JOIN pragma_foreign_key_list(t.name) AS fk
+    WHERE t.type = 'table' ORDER BY t.name, fk.id, fk.seq`;
 
 function Timer({until}) {
     const [now, tick] = useState(Date.now);
@@ -57,9 +64,16 @@ export function Workspace({id, dark}) {
     const [tabs, setTabs] = useState(() => JSON.parse(sessionStorage.getItem(id) || "[]"));
     const [history, setHistory] = useState([]);
     const [tab, choose] = useState(0);
+    const diagramRequest = useRef(null);
+    const diagramTab = useRef(null);
+    const [diagram, setDiagram] = useState(null);
+    const [showMap, setShowMap] = useState(false);
     const [height, resize] = useState(48);
     const sql = tabs[tab] || "";
     const ready = status === "Online";
+    useEffect(() => {
+        if (showMap) diagramTab.current?.scrollIntoView({block:"nearest", inline:"nearest"});
+    }, [showMap, ready]);
 
     useEffect(() => {
         const mobile = matchMedia("(max-width: 740px)");
@@ -80,6 +94,8 @@ export function Workspace({id, dark}) {
         let stopped = false, retry, attempts = 0;
         function reconnect() {
             if (stopped) return;
+            diagramRequest.current = null;
+            setShowMap(false);
             setStatus("Đang kết nối lại…");
             setBusy(false);
             retry = setTimeout(start, Math.min(8000, 1000 * 2 ** attempts++));
@@ -104,6 +120,16 @@ export function Workspace({id, dark}) {
                         setTabs(t => t.length ? t : [examples[event.dataset]]);
                     } else if (event.type === "expiring") {
                         setWarning(true);
+                    } else if (diagramRequest.current) {
+                        const pending = diagramRequest.current;
+                        if (event.type === "rows") pending.keys.push(...event.rows);
+                        if (event.type === "summary") pending.truncated = event.truncated;
+                        if (event.type === "done" || event.type === "error") {
+                            diagramRequest.current = null;
+                            setBusy(false);
+                            if (event.type === "done") setInfo(prev => ({...prev, tables:event.tables, size:event.size}));
+                            setDiagram({...pending, error:event.message});
+                        }
                     } else if (event.type === "columns") {
                         setResults(prev => [...prev, {columns: event.columns, rows: []}]);
                     } else if (event.type === "rows" || event.type === "summary") {
@@ -131,6 +157,7 @@ export function Workspace({id, dark}) {
 
     function send(type, text) {
         if (socket.current?.readyState !== WebSocket.OPEN || !ready || (busy && type !== "cancel")) return;
+        if (type === "reset") setShowMap(false);
         if (type !== "cancel") {
             setError("");
             setResults([]);
@@ -151,7 +178,17 @@ export function Workspace({id, dark}) {
         setHistory(prev => [text, ...prev.filter(x => x !== text)].slice(0, 15));
         send("execute", text);
     }
+    function openDiagram() {
+        if (busy || socket.current?.readyState !== WebSocket.OPEN) return;
+        if (window.innerWidth <= 740) showSidebar(false);
+        diagramRequest.current = {keys: []};
+        setDiagram({loading: true});
+        setShowMap(true);
+        setBusy(true);
+        socket.current.send(JSON.stringify({type:"execute", sql:foreignKeysSql}));
+    }
     function add(text) {
+        setShowMap(false);
         choose(tabs.length);
         setTabs([...tabs, text]);
     }
@@ -177,6 +214,9 @@ export function Workspace({id, dark}) {
             {sidebar && <aside>
                 <div className="pg-bar"><Database sx={{fontSize: 18}}/><b>SQLite 3</b><span className="pg-spacer"/>{Math.ceil(info.size / 1024) || 0} KB</div>
                 <div className="pg-tree">
+                    <button className="pg-diagram-button" disabled={busy} onClick={openDiagram}>
+                        <AccountTreeOutlined sx={{fontSize:17}}/> Diagram
+                    </button>
                     <small>BẢNG VÀ VIEW {info.tables?.length}</small>
                     {info.tables?.map((t, i) => <details key={t.name} open={i < 2}>
                         <summary><Table2 sx={{fontSize: 15}}/> {t.name}
@@ -192,19 +232,34 @@ export function Workspace({id, dark}) {
                 </div>
                 <button disabled={busy} onClick={() => window.confirm("Xóa thay đổi và khôi phục dữ liệu ban đầu?") && send("reset")}><RotateCcw sx={{fontSize: 15}}/>Khôi phục dữ liệu</button>
             </aside>}
-            <main style={{"--split": height + "%"}}>
+            <main className={showMap ? "pg-query-hidden" : ""} style={{"--split": height + "%"}}>
                 <div className="pg-bar pg-tabs">
                     <button title="Danh sách bảng" onClick={() => showSidebar(!sidebar)}><PanelLeft sx={{fontSize: 16}}/></button>
-                    {tabs.map((_, i) => <div className={tab === i ? "selected" : ""} key={i}>
-                        <button onClick={() => choose(i)}><FileCode2 sx={{fontSize: 15}}/>Query {i + 1}</button>
+                    {tabs.map((_, i) => <div className={!showMap && tab === i ? "selected" : ""} key={i}>
+                        <button onClick={() => {
+                            setShowMap(false);
+                            choose(i);
+                        }}><FileCode2 sx={{fontSize: 15}}/>Query {i + 1}</button>
                         {tabs.length > 1 && <button title="Đóng tab" onClick={() => {
                             if (tabs[i] && !window.confirm("Đóng tab và bỏ nội dung SQL?")) return;
                             setTabs(tabs.filter((_, j) => j !== i));
                             choose(Math.max(0, tab - Number(i <= tab)));
                         }}><X sx={{fontSize: 13}}/></button>}
                     </div>)}
+                    {diagram && <div ref={diagramTab} className={showMap ? "selected" : ""}>
+                        <button onClick={openDiagram} disabled={busy}><AccountTreeOutlined sx={{fontSize:16}}/>Diagram</button>
+                        <button title="Đóng Diagram" disabled={diagram.loading} onClick={() => {
+                            setShowMap(false);
+                            setDiagram(null);
+                        }}><X sx={{fontSize:13}}/></button>
+                    </div>}
                     <button title="Thêm tab" onClick={() => add("")}><Plus sx={{fontSize: 17}}/></button>
                 </div>
+                {showMap && (diagram.loading ? <div className="pg-empty">Đang đọc schema…</div> :
+                    diagram.error ? <div className="pg-error" role="alert">{diagram.error}</div> : <>
+                        {(diagram.truncated || info.tables.length >= 100) && <div className="pg-error">Sơ đồ hiển thị tối đa 100 bảng và 1.000 liên kết.</div>}
+                        <SchemaDiagram tables={info.tables} keys={diagram.keys}/>
+                    </>)}
                 <div className="pg-editor" onKeyDownCapture={e => {
                     if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
                         e.preventDefault();
@@ -233,8 +288,8 @@ export function Workspace({id, dark}) {
                         {history.map((text, i) => <option key={i} value={i}>{text.slice(0, 64)}</option>)}
                     </select>
                     <span className="pg-spacer"/>
-                    {busy ? <button className="pg-stop" onClick={() => send("cancel")}><Square sx={{fontSize: 14}}/>Dừng</button> :
-                        <button className="pg-run" onClick={run}><Play sx={{fontSize: 15}} fill="currentColor"/>Chạy SQL <kbd>Ctrl ↵</kbd></button>}
+                    {busy && !diagram?.loading ? <button className="pg-stop" onClick={() => send("cancel")}><Square sx={{fontSize: 14}}/>Dừng</button> :
+                        <button className="pg-run" disabled={busy} onClick={run}><Play sx={{fontSize: 15}} fill="currentColor"/>Chạy SQL <kbd>Ctrl ↵</kbd></button>}
                 </div>
                 <div className="pg-drag" onPointerDown={e => e.currentTarget.setPointerCapture(e.pointerId)} onPointerMove={e => {
                     if (!e.currentTarget.hasPointerCapture(e.pointerId)) return;

@@ -1,0 +1,18 @@
+.pg-diagram{display:flex;flex:1;min-height:0;flex-direction:column}
+.pg-map-scroll{display:flex;overflow:auto;flex:1;background:radial-gradient(var(--line) 1.2px,transparent 1.2px) 0 0/18px 18px var(--bg)}
+.pg-map{position:relative;transform-origin:top left}
+.pg-map article{position:absolute;overflow:hidden;background:var(--paper);box-shadow:0 4px 15px #152f5c10,0 0 0 1px var(--line);border-radius:10px}
+.pg-map svg{position:relative;z-index:1;pointer-events:none}
+.pg-map-head,.pg-map-field{display:flex;align-items:center;gap:8px;padding:0 14px}
+.pg-map-head{color:var(--blue);background:var(--tint);font-size:14px;cursor:grab;touch-action:none;user-select:none}
+.pg-map-head:active{cursor:grabbing}
+.pg-map-field{border-top:1px solid var(--line);font-family:"JetBrains Mono",monospace;font-size:12px}
+.pg-map-field:hover{background:var(--bg)}
+.pg-map b,.pg-map small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pg-map-field b{font-weight:500}
+.pg-map-field small{margin-left:auto;color:var(--muted);max-width:42%}
+.pg-map-key{color:var(--muted);border-top:1px solid var(--line);font-size:12px}
+.pg-map-key svg+svg{margin-left:15px}
+.pg-work .pg-tree .pg-diagram-button{background:var(--tint);color:var(--blue);width:100%;justify-content:center;margin-bottom:18px}
+.pg-work .pg-tree .pg-diagram-button:hover{outline:1px solid var(--blue)}
+.pg-query-hidden>.pg-editor,.pg-query-hidden>.pg-actions,.pg-query-hidden>.pg-output,.pg-query-hidden>.pg-drag{display:none}
