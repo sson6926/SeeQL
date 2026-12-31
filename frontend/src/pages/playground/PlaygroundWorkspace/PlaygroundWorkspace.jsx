@@ -1,6 +1,6 @@
 import {Suspense, useEffect, useMemo, useRef, useState} from "react";
 import {Link as RouterLink} from "react-router-dom";
-import {Alert, Box, Button, CircularProgress, IconButton, Stack, Tooltip, Typography} from "@mui/material";
+import {Alert, Box, Button, CircularProgress, Collapse, IconButton, Stack, Tooltip, Typography} from "@mui/material";
 import {alpha, useTheme} from "@mui/material/styles";
 import {
     AccountTreeOutlined,
@@ -38,7 +38,9 @@ export const PlaygroundWorkspace = ({id}) => {
     const theme = useTheme();
     const uploadRef = useRef(null);
     const diagramTabRef = useRef(null);
+    const closeTimerRef = useRef(null);
     const [confirmState, setConfirmState] = useState(null);
+    const [closingTabIdx, setClosingTabIdx] = useState(null);
 
     const {
         editorRef,
@@ -83,6 +85,12 @@ export const PlaygroundWorkspace = ({id}) => {
         }
     }, [showDiagram, isReady]);
 
+    useEffect(() => () => {
+        if (closeTimerRef.current) {
+            clearTimeout(closeTimerRef.current);
+        }
+    }, []);
+
     const themeVars = useMemo(() => ({
         "--pg-bg": theme.palette.background.default,
         "--pg-paper": theme.palette.background.paper,
@@ -105,9 +113,19 @@ export const PlaygroundWorkspace = ({id}) => {
         addTab(await file.text());
     };
 
+    const animateRemoveTab = (index) => {
+        if (closingTabIdx !== null) return;
+        setClosingTabIdx(index);
+        closeTimerRef.current = setTimeout(() => {
+            removeTab(index);
+            setClosingTabIdx(null);
+            closeTimerRef.current = null;
+        }, 170);
+    };
+
     const handleRequestCloseTab = (index) => {
         if (!tabs[index]) {
-            removeTab(index);
+            animateRemoveTab(index);
             return;
         }
         setConfirmState({type: "closeTab", index});
@@ -159,18 +177,21 @@ export const PlaygroundWorkspace = ({id}) => {
             )}
 
             <Box className="pg-panes">
-                {isSidebarOpen && (
-                    <SchemaSidebar
-                        engineInfo={engineInfo}
-                        info={info}
-                        isBusy={isBusy}
-                        canDiagram={capabilities.diagram !== false}
-                        canReset={capabilities.reset !== false}
-                        onOpenDiagram={openDiagram}
-                        onQuickSelectTable={addTab}
-                        onRequestReset={() => setConfirmState({type: "reset"})}
-                    />
-                )}
+                <Box
+                    className={`pg-sidebar-backdrop${isSidebarOpen ? " pg-sidebar-backdrop-open" : ""}`}
+                    onClick={toggleSidebar}
+                />
+                <SchemaSidebar
+                    isOpen={isSidebarOpen}
+                    engineInfo={engineInfo}
+                    info={info}
+                    isBusy={isBusy}
+                    canDiagram={capabilities.diagram !== false}
+                    canReset={capabilities.reset !== false}
+                    onOpenDiagram={openDiagram}
+                    onQuickSelectTable={addTab}
+                    onRequestReset={() => setConfirmState({type: "reset"})}
+                />
 
                 <Box
                     component="main"
@@ -201,8 +222,15 @@ export const PlaygroundWorkspace = ({id}) => {
                                 flexShrink: 0
                             }}
                         >
-                            <Tooltip title="Danh sách bảng">
-                                <IconButton size="small" onClick={toggleSidebar}>
+                            <Tooltip title={isSidebarOpen ? "Ẩn danh sách bảng" : "Hiện danh sách bảng"}>
+                                <IconButton
+                                    size="small"
+                                    onClick={toggleSidebar}
+                                    sx={{
+                                        color: isSidebarOpen ? "primary.main" : "text.secondary",
+                                        transition: "color 0.16s ease, background-color 0.16s ease"
+                                    }}
+                                >
                                     <ViewSidebarOutlined sx={{fontSize: 18}} />
                                 </IconButton>
                             </Tooltip>
@@ -211,10 +239,12 @@ export const PlaygroundWorkspace = ({id}) => {
                         {tabs.map((_, idx) => {
                             const isSelected = !showDiagram && activeTab === idx;
                             const canClose = tabs.length > 1;
+                            const isClosing = closingTabIdx === idx;
                             return (
                                 <Stack
                                     key={idx}
                                     direction="row"
+                                    className={`pg-tab-item${isClosing ? " pg-tab-closing" : ""}`}
                                     sx={{
                                         alignItems: "center",
                                         height: "100%",
@@ -222,7 +252,6 @@ export const PlaygroundWorkspace = ({id}) => {
                                         borderColor: "divider",
                                         backgroundColor: isSelected ? "var(--pg-tint)" : "transparent",
                                         boxShadow: isSelected ? "inset 0 -2px 0 var(--pg-primary)" : "none",
-                                        transition: "background-color 0.14s ease",
                                         flexShrink: 0,
                                         "&:hover": {
                                             backgroundColor: isSelected ? "var(--pg-tint)" : "action.hover"
@@ -269,7 +298,20 @@ export const PlaygroundWorkspace = ({id}) => {
                             );
                         })}
 
-                        {diagram && (
+                        <Collapse
+                            orientation="horizontal"
+                            in={Boolean(diagram)}
+                            timeout={180}
+                            unmountOnExit
+                            sx={{
+                                height: "100%",
+                                flexShrink: 0,
+                                "& .MuiCollapse-wrapper, & .MuiCollapse-wrapperInner": {
+                                    height: "100%",
+                                    display: "flex"
+                                }
+                            }}
+                        >
                             <Stack
                                 ref={diagramTabRef}
                                 direction="row"
@@ -311,7 +353,7 @@ export const PlaygroundWorkspace = ({id}) => {
                                     <span>
                                         <IconButton
                                             size="small"
-                                            disabled={Boolean(diagram.loading)}
+                                            disabled={Boolean(diagram?.loading)}
                                             onClick={closeDiagram}
                                             sx={{
                                                 mr: 0.5,
@@ -326,7 +368,7 @@ export const PlaygroundWorkspace = ({id}) => {
                                     </span>
                                 </Tooltip>
                             </Stack>
-                        )}
+                        </Collapse>
 
                         <Tooltip title="Thêm tab">
                             <IconButton size="small" onClick={() => addTab("")} sx={{mx: 0.75}}>
@@ -336,38 +378,40 @@ export const PlaygroundWorkspace = ({id}) => {
                     </Box>
 
                     {showDiagram && (
-                        diagram?.loading ? (
-                            <Stack spacing={1.5} sx={{flex: 1, alignItems: "center", justifyContent: "center"}}>
-                                <CircularProgress size={26} />
-                                <Typography variant="body2" sx={{color: "text.secondary"}}>
-                                    Đang đọc schema…
-                                </Typography>
-                            </Stack>
-                        ) : diagram?.error ? (
-                            <Alert severity="error" sx={{m: 2, borderRadius: 1.5}}>
-                                {diagram.error}
-                            </Alert>
-                        ) : (
-                            <>
-                                {(diagram.truncated || (info.tables?.length ?? 0) >= 100) && (
-                                    <Alert severity="warning" sx={{borderRadius: 0, py: 0.5, flexShrink: 0}}>
-                                        Sơ đồ hiển thị tối đa 100 bảng và 1.000 liên kết.
-                                    </Alert>
-                                )}
-                                <Suspense
-                                    fallback={(
-                                        <Stack spacing={1.5} sx={{flex: 1, alignItems: "center", justifyContent: "center"}}>
-                                            <CircularProgress size={26} />
-                                            <Typography variant="body2" sx={{color: "text.secondary"}}>
-                                                Đang tải sơ đồ…
-                                            </Typography>
-                                        </Stack>
+                        <Box className="pg-panel-enter" sx={{display: "flex", flexDirection: "column", flex: 1, minHeight: 0}}>
+                            {diagram?.loading ? (
+                                <Stack spacing={1.5} sx={{flex: 1, alignItems: "center", justifyContent: "center"}}>
+                                    <CircularProgress size={26} />
+                                    <Typography variant="body2" sx={{color: "text.secondary"}}>
+                                        Đang đọc schema…
+                                    </Typography>
+                                </Stack>
+                            ) : diagram?.error ? (
+                                <Alert severity="error" sx={{m: 2, borderRadius: 1.5}}>
+                                    {diagram.error}
+                                </Alert>
+                            ) : (
+                                <>
+                                    {(diagram.truncated || (info.tables?.length ?? 0) >= 100) && (
+                                        <Alert severity="warning" sx={{borderRadius: 0, py: 0.5, flexShrink: 0}}>
+                                            Sơ đồ hiển thị tối đa 100 bảng và 1.000 liên kết.
+                                        </Alert>
                                     )}
-                                >
-                                    <SchemaDiagram tables={info.tables || []} keys={diagram.keys || []} />
-                                </Suspense>
-                            </>
-                        )
+                                    <Suspense
+                                        fallback={(
+                                            <Stack spacing={1.5} sx={{flex: 1, alignItems: "center", justifyContent: "center"}}>
+                                                <CircularProgress size={26} />
+                                                <Typography variant="body2" sx={{color: "text.secondary"}}>
+                                                    Đang tải sơ đồ…
+                                                </Typography>
+                                            </Stack>
+                                        )}
+                                    >
+                                        <SchemaDiagram tables={info.tables || []} keys={diagram.keys || []} />
+                                    </Suspense>
+                                </>
+                            )}
+                        </Box>
                     )}
 
                     <Box
@@ -508,7 +552,7 @@ export const PlaygroundWorkspace = ({id}) => {
                     <DeleteConfirmDialog
                         open
                         onClose={() => setConfirmState(null)}
-                        onConfirm={() => removeTab(confirmState.index)}
+                        onConfirm={() => animateRemoveTab(confirmState.index)}
                         title={`Đóng Query ${confirmState.index + 1}?`}
                         description="Nội dung SQL đang viết trong tab này sẽ bị bỏ và không thể hoàn tác."
                         confirmText="Đóng tab"
