@@ -66,6 +66,13 @@ export const PROBLEM_ENDPOINTS = {
     ADMIN_TESTCASE_DETAIL: (id, testCaseId) => `${ADMIN_PROBLEMS_API_PATH}/${id}/testcases/${testCaseId}`,
 };
 
+const COMMENTS_API_PATH = "/v1/comments";
+
+export const COMMENT_ENDPOINTS = {
+    BY_PROBLEM: (problemId) => `${COMMENTS_API_PATH}/problems/${problemId}`,
+    DETAIL: (id) => `${COMMENTS_API_PATH}/${id}`
+};
+
 const SUBMISSIONS_API_PATH = "/v1/submissions";
 
 export const SUBMISSION_ENDPOINTS = {

@@ -10,7 +10,7 @@ import {lazyNamed} from "@utils/routing/lazyNamed.js";
 
 const DeleteConfirmDialog = lazyNamed(() => import("@ui/modal/DeleteConfirmDialog.jsx"), "DeleteConfirmDialog");
 
-export const ProblemDetailPage = () => {
+export const ProblemDetailPage = ({showComments = false}) => {
     const [isConsoleExpanded, setIsConsoleExpanded] = useState(false);
     const [consoleTab, setConsoleTab] = useState(0);
     const {
@@ -114,6 +114,7 @@ export const ProblemDetailPage = () => {
                 <Grid size={{xs: 12, lg: 6}} sx={{display: "flex", flexDirection: "column", minHeight: 0, height: {xs: "auto", lg: "100%"}}}>
                     <ProblemPracticeWorkspaceLeftPanel
                         problem={problem}
+                        showComments={showComments}
                         submissions={submissions}
                         isSubmissionsLoading={isSubmissionsLoading}
                         canViewInternalDetails={canViewInternalDetails}
