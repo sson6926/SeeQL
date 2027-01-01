@@ -29,7 +29,7 @@ from features.datasets.service import DatasetService
 from features.engines.registry import EngineRegistry
 from features.engines.schemas import EngineSpec
 from features.engines.settings_store import EngineSettingsStore
-from features.quota.schemas import UserQuotaResponse
+from features.quota.schemas import UserQuotaResponse, UserUsageSummaryResponse
 from features.quota.service import QuotaService
 from features.sessions.activity import SessionActivityService
 from features.sessions.history import BestEffortSessionHistory
@@ -94,6 +94,50 @@ class SessionService:
             raise ServiceUnavailableError("Dịch vụ hạn mức chưa sẵn sàng.")
         active = await self.repo.get_current(key)
         return await self.quota_service.get_user_quota(user, active_session=active)
+
+    async def get_user_usage(self, key: str, user: dict, *, months: int = 6) -> UserUsageSummaryResponse:
+        if self.quota_service is None:
+            raise ServiceUnavailableError("Dịch vụ hạn mức chưa sẵn sàng.")
+        active = await self.repo.get_current(key)
+        active_qcount = await self.repo.get_query_count(active["id"]) if active else 0
+        agg_fn = self.history.get_user_usage_aggregates if self.history is not None else None
+        return await self.quota_service.get_user_usage_summary(
+            user,
+            history_aggregates_fn=agg_fn,
+            active_session=active,
+            active_query_count=active_qcount,
+            months=months,
+        )
+
+    async def list_user_history(
+        self,
+        key: str,
+        user: dict,
+        *,
+        page: int = 1,
+        size: int = 10,
+        engine: str | None = None,
+        status: str | None = None,
+    ) -> dict:
+        if self.history is None:
+            return {"items": [], "total": 0, "page": page, "size": size}
+        uid = int(user["id"])
+        result = await self.history.list_paginated(
+            page=page,
+            size=size,
+            user_id=uid,
+            engine=engine,
+            status=status,
+        )
+        active = await self.repo.get_current(key)
+        if active and result["items"]:
+            active_sid = active["id"]
+            for row in result["items"]:
+                if row["id"] == active_sid and row["status"] == "READY":
+                    live_q = await self.repo.get_query_count(active_sid)
+                    row["queryCount"] = int(row.get("queryCount") or 0) + live_q
+                    break
+        return result
 
     async def list_user_sessions(self, key: str) -> dict:
         item = await self.repo.get_current(key)

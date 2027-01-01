@@ -41,6 +41,31 @@ def period_and_reset_for(ts: float, tz_name: str = DEFAULT_QUOTA_TIMEZONE) -> tu
     return period_ym, format_iso(next_month)
 
 
+def recent_periods_for(
+    ts: float,
+    count: int = 6,
+    tz_name: str = DEFAULT_QUOTA_TIMEZONE,
+) -> tuple[list[str], float]:
+    """Return chronological list of the last `count` YYYY-MM periods and the oldest period's start unix ts."""
+    tz = _resolve_tz(tz_name)
+    local_dt = datetime.fromtimestamp(ts, tz=tz)
+    safe_count = max(1, min(12, int(count)))
+    year = local_dt.year
+    month = local_dt.month
+    periods: list[str] = []
+    for _ in range(safe_count):
+        periods.append(f"{year:04d}-{month:02d}")
+        if month == 1:
+            year -= 1
+            month = 12
+        else:
+            month -= 1
+    periods.reverse()
+    first_year, first_month = map(int, periods[0].split("-"))
+    oldest_start = datetime(first_year, first_month, 1, 0, 0, 0, tzinfo=tz).timestamp()
+    return periods, oldest_start
+
+
 def compute_entitled_sec(
     ready_at: float | None,
     end_at: float,
@@ -136,6 +161,10 @@ class QuotaRepository(Protocol):
 
     async def get_user_monthly(self, user_id: int, period_ym: str) -> dict[str, Any]: ...
 
+    async def list_user_monthly_periods(
+        self, user_id: int, periods: list[str]
+    ) -> dict[str, dict[str, Any]]: ...
+
     async def list_unsettled_for_user(self, user_id: int) -> list[dict[str, Any]]: ...
 
     async def list_unsettled_ended(self, *, limit: int = 100) -> list[dict[str, Any]]: ...
@@ -174,6 +203,17 @@ class MemoryQuotaRepository:
         if row is None:
             return {"usedSec": 0, "bonusSec": 0, "overrideLimitSec": None}
         return dict(row)
+
+    async def list_user_monthly_periods(
+        self, user_id: int, periods: list[str]
+    ) -> dict[str, dict[str, Any]]:
+        uid = int(user_id)
+        result: dict[str, dict[str, Any]] = {}
+        for period_ym in periods:
+            row = self._monthly.get((uid, period_ym))
+            if row is not None:
+                result[period_ym] = dict(row)
+        return result
 
     async def set_user_monthly_for_test(
         self,
@@ -361,6 +401,36 @@ class MySQLQuotaRepository:
             ),
         }
 
+    def _list_user_monthly_periods_sync(
+        self, user_id: int, periods: list[str]
+    ) -> dict[str, dict[str, Any]]:
+        if not periods:
+            return {}
+        placeholders = ", ".join(["%s"] * len(periods))
+        with self.pool.connection() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    f"""
+                    SELECT period_ym, used_sec, bonus_sec, override_limit_sec
+                    FROM playground_user_quota_monthly
+                    WHERE user_id = %s AND period_ym IN ({placeholders})
+                    """,
+                    [int(user_id), *periods],
+                )
+                rows = cur.fetchall()
+        result: dict[str, dict[str, Any]] = {}
+        for row in rows:
+            result[str(row["period_ym"])] = {
+                "usedSec": int(row["used_sec"] or 0),
+                "bonusSec": int(row["bonus_sec"] or 0),
+                "overrideLimitSec": (
+                    int(row["override_limit_sec"])
+                    if row.get("override_limit_sec") is not None
+                    else None
+                ),
+            }
+        return result
+
     def _list_unsettled_for_user_sync(self, user_id: int) -> list[dict[str, Any]]:
         with self.pool.connection() as conn:
             with conn.cursor() as cur:
@@ -497,6 +567,11 @@ class MySQLQuotaRepository:
 
     async def get_user_monthly(self, user_id: int, period_ym: str) -> dict[str, Any]:
         return await asyncio.to_thread(self._get_user_monthly_sync, user_id, period_ym)
+
+    async def list_user_monthly_periods(
+        self, user_id: int, periods: list[str]
+    ) -> dict[str, dict[str, Any]]:
+        return await asyncio.to_thread(self._list_user_monthly_periods_sync, user_id, periods)
 
     async def list_unsettled_for_user(self, user_id: int) -> list[dict[str, Any]]:
         return await asyncio.to_thread(self._list_unsettled_for_user_sync, user_id)

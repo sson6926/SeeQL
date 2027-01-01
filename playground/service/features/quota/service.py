@@ -13,8 +13,17 @@ from features.quota.repository import (
     QuotaRepository,
     compute_entitled_sec,
     period_and_reset_for,
+    recent_periods_for,
 )
-from features.quota.schemas import QuotaPolicyState, QuotaPolicyUpdateRequest, UserQuotaResponse
+from features.quota.schemas import (
+    EngineUsageItem,
+    QuotaPolicyState,
+    QuotaPolicyUpdateRequest,
+    UsagePeriodSummary,
+    UsageTotals,
+    UserQuotaResponse,
+    UserUsageSummaryResponse,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -166,6 +175,229 @@ class QuotaService:
             idleTimeoutSec=policy.idleTimeoutSec,
             disconnectGraceSec=policy.disconnectGraceSec,
             degraded=degraded,
+        )
+
+    async def get_user_usage_summary(
+        self,
+        user: dict,
+        *,
+        history_aggregates_fn: Callable[..., Awaitable[dict[str, Any]]] | None = None,
+        active_session: dict | None = None,
+        active_query_count: int = 0,
+        months: int = 6,
+        now: float | None = None,
+    ) -> UserUsageSummaryResponse:
+        """Read-only usage overview combining monthly quota, 6-month trend, and engine breakdown."""
+        ts = time.time() if now is None else now
+        uid = int(user["id"])
+
+        quota = await self.get_user_quota(user, active_session=active_session, now=ts)
+        policy = await self.get_policy_best_effort()
+        periods, oldest_start_ts = recent_periods_for(ts, count=months, tz_name=policy.timezone)
+        current_period = quota.periodYm
+
+        try:
+            monthly_rows = await self.repo.list_user_monthly_periods(uid, periods)
+        except Exception as exc:
+            logger.warning("Failed to list monthly periods for user=%s: %s", uid, exc)
+            monthly_rows = {}
+
+        if history_aggregates_fn is not None:
+            agg = await history_aggregates_fn(
+                uid,
+                period_ym=current_period,
+                recent_periods=periods,
+                oldest_start_ts=oldest_start_ts,
+            )
+        else:
+            agg = {
+                "allTime": {"sessionCount": 0, "queryCount": 0, "billedSec": 0},
+                "settledByPeriod": {},
+                "engineAllTime": {},
+                "settledEngineCurrent": {},
+                "unsettledRecent": [],
+            }
+
+        all_time_sessions = int(agg["allTime"].get("sessionCount") or 0)
+        all_time_queries = int(agg["allTime"].get("queryCount") or 0)
+        all_time_billed = int(agg["allTime"].get("billedSec") or 0)
+
+        period_stats: dict[str, dict[str, int]] = {}
+        for p in periods:
+            settled = agg["settledByPeriod"].get(p) or {}
+            monthly = monthly_rows.get(p) or {}
+            override_limit = monthly.get("overrideLimitSec")
+            p_limit = (
+                int(override_limit)
+                if override_limit is not None and override_limit >= 0
+                else policy.defaultMonthlyLimitSec
+            )
+            period_stats[p] = {
+                "sessionCount": int(settled.get("sessionCount") or 0),
+                "queryCount": int(settled.get("queryCount") or 0),
+                "billedSec": max(int(monthly.get("usedSec") or 0), int(settled.get("billedSec") or 0)),
+                "limitSec": p_limit,
+                "bonusSec": int(monthly.get("bonusSec") or 0),
+            }
+
+        engine_all: dict[str, dict[str, int]] = {
+            eng: {
+                "sessionCount": int(v.get("sessionCount") or 0),
+                "queryCount": int(v.get("queryCount") or 0),
+                "billedSec": int(v.get("billedSec") or 0),
+            }
+            for eng, v in agg["engineAllTime"].items()
+        }
+        engine_current: dict[str, dict[str, int]] = {
+            eng: {
+                "sessionCount": int(v.get("sessionCount") or 0),
+                "queryCount": int(v.get("queryCount") or 0),
+                "billedSec": int(v.get("billedSec") or 0),
+            }
+            for eng, v in agg["settledEngineCurrent"].items()
+        }
+
+        active_sid = active_session.get("id") if active_session else None
+        seen_unsettled_sids: set[str] = set()
+        extra_active_q = max(0, int(active_query_count))
+
+        for row in agg["unsettledRecent"]:
+            sid = row["id"]
+            seen_unsettled_sids.add(sid)
+            eng = row["engineId"]
+            ready_at = row.get("readyAt")
+            anchor_ts = ready_at if ready_at is not None else row.get("createdAt")
+            if anchor_ts is None:
+                continue
+            row_period, _ = period_and_reset_for(anchor_ts, policy.timezone)
+            is_active = bool(active_sid and sid == active_sid and active_session)
+
+            if ready_at is not None:
+                if is_active:
+                    expires_at = to_unix(active_session.get("expiresAt")) or row.get("expiresAt")
+                    sec = compute_entitled_sec(ready_at, ts, expires_at)
+                else:
+                    expires_at = row.get("expiresAt")
+                    end_at = row.get("endedAt") or expires_at or ts
+                    sec = compute_entitled_sec(ready_at, end_at, expires_at)
+            else:
+                sec = 0
+
+            row_q = int(row.get("queryCount") or 0) + (extra_active_q if is_active else 0)
+
+            all_time_billed += sec
+            if is_active:
+                all_time_queries += extra_active_q
+
+            e_all = engine_all.setdefault(eng, {"sessionCount": 0, "queryCount": 0, "billedSec": 0})
+            e_all["billedSec"] += sec
+            if is_active:
+                e_all["queryCount"] += extra_active_q
+
+            if row_period in period_stats:
+                period_stats[row_period]["sessionCount"] += 1
+                period_stats[row_period]["queryCount"] += row_q
+                period_stats[row_period]["billedSec"] += sec
+
+            if row_period == current_period:
+                e_cur = engine_current.setdefault(
+                    eng, {"sessionCount": 0, "queryCount": 0, "billedSec": 0}
+                )
+                e_cur["sessionCount"] += 1
+                e_cur["queryCount"] += row_q
+                e_cur["billedSec"] += sec
+
+        if active_session and active_sid and active_sid not in seen_unsettled_sids:
+            ready_at = to_unix(active_session.get("readyAt"))
+            created_at = to_unix(active_session.get("createdAt"))
+            anchor_ts = ready_at if ready_at is not None else created_at
+            eng = str(active_session.get("engine") or self.registry.default_engine)
+            if anchor_ts is not None:
+                row_period, _ = period_and_reset_for(anchor_ts, policy.timezone)
+                expires_at = to_unix(active_session.get("expiresAt"))
+                sec = compute_entitled_sec(ready_at, ts, expires_at) if ready_at is not None else 0
+
+                all_time_sessions += 1
+                all_time_queries += extra_active_q
+                all_time_billed += sec
+
+                e_all = engine_all.setdefault(eng, {"sessionCount": 0, "queryCount": 0, "billedSec": 0})
+                e_all["sessionCount"] += 1
+                e_all["queryCount"] += extra_active_q
+                e_all["billedSec"] += sec
+
+                if row_period in period_stats:
+                    period_stats[row_period]["sessionCount"] += 1
+                    period_stats[row_period]["queryCount"] += extra_active_q
+                    period_stats[row_period]["billedSec"] += sec
+
+                if row_period == current_period:
+                    e_cur = engine_current.setdefault(
+                        eng, {"sessionCount": 0, "queryCount": 0, "billedSec": 0}
+                    )
+                    e_cur["sessionCount"] += 1
+                    e_cur["queryCount"] += extra_active_q
+                    e_cur["billedSec"] += sec
+
+        if current_period in period_stats:
+            period_stats[current_period]["billedSec"] = max(
+                period_stats[current_period]["billedSec"], quota.usedSec
+            )
+
+        cur_raw = period_stats.get(
+            current_period,
+            {"sessionCount": 0, "queryCount": 0, "billedSec": quota.usedSec},
+        )
+        cur_sessions = cur_raw["sessionCount"]
+        cur_billed = quota.usedSec
+        cur_avg = cur_billed // cur_sessions if cur_sessions > 0 else 0
+
+        all_time_billed = max(all_time_billed, cur_billed)
+        all_avg = all_time_billed // all_time_sessions if all_time_sessions > 0 else 0
+
+        monthly_trend = [
+            UsagePeriodSummary(
+                periodYm=p,
+                sessionCount=period_stats[p]["sessionCount"],
+                queryCount=period_stats[p]["queryCount"],
+                billedSec=period_stats[p]["billedSec"],
+                limitSec=period_stats[p]["limitSec"],
+                bonusSec=period_stats[p]["bonusSec"],
+            )
+            for p in periods
+        ]
+
+        def _sorted_engines(data: dict[str, dict[str, int]]) -> list[EngineUsageItem]:
+            items = [
+                EngineUsageItem(
+                    engineId=eng,
+                    sessionCount=v["sessionCount"],
+                    queryCount=v["queryCount"],
+                    billedSec=v["billedSec"],
+                )
+                for eng, v in data.items()
+                if v["sessionCount"] > 0 or v["billedSec"] > 0
+            ]
+            items.sort(key=lambda item: (item.billedSec, item.sessionCount, item.engineId), reverse=True)
+            return items
+
+        return UserUsageSummaryResponse(
+            quota=quota,
+            currentMonth=UsageTotals(
+                sessionCount=cur_sessions,
+                queryCount=cur_raw["queryCount"],
+                billedSec=cur_billed,
+                avgSessionSec=cur_avg,
+            ),
+            allTime=UsageTotals(
+                sessionCount=all_time_sessions,
+                queryCount=all_time_queries,
+                billedSec=all_time_billed,
+                avgSessionSec=all_avg,
+            ),
+            monthlyTrend=monthly_trend,
+            engineBreakdown=_sorted_engines(engine_current),
+            allTimeEngineBreakdown=_sorted_engines(engine_all),
         )
 
     async def settle_session(

@@ -95,6 +95,14 @@ class SessionRepository:
         except Exception:
             pass
 
+    async def get_query_count(self, sid: str) -> int:
+        key = f"{REDIS_PREFIX}qcount:{sid}"
+        try:
+            raw = await self.redis.get(key)
+            return int(raw) if raw else 0
+        except Exception:
+            return 0
+
     async def pop_query_count(self, sid: str) -> int:
         key = f"{REDIS_PREFIX}qcount:{sid}"
         try:

@@ -518,6 +518,88 @@ def test_per_user_concurrency_and_http_quota_endpoints():
         assert audit_res.json()["items"][0]["details"]["after"]["enforcementMode"] == "hard"
 
 
+def test_user_usage_summary_and_scoped_history():
+    ctx, _ = _build_stack()
+    app = create_app(ctx=ctx)
+
+    async def seed():
+        now = time.time()
+        student = {"id": 2, "name": "Student", "roles": ["USER"]}
+        admin = {"id": 1, "name": "Admin", "roles": ["ADMIN"]}
+        student_key = ctx.session_repo.user_key(2)
+        admin_key = ctx.session_repo.user_key(1)
+
+        # Create + provision + settle a completed SQLite session for user 2
+        s1, init_sql1 = await ctx.session_service.create_session(
+            CreateSessionRequest(name="Shop Practice", dataset="shop", engine="sqlite"),
+            student_key,
+            student,
+        )
+        await ctx.session_service.provision(student_key, s1, init_sql1)
+        sid1 = s1["id"]
+        ctx.session_history.repo._items[sid1]["ready_at"] = now - 1800
+        await ctx.session_repo.increment_query_count(sid1)
+        await ctx.session_repo.increment_query_count(sid1)
+        await ctx.session_service.remove_session(student_key, sid1, user_id=2)
+
+        # Create another user's session (admin, id=1) to verify strict user isolation
+        a1, init_sqla = await ctx.session_service.create_session(
+            CreateSessionRequest(name="Admin Secret Lab", dataset="shop", engine="sqlite"),
+            admin_key,
+            admin,
+        )
+        await ctx.session_service.provision(admin_key, a1, init_sqla)
+
+        # Create an active session for user 2 with live query count
+        s2, init_sql2 = await ctx.session_service.create_session(
+            CreateSessionRequest(name="Active Lab", dataset="shop", engine="sqlite"),
+            student_key,
+            student,
+        )
+        await ctx.session_service.provision(student_key, s2, init_sql2)
+        sid2 = s2["id"]
+        ctx.session_history.repo._items[sid2]["ready_at"] = now - 600
+        await ctx.session_repo.increment_query_count(sid2)
+        await ctx.session_repo.increment_query_count(sid2)
+        await ctx.session_repo.increment_query_count(sid2)
+
+    asyncio.run(seed())
+
+    with TestClient(app) as client:
+        user_headers = {"Authorization": "Bearer user-token"}
+
+        usage_res = client.get("/usage?months=6", headers=user_headers)
+        assert usage_res.status_code == 200, usage_res.text
+        usage = usage_res.json()
+        assert len(usage["monthlyTrend"]) == 6
+        assert usage["currentMonth"]["sessionCount"] == 2, usage["currentMonth"]
+        assert usage["currentMonth"]["queryCount"] == 5, usage["currentMonth"]
+        assert usage["currentMonth"]["billedSec"] >= 2390, usage["currentMonth"]
+        assert usage["currentMonth"]["billedSec"] == usage["quota"]["usedSec"]
+        assert usage["allTime"]["sessionCount"] == 2
+        assert usage["allTime"]["queryCount"] == 5
+        assert len(usage["engineBreakdown"]) == 1
+        assert usage["engineBreakdown"][0]["engineId"] == "sqlite"
+        assert usage["engineBreakdown"][0]["sessionCount"] == 2
+        assert usage["engineBreakdown"][0]["queryCount"] == 5
+
+        hist_res = client.get("/usage/history?page=1&size=10", headers=user_headers)
+        assert hist_res.status_code == 200, hist_res.text
+        hist = hist_res.json()
+        assert hist["total"] == 2, hist
+        names = {item["sessionName"] for item in hist["items"]}
+        assert names == {"Shop Practice", "Active Lab"}, names
+        assert "Admin Secret Lab" not in names
+        active_row = next(item for item in hist["items"] if item["sessionName"] == "Active Lab")
+        assert active_row["status"] == "READY"
+        assert active_row["queryCount"] == 3
+
+        ended_only = client.get("/usage/history?status=ENDED", headers=user_headers).json()
+        assert ended_only["total"] == 1
+        assert ended_only["items"][0]["sessionName"] == "Shop Practice"
+        assert ended_only["items"][0]["queryCount"] == 2
+
+
 if __name__ == "__main__":
     test_period_reset_and_entitled_duration_math()
     test_hard_mode_ttl_cap_block_and_exempt_roles()
@@ -525,4 +607,5 @@ if __name__ == "__main__":
     test_idempotent_settlement_on_demand_expiry_and_recovery()
     test_activity_hash_isolation_ttl_restart_and_auto_stop()
     test_per_user_concurrency_and_http_quota_endpoints()
+    test_user_usage_summary_and_scoped_history()
     print("All playground quota unit tests passed!")

@@ -162,3 +162,35 @@ class UserQuotaResponse(BaseModel):
     idleTimeoutSec: int
     disconnectGraceSec: int
     degraded: bool = False
+
+
+class UsageTotals(BaseModel):
+    sessionCount: int = 0
+    queryCount: int = 0
+    billedSec: int = 0
+    avgSessionSec: int = 0
+
+
+class UsagePeriodSummary(BaseModel):
+    periodYm: str
+    sessionCount: int = 0
+    queryCount: int = 0
+    billedSec: int = 0
+    limitSec: int = 0
+    bonusSec: int = 0
+
+
+class EngineUsageItem(BaseModel):
+    engineId: str
+    sessionCount: int = 0
+    queryCount: int = 0
+    billedSec: int = 0
+
+
+class UserUsageSummaryResponse(BaseModel):
+    quota: UserQuotaResponse
+    currentMonth: UsageTotals
+    allTime: UsageTotals
+    monthlyTrend: list[UsagePeriodSummary]
+    engineBreakdown: list[EngineUsageItem]
+    allTimeEngineBreakdown: list[EngineUsageItem]
