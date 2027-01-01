@@ -240,6 +240,15 @@ public class AdminProblemService {
         return toDetailResponse(problem);
     }
 
+    public record PublishTarget(Long problemId, String title, String slug) {}
+
+    public PublishTarget validateReadyForPublish(Long problemId, UserPrincipal authenticatedUser) {
+        Problem problem = getActiveProblem(problemId);
+        checkProblemOwnerOrAdmin(problem, authenticatedUser);
+        validateJudgingStructureForPublish(problem);
+        return new PublishTarget(problem.getId(), problem.getTitle(), problem.getSlug());
+    }
+
     @Transactional
     public AdminProblemDetailResponse publishProblem(Long problemId, UserPrincipal authenticatedUser) {
         Problem problem = lockProblem(problemId);
@@ -416,7 +425,7 @@ public class AdminProblemService {
         return hasAllExpectedHashes(tests);
     }
 
-    private void prepareExpectedOutputsForPublish(Problem problem) {
+    private List<ProblemDialect> validateJudgingStructureForPublish(Problem problem) {
         if (problem.getQuestionType() != QuestionType.QUERY) {
             throw new AppException(ErrorCode.UNSUPPORTED_JUDGING_QUESTION_TYPE);
         }
@@ -440,6 +449,14 @@ public class AdminProblemService {
             if (tests.isEmpty() || tests.size() > MAX_JUDGING_TEST_CASES) {
                 throw new AppException(ErrorCode.INVALID_JUDGING_CONFIGURATION);
             }
+        }
+        return activeDialects;
+    }
+
+    private void prepareExpectedOutputsForPublish(Problem problem) {
+        List<ProblemDialect> activeDialects = validateJudgingStructureForPublish(problem);
+        for (ProblemDialect dialect : activeDialects) {
+            List<TestCase> tests = testCaseRepository.findByDialect_IdOrderByOrderIndexAscIdAsc(dialect.getId());
             if (!hasAllExpectedHashes(tests)) {
                 expectedOutputs.refresh(dialect, tests);
             }

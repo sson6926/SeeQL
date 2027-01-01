@@ -71,6 +71,7 @@ class SeeQlApplicationTests {
 
     @Autowired JdbcTemplate jdbc;
     @Autowired AdminProblemService adminProblems;
+    @Autowired ProblemPublishAsyncService problemPublishAsyncService;
     @Autowired ProblemService problems;
     @Autowired UserService users;
     @Autowired TopicService topics;
@@ -611,7 +612,7 @@ class SeeQlApplicationTests {
         jdbc.update("UPDATE test_case SET expected_hash = ? WHERE id = ?", hash, sample.getId());
 
         var mvc = org.springframework.test.web.servlet.setup.MockMvcBuilders.standaloneSetup(
-                new com.shawnix.seeql.controller.AdminProblemController(adminProblems),
+                new com.shawnix.seeql.controller.AdminProblemController(adminProblems, problemPublishAsyncService),
                 new com.shawnix.seeql.controller.ProblemController(problems)).build();
         mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
                         .get("/api/v1/admin/problems/{id}/testcases", created.getId()).param("dialect", "MYSQL"))
