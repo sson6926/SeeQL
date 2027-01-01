@@ -8,6 +8,10 @@ export const AUTH_ENDPOINTS = {
     SIGN_UP: `${AUTH_API_PATH}/register`,
     REFRESH_TOKEN: `${AUTH_API_PATH}/refresh`,
     CHANGE_PASSWORD: `${AUTH_API_PATH}/me/password`,
+    SESSIONS: `${AUTH_API_PATH}/sessions`,
+    SESSION_DETAIL: (familyId) => `${AUTH_API_PATH}/sessions/${encodeURIComponent(familyId)}`,
+    LOGOUT_OTHERS: `${AUTH_API_PATH}/logout-others`,
+    LOGOUT_ALL: `${AUTH_API_PATH}/logout-all`,
 };
 
 export const USER_ENDPOINTS = {
@@ -19,6 +23,7 @@ export const USER_ENDPOINTS = {
     AVATAR: (id) => `${USERS_API_PATH}/${id}/avatar`,
     UPDATE_ROLE: (id) => `${USERS_API_PATH}/${id}/role`,
     ME: `${USERS_API_PATH}/me`,
+    PREFERENCES: `${USERS_API_PATH}/me/preferences`,
 };
 
 export const ADMIN_STUDENT_ENDPOINTS = {
@@ -57,6 +62,7 @@ export const PROBLEM_ENDPOINTS = {
     ADMIN_DETAIL: (id) => `${ADMIN_PROBLEMS_API_PATH}/${id}`,
     ADMIN_BY_SLUG: (slug) => `${ADMIN_PROBLEMS_API_PATH}/slug/${slug}`,
     ADMIN_UPDATE: (id) => `${ADMIN_PROBLEMS_API_PATH}/${id}`,
+    ADMIN_PUBLISH: (id) => `${ADMIN_PROBLEMS_API_PATH}/${id}/publish`,
     ADMIN_DELETE: (id) => `${ADMIN_PROBLEMS_API_PATH}/${id}`,
     ADMIN_DIALECTS: (id) => `${ADMIN_PROBLEMS_API_PATH}/${id}/dialects`,
     ADMIN_SOLUTION: (id) => `${ADMIN_PROBLEMS_API_PATH}/${id}/solution`,
@@ -126,7 +132,15 @@ const NOTIFICATIONS_API_PATH = "/v1/notifications";
 
 export const NOTIFICATION_ENDPOINTS = {
     LIST: `${NOTIFICATIONS_API_PATH}`,
+    UNREAD_COUNT: `${NOTIFICATIONS_API_PATH}/unread-count`,
+    DETAIL: (id) => `${NOTIFICATIONS_API_PATH}/${id}`,
     MARK_READ: (id) => `${NOTIFICATIONS_API_PATH}/${id}/read`,
+    MARK_UNREAD: (id) => `${NOTIFICATIONS_API_PATH}/${id}/unread`,
+    READ_ALL: `${NOTIFICATIONS_API_PATH}/read-all`,
+    BULK_READ: `${NOTIFICATIONS_API_PATH}/bulk-read`,
+    DELETE: (id) => `${NOTIFICATIONS_API_PATH}/${id}`,
+    BULK_DELETE: `${NOTIFICATIONS_API_PATH}/bulk-delete`,
+    ADMIN_SEND: "/v1/admin/notifications/send"
 };
 
 const DASHBOARD_API_PATH = "/v1/dashboard";

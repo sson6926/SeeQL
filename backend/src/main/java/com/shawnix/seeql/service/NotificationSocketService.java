@@ -2,14 +2,13 @@ package com.shawnix.seeql.service;
 
 import com.corundumstudio.socketio.SocketIOServer;
 import com.shawnix.seeql.dto.response.notification.NotificationResponse;
-import com.shawnix.seeql.entity.Notification;
 import com.shawnix.seeql.security.JwtService;
 import io.jsonwebtoken.Claims;
+import jakarta.annotation.PostConstruct;
+import jakarta.annotation.PreDestroy;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
-import jakarta.annotation.PostConstruct;
-import jakarta.annotation.PreDestroy;
 @Component
 @RequiredArgsConstructor
 public class NotificationSocketService {
@@ -40,9 +39,12 @@ public class NotificationSocketService {
         server.start();
     }
 
-    public void emit(Notification notification) {
-        server.getRoomOperations(userRoom(notification.getUser().getId()))
-                .sendEvent("notification", NotificationResponse.from(notification));
+    public void emit(Long userId, NotificationResponse payload) {
+        if (userId == null || payload == null) {
+            return;
+        }
+        server.getRoomOperations(userRoom(userId))
+                .sendEvent("notification", payload);
     }
 
     private String userRoom(Long userId) {

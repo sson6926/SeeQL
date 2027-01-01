@@ -5,7 +5,7 @@ import {useDialog} from "@hooks/useDialog.js";
 import {useAppSnackbar} from "@hooks/useAppSnackbar.js";
 import {useDocumentTitle} from "@hooks/useDocumentTitle.js";
 import {useLoadingBackdrop} from "@stores/useLoadingBackdropStore.js";
-import {deleteProblem, getProblemDetail} from "@services/problemService.js";
+import {deleteProblem, getProblemDetail, publishProblem} from "@services/problemService.js";
 import {getSubmissions} from "@services/submissionService.js";
 import {
     getDifficultyTagProps,
@@ -50,7 +50,7 @@ export const useProblemDetail = () => {
     const navigate = useNavigate();
     const location = useLocation();
     const queryClient = useQueryClient();
-    const {showSuccess, showError} = useAppSnackbar();
+    const {showSuccess, showError, showInfo} = useAppSnackbar();
     const {showLoadingBackdrop, hideLoadingBackdrop} = useLoadingBackdrop();
     const deleteDialog = useDialog();
 
@@ -132,6 +132,29 @@ export const useProblemDetail = () => {
         }
     });
 
+    const publishMutation = useMutation({
+        mutationFn: publishProblem,
+        onSuccess: (res) => {
+            const alreadyInProgress = Boolean(res?.data?.alreadyInProgress);
+            showInfo(
+                alreadyInProgress
+                    ? "Bài tập đang được kiểm thử và xuất bản ở nền. Bạn sẽ nhận thông báo khi hoàn tất."
+                    : "Đã gửi yêu cầu xuất bản. Hệ thống đang kiểm thử và sinh hash ở nền — bạn sẽ nhận thông báo khi hoàn tất."
+            );
+            const refresh = () => {
+                queryClient.invalidateQueries({queryKey: ["notifications"]});
+                queryClient.invalidateQueries({queryKey: ["problems"]});
+                queryClient.invalidateQueries({queryKey: ["problem", problemIdentifier]});
+            };
+            refresh();
+            setTimeout(refresh, 3500);
+            setTimeout(refresh, 9000);
+        },
+        onError: (err) => {
+            showError(err?.response?.data?.message || "Không thể gửi yêu cầu xuất bản bài tập. Vui lòng kiểm tra lại cấu hình chấm!");
+        }
+    });
+
     const statusProps = useMemo(() => getStatusTagProps(problem?.status || PROBLEM_STATUS.DRAFT), [problem?.status]);
     const diffProps = useMemo(() => getDifficultyTagProps(problem?.difficulty), [problem?.difficulty]);
     const editUrl = useMemo(() => (problem ? getProblemEditUrl(problem, location.pathname) : ""), [location.pathname, problem]);
@@ -150,6 +173,15 @@ export const useProblemDetail = () => {
         deleteMutation.mutate(problem.id);
     }, [canDelete, deleteMutation, problem, showError]);
 
+    const handlePublish = useCallback(() => {
+        if (!problem?.id || publishMutation.isPending) return;
+        if (!canEdit) {
+            showError("Bạn không có quyền xuất bản bài tập này!");
+            return;
+        }
+        publishMutation.mutate(problem.id);
+    }, [canEdit, problem, publishMutation, showError]);
+
     const sampleTestCases = useMemo(() => {
         return formatSampleTestCases(problem, editor.dialect);
     }, [problem, editor.dialect]);
@@ -164,6 +196,7 @@ export const useProblemDetail = () => {
             isLoading,
             isSubmissionsLoading,
             isDeleting: deleteMutation.isPending,
+            isPublishing: publishMutation.isPending,
             statusProps,
             diffProps,
             editUrl,
@@ -195,7 +228,8 @@ export const useProblemDetail = () => {
         },
         actions: {
             handleBack,
-            handleDelete
+            handleDelete,
+            handlePublish
         }
     };
 };

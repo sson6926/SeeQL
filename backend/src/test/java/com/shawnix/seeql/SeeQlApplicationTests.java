@@ -71,6 +71,7 @@ class SeeQlApplicationTests {
 
     @Autowired JdbcTemplate jdbc;
     @Autowired AdminProblemService adminProblems;
+    @Autowired ProblemPublishAsyncService problemPublishAsyncService;
     @Autowired ProblemService problems;
     @Autowired UserService users;
     @Autowired TopicService topics;
@@ -465,7 +466,10 @@ class SeeQlApplicationTests {
         request.setDifficulty(Difficulty.EASY);
         request.setStatus(QuestionStatus.PUBLISHED);
         request.setTimeLimit(1000L);
-        var created = adminProblems.createProblem(request, creatorId);
+        assertError(() -> adminProblems.createProblem(request, creatorId), ErrorCode.PROBLEM_CREATE_MUST_BE_DRAFT);
+
+        request.setStatus(QuestionStatus.DRAFT);
+        var created = createAndPublish(request);
         assertThat(created.getContent()).isEqualTo("Initial content");
         assertThat(created.getAuthor().getId()).isEqualTo(creatorId);
         var update = new UpdateProblemRequest();
@@ -484,8 +488,7 @@ class SeeQlApplicationTests {
 
     @Test
     void suppliedSlugsNormalizeVietnameseAndRemainStableAfterRename() {
-        var created = adminProblems.createProblem(
-                published(problemRequest("Counting orders", "Đếm Đơn Hàng & Nhân Viên!")), creatorId);
+        var created = createAndPublish(problemRequest("Counting orders", "Đếm Đơn Hàng & Nhân Viên!"));
         assertThat(created.getSlug()).isEqualTo("dem-don-hang-nhan-vien");
         var update = new UpdateProblemRequest();
         update.setTitle("A different title");
@@ -520,7 +523,7 @@ class SeeQlApplicationTests {
 
     @Test
     void slugEndpointReturnsTheProblemAnd404AfterDeletion() throws Exception {
-        var created = adminProblems.createProblem(published(problemRequest("HTTP slug", "lookup-me")), creatorId);
+        var created = createAndPublish(problemRequest("HTTP slug", "lookup-me"));
         var mvc = org.springframework.test.web.servlet.setup.MockMvcBuilders
                 .standaloneSetup(new com.shawnix.seeql.controller.ProblemController(problems))
                 .setControllerAdvice(new com.shawnix.seeql.exception.GlobalExceptionHandler()).build();
@@ -542,23 +545,24 @@ class SeeQlApplicationTests {
         assertError(() -> problems.getProblemBySlug(draft.getSlug()), ErrorCode.PROBLEM_NOT_FOUND);
 
         var archived = problemRequest("Archived only", "archived-only-probe");
-        archived.setStatus(QuestionStatus.ARCHIVED);
         var hidden = adminProblems.createProblem(archived, creatorId);
+        var archiveUpdate = new UpdateProblemRequest();
+        archiveUpdate.setStatus(QuestionStatus.ARCHIVED);
+        adminProblems.updateProblem(hidden.getId(), archiveUpdate);
         assertError(() -> problems.getProblemById(hidden.getId()), ErrorCode.PROBLEM_NOT_FOUND);
         assertError(() -> problems.getProblemBySlug(hidden.getSlug()), ErrorCode.PROBLEM_NOT_FOUND);
 
         var published = problemRequest("Published only", "published-only-probe");
-        published.setStatus(QuestionStatus.PUBLISHED);
-        var visible = adminProblems.createProblem(published, creatorId);
+        var visible = createAndPublish(published);
         assertThat(problems.getProblemById(visible.getId()).getSlug()).isEqualTo(visible.getSlug());
         assertThat(problems.getProblemBySlug(visible.getSlug()).getId()).isEqualTo(visible.getId());
     }
 
     @Test
     void privateProblemsAreHiddenFromPublicEndpointsAndSubmissions() {
-        var request = published(problemRequest("Private problem", "private-probe"));
+        var request = problemRequest("Private problem", "private-probe");
         request.setVisibility(ProblemVisibility.PRIVATE);
-        var created = adminProblems.createProblem(request, creatorId);
+        var created = createAndPublish(request);
 
         assertThat(created.getVisibility()).isEqualTo(ProblemVisibility.PRIVATE);
         assertThat(adminProblems.getProblemById(created.getId()).getVisibility()).isEqualTo(ProblemVisibility.PRIVATE);
@@ -577,6 +581,7 @@ class SeeQlApplicationTests {
         adminProblems.saveSchema(created.getId(), SqlDialect.MYSQL, "CREATE TABLE priv(n INT);");
         adminProblems.addTestCase(created.getId(), SqlDialect.MYSQL, AddTestCaseRequest.builder().seed("INSERT INTO priv VALUES (1)").isSample(true).build());
         adminProblems.saveSolution(created.getId(), SqlDialect.MYSQL, "SELECT n FROM priv");
+        adminProblems.publishProblem(created.getId());
         assertError(() -> submissions.create(created.getId(), SubmissionKind.SUBMIT, query(), principal(), null), ErrorCode.PROBLEM_NOT_FOUND);
 
         // Update visibility to PUBLIC
@@ -593,20 +598,21 @@ class SeeQlApplicationTests {
     @Test
     void slugDetailExposesSchemaAndOnlySampleTestCases() throws Exception {
         var request = problemRequest("Detail contract", "detail-contract");
-        request.setStatus(QuestionStatus.PUBLISHED);
         var created = adminProblems.createProblem(request, creatorId);
         adminProblems.saveSchema(created.getId(), SqlDialect.MYSQL, "CREATE TABLE detail_probe(n INT);");
+        adminProblems.saveSolution(created.getId(), SqlDialect.MYSQL, "SELECT n FROM detail_probe;");
         var sample = adminProblems.addTestCase(created.getId(), SqlDialect.MYSQL,
                 AddTestCaseRequest.builder().seed("INSERT INTO detail_probe VALUES (1)").isSample(true).build());
         adminProblems.addTestCase(created.getId(), SqlDialect.MYSQL,
                 AddTestCaseRequest.builder().seed("SECRET_HIDDEN_SEED_DATA").isSample(false).build());
+        adminProblems.publishProblem(created.getId());
 
         assertThat(sample.getExpectedHash()).isNull();
         String hash = "a".repeat(64);
         jdbc.update("UPDATE test_case SET expected_hash = ? WHERE id = ?", hash, sample.getId());
 
         var mvc = org.springframework.test.web.servlet.setup.MockMvcBuilders.standaloneSetup(
-                new com.shawnix.seeql.controller.AdminProblemController(adminProblems),
+                new com.shawnix.seeql.controller.AdminProblemController(adminProblems, problemPublishAsyncService),
                 new com.shawnix.seeql.controller.ProblemController(problems)).build();
         mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
                         .get("/api/v1/admin/problems/{id}/testcases", created.getId()).param("dialect", "MYSQL"))
@@ -634,10 +640,9 @@ class SeeQlApplicationTests {
         assertThat(problems.searchProblems(null, null, null, PageRequest.of(0, 10)).getContent())
                 .extracting("slug").contains(created.getSlug());
 
-        var noSchema = problemRequest("No schema detail", "no-schema-detail");
-        noSchema.setStatus(QuestionStatus.PUBLISHED);
-        var bare = adminProblems.createProblem(noSchema, creatorId);
-        var bareDetail = problems.getProblemBySlug(bare.getSlug());
+        var bareId = createProblem("No schema detail", QuestionStatus.PUBLISHED);
+        var bareSlug = problemRepository.findById(bareId).orElseThrow().getSlug();
+        var bareDetail = problems.getProblemBySlug(bareSlug);
         assertThat(bareDetail.getSchema()).isNull();
         assertThat(bareDetail.getSampleTestCases()).isEmpty();
     }
@@ -703,6 +708,7 @@ class SeeQlApplicationTests {
     void runSnapshotsOnlySampleTestsAndRequiresCases() {
         Long problem = judgeProblem();
         adminProblems.addTestCase(problem, SqlDialect.MYSQL, AddTestCaseRequest.builder().seed("select 1").isSample(false).build());
+        adminProblems.publishProblem(problem);
         Long id = submissions.create(problem, SubmissionKind.RUN, query(), principal(), null).id();
         String payload = jdbc.queryForObject("select judge_job_payload from submission where id = ?", String.class, id);
         assertThat(payload).doesNotContain("\"isSample\":false");
@@ -761,11 +767,15 @@ class SeeQlApplicationTests {
         return request;
     }
 
-    // Fixture helper: problemRequest defaults to DRAFT (drafts are hidden from the
-    // public read endpoints), so tests about the public contract opt in via this.
-    private CreateProblemRequest published(CreateProblemRequest request) {
-        request.setStatus(QuestionStatus.PUBLISHED);
-        return request;
+    // Fixture helper: creates a draft problem, attaches minimal judging config, and publishes it.
+    private com.shawnix.seeql.dto.response.problem.admin.AdminProblemDetailResponse createAndPublish(CreateProblemRequest request) {
+        request.setStatus(QuestionStatus.DRAFT);
+        var created = adminProblems.createProblem(request, creatorId);
+        adminProblems.saveSchema(created.getId(), SqlDialect.MYSQL, "CREATE TABLE fixture_t(n INT);");
+        adminProblems.saveSolution(created.getId(), SqlDialect.MYSQL, "SELECT n FROM fixture_t;");
+        adminProblems.addTestCase(created.getId(), SqlDialect.MYSQL,
+                AddTestCaseRequest.builder().seed("INSERT INTO fixture_t VALUES (1);").isSample(true).build());
+        return adminProblems.publishProblem(created.getId());
     }
 
     private Long createUser(String email) {

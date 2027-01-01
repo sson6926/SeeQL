@@ -22,15 +22,21 @@ public class JwtService {
     }
 
     public String generateToken(UserPrincipal principal) {
+        return generateToken(principal, null);
+    }
+
+    public String generateToken(UserPrincipal principal, String sessionId) {
         Date now = new Date();
-        return Jwts.builder()
+        var builder = Jwts.builder()
                 .subject(principal.email())
                 .claim("userId", principal.id())
                 .claim("roles", principal.roles())
                 .issuedAt(now)
-                .expiration(new Date(now.getTime() + expirationMs))
-                .signWith(key, Jwts.SIG.HS256)
-                .compact();
+                .expiration(new Date(now.getTime() + expirationMs));
+        if (sessionId != null && !sessionId.isBlank()) {
+            builder.claim("sid", sessionId);
+        }
+        return builder.signWith(key, Jwts.SIG.HS256).compact();
     }
 
     public Claims parse(String token) {

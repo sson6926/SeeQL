@@ -14,12 +14,14 @@ import com.shawnix.seeql.dto.response.problem.TestCaseResponse;
 import com.shawnix.seeql.dto.response.problem.admin.AdminProblemDetailResponse;
 import com.shawnix.seeql.dto.response.problem.admin.AdminProblemSummaryResponse;
 import com.shawnix.seeql.dto.response.problem.admin.DialectInfoResponse;
+import com.shawnix.seeql.dto.response.problem.admin.ProblemPublishQueuedResponse;
 import com.shawnix.seeql.enums.Difficulty;
 import com.shawnix.seeql.enums.QuestionStatus;
 import com.shawnix.seeql.enums.ProblemVisibility;
 import com.shawnix.seeql.enums.SqlDialect;
 import com.shawnix.seeql.security.UserPrincipal;
 import com.shawnix.seeql.service.AdminProblemService;
+import com.shawnix.seeql.service.ProblemPublishAsyncService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Pageable;
@@ -41,6 +43,7 @@ import java.util.Map;
 public class AdminProblemController {
 
     private final AdminProblemService adminProblemService;
+    private final ProblemPublishAsyncService problemPublishAsyncService;
 
     // --- Problem CRUD ---
 
@@ -104,6 +107,22 @@ public class AdminProblemController {
         return ApiResponse.<AdminProblemDetailResponse>builder()
                 .code(HttpStatus.OK.value())
                 .message("Problem updated successfully")
+                .data(result)
+                .build();
+    }
+
+    @PostMapping("/{id}/publish")
+    @ResponseStatus(HttpStatus.ACCEPTED)
+    public ApiResponse<ProblemPublishQueuedResponse> publishProblem(
+            @PathVariable Long id,
+            @AuthenticationPrincipal UserPrincipal authenticatedUser
+    ) {
+        ProblemPublishQueuedResponse result = problemPublishAsyncService.requestPublish(id, authenticatedUser);
+        return ApiResponse.<ProblemPublishQueuedResponse>builder()
+                .code(HttpStatus.ACCEPTED.value())
+                .message(result.alreadyInProgress()
+                        ? "Problem publish is already in progress"
+                        : "Problem publish queued; you will receive a notification once verification completes")
                 .data(result)
                 .build();
     }

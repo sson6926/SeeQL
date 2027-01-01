@@ -49,6 +49,10 @@ public class ExpectedOutputPreparation {
         rabbit.destroy();
     }
 
+    public boolean isEnabled() {
+        return enabled;
+    }
+
     public int refresh(ProblemDialect dialect, List<TestCase> tests) {
         if (!enabled || dialect.getProblem().getQuestionType() != QuestionType.QUERY
                 || dialect.getSchemaContentKey().isBlank() || dialect.getSolutionQueryKey().isBlank()) {

@@ -12,8 +12,7 @@ export const ProblemBasicInfoStep = ({
     formData,
     errors = {},
     updateField,
-    topicOptions = [],
-    isEditMode = false
+    topicOptions = []
 }) => {
     const {
         title = "",
@@ -234,23 +233,6 @@ export const ProblemBasicInfoStep = ({
                                 descriptionPosition="top"
                             />
                         </Grid>
-
-                        {isEditMode && (
-                            <Grid size={12}>
-                                <FormSelect
-                                    label="Trạng thái bài tập"
-                                    required
-                                    value={formData.problemStatus || "PUBLISHED"}
-                                    onChange={(e) => updateField("problemStatus", e.target.value)}
-                                    options={[
-                                        {value: "PUBLISHED", label: "ĐÃ XUẤT BẢN"},
-                                        {value: "DRAFT", label: "BẢN NHÁP"},
-                                        {value: "ARCHIVED", label: "ĐÃ LƯU TRỮ"}
-                                    ]}
-                                />
-                            </Grid>
-                        )}
-
 
                         <Grid size={12}>
                             <FormInput

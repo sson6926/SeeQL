@@ -25,3 +25,23 @@ export const changePassword = async (payload) => {
     const {data} = await v1HttpClient.put(AUTH_ENDPOINTS.CHANGE_PASSWORD, payload);
     return data;
 };
+
+export const getSessions = async () => {
+    const {data} = await v1HttpClient.get(AUTH_ENDPOINTS.SESSIONS);
+    return data;
+};
+
+export const revokeSession = async (familyId) => {
+    const {data} = await v1HttpClient.delete(AUTH_ENDPOINTS.SESSION_DETAIL(familyId));
+    return data;
+};
+
+export const logoutOtherSessions = async () => {
+    const {data} = await v1HttpClient.post(AUTH_ENDPOINTS.LOGOUT_OTHERS);
+    return data;
+};
+
+export const logoutAllSessions = async () => {
+    const {data} = await v1HttpClient.post(AUTH_ENDPOINTS.LOGOUT_ALL);
+    return data;
+};

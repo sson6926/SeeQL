@@ -18,6 +18,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("base_url", help="Backend or gateway origin")
     parser.add_argument("--problem-id", type=int, action="append", help="Backfill only these problems")
+    parser.add_argument("--include-archived", action="store_true", help="Also backfill ARCHIVED problems")
     args = parser.parse_args()
     token = os.environ.get("SEEQL_ADMIN_TOKEN")
     if not token:
@@ -44,13 +45,18 @@ def main():
                 ]
                 yield problem
             return
-        page = 0
-        while True:
-            result = request(params={"page": page, "size": 50, "sort": "id,asc"})
-            yield from result["content"]
-            page += 1
-            if page >= result["totalPages"]:
-                return
+        statuses = [None, "ARCHIVED"] if args.include_archived else [None]
+        for status_filter in statuses:
+            page = 0
+            while True:
+                params = {"page": page, "size": 50, "sort": "id,asc"}
+                if status_filter is not None:
+                    params["status"] = status_filter
+                result = request(params=params)
+                yield from result["content"]
+                page += 1
+                if page >= result["totalPages"]:
+                    break
 
     prepared = 0
     failures = 0

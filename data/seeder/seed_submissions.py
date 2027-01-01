@@ -317,15 +317,41 @@ def seed_submissions_and_notifications(
     for c_obj in contests:
         for idx_p, stu in enumerate(c_obj["participants"]):
             if c_obj["status"] == "ONGOING":
-                n_type, msg, is_read, n_time = "CONTEST_STARTING_SOON", f"Kỳ thi \"{c_obj['title']}\" đang diễn ra! Hãy vào phòng thi hoàn thành bài làm của bạn.", (0 if idx_p < 8 else 1), max(stu["created_at"], c_obj["start_time"] - timedelta(minutes=5))
+                n_type = "CONTEST_STARTING_SOON"
+                n_title = "Kỳ thi sắp bắt đầu"
+                msg = f"Kỳ thi \"{c_obj['title']}\" đang diễn ra! Hãy vào phòng thi hoàn thành bài làm của bạn."
+                is_read = (0 if idx_p < 8 else 1)
+                n_time = max(stu["created_at"], c_obj["start_time"] - timedelta(minutes=5))
             elif c_obj["status"] == "UPCOMING":
-                n_type, msg, is_read, n_time = "CONTEST_REGISTERED", f"Bạn đã đăng ký thành công kỳ thi \"{c_obj['title']}\". Vui lòng theo dõi lịch thi.", (0 if idx_p < 5 else 1), max(stu["created_at"], now - timedelta(hours=random.randint(1, 24)))
+                n_type = "CONTEST_REGISTERED"
+                n_title = "Đăng ký kỳ thi thành công"
+                msg = f"Bạn đã đăng ký thành công kỳ thi \"{c_obj['title']}\". Vui lòng theo dõi lịch thi."
+                is_read = (0 if idx_p < 5 else 1)
+                n_time = max(stu["created_at"], now - timedelta(hours=random.randint(1, 24)))
             else:
-                n_type, msg, is_read, n_time = "CONTEST_ENDED", f"Kỳ thi \"{c_obj['title']}\" đã kết thúc. Bảng xếp hạng chính thức đã sẵn sàng.", 1, c_obj["end_time"] + timedelta(minutes=10)
-            notif_rows.append((stu["id"], c_obj["id"], n_type, msg, is_read, fmt_dt(n_time), fmt_dt(n_time)))
+                n_type = "CONTEST_ENDED"
+                n_title = "Kỳ thi đã kết thúc"
+                msg = f"Kỳ thi \"{c_obj['title']}\" đã kết thúc. Bảng xếp hạng chính thức đã sẵn sàng."
+                is_read = 1
+                n_time = c_obj["end_time"] + timedelta(minutes=10)
+            read_at = fmt_dt(n_time) if is_read else None
+            dedup_key = f"{n_type}:{c_obj['id']}"
+            notif_rows.append((
+                stu["id"],
+                n_type,
+                n_title,
+                msg,
+                "CONTEST",
+                c_obj["id"],
+                c_obj.get("slug"),
+                dedup_key,
+                read_at,
+                fmt_dt(n_time),
+                fmt_dt(n_time),
+            ))
 
     cur.executemany(
-        "INSERT IGNORE INTO notification (user_id, contest_id, type, message, is_read, created_at, updated_at) VALUES (%s, %s, %s, %s, %s, %s, %s)",
+        "INSERT IGNORE INTO notification (user_id, type, title, message, target_type, target_id, target_ref, dedup_key, read_at, created_at, updated_at) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)",
         notif_rows,
     )
     print(f"   -> Hoàn tất sạch sẽ: {len(submission_rows)} lượt RUN/SUBMIT, {len(cpr_records)} dòng điểm kỳ thi, {len(notif_rows)} thông báo.")

@@ -2,6 +2,7 @@ import {forwardRef, useEffect, useRef} from "react";
 import Editor from "@monaco-editor/react";
 import {Box} from "@mui/material";
 import {useIsDarkMode} from "@stores/useThemeStore.js";
+import {useEditorPreferences} from "@stores/useUserPreferencesStore.js";
 import {MARKDOWN_SNIPPETS} from "@ui/editor/markdown/MarkdownTemplates.jsx";
 import {formatMarkdownTable, toggleFormatting} from "@ui/editor/markdown/markdownHelper.js";
 import {autoUppercaseSqlKeywords, getSqlKeywordSuggestions, isCursorInsideSqlBlock} from "@ui/editor/code/sqlEditorHelper.js";
@@ -23,29 +24,46 @@ export const MonacoCodeEditor = forwardRef(({
     onChange,
     language = "markdown",
     height = 480,
-    fontSize = 14,
+    fontSize,
     readOnly = false,
     fontFamily = '"JetBrains Mono", monospace',
     loading,
     onMount,
+    editorSettings,
     options = {},
     sx = {},
     ...props
 }, ref) => {
     const isDarkMode = useIsDarkMode();
+    const storedEditorPrefs = useEditorPreferences();
     const editorInstanceRef = useRef(null);
     const cleanupListenersRef = useRef(null);
 
     const isSql = language === "sql";
     const isMarkdown = language === "markdown";
 
+    const effectivePrefs = isSql
+        ? {...storedEditorPrefs, ...(editorSettings || {})}
+        : storedEditorPrefs;
+    const effectiveFontSize = fontSize ?? (isSql ? effectivePrefs.fontSize : 14);
+    const effectiveTabSize = isSql ? effectivePrefs.tabSize : 4;
+    const effectiveWordWrap = isSql ? (effectivePrefs.wordWrap ? "on" : "off") : "on";
+    const effectiveAutocomplete = isSql ? Boolean(effectivePrefs.autocomplete) : false;
+    const effectiveAutoUppercase = isSql ? Boolean(effectivePrefs.autoUppercase) : true;
+    const effectiveMinimap = isSql ? Boolean(effectivePrefs.minimap) : false;
+
     const isProgrammaticUpdateRef = useRef(false);
     const pendingLocalValuesRef = useRef([]);
     const onChangeRef = useRef(onChange);
+    const autoUppercaseRef = useRef(effectiveAutoUppercase);
 
     useEffect(() => {
         onChangeRef.current = onChange;
     }, [onChange]);
+
+    useEffect(() => {
+        autoUppercaseRef.current = effectiveAutoUppercase;
+    }, [effectiveAutoUppercase]);
 
     useEffect(() => {
         return () => {
@@ -226,6 +244,7 @@ export const MonacoCodeEditor = forwardRef(({
             });
 
             editor.onKeyUp((e) => {
+                if (!autoUppercaseRef.current) return;
                 const triggerKeys = [
                     monaco.KeyCode.Space,
                     monaco.KeyCode.Enter,
@@ -267,21 +286,22 @@ export const MonacoCodeEditor = forwardRef(({
                 options={{
                     readOnly,
                     domReadOnly: readOnly,
-                    minimap: {enabled: false},
-                    fontSize: fontSize,
+                    minimap: {enabled: effectiveMinimap},
+                    fontSize: effectiveFontSize,
+                    tabSize: effectiveTabSize,
                     fontFamily: fontFamily,
                     fontWeight: "500",
                     fontLigatures: true,
                     lineNumbers: "on",
-                    wordWrap: "on",
+                    wordWrap: effectiveWordWrap,
                     folding: false,
                     showFoldingControls: "never",
                     scrollBeyondLastLine: false,
                     automaticLayout: true,
-                    quickSuggestions: isSql
+                    quickSuggestions: isSql && effectiveAutocomplete
                         ? {other: true, comments: false, strings: false}
                         : false,
-                    suggestOnTriggerCharacters: isSql,
+                    suggestOnTriggerCharacters: isSql && effectiveAutocomplete,
                     acceptSuggestionOnEnter: "on",
                     snippetSuggestions: "top",
                     tabCompletion: "off",

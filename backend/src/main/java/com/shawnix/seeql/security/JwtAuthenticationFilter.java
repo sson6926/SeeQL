@@ -15,12 +15,14 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
+import java.time.Instant;
 
 @Component
 @RequiredArgsConstructor
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
     private final JwtService jwtService;
     private final CustomUserDetailsService userDetailsService;
+    private final SessionRevocationService sessionRevocationService;
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
@@ -44,6 +46,14 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             UserPrincipal principal = (UserPrincipal) details;
             Long tokenUserId = claims.get("userId", Long.class);
             Object tokenRoles = claims.get("roles");
+            String sessionId = claims.get("sid", String.class);
+            Instant issuedAt = claims.getIssuedAt() != null ? claims.getIssuedAt().toInstant() : null;
+
+            if (sessionRevocationService != null && sessionRevocationService.isRevoked(principal.id(), sessionId, issuedAt)) {
+                SecurityContextHolder.clearContext();
+                filterChain.doFilter(request, response);
+                return;
+            }
 
             if (tokenUserId != null && principal.id() == tokenUserId.longValue() && principal.roles().equals(tokenRoles)
                     && SecurityContextHolder.getContext().getAuthentication() == null) {

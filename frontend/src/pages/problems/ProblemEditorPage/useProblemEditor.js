@@ -2,12 +2,12 @@ import {useCallback, useEffect, useMemo, useState} from "react";
 import {useLocation, useNavigate, useParams} from "react-router-dom";
 import {useMutation, useQuery, useQueryClient} from "@tanstack/react-query";
 import {PROBLEM_STATUS} from "@constants/problemConstants.js";
-import {getProblemDetail, saveProblem} from "@services/problemService.js";
+import {getProblemDetail, hasJudgingConfigChanges, saveProblem} from "@services/problemService.js";
 import {getTopics} from "@services/topicService.js";
 import {useAppSnackbar} from "@hooks/useAppSnackbar.js";
 import {useLoadingBackdrop} from "@stores/useLoadingBackdropStore.js";
 import {parseProblemMarkdown} from "@utils/problem/problemMarkdownParser.js";
-import {getProblemRoutePrefix, mapProblemToFormData} from "@utils/problem/problemHelpers.js";
+import {getProblemDetailUrl, getProblemRoutePrefix, mapProblemToFormData} from "@utils/problem/problemHelpers.js";
 import {useDialog} from "@hooks/useDialog.js";
 import {useProblemPermission} from "@pages/problems/hooks/useProblemPermission.js";
 import sampleMarkdownTemplate from "@assets/files/problem-template.md?raw";
@@ -67,11 +67,20 @@ export const useProblemEditor = () => {
 
     const saveMutation = useMutation({
         mutationFn: saveProblem,
-        onSuccess: () => {
+        onSuccess: (result) => {
             queryClient.invalidateQueries({queryKey: ["problems"]});
-            queryClient.invalidateQueries({queryKey: ["problem", problemIdentifier]});
-            showSuccess(isEditMode ? "Cập nhật bài tập thành công!" : "Xuất bản bài tập thành công!");
-            navigate(`${routePrefix}/problems`);
+            queryClient.invalidateQueries({queryKey: ["problem"]});
+            if (!isEditMode) {
+                showSuccess("Đã lưu bài tập dưới dạng bản nháp. Hãy bấm Xuất bản để kiểm thử và sinh hash đáp án.");
+            } else if (result?.demotedToDraft) {
+                showSuccess("Đã lưu thay đổi cấu hình chấm. Bài tập đã chuyển về bản nháp — hãy Xuất bản lại để sinh hash mới.");
+            } else if (result?.status === PROBLEM_STATUS.PUBLISHED) {
+                showSuccess("Cập nhật thông tin bài tập thành công!");
+            } else {
+                showSuccess("Đã lưu bản nháp bài tập thành công!");
+            }
+            const targetIdentifier = result?.slug || formData.slug || result?.id || problemIdentifier;
+            navigate(targetIdentifier ? getProblemDetailUrl(targetIdentifier, location.pathname) : `${routePrefix}/problems`);
         },
         onError: (err) => {
             if (err?.problemId && !createdProblemId) {
@@ -287,10 +296,17 @@ export const useProblemEditor = () => {
         setActiveStep((prev) => Math.max(prev - 1, 1));
     }, []);
 
-    const handlePublish = useCallback(async (status = PROBLEM_STATUS.PUBLISHED) => {
+    const isPublished = isEditMode && initialSnapshot?.problemStatus === PROBLEM_STATUS.PUBLISHED;
+
+    const willDemoteToDraft = useMemo(() => {
+        if (!isPublished || !initialSnapshot) return false;
+        return hasJudgingConfigChanges({...formData, initialSnapshot});
+    }, [formData, initialSnapshot, isPublished]);
+
+    const handleSave = useCallback(async () => {
         if (saveMutation.isPending) return;
 
-        const result = problemEditorSchema.safeParse({...formData, problemStatus: status});
+        const result = problemEditorSchema.safeParse(formData);
         if (!result.success) {
             const newErrors = {};
             result.error.issues.forEach((issue) => {
@@ -307,19 +323,16 @@ export const useProblemEditor = () => {
         saveMutation.mutate({
             ...(resolvedProblemId ? {id: resolvedProblemId} : {}),
             ...formData,
-            problemStatus: status,
             initialSnapshot
         });
     }, [formData, initialSnapshot, resolvedProblemId, saveMutation, showError, showLoadingBackdrop]);
-
-    const handleSaveDraft = useCallback(async () => {
-        await handlePublish(PROBLEM_STATUS.DRAFT);
-    }, [handlePublish]);
 
     return {
         form: {
             id: resolvedProblemId || problemIdentifier,
             isEditMode,
+            isPublished,
+            willDemoteToDraft,
             formData,
             savedTestcasesByDialect: problemDetail?.testcasesByDialect,
             setFormData,
@@ -342,8 +355,7 @@ export const useProblemEditor = () => {
         actions: {
             handleDownloadTemplate,
             handleFileSelected,
-            handlePublish: () => handlePublish(PROBLEM_STATUS.PUBLISHED),
-            handleSaveDraft
+            handleSave
         }
     };
 };

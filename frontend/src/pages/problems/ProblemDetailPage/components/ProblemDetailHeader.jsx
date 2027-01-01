@@ -1,13 +1,15 @@
 import {Link} from "react-router-dom";
 import {Box, Button, Typography} from "@mui/material";
-import {ArrowBack, DeleteOutlined, EditOutlined} from "@mui/icons-material";
+import {ArrowBack, CheckCircleOutlined, DeleteOutlined, EditOutlined} from "@mui/icons-material";
+import {PROBLEM_STATUS} from "@constants/problemConstants.js";
 import {TooltipButton} from "@ui/button/TooltipButton.jsx";
 import {TagBadge} from "@ui/badge/TagBadge.jsx";
 
 export const ProblemDetailHeader = ({problem, badges, permissions, actions}) => {
     const {statusProps, diffProps} = badges;
     const {canEdit, canDelete, canViewInternalDetails} = permissions;
-    const {onBack, onDelete, editUrl} = actions;
+    const {onBack, onDelete, onPublish, isPublishing = false, editUrl} = actions;
+    const canPublish = canEdit && problem.status !== PROBLEM_STATUS.PUBLISHED && Boolean(onPublish);
 
     return (
         <Box
@@ -82,6 +84,26 @@ export const ProblemDetailHeader = ({problem, badges, permissions, actions}) => 
                         }}
                     >
                         Xóa bài tập
+                    </Button>
+                )}
+
+                {canPublish && (
+                    <Button
+                        variant="contained"
+                        color="success"
+                        startIcon={<CheckCircleOutlined />}
+                        onClick={onPublish}
+                        disabled={isPublishing}
+                        sx={{
+                            width: {xs: "100%", sm: "auto"},
+                            borderRadius: 1.5,
+                            fontWeight: 600,
+                            textTransform: "none",
+                            boxShadow: "none",
+                            px: 2.5
+                        }}
+                    >
+                        {isPublishing ? "Đang xuất bản..." : "Xuất bản bài tập"}
                     </Button>
                 )}
 

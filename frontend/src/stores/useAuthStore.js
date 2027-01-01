@@ -3,6 +3,7 @@ import {decodeJwt, extractUserFromToken} from "@utils/auth/jwtHelper.js";
 import {refreshToken} from "@services/authService.js";
 import {getMe} from "@services/userService.js";
 import {USER_ROLES} from "@constants/userRoles.js";
+import {useUserPreferencesStore} from "@stores/useUserPreferencesStore.js";
 
 let refreshTimer = null;
 let refreshPromise = null;
@@ -57,9 +58,17 @@ export const useAuthStore = create((set, get) => ({
 
         set({token, user, isInitialized: true});
         get().scheduleTokenRefresh(token);
+        useUserPreferencesStore.getState().setOwnerUserId(user.id);
         get().fetchProfile();
+        useUserPreferencesStore.getState().fetchPreferences(user.id);
 
         return user;
+    },
+
+    updateAccessToken: (newToken) => {
+        if (!newToken) return;
+        set({token: newToken});
+        get().scheduleTokenRefresh(newToken);
     },
 
     fetchProfile: async () => {
@@ -130,6 +139,7 @@ export const useAuthStore = create((set, get) => ({
 
     clearAuth: () => {
         clearRefreshTimer();
+        useUserPreferencesStore.getState().resetLocalPreferences();
         set({token: null, user: null, isInitialized: true});
     },
 
@@ -173,7 +183,12 @@ export const useAuthStore = create((set, get) => ({
     checkAuth: async () => {
         const token = await get().refreshAuth();
         if (token) {
+            const userId = get().user?.id;
+            if (userId) {
+                useUserPreferencesStore.getState().setOwnerUserId(userId);
+            }
             get().fetchProfile();
+            useUserPreferencesStore.getState().fetchPreferences(userId);
         }
         return token;
     }
