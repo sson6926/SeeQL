@@ -47,6 +47,7 @@ class SessionResponse(BaseModel):
     dataset: str
     datasetName: str | None = None
     status: Literal["PROVISIONING", "READY", "FAILED"]
+    failureMessage: str | None = None
     createdAt: str
     readyAt: str | None = None
     expiresAt: str | None = None

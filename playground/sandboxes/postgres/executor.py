@@ -531,11 +531,26 @@ def shutdown(code=0):
     os._exit(code)
 
 
+def _write_startup_error(exc: BaseException) -> None:
+    try:
+        message = str(exc) or type(exc).__name__
+        payload = {"code": type(exc).__name__, "message": message[:500]}
+        tmp = Path("/ipc/.startup_error.tmp")
+        tmp.write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
+        os.replace(tmp, Path("/ipc/startup_error.json"))
+    except OSError:
+        pass
+
+
 startup_timer = threading.Timer(30, shutdown, args=(1,))
 startup_timer.daemon = True
 startup_timer.start()
-_start_cluster()
-adapter = PostgresAdapter(dataset)
+try:
+    _start_cluster()
+    adapter = PostgresAdapter(dataset)
+except Exception as exc:
+    _write_startup_error(exc)
+    shutdown(1)
 with socketserver.ThreadingUnixStreamServer("/ipc/db.sock", Handler) as server:
     started = time.time()
     expires = started + (int(sys.argv[2]) if len(sys.argv) > 2 else 60) * 60

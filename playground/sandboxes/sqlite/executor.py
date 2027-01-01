@@ -243,11 +243,26 @@ class Handler(socketserver.StreamRequestHandler):
             lock.release()
 
 
+def _write_startup_error(exc: BaseException) -> None:
+    try:
+        message = str(exc) or type(exc).__name__
+        payload = {"code": type(exc).__name__, "message": message[:500]}
+        tmp = Path("/ipc/.startup_error.tmp")
+        tmp.write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
+        os.replace(tmp, Path("/ipc/startup_error.json"))
+    except OSError:
+        pass
+
+
 # Explicit exit also works as container PID 1, even during a blocked socket write.
 startup_timer = threading.Timer(30, os._exit, args=(1,))
 startup_timer.daemon = True
 startup_timer.start()
-adapter = SQLiteAdapter(dataset, path)
+try:
+    adapter = SQLiteAdapter(dataset, path)
+except Exception as exc:
+    _write_startup_error(exc)
+    os._exit(1)
 with socketserver.ThreadingUnixStreamServer("/ipc/db.sock", Handler) as server:
     started = time.time()
     expires = started + (int(sys.argv[2]) if len(sys.argv) > 2 else 60) * 60

@@ -600,6 +600,43 @@ def test_user_usage_summary_and_scoped_history():
         assert ended_only["items"][0]["queryCount"] == 2
 
 
+def test_provision_fails_fast_on_startup_error():
+    async def scenario():
+        ctx, fake_driver = _build_stack()
+
+        async def failing_single(sid: str, action: str, **kwargs):
+            raise FileNotFoundError("db.sock not created")
+
+        fake_driver.single = failing_single
+        fake_driver.read_startup_error = lambda sid: {
+            "code": "OperationalError",
+            "message": "MySQL error 1142: ANY command denied to user 'playground'@'localhost' for table 'actor'",
+        }
+
+        student = {"id": 2, "name": "Student", "roles": ["USER"]}
+        key = ctx.session_repo.user_key(2)
+        item, init_sql = await ctx.session_service.create_session(
+            CreateSessionRequest(name="Broken SQL", dataset="shop", engine="sqlite"),
+            key,
+            student,
+        )
+        t0 = time.monotonic()
+        await ctx.session_service.provision(key, item, init_sql)
+        elapsed = time.monotonic() - t0
+        assert elapsed < 2.0, f"Expected fail-fast, took {elapsed:.2f}s"
+
+        current = await ctx.session_repo.get_current(key)
+        assert current is not None and current["status"] == "FAILED"
+        assert "1142" in (current.get("failureMessage") or "")
+
+        hist_row = ctx.session_history.repo._items[item["id"]]
+        assert hist_row["status"] == "FAILED"
+        assert hist_row["failure_code"] == "OperationalError"
+        assert "1142" in (hist_row["failure_message"] or "")
+
+    asyncio.run(scenario())
+
+
 if __name__ == "__main__":
     test_period_reset_and_entitled_duration_math()
     test_hard_mode_ttl_cap_block_and_exempt_roles()
@@ -608,4 +645,5 @@ if __name__ == "__main__":
     test_activity_hash_isolation_ttl_restart_and_auto_stop()
     test_per_user_concurrency_and_http_quota_endpoints()
     test_user_usage_summary_and_scoped_history()
+    test_provision_fails_fast_on_startup_error()
     print("All playground quota unit tests passed!")

@@ -18,7 +18,7 @@ export const ActiveSessionCard = ({
     const expiryText = session.expiresAt
         ? `Hết hạn lúc ${formatTime(session.expiresAt)}`
         : session.status === "FAILED"
-            ? "Khởi tạo thất bại"
+            ? (session.failureMessage || "Khởi tạo thất bại")
             : "Đang khởi tạo…";
 
     return (

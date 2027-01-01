@@ -4,6 +4,7 @@ from __future__ import annotations
 import asyncio
 import json
 from collections.abc import AsyncIterator
+from pathlib import Path
 
 import httpx
 
@@ -91,6 +92,18 @@ class ContainerUdsDriver:
 
     async def usage(self) -> dict:
         return (await self.broker.get("/usage", timeout=6)).raise_for_status().json()
+
+    def read_startup_error(self, sid: str) -> dict | None:
+        path = Path(self.ipc_root) / sid / "startup_error.json"
+        if not path.is_file():
+            return None
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+            if isinstance(data, dict) and data.get("message"):
+                return data
+        except (OSError, ValueError):
+            pass
+        return None
 
 
 async def _empty_stream() -> AsyncIterator[bytes]:

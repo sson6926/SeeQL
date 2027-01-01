@@ -115,7 +115,9 @@ export const usePlaygroundSession = (id) => {
                             event.status === "READY"
                                 ? "Đang đọc schema…"
                                 : event.status === "FAILED"
-                                    ? "Không thể khởi tạo database"
+                                    ? (event.failureMessage
+                                        ? `Không thể khởi tạo database: ${event.failureMessage}`
+                                        : "Không thể khởi tạo database")
                                     : `Đang khởi tạo ${meta.displayName}…`
                         );
                         const initialSql = event.exampleSql ?? "";

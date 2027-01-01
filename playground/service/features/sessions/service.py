@@ -39,6 +39,12 @@ from features.sessions.schemas import CreateSessionRequest
 logger = logging.getLogger(__name__)
 
 
+class SandboxStartupError(RuntimeError):
+    def __init__(self, message: str, *, code: str = "SandboxStartupError") -> None:
+        super().__init__(message)
+        self.error_code = code
+
+
 def _uid_from_key(key: str, user_id: int | None = None) -> int:
     if user_id is not None:
         return int(user_id)
@@ -229,11 +235,19 @@ class SessionService:
         try:
             await driver.provision(sid, spec.id, item["dataset"], item["limits"], init_sql=init_sql)
             attempts = max(1, int(spec.runtime.startupTimeoutSec * 10))
+            read_startup_error = getattr(driver, "read_startup_error", None)
             for _ in range(attempts):
                 try:
                     info = await driver.single(sid, "schema")
                     break
                 except (FileNotFoundError, ConnectionRefusedError):
+                    if callable(read_startup_error):
+                        err_info = read_startup_error(sid)
+                        if err_info:
+                            raise SandboxStartupError(
+                                str(err_info.get("message") or f"Sandbox startup failed for engine={spec.id}"),
+                                code=str(err_info.get("code") or "SandboxStartupError"),
+                            )
                     await asyncio.sleep(0.1)
             else:
                 raise TimeoutError(f"Sandbox startup timed out for engine={spec.id}")
@@ -252,7 +266,9 @@ class SessionService:
                 return
         except Exception as exc:
             logger.exception("Provisioning failed for engine=%s sid=%s", spec.id, sid)
-            item.update(status="FAILED")
+            failure_code = getattr(exc, "error_code", type(exc).__name__)
+            failure_message = str(exc) or "Provisioning failed"
+            item.update(status="FAILED", failureMessage=failure_message[:500])
             await self.repo.replace_if_match(
                 key,
                 original,
@@ -262,8 +278,8 @@ class SessionService:
             if self.history is not None:
                 await self.history.record_failed(
                     sid,
-                    failure_code=type(exc).__name__,
-                    failure_message=str(exc) or "Provisioning failed",
+                    failure_code=failure_code,
+                    failure_message=failure_message,
                 )
         try:
             await driver.destroy(sid)
