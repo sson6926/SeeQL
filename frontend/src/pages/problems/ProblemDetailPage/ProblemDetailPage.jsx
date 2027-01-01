@@ -29,6 +29,7 @@ export const ProblemDetailPage = ({showComments = false}) => {
         submissions,
         isLoading,
         isSubmissionsLoading,
+        isPublishing,
         statusProps,
         diffProps,
         previewFormData,
@@ -58,7 +59,7 @@ export const ProblemDetailPage = ({showComments = false}) => {
         canViewSolutionSql
     } = permissions;
     const {deleteDialog} = dialogs;
-    const {handleBack, handleDelete} = actions;
+    const {handleBack, handleDelete, handlePublish} = actions;
 
     const handleRun = (code) => {
         setIsConsoleExpanded(true);
@@ -107,7 +108,7 @@ export const ProblemDetailPage = ({showComments = false}) => {
                 problem={problem}
                 badges={{statusProps, diffProps}}
                 permissions={{canEdit, canDelete, canViewInternalDetails}}
-                actions={{onBack: handleBack, onDelete: () => deleteDialog.openDialog(), editUrl}}
+                actions={{onBack: handleBack, onDelete: () => deleteDialog.openDialog(), onPublish: handlePublish, isPublishing, editUrl}}
             />
 
             <Grid container spacing={2.5} sx={{flex: 1, minHeight: 0, height: {xs: "auto", lg: "100%"}, alignItems: "stretch"}}>

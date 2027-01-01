@@ -32,8 +32,7 @@ public class CreateProblemRequest {
     @NotNull(message = "Difficulty is required")
     private Difficulty difficulty;
 
-    @NotNull(message = "Status is required")
-    private QuestionStatus status;
+    private QuestionStatus status = QuestionStatus.DRAFT;
 
     private ProblemVisibility visibility = ProblemVisibility.PUBLIC;
 

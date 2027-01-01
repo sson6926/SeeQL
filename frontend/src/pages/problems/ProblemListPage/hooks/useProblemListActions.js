@@ -1,13 +1,15 @@
 import {useCallback, useState} from "react";
 import {useMutation, useQueryClient} from "@tanstack/react-query";
 import {PROBLEM_STATUS} from "@constants/problemConstants.js";
-import {deleteProblem, updateProblem} from "@services/problemService.js";
+import {deleteProblem, publishProblem, updateProblem} from "@services/problemService.js";
 import {useDialog} from "@hooks/useDialog.js";
 import {useAppSnackbar} from "@hooks/useAppSnackbar.js";
+import {useLoadingBackdrop} from "@stores/useLoadingBackdropStore.js";
 
 export const useProblemListActions = ({canEdit, canDelete}) => {
     const queryClient = useQueryClient();
     const {showSuccess, showError} = useAppSnackbar();
+    const {showLoadingBackdrop, hideLoadingBackdrop} = useLoadingBackdrop();
 
     const [createAnchorEl, setCreateAnchorEl] = useState(null);
     const [actionAnchorEl, setActionAnchorEl] = useState(null);
@@ -30,7 +32,14 @@ export const useProblemListActions = ({canEdit, canDelete}) => {
     });
 
     const statusMutation = useMutation({
-        mutationFn: ({id, status}) => updateProblem(id, {status}),
+        mutationFn: ({id, status}) => (
+            status === PROBLEM_STATUS.PUBLISHED ? publishProblem(id) : updateProblem(id, {status})
+        ),
+        onMutate: ({status}) => {
+            if (status === PROBLEM_STATUS.PUBLISHED) {
+                showLoadingBackdrop();
+            }
+        },
         onSuccess: (_data, variables) => {
             queryClient.invalidateQueries({queryKey: ["problems"]});
             queryClient.invalidateQueries({queryKey: ["problem", String(variables.id)]});
@@ -43,8 +52,11 @@ export const useProblemListActions = ({canEdit, canDelete}) => {
             setActionAnchorEl(null);
             setSelectedProblem(null);
         },
-        onError: () => {
-            showError("Có lỗi xảy ra khi cập nhật trạng thái bài tập!");
+        onError: (err) => {
+            showError(err?.response?.data?.message || "Có lỗi xảy ra khi cập nhật trạng thái bài tập!");
+        },
+        onSettled: () => {
+            hideLoadingBackdrop();
         }
     });
 

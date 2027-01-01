@@ -4,21 +4,26 @@ const STEP_NEXT_LABELS = {
     1: "Tiếp theo: Lược đồ",
     2: "Tiếp theo: Bộ kiểm thử",
     3: "Tiếp theo: Xem lại",
-    4: "Xuất bản bài tập"
+    4: "Lưu bài tập"
 };
 
 export const ProblemEditorFooter = ({
     activeStep,
     isLastStep,
     isEditMode,
+    isPublished = false,
+    willDemoteToDraft = false,
     onCancel,
     onPrevStep,
     onNextStep,
-    onPublish,
-    onSaveDraft
+    onSave
 }) => {
+    const saveLabel = !isEditMode
+        ? "Lưu bài tập"
+        : (willDemoteToDraft ? "Lưu bản nháp" : (isPublished ? "Lưu thay đổi" : "Lưu bài tập"));
+
     const nextLabel = isLastStep
-        ? (isEditMode ? "Lưu thay đổi" : "Xuất bản bài tập")
+        ? saveLabel
         : (STEP_NEXT_LABELS[activeStep] || "Tiếp theo");
 
     return (
@@ -77,26 +82,9 @@ export const ProblemEditorFooter = ({
                 >
                     Quay lại
                 </Button>
-                {onSaveDraft && (
-                    <Button
-                        variant="outlined"
-                        onClick={onSaveDraft}
-                        sx={{
-                            flex: {xs: "1 1 calc(50% - 6px)", sm: "0 0 auto"},
-                            borderRadius: 1.5,
-                            textTransform: "none",
-                            borderColor: "divider",
-                            color: "text.primary",
-                            whiteSpace: "nowrap",
-                            px: 2
-                        }}
-                    >
-                        Lưu bản nháp
-                    </Button>
-                )}
                 <Button
                     variant="contained"
-                    onClick={isLastStep ? onPublish : onNextStep}
+                    onClick={isLastStep ? onSave : onNextStep}
                     sx={{
                         flex: {xs: "1 1 calc(50% - 6px)", sm: "0 0 auto"},
                         borderRadius: 1.5,

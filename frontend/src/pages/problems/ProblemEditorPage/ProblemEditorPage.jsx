@@ -1,7 +1,7 @@
 import {Suspense, useMemo, useState} from "react";
 import {useLocation} from "react-router-dom";
-import {Box} from "@mui/material";
-import {PROBLEM_CREATION_STEPS, PROBLEM_STATUS} from "@constants/problemConstants.js";
+import {Alert, Box} from "@mui/material";
+import {PROBLEM_CREATION_STEPS} from "@constants/problemConstants.js";
 import {useAppSnackbar} from "@hooks/useAppSnackbar.js";
 import {StepCardGroup} from "@ui/card/StepCardItem.jsx";
 import {getProblemDetailUrl, getProblemRoutePrefix} from "@utils/problem/problemHelpers.js";
@@ -23,7 +23,7 @@ export const ProblemEditorPage = () => {
     const location = useLocation();
     const {showSuccess} = useAppSnackbar();
     const {form, stepper, dialogs, actions} = useProblemEditor();
-    const {id, isEditMode, formData, setFormData, errors, updateField} = form;
+    const {id, isEditMode, isPublished, willDemoteToDraft, formData, setFormData, errors, updateField} = form;
     const {activeStep, setActiveStep, isLastStep, onNextStep, onPrevStep} = stepper;
 
     useDocumentTitle(isEditMode ? "Chỉnh sửa bài tập" : "Tạo bài tập");
@@ -93,7 +93,6 @@ export const ProblemEditorPage = () => {
                         errors={errors}
                         updateField={updateField}
                         topicOptions={form.topicOptions}
-                        isEditMode={form.isEditMode}
                     />
                 )}
 
@@ -127,10 +126,24 @@ export const ProblemEditorPage = () => {
                 )}
 
                 {activeStep === 4 && (
-                    <ProblemPreviewStep
-                        formData={formData}
-                        topicOptions={form.topicOptions}
-                    />
+                    <Box sx={{flex: 1, minHeight: 0, display: "flex", flexDirection: "column", gap: 1.5}}>
+                        {!isEditMode && (
+                            <Alert severity="info" sx={{borderRadius: 1.5, flexShrink: 0}}>
+                                Bài tập mới sẽ được lưu mặc định ở trạng thái <strong>Bản nháp</strong>. Sau khi lưu, hãy bấm <strong>Xuất bản bài tập</strong> ở trang chi tiết để hệ thống chạy kiểm thử qua worker và sinh hash đáp án.
+                            </Alert>
+                        )}
+                        {willDemoteToDraft && (
+                            <Alert severity="warning" sx={{borderRadius: 1.5, flexShrink: 0}}>
+                                Bạn đã thay đổi cấu hình chấm (lược đồ, đáp án, bộ kiểm thử, phương ngữ hoặc giới hạn thời gian). Sau khi lưu, bài tập sẽ chuyển về <strong>Bản nháp</strong> và xóa hash cũ để bạn xuất bản lại.
+                            </Alert>
+                        )}
+                        <Box sx={{flex: 1, minHeight: 0, display: "flex", flexDirection: "column"}}>
+                            <ProblemPreviewStep
+                                formData={formData}
+                                topicOptions={form.topicOptions}
+                            />
+                        </Box>
+                    </Box>
                 )}
             </Box>
 
@@ -138,11 +151,12 @@ export const ProblemEditorPage = () => {
                 activeStep={activeStep}
                 isLastStep={isLastStep}
                 isEditMode={isEditMode}
+                isPublished={isPublished}
+                willDemoteToDraft={willDemoteToDraft}
                 onCancel={() => dialogs.cancelDialog.openDialog()}
                 onPrevStep={onPrevStep}
                 onNextStep={onNextStep}
-                onPublish={actions.handlePublish}
-                onSaveDraft={isEditMode && formData.problemStatus === PROBLEM_STATUS.PUBLISHED ? undefined : actions.handleSaveDraft}
+                onSave={actions.handleSave}
             />
 
             <Suspense fallback={null}>

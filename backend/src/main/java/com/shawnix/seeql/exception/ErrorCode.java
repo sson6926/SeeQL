@@ -33,6 +33,8 @@ public enum ErrorCode {
     AVATAR_TOO_LARGE(400, "Avatar file size must not exceed 5 MB"),
     USER_UNAVAILABLE(401, "User unavailable"),
     PROBLEM_NOT_PUBLISHED(409, "Problem is not published"),
+    PROBLEM_CREATE_MUST_BE_DRAFT(400, "New problems must be saved as DRAFT before publishing"),
+    PROBLEM_PUBLISH_REQUIRES_ACTIVE_DIALECT(409, "Problem must have at least one active dialect before publishing"),
     UNSUPPORTED_JUDGING_QUESTION_TYPE(422, "Only QUERY judging is supported"),
     INVALID_JUDGING_TIME_LIMIT(409, "Judging time limit must not exceed 30000ms"),
     PROBLEM_SCHEMA_MISSING(409, "Problem schema is missing"),

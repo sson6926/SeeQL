@@ -129,6 +129,13 @@ export const mapProblemToFormData = (problem = {}) => {
         ? {...problem.testcasesByDialect}
         : (mappedTestcases.length > 0 ? {[primary]: mappedTestcases} : {});
 
+    const dialectStatusMap = problem.dialectStatusMap && Object.keys(problem.dialectStatusMap).length > 0
+        ? {...problem.dialectStatusMap}
+        : resolvedDialects.reduce((acc, d) => {
+            acc[d] = true;
+            return acc;
+        }, {});
+
     return {
         id: problem.id ? String(problem.id) : undefined,
         title: problem.title || "",
@@ -150,6 +157,7 @@ export const mapProblemToFormData = (problem = {}) => {
         solutionsByDialect,
         testcases: mappedTestcases,
         testcasesByDialect,
-        supportedDialects: resolvedDialects
+        supportedDialects: resolvedDialects,
+        dialectStatusMap
     };
 };

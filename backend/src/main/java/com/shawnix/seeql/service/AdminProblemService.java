@@ -20,8 +20,9 @@ import com.shawnix.seeql.entity.TestCase;
 import com.shawnix.seeql.entity.Topic;
 import com.shawnix.seeql.entity.User;
 import com.shawnix.seeql.enums.Difficulty;
-import com.shawnix.seeql.enums.QuestionStatus;
 import com.shawnix.seeql.enums.ProblemVisibility;
+import com.shawnix.seeql.enums.QuestionStatus;
+import com.shawnix.seeql.enums.QuestionType;
 import com.shawnix.seeql.enums.SqlDialect;
 import com.shawnix.seeql.exception.AppException;
 import com.shawnix.seeql.exception.ErrorCode;
@@ -51,6 +52,7 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -60,6 +62,9 @@ import java.util.stream.Collectors;
 @Slf4j
 @Transactional(readOnly = true)
 public class AdminProblemService {
+
+    private static final long MAX_JUDGING_TIME_LIMIT_MS = 30_000L;
+    private static final int MAX_JUDGING_TEST_CASES = 100;
 
     private final ProblemRepository problemRepository;
     private final ProblemDialectRepository problemDialectRepository;
@@ -82,13 +87,16 @@ public class AdminProblemService {
         if (problemRepository.existsBySlug(requestedSlug)) {
             throw new AppException(ErrorCode.SLUG_CONFLICT);
         }
+        if (request.getStatus() != null && request.getStatus() != QuestionStatus.DRAFT) {
+            throw new AppException(ErrorCode.PROBLEM_CREATE_MUST_BE_DRAFT);
+        }
 
         Problem problem = Problem.builder()
                 .title(request.getTitle())
                 .slug(requestedSlug)
                 .questionType(request.getQuestionType())
                 .difficulty(request.getDifficulty())
-                .status(request.getStatus())
+                .status(QuestionStatus.DRAFT)
                 .visibility(request.getVisibility() != null ? request.getVisibility() : ProblemVisibility.PUBLIC)
                 .timeLimit(request.getTimeLimit())
                 .createdBy(createdBy)
@@ -181,6 +189,10 @@ public class AdminProblemService {
         Problem problem = lockProblem(problemId);
         checkProblemOwnerOrAdmin(problem, authenticatedUser);
 
+        QuestionStatus previousStatus = problem.getStatus();
+        QuestionType previousQuestionType = problem.getQuestionType();
+        Long previousTimeLimit = problem.getTimeLimit();
+
         if (request.getTitle() != null) {
             problem.setTitle(request.getTitle());
         }
@@ -189,9 +201,6 @@ public class AdminProblemService {
         }
         if (request.getDifficulty() != null) {
             problem.setDifficulty(request.getDifficulty());
-        }
-        if (request.getStatus() != null) {
-            problem.setStatus(request.getStatus());
         }
         if (request.getVisibility() != null) {
             problem.setVisibility(request.getVisibility());
@@ -209,7 +218,40 @@ public class AdminProblemService {
             problem.setContentKey(contentKey);
         }
 
+        QuestionStatus targetStatus = request.getStatus() != null ? request.getStatus() : previousStatus;
+        boolean judgingParamsChanged = !Objects.equals(previousQuestionType, problem.getQuestionType())
+                || !Objects.equals(previousTimeLimit, problem.getTimeLimit());
+
+        if (judgingParamsChanged) {
+            invalidateAllDialectsExpectedOutputs(problem);
+        }
+
+        if (request.getStatus() == QuestionStatus.PUBLISHED) {
+            if (previousStatus != QuestionStatus.PUBLISHED || judgingParamsChanged) {
+                prepareExpectedOutputsForPublish(problem);
+            }
+            problem.setStatus(QuestionStatus.PUBLISHED);
+        } else if (request.getStatus() != null) {
+            problem.setStatus(targetStatus);
+        } else if (previousStatus == QuestionStatus.PUBLISHED && judgingParamsChanged) {
+            problem.setStatus(QuestionStatus.DRAFT);
+        }
+
         return toDetailResponse(problem);
+    }
+
+    @Transactional
+    public AdminProblemDetailResponse publishProblem(Long problemId, UserPrincipal authenticatedUser) {
+        Problem problem = lockProblem(problemId);
+        checkProblemOwnerOrAdmin(problem, authenticatedUser);
+        prepareExpectedOutputsForPublish(problem);
+        problem.setStatus(QuestionStatus.PUBLISHED);
+        return toDetailResponse(problem);
+    }
+
+    @Transactional
+    public AdminProblemDetailResponse publishProblem(Long problemId) {
+        return publishProblem(problemId, null);
     }
 
     @Transactional
@@ -235,8 +277,19 @@ public class AdminProblemService {
         ProblemDialect pd = problemDialectRepository.findByProblem_IdAndDialect(problemId, dialect)
                 .orElseThrow(() -> new AppException(ErrorCode.UNSUPPORTED_DIALECT_FOR_PROBLEM));
 
-        pd.setIsActive(request.getIsActive());
-        problemDialectRepository.save(pd);
+        boolean wasActive = Boolean.TRUE.equals(pd.getIsActive());
+        boolean nextActive = Boolean.TRUE.equals(request.getIsActive());
+        pd.setIsActive(nextActive);
+        problemDialectRepository.saveAndFlush(pd);
+
+        if (problem.getStatus() == QuestionStatus.PUBLISHED && wasActive != nextActive) {
+            boolean activatingWithoutHashes = nextActive && !hasCompleteExpectedOutputs(pd);
+            boolean noActiveDialectsRemaining = !nextActive
+                    && problemDialectRepository.findByProblem_IdAndIsActiveTrue(problemId).isEmpty();
+            if (activatingWithoutHashes || noActiveDialectsRemaining) {
+                problem.setStatus(QuestionStatus.DRAFT);
+            }
+        }
         return toDialectInfo(pd);
     }
 
@@ -247,6 +300,11 @@ public class AdminProblemService {
         ProblemDialect pd = problemDialectRepository.findByProblem_IdAndDialect(problemId, dialect)
                 .orElseThrow(() -> new AppException(ErrorCode.UNSUPPORTED_DIALECT_FOR_PROBLEM));
         problemDialectRepository.delete(pd);
+        problemDialectRepository.flush();
+        if (problem.getStatus() == QuestionStatus.PUBLISHED
+                && problemDialectRepository.findByProblem_IdAndIsActiveTrue(problemId).isEmpty()) {
+            problem.setStatus(QuestionStatus.DRAFT);
+        }
     }
 
     @Transactional
@@ -268,7 +326,7 @@ public class AdminProblemService {
         if (request.testCases() != null) {
             replaceTestCases(pd, request.testCases());
         }
-        refreshExpectedOutputs(pd);
+        invalidateJudgingOutputsAndDemoteToDraft(problem, pd);
     }
 
     @Transactional
@@ -314,11 +372,78 @@ public class AdminProblemService {
             }
         }
         testCaseRepository.deleteAll(remaining.values());
+        testCaseRepository.flush();
     }
 
-    private int refreshExpectedOutputs(ProblemDialect dialect) {
-        return expectedOutputs.refresh(dialect,
-                testCaseRepository.findByDialect_IdOrderByOrderIndexAscIdAsc(dialect.getId()));
+    private void invalidateJudgingOutputsAndDemoteToDraft(Problem problem, ProblemDialect dialect) {
+        List<TestCase> tests = testCaseRepository.findByDialect_IdOrderByOrderIndexAscIdAsc(dialect.getId());
+        tests.forEach(test -> {
+            test.setExpectedHash(null);
+            test.setExpectedOutputKey(null);
+        });
+        if (problem.getStatus() == QuestionStatus.PUBLISHED) {
+            problem.setStatus(QuestionStatus.DRAFT);
+        }
+    }
+
+    private void invalidateAllDialectsExpectedOutputs(Problem problem) {
+        for (ProblemDialect dialect : problemDialectRepository.findByProblem_Id(problem.getId())) {
+            List<TestCase> tests = testCaseRepository.findByDialect_IdOrderByOrderIndexAscIdAsc(dialect.getId());
+            tests.forEach(test -> {
+                test.setExpectedHash(null);
+                test.setExpectedOutputKey(null);
+            });
+        }
+    }
+
+    private boolean hasAllExpectedHashes(List<TestCase> tests) {
+        return !tests.isEmpty() && tests.stream().allMatch(test -> test.getExpectedHash() != null
+                && (!Boolean.TRUE.equals(test.getIsSample()) || test.getExpectedOutputKey() != null));
+    }
+
+    private boolean hasCompleteExpectedOutputs(ProblemDialect dialect) {
+        if (dialect.getSchemaContentKey() == null || dialect.getSchemaContentKey().isBlank()
+                || dialect.getSolutionQueryKey() == null || dialect.getSolutionQueryKey().isBlank()) {
+            return false;
+        }
+        List<TestCase> tests = testCaseRepository.findByDialect_IdOrderByOrderIndexAscIdAsc(dialect.getId());
+        if (tests.isEmpty() || tests.size() > MAX_JUDGING_TEST_CASES) {
+            return false;
+        }
+        if (!expectedOutputs.isEnabled()) {
+            return true;
+        }
+        return hasAllExpectedHashes(tests);
+    }
+
+    private void prepareExpectedOutputsForPublish(Problem problem) {
+        if (problem.getQuestionType() != QuestionType.QUERY) {
+            throw new AppException(ErrorCode.UNSUPPORTED_JUDGING_QUESTION_TYPE);
+        }
+        if (problem.getTimeLimit() == null || problem.getTimeLimit() <= 0 || problem.getTimeLimit() > MAX_JUDGING_TIME_LIMIT_MS) {
+            throw new AppException(ErrorCode.INVALID_JUDGING_TIME_LIMIT);
+        }
+        List<ProblemDialect> activeDialects = problemDialectRepository.findByProblem_IdAndIsActiveTrue(problem.getId()).stream()
+                .sorted(Comparator.comparing(pd -> pd.getDialect().name()))
+                .toList();
+        if (activeDialects.isEmpty()) {
+            throw new AppException(ErrorCode.PROBLEM_PUBLISH_REQUIRES_ACTIVE_DIALECT);
+        }
+        for (ProblemDialect dialect : activeDialects) {
+            if (dialect.getSchemaContentKey() == null || dialect.getSchemaContentKey().isBlank()) {
+                throw new AppException(ErrorCode.PROBLEM_SCHEMA_MISSING);
+            }
+            if (dialect.getSolutionQueryKey() == null || dialect.getSolutionQueryKey().isBlank()) {
+                throw new AppException(ErrorCode.INVALID_JUDGING_CONFIGURATION);
+            }
+            List<TestCase> tests = testCaseRepository.findByDialect_IdOrderByOrderIndexAscIdAsc(dialect.getId());
+            if (tests.isEmpty() || tests.size() > MAX_JUDGING_TEST_CASES) {
+                throw new AppException(ErrorCode.INVALID_JUDGING_CONFIGURATION);
+            }
+            if (!hasAllExpectedHashes(tests)) {
+                expectedOutputs.refresh(dialect, tests);
+            }
+        }
     }
 
     @Transactional
@@ -330,7 +455,7 @@ public class AdminProblemService {
         String key = schemaKey(problemId, dialect);
         minioService.saveText(schemaContent, key);
         pd.setSchemaContentKey(key);
-        refreshExpectedOutputs(pd);
+        invalidateJudgingOutputsAndDemoteToDraft(problem, pd);
         return schemaContent;
     }
 
@@ -343,7 +468,7 @@ public class AdminProblemService {
         String key = schemaKey(problemId, dialect);
         minioService.uploadFile(file, key);
         pd.setSchemaContentKey(key);
-        refreshExpectedOutputs(pd);
+        invalidateJudgingOutputsAndDemoteToDraft(problem, pd);
         return minioService.readText(key);
     }
 
@@ -366,7 +491,7 @@ public class AdminProblemService {
         String key = solutionKey(problemId, dialect);
         minioService.saveText(solutionSql, key);
         pd.setSolutionQueryKey(key);
-        refreshExpectedOutputs(pd);
+        invalidateJudgingOutputsAndDemoteToDraft(problem, pd);
     }
 
     public String getSolution(Long problemId, SqlDialect dialect) {
@@ -407,7 +532,7 @@ public class AdminProblemService {
             minioService.saveText(request.getSeed(), key);
             testCase.setSeedDataKey(key);
         }
-        refreshExpectedOutputs(pd);
+        invalidateJudgingOutputsAndDemoteToDraft(problem, pd);
         return toTestCaseResponse(testCase);
     }
 
@@ -429,7 +554,7 @@ public class AdminProblemService {
             minioService.uploadFile(seedFile, key);
             testCase.setSeedDataKey(key);
         }
-        refreshExpectedOutputs(pd);
+        invalidateJudgingOutputsAndDemoteToDraft(problem, pd);
         return toTestCaseResponse(testCase);
     }
 
@@ -452,7 +577,7 @@ public class AdminProblemService {
             minioService.saveText(request.getSeed(), key);
             testCase.setSeedDataKey(key);
         }
-        refreshExpectedOutputs(testCase.getDialect());
+        invalidateJudgingOutputsAndDemoteToDraft(problem, testCase.getDialect());
         return toTestCaseResponse(testCase);
     }
 
@@ -469,8 +594,10 @@ public class AdminProblemService {
         checkProblemOwnerOrAdmin(problem, authenticatedUser);
         TestCase testCase = testCaseRepository.findByIdAndDialect_Problem_Id(testCaseId, problemId)
                 .orElseThrow(() -> new AppException(ErrorCode.TEST_CASE_NOT_FOUND));
+        ProblemDialect dialect = testCase.getDialect();
         testCaseRepository.delete(testCase);
-        refreshExpectedOutputs(testCase.getDialect());
+        testCaseRepository.flush();
+        invalidateJudgingOutputsAndDemoteToDraft(problem, dialect);
     }
 
     @Transactional

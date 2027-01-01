@@ -108,6 +108,19 @@ public class AdminProblemController {
                 .build();
     }
 
+    @PostMapping("/{id}/publish")
+    public ApiResponse<AdminProblemDetailResponse> publishProblem(
+            @PathVariable Long id,
+            @AuthenticationPrincipal UserPrincipal authenticatedUser
+    ) {
+        AdminProblemDetailResponse result = adminProblemService.publishProblem(id, authenticatedUser);
+        return ApiResponse.<AdminProblemDetailResponse>builder()
+                .code(HttpStatus.OK.value())
+                .message("Problem published successfully")
+                .data(result)
+                .build();
+    }
+
     @DeleteMapping("/{id}")
     public ApiResponse<Void> deleteProblem(
             @PathVariable Long id,

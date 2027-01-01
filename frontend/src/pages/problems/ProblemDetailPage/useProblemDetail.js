@@ -5,7 +5,7 @@ import {useDialog} from "@hooks/useDialog.js";
 import {useAppSnackbar} from "@hooks/useAppSnackbar.js";
 import {useDocumentTitle} from "@hooks/useDocumentTitle.js";
 import {useLoadingBackdrop} from "@stores/useLoadingBackdropStore.js";
-import {deleteProblem, getProblemDetail} from "@services/problemService.js";
+import {deleteProblem, getProblemDetail, publishProblem} from "@services/problemService.js";
 import {getSubmissions} from "@services/submissionService.js";
 import {
     getDifficultyTagProps,
@@ -132,6 +132,24 @@ export const useProblemDetail = () => {
         }
     });
 
+    const publishMutation = useMutation({
+        mutationFn: publishProblem,
+        onMutate: () => {
+            showLoadingBackdrop();
+        },
+        onSuccess: () => {
+            queryClient.invalidateQueries({queryKey: ["problems"]});
+            queryClient.invalidateQueries({queryKey: ["problem", problemIdentifier]});
+            showSuccess("Xuất bản bài tập và sinh hash đáp án thành công!");
+        },
+        onError: (err) => {
+            showError(err?.response?.data?.message || "Không thể xuất bản bài tập. Vui lòng kiểm tra lại cấu hình chấm!");
+        },
+        onSettled: () => {
+            hideLoadingBackdrop();
+        }
+    });
+
     const statusProps = useMemo(() => getStatusTagProps(problem?.status || PROBLEM_STATUS.DRAFT), [problem?.status]);
     const diffProps = useMemo(() => getDifficultyTagProps(problem?.difficulty), [problem?.difficulty]);
     const editUrl = useMemo(() => (problem ? getProblemEditUrl(problem, location.pathname) : ""), [location.pathname, problem]);
@@ -150,6 +168,15 @@ export const useProblemDetail = () => {
         deleteMutation.mutate(problem.id);
     }, [canDelete, deleteMutation, problem, showError]);
 
+    const handlePublish = useCallback(() => {
+        if (!problem?.id || publishMutation.isPending) return;
+        if (!canEdit) {
+            showError("Bạn không có quyền xuất bản bài tập này!");
+            return;
+        }
+        publishMutation.mutate(problem.id);
+    }, [canEdit, problem, publishMutation, showError]);
+
     const sampleTestCases = useMemo(() => {
         return formatSampleTestCases(problem, editor.dialect);
     }, [problem, editor.dialect]);
@@ -164,6 +191,7 @@ export const useProblemDetail = () => {
             isLoading,
             isSubmissionsLoading,
             isDeleting: deleteMutation.isPending,
+            isPublishing: publishMutation.isPending,
             statusProps,
             diffProps,
             editUrl,
@@ -195,7 +223,8 @@ export const useProblemDetail = () => {
         },
         actions: {
             handleBack,
-            handleDelete
+            handleDelete,
+            handlePublish
         }
     };
 };
