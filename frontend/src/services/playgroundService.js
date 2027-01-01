@@ -21,6 +21,19 @@ export const getPlaygroundQuota = async () => {
     return data;
 };
 
+export const getPlaygroundUsage = async ({months = 6} = {}) => {
+    const {data} = await v1HttpClient.get(PLAYGROUND_ENDPOINTS.USAGE, {params: {months}});
+    return data;
+};
+
+export const getPlaygroundUsageHistory = async ({page = 1, size = 10, engine = "", status = ""} = {}) => {
+    const params = {page, size};
+    if (engine) params.engine = engine;
+    if (status) params.status = status;
+    const {data} = await v1HttpClient.get(PLAYGROUND_ENDPOINTS.USAGE_HISTORY, {params});
+    return data;
+};
+
 export const getPlaygroundSessions = async () => {
     const {data} = await v1HttpClient.get(PLAYGROUND_ENDPOINTS.SESSIONS);
     return Array.isArray(data?.items) ? data.items : [];
