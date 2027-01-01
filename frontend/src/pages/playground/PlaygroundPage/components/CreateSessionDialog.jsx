@@ -11,6 +11,7 @@ import {
     Typography
 } from "@mui/material";
 import {StorageOutlined} from "@mui/icons-material";
+import {AnimatedDatabaseIcon} from "@ui/icon/AnimatedDatabaseIcon.jsx";
 import {DatabaseEngineIcon} from "@ui/icon/DatabaseEngineIcon.jsx";
 
 export const CreateSessionDialog = ({
@@ -132,6 +133,7 @@ export const CreateSessionDialog = ({
                 <Button
                     type="submit"
                     variant="contained"
+                    startIcon={isBusy ? <AnimatedDatabaseIcon size={17} /> : undefined}
                     disabled={!form.name.trim() || isBusy || selectedEngine.acceptingSessions === false}
                 >
                     {isBusy ? "Đang khởi tạo…" : "Khởi tạo"}

@@ -333,7 +333,7 @@ services:
       - playground_ipc:/ipc
     environment:
       IPC_VOLUME: ${COMPOSE_PROJECT_NAME}_playground_ipc
-      PLAYGROUND_ENABLED_ENGINES: ${PLAYGROUND_ENABLED_ENGINES:-sqlite}
+      PLAYGROUND_ENABLED_ENGINES: ${PLAYGROUND_ENABLED_ENGINES:-sqlite,postgres,mysql}
       PLAYGROUND_DEFAULT_ENGINE: ${PLAYGROUND_DEFAULT_ENGINE:-sqlite}
     restart: unless-stopped
 
@@ -353,7 +353,7 @@ services:
       MINIO_SECRET_KEY: admin123
       MINIO_BUCKET: seeql
       MINIO_SECURE: "false"
-      PLAYGROUND_ENABLED_ENGINES: ${PLAYGROUND_ENABLED_ENGINES:-sqlite}
+      PLAYGROUND_ENABLED_ENGINES: ${PLAYGROUND_ENABLED_ENGINES:-sqlite,postgres,mysql}
       PLAYGROUND_DEFAULT_ENGINE: ${PLAYGROUND_DEFAULT_ENGINE:-sqlite}
     volumes:
       - playground_ipc:/ipc:ro

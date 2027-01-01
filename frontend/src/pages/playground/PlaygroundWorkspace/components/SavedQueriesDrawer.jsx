@@ -27,15 +27,17 @@ import {
     BookmarkBorderOutlined,
     BookmarkOutlined,
     Close,
-    ContentCopyOutlined,
-    DeleteOutlined,
-    EditOutlined,
     OpenInNewOutlined,
     PushPin,
-    PushPinOutlined,
     SearchOffOutlined,
     SearchOutlined
 } from "@mui/icons-material";
+import {BookmarkIcon} from "@animateicons/react/lucide/bookmark-icon";
+import {BookmarkPlusIcon} from "@animateicons/react/lucide/bookmark-plus-icon";
+import {CopyIcon} from "@animateicons/react/lucide/copy-icon";
+import {PencilIcon} from "@animateicons/react/lucide/pencil-icon";
+import {PinIcon} from "@animateicons/react/lucide/pin-icon";
+import {Trash2Icon} from "@animateicons/react/lucide/trash-2-icon";
 import {useAppSnackbar} from "@hooks/useAppSnackbar.js";
 import {
     createPlaygroundSavedQuery,
@@ -44,6 +46,7 @@ import {
     updatePlaygroundSavedQuery
 } from "@services/playgroundService.js";
 import {formatDateTime} from "@utils/date/dateHelpers.js";
+import {HoverAnimatedButton, HoverAnimatedIconButton} from "./HoverAnimatedButton.jsx";
 
 const QUERY_KEY = ["playground-saved-queries"];
 
@@ -221,19 +224,31 @@ const SavedQueryCard = ({item, onCopy, onOpen, onTogglePin, onEdit, onDelete}) =
 
                 <Stack direction="row" spacing={0.25} sx={{flexShrink: 0}}>
                     <Tooltip title={item.isPinned ? "Bỏ ghim" : "Ghim"}>
-                        <IconButton size="small" onClick={() => onTogglePin(item)} sx={{color: item.isPinned ? "primary.main" : "text.secondary"}}>
-                            {item.isPinned ? <PushPin sx={{fontSize: 16}} /> : <PushPinOutlined sx={{fontSize: 16}} />}
-                        </IconButton>
+                        <HoverAnimatedIconButton
+                            size="small"
+                            icon={PinIcon}
+                            iconSize={15}
+                            onClick={() => onTogglePin(item)}
+                            sx={{color: item.isPinned ? "primary.main" : "text.secondary"}}
+                        />
                     </Tooltip>
                     <Tooltip title="Sửa">
-                        <IconButton size="small" onClick={() => onEdit(item)} sx={{color: "text.secondary"}}>
-                            <EditOutlined sx={{fontSize: 16}} />
-                        </IconButton>
+                        <HoverAnimatedIconButton
+                            size="small"
+                            icon={PencilIcon}
+                            iconSize={15}
+                            onClick={() => onEdit(item)}
+                            sx={{color: "text.secondary"}}
+                        />
                     </Tooltip>
                     <Tooltip title="Xóa">
-                        <IconButton size="small" color="error" onClick={() => onDelete(item)}>
-                            <DeleteOutlined sx={{fontSize: 16}} />
-                        </IconButton>
+                        <HoverAnimatedIconButton
+                            size="small"
+                            color="error"
+                            icon={Trash2Icon}
+                            iconSize={15}
+                            onClick={() => onDelete(item)}
+                        />
                     </Tooltip>
                 </Stack>
             </Stack>
@@ -290,9 +305,13 @@ const SavedQueryCard = ({item, onCopy, onOpen, onTogglePin, onEdit, onDelete}) =
                 )}
 
                 <Tooltip title="Sao chép SQL">
-                    <IconButton size="small" onClick={() => onCopy(sql)} sx={{ml: "auto", color: "text.secondary"}}>
-                        <ContentCopyOutlined sx={{fontSize: 16}} />
-                    </IconButton>
+                    <HoverAnimatedIconButton
+                        size="small"
+                        icon={CopyIcon}
+                        iconSize={15}
+                        onClick={() => onCopy(sql)}
+                        sx={{ml: "auto", color: "text.secondary"}}
+                    />
                 </Tooltip>
 
                 <Button
@@ -389,26 +408,28 @@ export const SavedQueriesDrawer = ({currentSql, engineId, datasetKey, onOpen}) =
         <>
             <Tooltip title="Lưu truy vấn hiện tại">
                 <span>
-                    <Button
+                    <HoverAnimatedButton
                         size="small"
                         color="inherit"
                         disabled={!currentSql?.trim()}
-                        startIcon={<BookmarkBorderOutlined sx={{fontSize: 17}} />}
+                        icon={BookmarkPlusIcon}
+                        iconSize={16}
                         onClick={() => setDialogState({mode: "create"})}
                         sx={{color: "text.secondary"}}
                     >
                         <Box component="span" sx={{display: {xs: "none", md: "inline"}}}>
                             Lưu SQL
                         </Box>
-                    </Button>
+                    </HoverAnimatedButton>
                 </span>
             </Tooltip>
 
             <Tooltip title="Truy vấn đã lưu">
-                <Button
+                <HoverAnimatedButton
                     size="small"
                     color="inherit"
-                    startIcon={<BookmarkOutlined sx={{fontSize: 17}} />}
+                    icon={BookmarkIcon}
+                    iconSize={16}
                     onClick={() => setOpen(true)}
                     sx={{color: "text.secondary"}}
                 >
@@ -433,7 +454,7 @@ export const SavedQueriesDrawer = ({currentSql, engineId, datasetKey, onOpen}) =
                             {total}
                         </Box>
                     )}
-                </Button>
+                </HoverAnimatedButton>
             </Tooltip>
 
             <Drawer

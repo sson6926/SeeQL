@@ -1,17 +1,18 @@
 import {useState} from "react";
-import {Box, Button, Collapse, Divider, IconButton, Stack, Tooltip, Typography} from "@mui/material";
+import {Box, Collapse, Divider, IconButton, Stack, Tooltip, Typography} from "@mui/material";
 import {alpha} from "@mui/material/styles";
 import {
-    AccountTreeOutlined,
     DescriptionOutlined,
     KeyboardArrowRight,
     KeyOutlined,
-    RestartAltOutlined,
     TableChartOutlined,
     VisibilityOutlined
 } from "@mui/icons-material";
+import {DatabaseBackupIcon} from "@animateicons/react/lucide/database-backup-icon";
+import {NetworkIcon} from "@animateicons/react/lucide/network-icon";
 import {quoteSqlIdentifier} from "@services/playgroundService.js";
 import {DatabaseEngineIcon} from "@ui/icon/DatabaseEngineIcon.jsx";
+import {HoverAnimatedButton} from "./HoverAnimatedButton.jsx";
 
 export const SchemaSidebar = ({
     isOpen,
@@ -64,11 +65,12 @@ export const SchemaSidebar = ({
 
                 <Box sx={{flex: 1, overflowY: "auto", p: 1.5}}>
                     {canDiagram && (
-                        <Button
+                        <HoverAnimatedButton
                             fullWidth
                             size="small"
                             disabled={isBusy}
-                            startIcon={<AccountTreeOutlined sx={{fontSize: 17}} />}
+                            icon={NetworkIcon}
+                            iconSize={16}
                             onClick={onOpenDiagram}
                             sx={(theme) => ({
                                 mb: 1.75,
@@ -81,7 +83,7 @@ export const SchemaSidebar = ({
                             })}
                         >
                             Diagram
-                        </Button>
+                        </HoverAnimatedButton>
                     )}
 
                     <Typography
@@ -240,18 +242,19 @@ export const SchemaSidebar = ({
                     <>
                         <Divider />
                         <Box sx={{p: 1}}>
-                            <Button
+                            <HoverAnimatedButton
                                 fullWidth
                                 size="small"
                                 color="inherit"
                                 disabled={isBusy}
                                 tabIndex={isOpen ? 0 : -1}
-                                startIcon={<RestartAltOutlined sx={{fontSize: 16}} />}
+                                icon={DatabaseBackupIcon}
+                                iconSize={16}
                                 onClick={onRequestReset}
                                 sx={{justifyContent: "flex-start", color: "text.secondary"}}
                             >
                                 Khôi phục dữ liệu
-                            </Button>
+                            </HoverAnimatedButton>
                         </Box>
                     </>
                 )}

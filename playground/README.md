@@ -7,7 +7,7 @@ Mỗi tài khoản đăng nhập có một phiên SQLite mặc định 60 phút 
 Cần Docker Engine hỗ trợ API 1.48 và volume subpath. Dùng Docker Compose tại thư mục gốc, cùng project với Redis và backend SeeQL. Nếu hai dịch vụ này đang chạy, có thể chỉ khởi động phần Playground.
 
 ```sh
-bash playground/build-sandboxes.sh sqlite
+bash playground/build-sandboxes.sh sqlite postgres mysql
 docker compose build playground-service playground-broker
 docker compose up -d --no-deps playground-broker playground-service
 cd frontend
@@ -30,12 +30,12 @@ VITE_BACKEND_TARGET=http://127.0.0.1:18081 npm run dev -- --host 127.0.0.1
 
 Danh sách engine, giới hạn tài nguyên mặc định/biên (`limits`, `limitsBounds`), cấu hình container (`runtime`: `image`, `cmd`, `user`, `pidsLimit`, `tmpfs`, `startupTimeoutSec`) và capability (`export`, `diagram`, `reset`, `cancel`) được khai báo tập trung tại `playground/service/config/engines.json`.
 
-- Mặc định chỉ bật `sqlite`; `postgres` (đã có sandbox tại `playground/sandboxes/postgres/`) và `mysql` (khung cấu hình) mặc định đặt `enabled: false`.
-- Có thể ghi đè danh sách engine bật qua biến môi trường `PLAYGROUND_ENABLED_ENGINES` (ví dụ `sqlite,postgres`), engine mặc định qua `PLAYGROUND_DEFAULT_ENGINE`, hoặc đường dẫn file qua `PLAYGROUND_ENGINES_FILE`.
+- Mặc định bật cả 3 engine `sqlite`, `postgres`, `mysql` (sandbox tại `playground/sandboxes/{sqlite,postgres,mysql}/`).
+- Có thể ghi đè danh sách engine bật qua biến môi trường `PLAYGROUND_ENABLED_ENGINES`, engine mặc định qua `PLAYGROUND_DEFAULT_ENGINE`, hoặc đường dẫn file qua `PLAYGROUND_ENGINES_FILE`.
 - Để bật thêm PostgreSQL 16 (không cần sửa `compose.yml`):
 
 ```sh
-bash playground/build-sandboxes.sh sqlite postgres
+bash playground/build-sandboxes.sh sqlite postgres mysql postgres
 PLAYGROUND_ENABLED_ENGINES=sqlite,postgres docker compose up -d --no-deps playground-broker playground-service
 ```
 

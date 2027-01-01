@@ -15,7 +15,6 @@ import {alpha} from "@mui/material/styles";
 import {
     CheckCircleOutlined,
     Close,
-    ContentCopyOutlined,
     ErrorOutlineOutlined,
     HistoryOutlined,
     HourglassEmptyOutlined,
@@ -24,9 +23,12 @@ import {
     SearchOffOutlined,
     SearchOutlined
 } from "@mui/icons-material";
+import {CopyIcon} from "@animateicons/react/lucide/copy-icon";
+import {HistoryIcon} from "@animateicons/react/lucide/history-icon";
 import {PLAYGROUND_HISTORY_FILTERS} from "@constants/playgroundConstants.js";
 import {useAppSnackbar} from "@hooks/useAppSnackbar.js";
 import {formatTime} from "@utils/date/dateHelpers.js";
+import {HoverAnimatedButton, HoverAnimatedIconButton} from "./HoverAnimatedButton.jsx";
 
 const HistoryEntryCard = ({item, onCopy, onOpen}) => {
     const [expanded, setExpanded] = useState(false);
@@ -146,13 +148,13 @@ const HistoryEntryCard = ({item, onCopy, onOpen}) => {
                 )}
 
                 <Tooltip title="Sao chép SQL">
-                    <IconButton
+                    <HoverAnimatedIconButton
                         size="small"
+                        icon={CopyIcon}
+                        iconSize={15}
                         onClick={() => onCopy(sql)}
                         sx={{ml: "auto", color: "text.secondary"}}
-                    >
-                        <ContentCopyOutlined sx={{fontSize: 16}} />
-                    </IconButton>
+                    />
                 </Tooltip>
 
                 <Button
@@ -208,10 +210,11 @@ export const QueryHistoryDrawer = ({items, onOpen}) => {
 
     return (
         <>
-            <Button
+            <HoverAnimatedButton
                 size="small"
                 color="inherit"
-                startIcon={<HistoryOutlined sx={{fontSize: 17}} />}
+                icon={HistoryIcon}
+                iconSize={16}
                 onClick={() => setOpen(true)}
                 sx={{color: "text.secondary"}}
             >
@@ -236,7 +239,7 @@ export const QueryHistoryDrawer = ({items, onOpen}) => {
                         {items.length}
                     </Box>
                 )}
-            </Button>
+            </HoverAnimatedButton>
 
             <Drawer
                 open={open}

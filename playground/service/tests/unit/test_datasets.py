@@ -371,10 +371,13 @@ def test_api_http_wiring_persistence_and_standardized_json():
         defaults_body = defaults_res.json()
         assert "ttl" not in defaults_body
         assert defaults_body["defaultEngine"] == "sqlite"
+        enabled_engine_ids = [e["id"] for e in defaults_body["engines"]]
+        assert {"sqlite", "postgres", "mysql"}.issubset(enabled_engine_ids)
         assert defaults_body["engines"][0]["acceptingSessions"] is True
         assert "datasets" not in defaults_body["engines"][0]
         assert "examples" not in defaults_body["engines"][0]
         assert all("engineIds" in d and "engines" not in d for d in defaults_body["datasets"])
+        assert all({"sqlite", "postgres", "mysql"}.issubset(d["engineIds"]) for d in defaults_body["datasets"])
 
         # Settings cache TTL = 60s
         assert redis.ttls.get(settings_store.cache_key("sqlite")) == SETTINGS_CACHE_TTL_SEC

@@ -4,21 +4,24 @@ import {Alert, Box, Button, CircularProgress, Collapse, IconButton, Stack, Toolt
 import {alpha, useTheme} from "@mui/material/styles";
 import {
     AccountTreeOutlined,
-    Add,
     Close,
     DescriptionOutlined,
-    FileUploadOutlined,
-    PlayArrow,
-    Stop,
-    StorageOutlined,
-    ViewSidebarOutlined
+    StorageOutlined
 } from "@mui/icons-material";
+import {PanelLeftCloseIcon} from "@animateicons/react/lucide/panel-left-close-icon";
+import {PanelLeftOpenIcon} from "@animateicons/react/lucide/panel-left-open-icon";
+import {PlayIcon} from "@animateicons/react/lucide/play-icon";
+import {PlusIcon} from "@animateicons/react/lucide/plus-icon";
+import {SquareStopIcon} from "@animateicons/react/lucide/square-stop-icon";
+import {UploadIcon} from "@animateicons/react/lucide/upload-icon";
 import {PLAYGROUND_MAX_SQL_BYTES} from "@constants/playgroundConstants.js";
 import {PLAYGROUND_PATHS} from "@constants/routePaths.js";
 import {useDocumentTitle} from "@hooks/useDocumentTitle.js";
 import {MonacoCodeEditor} from "@ui/editor/code/MonacoCodeEditor.jsx";
+import {AnimatedDatabaseIcon} from "@ui/icon/AnimatedDatabaseIcon.jsx";
 import {lazyNamed} from "@utils/routing/lazyNamed.js";
 import {usePlaygroundSession} from "./usePlaygroundSession.js";
+import {HoverAnimatedButton, HoverAnimatedIconButton} from "./components/HoverAnimatedButton.jsx";
 import {QueryHistoryDrawer} from "./components/QueryHistoryDrawer.jsx";
 import {SavedQueriesDrawer} from "./components/SavedQueriesDrawer.jsx";
 import {SchemaSidebar} from "./components/SchemaSidebar.jsx";
@@ -150,7 +153,7 @@ export const PlaygroundWorkspace = ({id}) => {
                 {isTerminalStatus ? (
                     <StorageOutlined sx={{fontSize: 42, color: "text.disabled"}} />
                 ) : (
-                    <CircularProgress size={34} />
+                    <AnimatedDatabaseIcon size={46} sx={{color: "primary.main"}} />
                 )}
                 <Typography variant="h6" sx={{fontWeight: 700, color: "text.primary"}}>
                     {status}
@@ -224,16 +227,16 @@ export const PlaygroundWorkspace = ({id}) => {
                             }}
                         >
                             <Tooltip title={isSidebarOpen ? "Ẩn danh sách bảng" : "Hiện danh sách bảng"}>
-                                <IconButton
+                                <HoverAnimatedIconButton
                                     size="small"
+                                    icon={isSidebarOpen ? PanelLeftCloseIcon : PanelLeftOpenIcon}
+                                    iconSize={17}
                                     onClick={toggleSidebar}
                                     sx={{
                                         color: isSidebarOpen ? "primary.main" : "text.secondary",
                                         transition: "color 0.16s ease, background-color 0.16s ease"
                                     }}
-                                >
-                                    <ViewSidebarOutlined sx={{fontSize: 18}} />
-                                </IconButton>
+                                />
                             </Tooltip>
                         </Box>
 
@@ -372,9 +375,13 @@ export const PlaygroundWorkspace = ({id}) => {
                         </Collapse>
 
                         <Tooltip title="Thêm tab">
-                            <IconButton size="small" onClick={() => addTab("")} sx={{mx: 0.75}}>
-                                <Add sx={{fontSize: 18}} />
-                            </IconButton>
+                            <HoverAnimatedIconButton
+                                size="small"
+                                icon={PlusIcon}
+                                iconSize={17}
+                                onClick={() => addTab("")}
+                                sx={{mx: 0.75}}
+                            />
                         </Tooltip>
                     </Box>
 
@@ -382,7 +389,7 @@ export const PlaygroundWorkspace = ({id}) => {
                         <Box className="pg-panel-enter" sx={{display: "flex", flexDirection: "column", flex: 1, minHeight: 0}}>
                             {diagram?.loading ? (
                                 <Stack spacing={1.5} sx={{flex: 1, alignItems: "center", justifyContent: "center"}}>
-                                    <CircularProgress size={26} />
+                                    <AnimatedDatabaseIcon size={34} sx={{color: "primary.main"}} />
                                     <Typography variant="body2" sx={{color: "text.secondary"}}>
                                         Đang đọc schema…
                                     </Typography>
@@ -465,17 +472,18 @@ export const PlaygroundWorkspace = ({id}) => {
                             onChange={handleUploadSqlFile}
                         />
                         <Tooltip title="Mở tệp SQL">
-                            <Button
+                            <HoverAnimatedButton
                                 size="small"
                                 color="inherit"
-                                startIcon={<FileUploadOutlined sx={{fontSize: 17}} />}
+                                icon={UploadIcon}
+                                iconSize={16}
                                 onClick={() => uploadRef.current?.click()}
                                 sx={{color: "text.secondary"}}
                             >
                                 <Box component="span" sx={{display: {xs: "none", sm: "inline"}}}>
                                     Mở .sql
                                 </Box>
-                            </Button>
+                            </HoverAnimatedButton>
                         </Tooltip>
 
                         <QueryHistoryDrawer items={history} onOpen={addTab} />
@@ -490,21 +498,23 @@ export const PlaygroundWorkspace = ({id}) => {
                         <Box sx={{flex: 1}} />
 
                         {isBusy && !diagram?.loading ? (
-                            <Button
+                            <HoverAnimatedButton
                                 size="small"
                                 variant="contained"
                                 color="error"
-                                startIcon={<Stop sx={{fontSize: 16}} />}
+                                icon={SquareStopIcon}
+                                iconSize={16}
                                 onClick={() => sendCommand("cancel")}
                             >
                                 Dừng
-                            </Button>
+                            </HoverAnimatedButton>
                         ) : (
-                            <Button
+                            <HoverAnimatedButton
                                 size="small"
                                 variant="contained"
                                 disabled={isBusy}
-                                startIcon={<PlayArrow sx={{fontSize: 17}} />}
+                                icon={PlayIcon}
+                                iconSize={16}
                                 onClick={runSql}
                             >
                                 Chạy SQL
@@ -520,7 +530,7 @@ export const PlaygroundWorkspace = ({id}) => {
                                 >
                                     Ctrl ↵
                                 </Box>
-                            </Button>
+                            </HoverAnimatedButton>
                         )}
                     </Box>
 
