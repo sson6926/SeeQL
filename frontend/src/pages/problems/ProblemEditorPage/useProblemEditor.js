@@ -321,6 +321,7 @@ export const useProblemEditor = () => {
             id: resolvedProblemId || problemIdentifier,
             isEditMode,
             formData,
+            savedTestcasesByDialect: problemDetail?.testcasesByDialect,
             setFormData,
             errors,
             topicOptions,

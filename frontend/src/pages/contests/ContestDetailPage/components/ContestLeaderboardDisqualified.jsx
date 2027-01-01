@@ -13,7 +13,11 @@ export const ContestLeaderboardDisqualified = ({
             sortable: false,
             render: (item) => (
                 <Box sx={{display: "flex", alignItems: "center", gap: 1.5}}>
-                    <Avatar sx={{width: 30, height: 30, fontSize: 12, bgcolor: "error.main"}}>
+                    <Avatar
+                        src={item.avatarUrl || undefined}
+                        alt={item.name || "Thí sinh"}
+                        sx={{width: 30, height: 30, fontSize: 12, bgcolor: "error.main"}}
+                    >
                         {item.name?.charAt(0) || "U"}
                     </Avatar>
                     <Box sx={{minWidth: 0}}>

@@ -44,12 +44,13 @@ public class CommentController {
     @GetMapping("/problems/{problemId}")
     public ApiResponse<PaginationResponse<CommentResponse>> list(
             @PathVariable Long problemId,
+            @RequestParam(defaultValue = "false") boolean threaded,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size
     ) {
         return ApiResponse.<PaginationResponse<CommentResponse>>builder()
                 .code(HttpStatus.OK.value())
-                .data(service.list(problemId, page, size))
+                .data(threaded ? service.threads(problemId, page, size) : service.list(problemId, page, size))
                 .build();
     }
 

@@ -1,11 +1,13 @@
-import {Avatar, Box, Card, IconButton, Typography} from "@mui/material";
+import {Link as RouterLink} from "react-router-dom";
+import {Avatar, Box, Card, IconButton, Link, Typography} from "@mui/material";
 import {MoreVert, PersonOutlined} from "@mui/icons-material";
 import {TagBadge} from "@ui/badge/TagBadge.jsx";
 import {formatDateTime} from "@utils/date/dateHelpers.js";
-import {getRoleTagProps} from "@utils/user/userHelpers.js";
+import {getAdminStudentPath, getRoleTagProps} from "@utils/user/userHelpers.js";
 import {useAuthStore} from "@stores/useAuthStore.js";
 
 export const UserCardItem = ({user, onAction}) => {
+    const detailPath = getAdminStudentPath(user);
     const currentUser = useAuthStore((state) => state.user);
     const isSelf = Boolean(
         currentUser &&
@@ -33,6 +35,8 @@ export const UserCardItem = ({user, onAction}) => {
                 <Box sx={{display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 1, mb: 1.5}}>
                     <Box sx={{display: "flex", alignItems: "center", gap: 1.5}}>
                         <Avatar
+                            src={user.avatarUrl || undefined}
+                            alt={user.name || "Người dùng"}
                             sx={{
                                 width: 40,
                                 height: 40,
@@ -46,7 +50,11 @@ export const UserCardItem = ({user, onAction}) => {
                         </Avatar>
                         <Box sx={{minWidth: 0}}>
                             <Typography variant="subtitle2" sx={{fontWeight: 600, color: "text.primary"}}>
-                                {user.name || "Chưa đặt tên"}
+                                {detailPath ? (
+                                    <Link component={RouterLink} to={detailPath} underline="hover">
+                                        {user.name || "Chưa đặt tên"}
+                                    </Link>
+                                ) : (user.name || "Chưa đặt tên")}
                                 {isSelf && (
                                     <Box component="span" sx={{ml: 0.75, color: "primary.main", fontWeight: 600, fontSize: "0.8125rem"}}>
                                         (Bạn)

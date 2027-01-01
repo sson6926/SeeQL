@@ -1,7 +1,7 @@
 from dataclasses import dataclass, field
 from typing import Any
 
-from pydantic import BaseModel, ConfigDict, Field, PositiveInt, model_validator
+from pydantic import BaseModel, ConfigDict, Field, PositiveInt, field_serializer, model_validator
 
 from domain.enums import JobKind, JudgeStatus, QuestionType, SqlDialect, Verdict
 
@@ -29,9 +29,14 @@ def _to_camel(value: str) -> str:
     return first + "".join(part.capitalize() for part in rest)
 
 
-class JudgeTestCase(DomainModel):
+class SeededTestCase(DomainModel):
     id: PositiveInt
     seed_data_key: str | None = Field(default=None, min_length=1)
+
+
+class JudgeTestCase(SeededTestCase):
+    expected_hash: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
+    expected_output_key: str | None = Field(default=None, min_length=1)
 
 
 class JudgeJob(DomainModel):
@@ -40,7 +45,7 @@ class JudgeJob(DomainModel):
     dialect: SqlDialect
     question_type: QuestionType
     sql_query_key: str = Field(min_length=1)
-    solution_query_key: str = Field(min_length=1)
+    solution_query_key: str | None = Field(default=None, min_length=1)
     schema_key: str = Field(min_length=1)
     test_cases: list[JudgeTestCase] = Field(min_length=1)
     time_limit_ms: PositiveInt
@@ -50,12 +55,57 @@ class JudgeJob(DomainModel):
         ids = [case.id for case in self.test_cases]
         if len(ids) != len(set(ids)):
             raise ValueError("test case ids must be unique")
+        by_hash = self.solution_query_key is None
+        if any((case.expected_hash is not None) != by_hash for case in self.test_cases):
+            raise ValueError("jobs require either a solution key or a hash for every case")
+        if by_hash and self.kind is JobKind.RUN:
+            if any(case.expected_output_key is None for case in self.test_cases):
+                raise ValueError("hash-based run jobs require sample output keys")
         return self
+
+
+class PreparationCase(SeededTestCase):
+    save_output: bool = False
+
+
+class PreparationJob(DomainModel):
+    submission_id: PositiveInt
+    schema_key: str = Field(min_length=1)
+    solution_query_key: str = Field(min_length=1)
+    test_cases: list[PreparationCase] = Field(min_length=1)
+    time_limit_ms: PositiveInt
+    budget_ms: PositiveInt
+    output_prefix: str = Field(min_length=1)
+
+
+class PreparedCase(DomainModel):
+    id: PositiveInt
+    expected_hash: str = Field(pattern=r"^[0-9a-f]{64}$")
+    expected_output_key: str | None = None
+
+
+class PreparationResult(DomainModel):
+    cases: list[PreparedCase] | None = None
+    failed_case_id: PositiveInt | None = None
 
 
 class ResultSet(DomainModel):
     columns: list[str]
     rows: list[list[Any]]
+
+    @field_serializer("rows", when_used="json")
+    def serialize_rows(self, rows: list[list[Any]]) -> list[list[Any]]:
+        return [[self._display_cell(value) for value in row] for row in rows]
+
+    @staticmethod
+    def _display_cell(value: Any) -> Any:
+        if not isinstance(value, (bytes, bytearray, memoryview)):
+            return value
+        data = bytes(value)
+        try:
+            return data.decode("utf-8")
+        except UnicodeDecodeError:
+            return "0x" + data.hex()
 
     @model_validator(mode="after")
     def validate_row_width(self) -> "ResultSet":

@@ -27,6 +27,7 @@ import com.shawnix.seeql.repository.ContestParticipantRepository;
 import com.shawnix.seeql.repository.ProblemRepository;
 import com.shawnix.seeql.repository.SubmissionRepository;
 import com.shawnix.seeql.repository.UserRepository;
+import com.shawnix.seeql.util.MediaUrl;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -78,6 +79,7 @@ public class AdminContestService {
                 .userId(user.getId())
                 .name(user.getName())
                 .email(user.getEmail())
+                .avatarUrl(MediaUrl.publicUrl(user.getAvatarKey()))
                 .build());
     }
 
@@ -188,6 +190,7 @@ public class AdminContestService {
                 .userId(participant.getUser().getId())
                 .name(participant.getUser().getName())
                 .email(participant.getUser().getEmail())
+                .avatarUrl(MediaUrl.publicUrl(participant.getUser().getAvatarKey()))
                 .status(participant.getStatus())
                 .build();
     }

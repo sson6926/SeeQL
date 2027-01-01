@@ -19,6 +19,12 @@ public class GlobalExceptionHandler {
                 .code(400).message("Request body is missing or invalid").build());
     }
 
+    @ExceptionHandler(org.springframework.web.multipart.MaxUploadSizeExceededException.class)
+    ResponseEntity<ApiResponse<Void>> handleMaxUploadSize(Exception exception) {
+        return ResponseEntity.status(413).body(ApiResponse.<Void>builder()
+                .code(413).message("File size exceeds the maximum allowed limit").build());
+    }
+
     @ExceptionHandler(org.springframework.security.access.AccessDeniedException.class)
     ResponseEntity<ApiResponse<Void>> handleAccessDenied(Exception exception) {
         return ResponseEntity.status(403).body(ApiResponse.<Void>builder()

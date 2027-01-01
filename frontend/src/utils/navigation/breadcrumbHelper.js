@@ -9,6 +9,9 @@ const SEGMENT_TRANSLATIONS = {
     admin: "Quản trị viên",
     teacher: "Giảng viên",
     dashboard: "Tổng quan",
+    playground: "DB Playground",
+    usage: "Mức sử dụng",
+    datasets: "Dữ liệu mẫu",
     contests: "Danh sách kỳ thi",
     problems: "Danh sách bài tập",
     submissions: "Danh sách bài nộp",
@@ -92,6 +95,14 @@ export const getBreadcrumbsByPath = (pathname) => {
         }
 
         if (segments[idx + 1] === "logs" && segments[idx - 1] === "participants") {
+            return;
+        }
+
+        if (segment === "datasets" && segments[idx - 1] === "playground") {
+            crumbs.push({
+                text: "Dữ liệu mẫu",
+                path: "/admin/playground?tab=datasets"
+            });
             return;
         }
 

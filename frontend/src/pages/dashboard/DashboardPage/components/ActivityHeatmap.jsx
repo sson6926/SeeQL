@@ -19,9 +19,9 @@ const summarizeActivity = (weeks) => {
     };
 };
 
-export const ActivityHeatmap = () => {
+export const ActivityHeatmap = ({studentId}) => {
     const theme = useTheme();
-    const {data, filters} = useStudentActivity();
+    const {data, filters} = useStudentActivity(studentId);
     const {activity, isLoading, isError, isFetching} = data;
     const colors = theme.palette.heatmap;
     const stats = activity ? summarizeActivity(activity.heatmapWeeks) : null;
@@ -31,7 +31,7 @@ export const ActivityHeatmap = () => {
             value={filters.year}
             onChange={(event) => filters.onYearChange(Number(event.target.value))}
             size="small"
-            aria-label="Chọn năm rèn luyện"
+            inputProps={{"aria-label": "Chọn năm rèn luyện"}}
             sx={{height: 28, fontSize: "0.75rem", fontWeight: 600, backgroundColor: "action.hover", borderRadius: 1}}
         >
             {buildYearOptions(HEATMAP_YEAR_COUNT).map((year) => (
@@ -51,7 +51,8 @@ export const ActivityHeatmap = () => {
             {activity && (
                 <Grid container spacing={3} sx={{alignItems: "center", opacity: isFetching ? 0.6 : 1, transition: "opacity 0.2s"}}>
                     <Grid size={{xs: 12, md: 8.5}}>
-                        <Box sx={{overflowX: "auto", pb: 0.5, display: "flex", gap: 0.75}}>
+                        <Box role="region" aria-label={`Lịch bài giải năm ${activity.year}`} tabIndex={0}
+                            sx={{overflowX: "auto", pb: 0.5, display: "flex", gap: 0.75}}>
                             <Box sx={{display: "grid", gridTemplateRows: `repeat(7, ${CELL_SIZE}px)`, gap: "3px", pr: 0.5}}>
                                 {DAY_LABELS.map((label, index) => (
                                     <Typography key={index} sx={{fontSize: "0.6875rem", fontWeight: 600, lineHeight: `${CELL_SIZE}px`, color: "text.secondary"}}>

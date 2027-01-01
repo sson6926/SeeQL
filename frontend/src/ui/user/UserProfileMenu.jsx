@@ -22,7 +22,7 @@ export const UserProfileMenu = (props) => {
 
     const userName = user?.name || "Người dùng";
     const userEmail = user?.email || "";
-    const avatarSrc = user?.avatar;
+    const avatarSrc = user?.avatarUrl || user?.avatar || undefined;
     const userInitial = (userName.trim().charAt(0) || "U").toUpperCase();
     const userRoles = Array.isArray(user?.roles) && user.roles.length > 0
         ? user.roles

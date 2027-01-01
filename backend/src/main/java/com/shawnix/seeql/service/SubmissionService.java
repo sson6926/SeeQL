@@ -17,6 +17,7 @@ import com.shawnix.seeql.enums.SubmissionKind;
 import com.shawnix.seeql.enums.ContestStatus;
 import com.shawnix.seeql.enums.ParticipantStatus;
 import com.shawnix.seeql.enums.SubmissionStatus;
+import com.shawnix.seeql.enums.Verdict;
 import com.shawnix.seeql.exception.AppException;
 import com.shawnix.seeql.exception.ErrorCode;
 import com.shawnix.seeql.judge.JudgeMessages;
@@ -36,6 +37,7 @@ import jakarta.persistence.LockModeType;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
@@ -128,9 +130,6 @@ public class SubmissionService {
         registerObjectCleanupAfterRollback(submissionObjectPrefix);
 
         minioService.saveText(submissionRequest.sql(), submissionObjectPrefix + "query.sql");
-        List<JudgeMessages.TestCase> selectedJudgeTests = selectedTests.stream()
-                .map(testCase -> new JudgeMessages.TestCase(testCase.getId(), testCase.getSeedDataKey()))
-                .toList();
         Submission submission = saveSubmission(
                 user,
                 problem,
@@ -148,7 +147,7 @@ public class SubmissionService {
                 submissionRequest,
                 schemaKey,
                 solutionKey,
-                selectedJudgeTests
+                selectedTests
         );
         SubmissionResponse response = SubmissionResponse.from(submission, null);
         submissionResultCache.putAfterCommit(response);
@@ -250,6 +249,17 @@ public class SubmissionService {
         return history(null, submissionKind, authenticatedUser, pageable);
     }
 
+    public PaginationResponse<SubmissionResponse> studentHistory(
+            Long userId, Boolean contest, Verdict verdict, LocalDateTime from, LocalDateTime until, Pageable pageable
+    ) {
+        validatePageable(pageable);
+        Pageable newestFirst = PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(),
+                Sort.by(Sort.Direction.DESC, "submittedAt", "id"));
+        return PaginationResponse.from(
+                submissionRepository.searchStudentHistory(userId, contest, verdict, from, until, newestFirst),
+                submission -> SubmissionResponse.from(submission, null));
+    }
+
     private User findActiveUserForUpdate(Long userId) {
         User user = entityManager.find(User.class, userId, LockModeType.PESSIMISTIC_WRITE);
         if (user == null || user.getDeletedAt() != null) {
@@ -279,7 +289,7 @@ public class SubmissionService {
     private void validateJudgingConfiguration(String solutionKey, List<TestCase> selectedTests) {
         if (selectedTests.isEmpty()
                 || selectedTests.size() > MAX_TEST_CASES
-                || solutionKey == null) {
+                || solutionKey == null || solutionKey.isBlank()) {
             throw new AppException(ErrorCode.INVALID_JUDGING_CONFIGURATION);
         }
     }
@@ -336,9 +346,9 @@ public class SubmissionService {
             SubmissionRequest submissionRequest,
             String schemaKey,
             String solutionKey,
-            List<JudgeMessages.TestCase> judgeTests
+            List<TestCase> judgeTests
     ) {
-        JudgeMessages.Job judgeJob = new JudgeMessages.Job(
+        JudgeMessages.Job judgeJob = JudgeMessages.Job.forSubmission(
                 submission.getId(),
                 submissionKind,
                 submissionRequest.dialect(),

@@ -5,6 +5,7 @@ import com.shawnix.seeql.dto.request.problem.AddTestCaseRequest;
 import com.shawnix.seeql.dto.request.problem.CreateProblemRequest;
 import com.shawnix.seeql.dto.request.problem.UpdateProblemRequest;
 import com.shawnix.seeql.dto.request.problem.UpdateTestCaseRequest;
+import com.shawnix.seeql.dto.request.problem.admin.SaveJudgingConfigurationRequest;
 import com.shawnix.seeql.dto.request.problem.admin.UpdateDialectStatusRequest;
 import com.shawnix.seeql.dto.response.problem.TestCaseResponse;
 import com.shawnix.seeql.dto.response.problem.admin.AdminProblemDetailResponse;
@@ -24,6 +25,7 @@ import com.shawnix.seeql.enums.ProblemVisibility;
 import com.shawnix.seeql.enums.SqlDialect;
 import com.shawnix.seeql.exception.AppException;
 import com.shawnix.seeql.exception.ErrorCode;
+import com.shawnix.seeql.judge.ExpectedOutputPreparation;
 import com.shawnix.seeql.repository.ContestProblemRepository;
 import com.shawnix.seeql.repository.ProblemDialectRepository;
 import com.shawnix.seeql.repository.ProblemRepository;
@@ -46,9 +48,11 @@ import java.sql.SQLIntegrityConstraintViolationException;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 @Service
@@ -65,6 +69,7 @@ public class AdminProblemService {
     private final ProblemTopicRepository problemTopicRepository;
     private final ContestProblemRepository contestProblemRepository;
     private final MinioService minioService;
+    private final ExpectedOutputPreparation expectedOutputs;
 
     @Transactional
     public AdminProblemDetailResponse createProblem(CreateProblemRequest request, Long adminId) {
@@ -245,6 +250,78 @@ public class AdminProblemService {
     }
 
     @Transactional
+    public void saveJudgingConfiguration(Long problemId, SqlDialect dialect,
+                                         SaveJudgingConfigurationRequest request, UserPrincipal authenticatedUser) {
+        Problem problem = lockProblem(problemId);
+        checkProblemOwnerOrAdmin(problem, authenticatedUser);
+        ProblemDialect pd = getOrCreateDialect(problem, dialect);
+        if (request.schema() != null) {
+            String key = schemaKey(problemId, dialect);
+            minioService.saveText(request.schema(), key);
+            pd.setSchemaContentKey(key);
+        }
+        if (request.solution() != null) {
+            String key = solutionKey(problemId, dialect);
+            minioService.saveText(request.solution(), key);
+            pd.setSolutionQueryKey(key);
+        }
+        if (request.testCases() != null) {
+            replaceTestCases(pd, request.testCases());
+        }
+        refreshExpectedOutputs(pd);
+    }
+
+    @Transactional
+    public int rebuildExpectedOutputs(Long problemId, SqlDialect dialect, boolean missingOnly,
+                                      UserPrincipal authenticatedUser) {
+        Problem problem = lockProblem(problemId);
+        checkProblemOwnerOrAdmin(problem, authenticatedUser);
+        ProblemDialect pd = problemDialectRepository.findByProblem_IdAndDialect(problemId, dialect)
+                .orElseThrow(() -> new AppException(ErrorCode.UNSUPPORTED_DIALECT_FOR_PROBLEM));
+        List<TestCase> tests = testCaseRepository.findByDialect_IdOrderByOrderIndexAscIdAsc(pd.getId());
+        if (missingOnly && tests.stream().allMatch(test -> test.getExpectedHash() != null
+                && (!Boolean.TRUE.equals(test.getIsSample()) || test.getExpectedOutputKey() != null))) {
+            return 0;
+        }
+        return expectedOutputs.refresh(pd, tests);
+    }
+
+    private void replaceTestCases(ProblemDialect dialect, List<SaveJudgingConfigurationRequest.Case> requested) {
+        var remaining = new HashMap<Long, TestCase>();
+        for (TestCase test : testCaseRepository.findByDialect_IdOrderByOrderIndexAscIdAsc(dialect.getId())) {
+            remaining.put(test.getId(), test);
+        }
+        for (var input : requested) {
+            TestCase test;
+            if (input.id() == null) {
+                test = testCaseRepository.save(TestCase.builder()
+                        .dialect(dialect)
+                        .isSample(input.isSample())
+                        .orderIndex(input.orderIndex())
+                        .build());
+            } else {
+                test = remaining.remove(input.id());
+                if (test == null) {
+                    throw new AppException(ErrorCode.TEST_CASE_NOT_FOUND);
+                }
+                test.setIsSample(input.isSample());
+                test.setOrderIndex(input.orderIndex());
+            }
+            if (input.seed() != null) {
+                String key = testCaseKey(dialect.getProblem().getId(), dialect.getDialect(), test.getId());
+                minioService.saveText(input.seed(), key);
+                test.setSeedDataKey(key);
+            }
+        }
+        testCaseRepository.deleteAll(remaining.values());
+    }
+
+    private int refreshExpectedOutputs(ProblemDialect dialect) {
+        return expectedOutputs.refresh(dialect,
+                testCaseRepository.findByDialect_IdOrderByOrderIndexAscIdAsc(dialect.getId()));
+    }
+
+    @Transactional
     public String saveSchema(Long problemId, SqlDialect dialect, String schemaContent, UserPrincipal authenticatedUser) {
         Problem problem = lockProblem(problemId);
         checkProblemOwnerOrAdmin(problem, authenticatedUser);
@@ -253,7 +330,7 @@ public class AdminProblemService {
         String key = schemaKey(problemId, dialect);
         minioService.saveText(schemaContent, key);
         pd.setSchemaContentKey(key);
-        problemDialectRepository.save(pd);
+        refreshExpectedOutputs(pd);
         return schemaContent;
     }
 
@@ -266,7 +343,7 @@ public class AdminProblemService {
         String key = schemaKey(problemId, dialect);
         minioService.uploadFile(file, key);
         pd.setSchemaContentKey(key);
-        problemDialectRepository.save(pd);
+        refreshExpectedOutputs(pd);
         return minioService.readText(key);
     }
 
@@ -289,7 +366,7 @@ public class AdminProblemService {
         String key = solutionKey(problemId, dialect);
         minioService.saveText(solutionSql, key);
         pd.setSolutionQueryKey(key);
-        problemDialectRepository.save(pd);
+        refreshExpectedOutputs(pd);
     }
 
     public String getSolution(Long problemId, SqlDialect dialect) {
@@ -330,6 +407,7 @@ public class AdminProblemService {
             minioService.saveText(request.getSeed(), key);
             testCase.setSeedDataKey(key);
         }
+        refreshExpectedOutputs(pd);
         return toTestCaseResponse(testCase);
     }
 
@@ -351,6 +429,7 @@ public class AdminProblemService {
             minioService.uploadFile(seedFile, key);
             testCase.setSeedDataKey(key);
         }
+        refreshExpectedOutputs(pd);
         return toTestCaseResponse(testCase);
     }
 
@@ -370,11 +449,10 @@ public class AdminProblemService {
         if (request.getSeed() != null) {
             SqlDialect dialect = testCase.getDialect().getDialect();
             String key = testCaseKey(problemId, dialect, testCase.getId());
-
-
             minioService.saveText(request.getSeed(), key);
             testCase.setSeedDataKey(key);
         }
+        refreshExpectedOutputs(testCase.getDialect());
         return toTestCaseResponse(testCase);
     }
 
@@ -392,6 +470,7 @@ public class AdminProblemService {
         TestCase testCase = testCaseRepository.findByIdAndDialect_Problem_Id(testCaseId, problemId)
                 .orElseThrow(() -> new AppException(ErrorCode.TEST_CASE_NOT_FOUND));
         testCaseRepository.delete(testCase);
+        refreshExpectedOutputs(testCase.getDialect());
     }
 
     @Transactional
@@ -489,15 +568,15 @@ public class AdminProblemService {
     }
 
     private String schemaKey(Long problemId, SqlDialect dialect) {
-        return "problems/" + problemId + "/dialects/" + dialect.name().toLowerCase() + "/schema.sql";
+        return "problems/" + problemId + "/dialects/" + dialect.name().toLowerCase() + "/schema/" + UUID.randomUUID() + ".sql";
     }
 
     private String solutionKey(Long problemId, SqlDialect dialect) {
-        return "problems/" + problemId + "/dialects/" + dialect.name().toLowerCase() + "/solution.sql";
+        return "problems/" + problemId + "/dialects/" + dialect.name().toLowerCase() + "/solution/" + UUID.randomUUID() + ".sql";
     }
 
     private String testCaseKey(Long problemId, SqlDialect dialect, Long testCaseId) {
-        return "problems/" + problemId + "/dialects/" + dialect.name().toLowerCase() + "/testcases/" + testCaseId + "/seed.txt";
+        return "problems/" + problemId + "/dialects/" + dialect.name().toLowerCase() + "/testcases/" + testCaseId + "/seed/" + UUID.randomUUID() + ".sql";
     }
 
     private void replaceTopics(Problem problem, Set<Long> topicIds) {
@@ -588,6 +667,7 @@ public class AdminProblemService {
                 .dialect(tc.getDialect().getDialect())
                 .isSample(tc.getIsSample())
                 .orderIndex(tc.getOrderIndex())
+                .expectedHash(tc.getExpectedHash())
                 .seed(tc.getSeedDataKey() != null ? minioService.readText(tc.getSeedDataKey()) : null)
                 .createdAt(tc.getCreatedAt())
                 .build();

@@ -1,7 +1,10 @@
-import {useMemo, useState} from "react";
+import {useId, useMemo, useState} from "react";
+import {useQuery} from "@tanstack/react-query";
+import {getCommentCount} from "@services/commentService.js";
 import {Box, Card, Tab, Tabs} from "@mui/material";
-import {AutoAwesomeOutlined, DescriptionOutlined, FactCheckOutlined, HistoryOutlined, SchoolOutlined, VerifiedOutlined} from "@mui/icons-material";
+import {AutoAwesomeOutlined, ChatBubbleOutlined, DescriptionOutlined, FactCheckOutlined, HistoryOutlined, SchoolOutlined, VerifiedOutlined} from "@mui/icons-material";
 import {ProblemDescriptionTab} from "./ProblemDescriptionTab.jsx";
+import {ProblemCommentsTab} from "./ProblemCommentsTab.jsx";
 import {ProblemConfigDetailTab} from "./ProblemConfigDetailTab.jsx";
 import {ProblemTestCasesTab} from "./ProblemTestCasesTab.jsx";
 import {ProblemSolutionTab} from "./ProblemSolutionTab.jsx";
@@ -10,6 +13,7 @@ import {ProblemAiAssistantTab} from "./ai/ProblemAiAssistantTab.jsx";
 
 export const ProblemPracticeWorkspaceLeftPanel = ({
     problem,
+    showComments = false,
     submissions = [],
     isSubmissionsLoading = false,
     canViewInternalDetails = false,
@@ -20,13 +24,21 @@ export const ProblemPracticeWorkspaceLeftPanel = ({
     sx = {}
 }) => {
     const [activeTab, setActiveTab] = useState("description");
+    const commentsTabId = useId();
+
+    const {data: commentCount} = useQuery({
+        queryKey: ["problem-comments", problem.id, "count"],
+        queryFn: ({signal}) => getCommentCount(problem.id, signal),
+        enabled: showComments
+    });
 
     const currentTab = useMemo(() => {
+        if (!showComments && activeTab === "comments") return "description";
         if (!canViewInternalDetails && (activeTab === "config" || activeTab === "testcases" || activeTab === "solution")) {
             return "description";
         }
         return activeTab;
-    }, [activeTab, canViewInternalDetails]);
+    }, [activeTab, canViewInternalDetails, showComments]);
 
     const historyTabLabel = submissions.length > 0
         ? `Lịch sử nộp (${submissions.length})`
@@ -98,6 +110,17 @@ export const ProblemPracticeWorkspaceLeftPanel = ({
                         label="Đề bài"
                     />
 
+                    {showComments && (
+                        <Tab
+                            id={commentsTabId}
+                            aria-controls={`${commentsTabId}-panel`}
+                            value="comments"
+                            icon={<ChatBubbleOutlined sx={{fontSize: 16}} />}
+                            iconPosition="start"
+                            label={commentCount == null ? "Bình luận" : `Bình luận (${commentCount})`}
+                        />
+                    )}
+
                     {canViewInternalDetails && (
                         <Tab
                             value="config"
@@ -146,6 +169,21 @@ export const ProblemPracticeWorkspaceLeftPanel = ({
             <Box sx={{flex: 1, minHeight: 0, overflowY: "auto", display: "flex", flexDirection: "column"}}>
                 {currentTab === "description" && (
                     <ProblemDescriptionTab problem={problem} />
+                )}
+
+                {showComments && (
+                    <Box
+                        id={`${commentsTabId}-panel`}
+                        role="tabpanel"
+                        aria-labelledby={commentsTabId}
+                        hidden={currentTab !== "comments"}
+                    >
+                        <ProblemCommentsTab
+                            key={problem.id}
+                            problemId={problem.id}
+                            isVisible={currentTab === "comments"}
+                        />
+                    </Box>
                 )}
 
                 {canViewInternalDetails && currentTab === "config" && (

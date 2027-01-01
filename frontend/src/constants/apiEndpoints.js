@@ -16,8 +16,16 @@ export const USER_ENDPOINTS = {
     CREATE: `${USERS_API_PATH}`,
     DELETE: (id) => `${USERS_API_PATH}/${id}`,
     UPDATE: (id) => `${USERS_API_PATH}/${id}`,
+    AVATAR: (id) => `${USERS_API_PATH}/${id}/avatar`,
     UPDATE_ROLE: (id) => `${USERS_API_PATH}/${id}/role`,
     ME: `${USERS_API_PATH}/me`,
+};
+
+export const ADMIN_STUDENT_ENDPOINTS = {
+    DETAIL: (id) => `/v1/admin/students/${id}`,
+    OVERVIEW: (id) => `/v1/admin/students/${id}/overview`,
+    ACTIVITY: (id) => `/v1/admin/students/${id}/activity`,
+    SUBMISSIONS: (id) => `/v1/admin/students/${id}/submissions`
 };
 
 export const ROLE_ENDPOINTS = {
@@ -52,11 +60,19 @@ export const PROBLEM_ENDPOINTS = {
     ADMIN_DELETE: (id) => `${ADMIN_PROBLEMS_API_PATH}/${id}`,
     ADMIN_DIALECTS: (id) => `${ADMIN_PROBLEMS_API_PATH}/${id}/dialects`,
     ADMIN_SOLUTION: (id) => `${ADMIN_PROBLEMS_API_PATH}/${id}/solution`,
+    ADMIN_JUDGING_CONFIGURATION: (id) => `${ADMIN_PROBLEMS_API_PATH}/${id}/judging-configuration`,
     ADMIN_SCHEMA: (id) => `${ADMIN_PROBLEMS_API_PATH}/${id}/schema`,
     ADMIN_SCHEMA_UPLOAD: (id) => `${ADMIN_PROBLEMS_API_PATH}/${id}/schema/upload`,
     ADMIN_TESTCASES: (id) => `${ADMIN_PROBLEMS_API_PATH}/${id}/testcases`,
     ADMIN_TESTCASES_UPLOAD: (id) => `${ADMIN_PROBLEMS_API_PATH}/${id}/testcases/upload`,
     ADMIN_TESTCASE_DETAIL: (id, testCaseId) => `${ADMIN_PROBLEMS_API_PATH}/${id}/testcases/${testCaseId}`,
+};
+
+const COMMENTS_API_PATH = "/v1/comments";
+
+export const COMMENT_ENDPOINTS = {
+    BY_PROBLEM: (problemId) => `${COMMENTS_API_PATH}/problems/${problemId}`,
+    DETAIL: (id) => `${COMMENTS_API_PATH}/${id}`
 };
 
 const SUBMISSIONS_API_PATH = "/v1/submissions";
@@ -160,4 +176,36 @@ export const AI_ENDPOINTS = {
     ADMIN_REC_MODELS: `${AI_API_PATH}/admin/recommendations/models`,
     ADMIN_REC_TRAIN: `${AI_API_PATH}/admin/recommendations/train`,
     ADMIN_REC_ACTIVATE: (version) => `${AI_API_PATH}/admin/recommendations/models/${version}/activate`
+};
+
+const PLAYGROUND_API_PATH = "/playground";
+const PLAYGROUND_SESSIONS_API_PATH = `${PLAYGROUND_API_PATH}/sessions`;
+const PLAYGROUND_ADMIN_API_PATH = `${PLAYGROUND_API_PATH}/admin`;
+
+export const PLAYGROUND_ENDPOINTS = {
+    DEFAULTS: `${PLAYGROUND_API_PATH}/defaults`,
+    QUOTA: `${PLAYGROUND_API_PATH}/quota`,
+    USAGE: `${PLAYGROUND_API_PATH}/usage`,
+    USAGE_HISTORY: `${PLAYGROUND_API_PATH}/usage/history`,
+    SESSIONS: PLAYGROUND_SESSIONS_API_PATH,
+    SESSION_DETAIL: (id) => `${PLAYGROUND_SESSIONS_API_PATH}/${id}`,
+    SESSION_EXPORT: (id) => `${PLAYGROUND_SESSIONS_API_PATH}/${id}/export`,
+    SESSION_TICKET: (id) => `${PLAYGROUND_SESSIONS_API_PATH}/${id}/ticket`,
+    SESSION_WS: (id) => `${PLAYGROUND_API_PATH}/ws/${id}`,
+    SAVED_QUERIES: `${PLAYGROUND_API_PATH}/saved-queries`,
+    SAVED_QUERY_DETAIL: (id) => `${PLAYGROUND_API_PATH}/saved-queries/${id}`,
+    ADMIN_TICKET: `${PLAYGROUND_ADMIN_API_PATH}/ticket`,
+    ADMIN_WS: `${PLAYGROUND_ADMIN_API_PATH}/ws`,
+    ADMIN_AUDIT: `${PLAYGROUND_ADMIN_API_PATH}/audit`,
+    ADMIN_HISTORY: `${PLAYGROUND_ADMIN_API_PATH}/history`,
+    ADMIN_QUOTA_POLICY: `${PLAYGROUND_ADMIN_API_PATH}/quota/policy`,
+    ADMIN_SETTINGS: (engineId) => `${PLAYGROUND_ADMIN_API_PATH}/settings/${engineId}`,
+    ADMIN_SESSION_DETAIL: (userId, sessionId) => `${PLAYGROUND_ADMIN_API_PATH}/sessions/${userId}/${sessionId}`,
+    ADMIN_SESSION_EXTEND: (userId, sessionId) => `${PLAYGROUND_ADMIN_API_PATH}/sessions/${userId}/${sessionId}/extend`,
+    ADMIN_DATASETS: `${PLAYGROUND_ADMIN_API_PATH}/datasets`,
+    ADMIN_DATASET_DETAIL: (key) => `${PLAYGROUND_ADMIN_API_PATH}/datasets/${encodeURIComponent(key)}`,
+    ADMIN_DATASET_STATUS: (key) => `${PLAYGROUND_ADMIN_API_PATH}/datasets/${encodeURIComponent(key)}/status`,
+    ADMIN_DATASET_UPLOAD: (key, engineId) =>
+        `${PLAYGROUND_ADMIN_API_PATH}/datasets/${encodeURIComponent(key)}/engines/${encodeURIComponent(engineId)}/upload`,
+    ADMIN_DATASETS_RESET: `${PLAYGROUND_ADMIN_API_PATH}/datasets/reset`
 };

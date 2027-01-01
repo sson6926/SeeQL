@@ -1,0 +1,133 @@
+name: Playground CI
+
+on:
+  push:
+    branches: [develop, main]
+    paths:
+      - 'playground/**'
+      - '.github/workflows/playground-ci.yml'
+  pull_request:
+    branches: [develop, main]
+    paths:
+      - 'playground/**'
+      - '.github/workflows/playground-ci.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Install playground service dependencies
+        run: |
+          pip install --no-cache-dir \
+            fastapi==0.115.12 \
+            uvicorn==0.34.2 \
+            websockets==15.0.1 \
+            redis==5.2.1 \
+            httpx==0.28.1 \
+            pymysql==1.1.1 \
+            cryptography==44.0.2 \
+            minio==7.2.15 \
+            python-multipart==0.0.20
+      - name: Syntax check (AST) across playground Python files
+        run: |
+          python - <<'PY'
+          import ast, pathlib
+          files = sorted(pathlib.Path("playground").rglob("*.py"))
+          for f in files:
+              ast.parse(f.read_text(encoding="utf-8"), filename=str(f))
+          print(f"AST OK: {len(files)} Python files")
+          PY
+      - name: Run playground service unit tests
+        working-directory: playground/service
+        run: |
+          python tests/unit/test_datasets.py
+          python tests/unit/test_quota.py
+      - name: Verify broker isolation and OpenAPI schema
+        working-directory: playground/service
+        run: |
+          python - <<'PY'
+          import sys
+          import broker
+          leaked = [
+              m for m in sys.modules
+              if m.startswith((
+                  "infrastructure",
+                  "features.datasets",
+                  "features.sessions",
+                  "features.admin",
+                  "features.saved_queries",
+                  "features.quota",
+              ))
+          ]
+          assert not leaked, f"Broker imported forbidden API modules: {leaked}"
+          print("Broker isolation OK")
+          PY
+          python - <<'PY'
+          import api
+          schema = api.app.openapi()
+          assert schema.get("paths"), "Empty OpenAPI paths"
+          print("OpenAPI OK:", len(schema["paths"]), "paths,", len(schema["components"]["schemas"]), "schemas")
+          PY
+
+  docker:
+    needs: lint-and-test
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: service
+            context: ./playground/service
+            file: ./playground/service/Dockerfile
+            image: seeql-playground-service
+          - name: sqlite
+            context: ./playground/sandboxes/sqlite
+            file: ./playground/sandboxes/sqlite/Dockerfile
+            image: seeql-playground-sandbox
+          - name: postgres
+            context: ./playground/sandboxes/postgres
+            file: ./playground/sandboxes/postgres/Dockerfile
+            image: seeql-playground-postgres
+          - name: mysql
+            context: ./playground/sandboxes/mysql
+            file: ./playground/sandboxes/mysql/Dockerfile
+            image: seeql-playground-mysql
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        if: github.event_name == 'push'
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/${{ github.repository_owner }}/${{ matrix.image }}
+          tags: |
+            type=ref,event=branch
+            type=sha,prefix=sha-
+            type=raw,value=latest,enable={{is_default_branch}}
+      - uses: docker/build-push-action@v6
+        with:
+          context: ${{ matrix.context }}
+          file: ${{ matrix.file }}
+          push: ${{ github.event_name == 'push' }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha,scope=playground-${{ matrix.name }}
+          cache-to: type=gha,mode=max,scope=playground-${{ matrix.name }}

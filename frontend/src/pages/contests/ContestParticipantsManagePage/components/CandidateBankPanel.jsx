@@ -140,7 +140,11 @@ export const CandidateBankPanel = ({
                                 }}
                             >
                                 <Checkbox size="small" checked={isChecked} />
-                                <Avatar sx={{width: 32, height: 32, fontSize: 13, bgcolor: "primary.main"}}>
+                                <Avatar
+                                    src={u.avatarUrl || undefined}
+                                    alt={u.name || u.username || "Thí sinh"}
+                                    sx={{width: 32, height: 32, fontSize: 13, bgcolor: "primary.main"}}
+                                >
                                     {u.name?.charAt(0) || "U"}
                                 </Avatar>
                                 <Box sx={{minWidth: 0, flex: 1}}>

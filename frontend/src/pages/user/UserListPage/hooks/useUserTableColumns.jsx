@@ -1,9 +1,10 @@
+import {Link as RouterLink} from "react-router-dom";
 import {useMemo} from "react";
-import {Avatar, Box, Typography} from "@mui/material";
+import {Avatar, Box, Link, Typography} from "@mui/material";
 import {PersonOutlined} from "@mui/icons-material";
 import {TagBadge} from "@ui/badge/TagBadge.jsx";
 import {formatDateTime} from "@utils/date/dateHelpers.js";
-import {getRoleTagProps} from "@utils/user/userHelpers.js";
+import {getAdminStudentPath, getRoleTagProps} from "@utils/user/userHelpers.js";
 import {useAuthStore} from "@stores/useAuthStore.js";
 
 export const useUserTableColumns = () => {
@@ -15,6 +16,7 @@ export const useUserTableColumns = () => {
             label: "Người dùng",
             minWidth: 240,
             render: (user) => {
+                const detailPath = getAdminStudentPath(user);
                 const isSelf = Boolean(
                     currentUser &&
                     ((user.id && currentUser.id && user.id === currentUser.id) ||
@@ -24,6 +26,8 @@ export const useUserTableColumns = () => {
                 return (
                     <Box sx={{display: "flex", alignItems: "center", gap: 1.5}}>
                         <Avatar
+                            src={user.avatarUrl || undefined}
+                            alt={user.name || "Người dùng"}
                             sx={{
                                 width: 36,
                                 height: 36,
@@ -37,7 +41,11 @@ export const useUserTableColumns = () => {
                         </Avatar>
                         <Box sx={{minWidth: 0}}>
                             <Typography variant="body2" sx={{fontWeight: 600, color: "text.primary", lineHeight: 1.3}}>
-                                {user.name || "Chưa đặt tên"}
+                                {detailPath ? (
+                                    <Link component={RouterLink} to={detailPath} underline="hover">
+                                        {user.name || "Chưa đặt tên"}
+                                    </Link>
+                                ) : (user.name || "Chưa đặt tên")}
                                 {isSelf && (
                                     <Box component="span" sx={{ml: 0.75, color: "primary.main", fontWeight: 600, fontSize: "0.8125rem"}}>
                                         (Bạn)

@@ -5,6 +5,7 @@ import lombok.Getter;
 @Getter
 public enum ErrorCode {
     COMMENT_NOT_FOUND(404, "Comment not found"),
+    INVALID_COMMENT_PARENT(400, "Reply must target a top-level comment on this problem"),
     INVALID_COMMENT_PAGE(400, "page >= 0 and size between 1 and 100 required"),
     USER_EXISTED(409, "User existed"),
     USER_NOT_FOUND(404, "User not found"),
@@ -28,6 +29,8 @@ public enum ErrorCode {
     TOPIC_EXISTED(409, "Topic already exists"),
     LANGUAGE_NOT_SUPPORTED(404, "Language not supported"),
     MINIO_OPERATION_FAILED(500, "MinIO operation failed"),
+    INVALID_AVATAR_FILE(400, "Avatar must be a valid JPEG, PNG, or WebP image"),
+    AVATAR_TOO_LARGE(400, "Avatar file size must not exceed 5 MB"),
     USER_UNAVAILABLE(401, "User unavailable"),
     PROBLEM_NOT_PUBLISHED(409, "Problem is not published"),
     UNSUPPORTED_JUDGING_QUESTION_TYPE(422, "Only QUERY judging is supported"),
@@ -35,6 +38,7 @@ public enum ErrorCode {
     PROBLEM_SCHEMA_MISSING(409, "Problem schema is missing"),
     UNSUPPORTED_DIALECT_FOR_PROBLEM(400, "Problem does not support this dialect"),
     INVALID_JUDGING_CONFIGURATION(409, "Problem needs a solution and 1-100 applicable tests"),
+    EXPECTED_OUTPUT_PREPARATION_UNAVAILABLE(503, "Expected output worker unavailable or timed out"),
     SUBMISSION_NOT_FOUND(404, "Submission not found"),
     INVALID_CONTEST_SUBMISSION_PAGE(400, "page >= 0 and size between 1 and 100 required"),
     INVALID_SUBMISSION_PAGE(400, "page >= 0 and size between 1 and 100 required"),

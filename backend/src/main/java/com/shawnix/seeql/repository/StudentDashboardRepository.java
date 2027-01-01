@@ -1,6 +1,8 @@
 package com.shawnix.seeql.repository;
 
 import com.shawnix.seeql.entity.Submission;
+import com.shawnix.seeql.enums.SubmissionKind;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -53,6 +55,22 @@ public interface StudentDashboardRepository extends JpaRepository<Submission, Lo
             order by day
             """, nativeQuery = true)
     List<ActivityRow> activity(@Param("userId") Long userId, @Param("start") LocalDateTime start, @Param("end") LocalDateTime end);
+
+    @Query(value = """
+            select date(submitted_at) as day, count(*) as total
+            from submission
+            where user_id = :userId
+              and kind = 'SUBMIT'
+              and submitted_at >= :start and submitted_at < :end
+            group by date(submitted_at)
+            """, nativeQuery = true)
+    List<ActivityRow> dailySubmissions(@Param("userId") Long userId,
+                                       @Param("start") LocalDateTime start, @Param("end") LocalDateTime end);
+
+    long countByUser_IdAndKind(Long userId, SubmissionKind kind);
+
+    @EntityGraph(attributePaths = {"user", "problem"})
+    List<Submission> findTop5ByUser_IdAndKindOrderBySubmittedAtDescIdDesc(Long userId, SubmissionKind kind);
 
     @Query(value = """
             select distinct date(submitted_at) as day

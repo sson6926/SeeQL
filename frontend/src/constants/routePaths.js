@@ -8,6 +8,15 @@ export const ROOT_PATH = "/";
 
 export const PROFILE_PATH = "/profile";
 
+const PLAYGROUND_UI_PATH = "/playground";
+
+export const PLAYGROUND_PATHS = {
+    ROOT: PLAYGROUND_UI_PATH,
+    USAGE: `${PLAYGROUND_UI_PATH}/usage`,
+    SESSION: `${PLAYGROUND_UI_PATH}/:id?`,
+    DETAIL: (id) => `${PLAYGROUND_UI_PATH}/${id}`
+};
+
 export const AUTH_PATHS = {
     SIGN_IN: `${AUTH_UI_PATH}/sign-in`,
     SIGN_OUT: `${AUTH_UI_PATH}/sign-out`,
@@ -43,7 +52,11 @@ export const ADMIN_PATHS = {
     SUBMISSIONS: `${ADMIN_UI_PATH}/submissions`,
     SETTINGS: `${ADMIN_UI_PATH}/settings`,
     AI_MODELS: `${ADMIN_UI_PATH}/ai-models`,
-    AI_RECOMMENDATION: `${ADMIN_UI_PATH}/ai-recommendation`
+    AI_RECOMMENDATION: `${ADMIN_UI_PATH}/ai-recommendation`,
+    PLAYGROUND: `${ADMIN_UI_PATH}/playground`,
+    PLAYGROUND_DATASETS_CREATE: `${ADMIN_UI_PATH}/playground/datasets/create`,
+    PLAYGROUND_DATASETS_EDIT: `${ADMIN_UI_PATH}/playground/datasets/:key/edit`,
+    PLAYGROUND_DATASET_EDIT_PATH: (key) => `${ADMIN_UI_PATH}/playground/datasets/${encodeURIComponent(key)}/edit`
 };
 
 export const TEACHER_PATHS = {

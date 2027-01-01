@@ -81,6 +81,7 @@ export const useAuthStore = create((set, get) => ({
                             id: profileData.id ?? state.user.id,
                             name: profileData.name ?? state.user.name,
                             email: profileData.email ?? state.user.email,
+                            avatarUrl: profileData.avatarUrl ?? null,
                             roles,
                             activeRole: state.user.activeRole || roles[0] || USER_ROLES.USER,
                         }
@@ -90,6 +91,21 @@ export const useAuthStore = create((set, get) => ({
         } catch {
             // Keep existing extracted info if profile fetch fails
         }
+    },
+
+    updateAuthUser: (partial) => {
+        if (!partial || typeof partial !== "object") return;
+        set((state) => {
+            if (!state.user) return state;
+            const nextRoles = partial.roles ? normalizeRoles(partial.roles) : state.user.roles;
+            return {
+                user: {
+                    ...state.user,
+                    ...partial,
+                    roles: nextRoles
+                }
+            };
+        });
     },
 
     switchRole: (newRole) => {

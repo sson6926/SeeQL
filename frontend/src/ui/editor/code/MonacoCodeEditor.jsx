@@ -26,6 +26,7 @@ export const MonacoCodeEditor = forwardRef(({
     fontSize = 14,
     readOnly = false,
     fontFamily = '"JetBrains Mono", monospace',
+    loading,
     onMount,
     options = {},
     sx = {},
@@ -33,8 +34,10 @@ export const MonacoCodeEditor = forwardRef(({
 }, ref) => {
     const isDarkMode = useIsDarkMode();
     const editorInstanceRef = useRef(null);
+    const cleanupListenersRef = useRef(null);
 
     const isSql = language === "sql";
+    const isMarkdown = language === "markdown";
 
     const isProgrammaticUpdateRef = useRef(false);
     const pendingLocalValuesRef = useRef([]);
@@ -43,6 +46,13 @@ export const MonacoCodeEditor = forwardRef(({
     useEffect(() => {
         onChangeRef.current = onChange;
     }, [onChange]);
+
+    useEffect(() => {
+        return () => {
+            cleanupListenersRef.current?.();
+            cleanupListenersRef.current = null;
+        };
+    }, []);
 
     useEffect(() => {
         const editor = editorInstanceRef.current;
@@ -85,7 +95,7 @@ export const MonacoCodeEditor = forwardRef(({
         };
 
         const domNode = editor.getDomNode();
-        if (domNode && !readOnly) {
+        if (domNode && !readOnly && isMarkdown) {
             const handlePaste = (e) => {
                 handleImagePasteOrDrop(e, insertImageAtCurrentPosition);
             };
@@ -111,14 +121,21 @@ export const MonacoCodeEditor = forwardRef(({
                 });
             };
 
-            domNode.addEventListener("paste", handlePaste, true);
-            domNode.addEventListener("drop", handleDrop, true);
-
-            window.addEventListener("paste", (e) => {
+            const handleWindowPaste = (e) => {
                 if (editor.hasTextFocus()) {
                     handleImagePasteOrDrop(e, insertImageAtCurrentPosition);
                 }
-            }, true);
+            };
+
+            domNode.addEventListener("paste", handlePaste, true);
+            domNode.addEventListener("drop", handleDrop, true);
+            window.addEventListener("paste", handleWindowPaste, true);
+
+            cleanupListenersRef.current = () => {
+                domNode.removeEventListener("paste", handlePaste, true);
+                domNode.removeEventListener("drop", handleDrop, true);
+                window.removeEventListener("paste", handleWindowPaste, true);
+            };
         }
 
         if (!isCustomProvidersRegistered && monaco?.languages) {
@@ -190,17 +207,19 @@ export const MonacoCodeEditor = forwardRef(({
         }
 
         if (!readOnly) {
-            editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyB, () => {
-                toggleFormatting(editor, "bold");
-            });
+            if (isMarkdown) {
+                editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyB, () => {
+                    toggleFormatting(editor, "bold");
+                });
 
-            editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyI, () => {
-                toggleFormatting(editor, "italic");
-            });
+                editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyI, () => {
+                    toggleFormatting(editor, "italic");
+                });
 
-            editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyMod.Shift | monaco.KeyCode.KeyK, () => {
-                toggleFormatting(editor, "code");
-            });
+                editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyMod.Shift | monaco.KeyCode.KeyK, () => {
+                    toggleFormatting(editor, "code");
+                });
+            }
 
             editor.addCommand(monaco.KeyMod.Shift | monaco.KeyMod.Alt | monaco.KeyCode.KeyF, () => {
                 editor.getAction("editor.action.formatDocument")?.run();
@@ -242,6 +261,7 @@ export const MonacoCodeEditor = forwardRef(({
                 defaultLanguage={language}
                 language={language}
                 defaultValue={value}
+                loading={loading}
                 onMount={handleEditorMount}
                 theme={isDarkMode ? "vs-dark" : "light"}
                 options={{

@@ -9,6 +9,10 @@ import com.shawnix.seeql.exception.ErrorCode;
 import com.shawnix.seeql.repository.CommentRepository;
 import com.shawnix.seeql.repository.ProblemRepository;
 import com.shawnix.seeql.repository.UserRepository;
+import com.shawnix.seeql.util.MediaUrl;
+import java.util.List;
+import java.util.stream.Collectors;
+import org.springframework.data.domain.Pageable;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -32,7 +36,15 @@ public class CommentService {
                 .filter(u -> u.getDeletedAt() == null)
                 .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));
 
+        if (request.parentId() != null) {
+            var parent = comments.findById(request.parentId())
+                    .orElseThrow(() -> new AppException(ErrorCode.COMMENT_NOT_FOUND));
+            if (parent.getParentId() != null || !parent.getProblem().getId().equals(problemId)) {
+                throw new AppException(ErrorCode.INVALID_COMMENT_PARENT);
+            }
+        }
         var comment = new Comment();
+        comment.setParentId(request.parentId());
         comment.setProblem(problem);
         comment.setUser(user);
         comment.setContent(request.content().trim());
@@ -41,6 +53,23 @@ public class CommentService {
 
     @Transactional(readOnly = true)
     public PaginationResponse<CommentResponse> list(Long problemId, int page, int size) {
+        var pageable = commentPage(problemId, page, size);
+        return PaginationResponse.from(comments.findByProblemId(problemId, pageable), this::map);
+    }
+
+    @Transactional(readOnly = true)
+    public PaginationResponse<CommentResponse> threads(Long problemId, int page, int size) {
+        var roots = comments.findRoots(problemId, commentPage(problemId, page, size));
+        var ids = roots.stream().map(Comment::getId).toList();
+        if (ids.isEmpty()) {
+            return PaginationResponse.from(roots, this::map);
+        }
+        var replies = comments.findReplies(problemId, ids).stream()
+                .collect(Collectors.groupingBy(Comment::getParentId, Collectors.mapping(this::map, Collectors.toList())));
+        return PaginationResponse.from(roots, root -> map(root, replies.getOrDefault(root.getId(), List.of())));
+    }
+
+    private Pageable commentPage(Long problemId, int page, int size) {
         if (page < 0 || size < 1 || size > 100) {
             throw new AppException(ErrorCode.INVALID_COMMENT_PAGE);
         }
@@ -48,8 +77,7 @@ public class CommentService {
             throw new AppException(ErrorCode.PROBLEM_NOT_FOUND);
         }
 
-        var pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt", "id"));
-        return PaginationResponse.from(comments.findByProblemId(problemId, pageable), this::map);
+        return PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt", "id"));
     }
 
     @Transactional
@@ -74,14 +102,21 @@ public class CommentService {
     }
 
     private CommentResponse map(Comment comment) {
+        return map(comment, List.of());
+    }
+
+    private CommentResponse map(Comment comment, List<CommentResponse> replies) {
         return new CommentResponse(
                 comment.getId(),
                 comment.getProblem().getId(),
+                comment.getParentId(),
                 comment.getUser().getId(),
                 comment.getUser().getName(),
+                MediaUrl.publicUrl(comment.getUser().getAvatarKey()),
                 comment.getContent(),
                 comment.getCreatedAt(),
-                comment.getUpdatedAt()
+                comment.getUpdatedAt(),
+                replies
         );
     }
 }

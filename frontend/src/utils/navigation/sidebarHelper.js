@@ -14,7 +14,8 @@ export const buildSidebarSection = (roleOrPrefix, sectionTitle, featureKeys = []
             return {
                 text: feature.label,
                 icon: feature.icon,
-                path: `${basePrefix}${feature.subPath}`
+                path: feature.path ?? `${basePrefix}${feature.subPath}`,
+                exact: Boolean(feature.exact)
             };
         })
     };

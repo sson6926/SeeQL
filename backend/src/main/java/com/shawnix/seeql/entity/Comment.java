@@ -32,4 +32,7 @@ public class Comment extends BaseEntity {
 
     @Column(nullable = false, length = 2000)
     private String content;
+
+    @Column(name = "parent_id", updatable = false)
+    private Long parentId;
 }

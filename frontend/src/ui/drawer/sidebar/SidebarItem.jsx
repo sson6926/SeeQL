@@ -11,7 +11,8 @@ export const SidebarItem = ({item, isTransitioningCollapsed, isMobile, onMobileC
 
     const isActive =
         currentPath === itemPath ||
-        (itemPath !== "/" &&
+        (!item.exact &&
+            itemPath !== "/" &&
             itemPath !== "/admin" &&
             currentPath.startsWith(`${itemPath}/`));
 

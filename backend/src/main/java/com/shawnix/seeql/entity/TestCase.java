@@ -23,6 +23,12 @@ public class TestCase extends BaseEntity {
     @Column(name = "seed_data_key", length = 512)
     private String seedDataKey;
 
+    @Column(name = "expected_hash", columnDefinition = "CHAR(64)")
+    private String expectedHash;
+
+    @Column(name = "expected_output_key", length = 512)
+    private String expectedOutputKey;
+
     @Column(name = "is_sample", nullable = false)
     private Boolean isSample;
 
