@@ -33,32 +33,32 @@ export const ChangePasswordCard = ({onConfirm, loading = false}) => {
                     gap: 2
                 }}
             >
-                <Box sx={{display: "flex", alignItems: "center", gap: 1}}>
-                    <LockResetOutlined sx={{color: "primary.main", fontSize: 22}}/>
-                    <Typography variant="subtitle1" sx={{fontWeight: 700, color: "text.primary"}}>
-                        Đổi mật khẩu
+                <Box>
+                    <Box sx={{display: "flex", alignItems: "center", gap: 1}}>
+                        <LockResetOutlined sx={{color: "primary.main", fontSize: 22}} />
+                        <Typography variant="subtitle1" sx={{fontWeight: 700, color: "text.primary"}}>
+                            Mật khẩu
+                        </Typography>
+                    </Box>
+                    <Typography variant="body2" sx={{color: "text.secondary", mt: 0.5}}>
+                        Nên dùng mật khẩu mạnh tối thiểu 8 ký tự. Sau khi đổi mật khẩu, tất cả thiết bị khác sẽ tự động đăng xuất.
                     </Typography>
                 </Box>
 
-                {!isExpanded && <Button
-                    variant="contained"
-                    onClick={() => setIsExpanded((prev) => !prev)}
-                    sx={{
-                        textTransform: "none",
-                        fontWeight: 600,
-                        boxShadow: "none",
-                        flexShrink: 0,
-                        backgroundColor: "primary.main",
-                        color: "primary.contrastText",
-                        "&:hover": {
-                            backgroundColor: "primary.dark",
-                            boxShadow: "none"
-                        }
-                    }}
-                >
-                    Đổi mật khẩu
-                </Button>
-                }
+                {!isExpanded && (
+                    <Button
+                        variant="outlined"
+                        onClick={() => setIsExpanded(true)}
+                        sx={{
+                            borderRadius: 1.5,
+                            textTransform: "none",
+                            fontWeight: 600,
+                            flexShrink: 0
+                        }}
+                    >
+                        Đổi mật khẩu
+                    </Button>
+                )}
             </Box>
 
             <Collapse in={isExpanded} timeout="auto" unmountOnExit>

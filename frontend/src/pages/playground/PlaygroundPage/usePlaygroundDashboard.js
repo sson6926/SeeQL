@@ -4,6 +4,7 @@ import {useQuery} from "@tanstack/react-query";
 import {PLAYGROUND_FALLBACK_DATASET, PLAYGROUND_FALLBACK_ENGINE} from "@constants/playgroundConstants.js";
 import {PLAYGROUND_PATHS} from "@constants/routePaths.js";
 import {useAppSnackbar} from "@hooks/useAppSnackbar.js";
+import {useDefaultSqlEngine} from "@stores/useUserPreferencesStore.js";
 import {
     createPlaygroundSession,
     deletePlaygroundSession,
@@ -19,6 +20,7 @@ const supportsEngine = (template, engineId) => {
 export const usePlaygroundDashboard = (userId) => {
     const navigate = useNavigate();
     const {showSuccess, showError} = useAppSnackbar();
+    const preferredSqlEngine = useDefaultSqlEngine();
 
     const {data, isPending: isSessionsPending, isError, refetch} = useQuery({
         queryKey: ["playgrounds", userId],
@@ -48,9 +50,16 @@ export const usePlaygroundDashboard = (userId) => {
     );
 
     const defaultEngine = useMemo(() => {
+        if (preferredSqlEngine) {
+            const normalizedPreferred = String(preferredSqlEngine).toLowerCase();
+            const matchedPreferred = engines.find(
+                (item) => String(item.id).toLowerCase() === normalizedPreferred
+            );
+            if (matchedPreferred) return matchedPreferred;
+        }
         const defaultId = config?.defaultEngine || engines[0].id;
         return engines.find((item) => item.id === defaultId) || engines[0];
-    }, [config, engines]);
+    }, [config, engines, preferredSqlEngine]);
 
     const templates = useMemo(() => {
         if (Array.isArray(config?.datasets)) {

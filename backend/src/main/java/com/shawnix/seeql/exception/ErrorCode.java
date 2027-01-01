@@ -67,6 +67,8 @@ public enum ErrorCode {
     PARTICIPANT_NOT_DISQUALIFIED(409, "Participant is not disqualified"),
     PARTICIPANT_ALREADY_DISQUALIFIED(409, "Participant is already disqualified"),
     NOTIFICATION_NOT_FOUND(404, "Notification not found"),
+    SESSION_NOT_FOUND(404, "Session not found"),
+    INVALID_USER_PREFERENCE(400, "Invalid user preference value"),
     CANNOT_DELETE_PROBLEM_IN_CONTEST(409, "Cannot delete problem that is assigned to a contest");
 
     private final int code;

@@ -8,6 +8,10 @@ export const AUTH_ENDPOINTS = {
     SIGN_UP: `${AUTH_API_PATH}/register`,
     REFRESH_TOKEN: `${AUTH_API_PATH}/refresh`,
     CHANGE_PASSWORD: `${AUTH_API_PATH}/me/password`,
+    SESSIONS: `${AUTH_API_PATH}/sessions`,
+    SESSION_DETAIL: (familyId) => `${AUTH_API_PATH}/sessions/${encodeURIComponent(familyId)}`,
+    LOGOUT_OTHERS: `${AUTH_API_PATH}/logout-others`,
+    LOGOUT_ALL: `${AUTH_API_PATH}/logout-all`,
 };
 
 export const USER_ENDPOINTS = {
@@ -19,6 +23,7 @@ export const USER_ENDPOINTS = {
     AVATAR: (id) => `${USERS_API_PATH}/${id}/avatar`,
     UPDATE_ROLE: (id) => `${USERS_API_PATH}/${id}/role`,
     ME: `${USERS_API_PATH}/me`,
+    PREFERENCES: `${USERS_API_PATH}/me/preferences`,
 };
 
 export const ADMIN_STUDENT_ENDPOINTS = {

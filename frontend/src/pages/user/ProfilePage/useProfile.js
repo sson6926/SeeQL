@@ -3,7 +3,6 @@ import {useMutation, useQuery, useQueryClient} from "@tanstack/react-query";
 import {deleteUserAvatar, getMe, updateUser, uploadUserAvatar} from "@services/userService.js";
 import {changePassword} from "@services/authService.js";
 import {useAuth} from "@hooks/auth/useAuth.js";
-import {useDialog} from "@hooks/useDialog.js";
 import {useAppSnackbar} from "@hooks/useAppSnackbar.js";
 import {useLoadingBackdrop} from "@stores/useLoadingBackdropStore.js";
 
@@ -12,10 +11,9 @@ const MAX_AVATAR_SIZE_BYTES = 5 * 1024 * 1024;
 
 export const useProfile = () => {
     const queryClient = useQueryClient();
-    const {user: authUser, updateAuthUser} = useAuth();
+    const {user: authUser, updateAuthUser, updateAccessToken} = useAuth();
     const {showSuccess, showError} = useAppSnackbar();
     const {showLoadingBackdrop, hideLoadingBackdrop} = useLoadingBackdrop();
-    const editDialog = useDialog();
 
     const isOwnProfile = true;
 
@@ -52,11 +50,11 @@ export const useProfile = () => {
         mutationFn: ({userId, formData}) => updateUser(userId, formData),
         onSuccess: (updatedData) => {
             syncUserCache(updatedData?.data);
-            showSuccess("Đã cập nhật thông tin thành công!");
-            editDialog.closeDialog();
+            showSuccess("Đã cập nhật thông tin cá nhân!");
         },
-        onError: () => {
-            showError("Có lỗi xảy ra khi cập nhật thông tin!");
+        onError: (err) => {
+            const message = err?.response?.data?.message || "Có lỗi xảy ra khi cập nhật thông tin!";
+            showError(message);
         }
     });
 
@@ -86,8 +84,13 @@ export const useProfile = () => {
 
     const changePasswordMutation = useMutation({
         mutationFn: changePassword,
-        onSuccess: () => {
-            showSuccess("Đổi mật khẩu thành công!");
+        onSuccess: (response) => {
+            const nextToken = response?.data?.accessToken;
+            if (nextToken) {
+                updateAccessToken(nextToken);
+            }
+            queryClient.invalidateQueries({queryKey: ["auth-sessions"]});
+            showSuccess("Đổi mật khẩu thành công! Các thiết bị khác đã được đăng xuất.");
         },
         onError: (err) => {
             const message = err?.response?.data?.message || "Có lỗi xảy ra khi đổi mật khẩu!";
@@ -95,12 +98,14 @@ export const useProfile = () => {
         }
     });
 
-    const handleSaveProfile = useCallback((userId, formData) => {
-        updateMutation.mutate({userId: userId || userProfile?.id, formData});
-    }, [updateMutation, userProfile?.id]);
+    const profileId = userProfile?.id;
+
+    const handleSaveProfile = useCallback(async (userId, formData) => {
+        return updateMutation.mutateAsync({userId: userId || profileId, formData});
+    }, [updateMutation, profileId]);
 
     const handleUploadAvatar = useCallback((file) => {
-        if (!file || !userProfile?.id) return;
+        if (!file || !profileId) return;
         if (!ALLOWED_AVATAR_TYPES.has(file.type)) {
             showError("Vui lòng chọn ảnh định dạng JPG, PNG hoặc WebP.");
             return;
@@ -109,13 +114,13 @@ export const useProfile = () => {
             showError("Dung lượng ảnh không được vượt quá 5 MB.");
             return;
         }
-        uploadAvatarMutation.mutate({userId: userProfile.id, file});
-    }, [showError, uploadAvatarMutation, userProfile?.id]);
+        uploadAvatarMutation.mutate({userId: profileId, file});
+    }, [showError, uploadAvatarMutation, profileId]);
 
     const handleDeleteAvatar = useCallback(() => {
-        if (!userProfile?.id) return;
-        deleteAvatarMutation.mutate(userProfile.id);
-    }, [deleteAvatarMutation, userProfile?.id]);
+        if (!profileId) return;
+        deleteAvatarMutation.mutate(profileId);
+    }, [deleteAvatarMutation, profileId]);
 
     const handleChangePassword = useCallback(async (data) => {
         return changePasswordMutation.mutateAsync(data);
@@ -127,7 +132,6 @@ export const useProfile = () => {
         isLoading,
         isError,
         error,
-        editDialog,
         isUpdating: updateMutation.isPending,
         isUploadingAvatar: uploadAvatarMutation.isPending,
         isDeletingAvatar: deleteAvatarMutation.isPending,

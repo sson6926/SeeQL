@@ -1,15 +1,22 @@
 import {DarkMode, LightMode} from "@mui/icons-material";
 import {useIsDarkMode, useToggleTheme} from "@stores/useThemeStore.js";
+import {useUserPreferencesStore} from "@stores/useUserPreferencesStore.js";
 import {TooltipButton} from "@ui/button/TooltipButton.jsx";
 
 export const IconThemeToggle = () => {
     const isDarkMode = useIsDarkMode();
     const toggleTheme = useToggleTheme();
 
+    const handleToggle = () => {
+        const nextMode = isDarkMode ? "light" : "dark";
+        toggleTheme();
+        useUserPreferencesStore.getState().updatePreferences({themeMode: nextMode}, {debounceMs: 500});
+    };
+
     return (
         <TooltipButton
             title={isDarkMode ? "Chế độ tối" : "Chế độ sáng"}
-            onClick={toggleTheme}
+            onClick={handleToggle}
             variant="outlined"
             size="small"
             sx={{
@@ -25,4 +32,3 @@ export const IconThemeToggle = () => {
         </TooltipButton>
     );
 };
-

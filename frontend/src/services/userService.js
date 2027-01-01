@@ -11,6 +11,16 @@ export const getMe = async () => {
     return data;
 };
 
+export const getMyPreferences = async () => {
+    const {data} = await v1HttpClient.get(USER_ENDPOINTS.PREFERENCES);
+    return data;
+};
+
+export const updateMyPreferences = async (payload) => {
+    const {data} = await v1HttpClient.patch(USER_ENDPOINTS.PREFERENCES, payload);
+    return data;
+};
+
 export const getAdminStudent = async (id) => {
     const {data} = await v1HttpClient.get(ADMIN_STUDENT_ENDPOINTS.DETAIL(id));
     return data.data;

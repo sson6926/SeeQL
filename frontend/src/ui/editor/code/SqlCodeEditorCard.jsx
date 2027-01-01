@@ -3,6 +3,7 @@ import {Box, Card} from "@mui/material";
 import {MonacoCodeEditor} from "@ui/editor/code/MonacoCodeEditor.jsx";
 import {SqlCodeEditorToolbar} from "@ui/editor/code/SqlCodeEditorToolbar.jsx";
 import {EDITOR_MARKER_OWNER, toMonacoMarkers} from "@ui/editor/code/sqlEditorHelper.js";
+import {DEFAULT_EDITOR_PREFERENCES, useUserPreferencesStore} from "@stores/useUserPreferencesStore.js";
 
 const EMPTY_MARKERS = [];
 
@@ -15,7 +16,7 @@ export const SqlCodeEditorCard = ({
     height = 360,
     readOnly = false,
     title = "Trình soạn thảo truy vấn SQL",
-    defaultFontSize = 14,
+    defaultFontSize,
     dialect = "",
     onDialectChange,
     supportedDialects = [],
@@ -23,7 +24,9 @@ export const SqlCodeEditorCard = ({
     sx = {},
     ...props
 }) => {
-    const [fontSize, setFontSize] = useState(defaultFontSize);
+    const storedFontSize = useUserPreferencesStore((state) => state.preferences.editor.fontSize);
+    const updatePreferences = useUserPreferencesStore((state) => state.updatePreferences);
+    const fontSize = defaultFontSize ?? storedFontSize;
     const [isFullscreen, setIsFullscreen] = useState(false);
     const editorRef = useRef(null);
     const monacoRef = useRef(null);
@@ -65,15 +68,17 @@ export const SqlCodeEditorCard = ({
     };
 
     const handleZoomIn = () => {
-        setFontSize((prev) => Math.min(prev + 2, 28));
+        const next = Math.min(fontSize + 2, 28);
+        updatePreferences({editor: {fontSize: next}}, {debounceMs: 500});
     };
 
     const handleZoomOut = () => {
-        setFontSize((prev) => Math.max(prev - 2, 10));
+        const next = Math.max(fontSize - 2, 10);
+        updatePreferences({editor: {fontSize: next}}, {debounceMs: 500});
     };
 
     const handleResetZoom = () => {
-        setFontSize(14);
+        updatePreferences({editor: {fontSize: DEFAULT_EDITOR_PREFERENCES.fontSize}}, {debounceMs: 500});
     };
 
     const handleToggleFullscreen = () => {

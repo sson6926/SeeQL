@@ -1,15 +1,27 @@
 import {useCallback, useMemo, useState} from "react";
+import {useDefaultSqlEngine} from "@stores/useUserPreferencesStore.js";
 
 export const useProblemCodeEditor = ({problem, problemIdentifier}) => {
+    const defaultSqlEngine = useDefaultSqlEngine();
     const supportedDialects = useMemo(() => {
         if (Array.isArray(problem?.supportedDialects)) return problem.supportedDialects;
         return [];
     }, [problem]);
 
+    const preferredDialect = useMemo(() => {
+        if (defaultSqlEngine) {
+            const matched = supportedDialects.find(
+                (item) => String(item).toUpperCase() === String(defaultSqlEngine).toUpperCase()
+            );
+            if (matched) return matched;
+        }
+        return supportedDialects[0] || "";
+    }, [defaultSqlEngine, supportedDialects]);
+
     const [userSelectedDialect, setUserSelectedDialect] = useState(null);
     const selectedDialect = userSelectedDialect && supportedDialects.includes(userSelectedDialect)
         ? userSelectedDialect
-        : (supportedDialects[0] || "");
+        : preferredDialect;
 
     const [customSqlMap, setCustomSqlMap] = useState({});
     const problemKey = problem?.id || problemIdentifier || "default";
