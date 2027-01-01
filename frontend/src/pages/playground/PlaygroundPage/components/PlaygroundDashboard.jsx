@@ -5,6 +5,7 @@ import {usePlaygroundDashboard} from "../usePlaygroundDashboard.js";
 import {ActiveSessionCard} from "./ActiveSessionCard.jsx";
 import {CreateSessionDialog} from "./CreateSessionDialog.jsx";
 import {PlaygroundHeroBanner} from "./PlaygroundHeroBanner.jsx";
+import {QuotaUsageCard} from "./QuotaUsageCard.jsx";
 import {TemplateCardGrid} from "./TemplateCardGrid.jsx";
 
 const DeleteConfirmDialog = lazyNamed(
@@ -16,6 +17,8 @@ export const PlaygroundDashboard = ({userId}) => {
     const {
         data,
         config,
+        quota,
+        isQuotaExhausted,
         session,
         engines,
         defaultEngine,
@@ -47,7 +50,7 @@ export const PlaygroundDashboard = ({userId}) => {
                 defaultEngine={defaultEngine}
                 ttl={ttl}
                 session={session}
-                disabled={!data || (!session && (!config || !templates.length)) || isBusy}
+                disabled={!data || (!session && (!config || !templates.length || isQuotaExhausted)) || isBusy}
                 onAction={() => (session ? handleOpenSession() : openCreateDialog())}
             />
 
@@ -62,6 +65,8 @@ export const PlaygroundDashboard = ({userId}) => {
                             {errorMessage || "Không thể tải danh sách phiên Playground."}
                         </Alert>
                     )}
+
+                    <QuotaUsageCard quota={quota} session={session} compact />
 
                     {session && (
                         <ActiveSessionCard
@@ -86,7 +91,7 @@ export const PlaygroundDashboard = ({userId}) => {
 
                     <TemplateCardGrid
                         templates={templates}
-                        disabled={Boolean(session) || !data || !config}
+                        disabled={Boolean(session) || !data || !config || isQuotaExhausted}
                         onSelect={openCreateDialog}
                     />
                 </>

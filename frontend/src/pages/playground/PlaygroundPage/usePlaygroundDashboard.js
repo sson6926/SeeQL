@@ -27,11 +27,20 @@ export const usePlaygroundDashboard = (userId) => {
         refetchInterval: 15000
     });
 
-    const {data: config, isPending: isConfigPending} = useQuery({
-        queryKey: ["playground-defaults"],
+    const {data: config, isPending: isConfigPending, refetch: refetchConfig} = useQuery({
+        queryKey: ["playground-defaults", userId],
         queryFn: getPlaygroundDefaults,
         refetchInterval: 15000
     });
+
+    const quota = config?.quota || null;
+    const isQuotaExhausted = Boolean(
+        quota?.enabled
+        && quota?.enforcementMode === "hard"
+        && !quota?.unlimited
+        && quota?.remainingSec != null
+        && quota.remainingSec < (quota.minSessionSec || 300)
+    );
 
     const engines = useMemo(
         () => (config?.engines?.length ? config.engines : [PLAYGROUND_FALLBACK_ENGINE]),
@@ -117,6 +126,7 @@ export const usePlaygroundDashboard = (userId) => {
             showError(message);
             setForm(null);
             refetch();
+            refetchConfig();
         } finally {
             setIsBusy(false);
         }
@@ -129,7 +139,7 @@ export const usePlaygroundDashboard = (userId) => {
         try {
             await deletePlaygroundSession(session.id);
             showSuccess("Đã xóa phiên Playground.");
-            await refetch();
+            await Promise.all([refetch(), refetchConfig()]);
         } catch {
             const message = "Không thể xóa phiên Playground.";
             setErrorMessage(message);
@@ -146,6 +156,8 @@ export const usePlaygroundDashboard = (userId) => {
     return {
         data,
         config,
+        quota,
+        isQuotaExhausted,
         session,
         engines,
         defaultEngine,

@@ -1,13 +1,12 @@
-"""Public playground session endpoints (/health, /defaults, /sessions/*)."""
+"""Public playground session endpoints (/health, /defaults, /quota, /sessions/*)."""
 from __future__ import annotations
 
-import asyncio
-
-from fastapi import APIRouter, BackgroundTasks, Depends, Response
+from fastapi import APIRouter, BackgroundTasks, Depends, Query, Response
 from fastapi.responses import StreamingResponse
 
 from core.auth import get_current_user, get_owner_key
-from core.dependencies import get_mutation_lock, get_session_service
+from core.dependencies import get_session_service
+from features.quota.schemas import UserQuotaResponse, UserUsageSummaryResponse
 from features.sessions.schemas import (
     CreateSessionRequest,
     HealthResponse,
@@ -15,6 +14,7 @@ from features.sessions.schemas import (
     SessionListResponse,
     SessionResponse,
     TicketResponse,
+    UserSessionHistoryPageResponse,
 )
 from features.sessions.service import SessionService
 
@@ -28,10 +28,50 @@ async def health() -> dict:
 
 @router.get("/defaults", response_model=PlaygroundDefaultsResponse)
 async def defaults(
-    _: str = Depends(get_owner_key),
+    key: str = Depends(get_owner_key),
+    user: dict = Depends(get_current_user),
     session_service: SessionService = Depends(get_session_service),
 ) -> dict:
-    return await session_service.get_defaults()
+    return await session_service.get_defaults(key=key, user=user)
+
+
+@router.get("/quota", response_model=UserQuotaResponse)
+async def get_quota(
+    key: str = Depends(get_owner_key),
+    user: dict = Depends(get_current_user),
+    session_service: SessionService = Depends(get_session_service),
+) -> UserQuotaResponse:
+    return await session_service.get_user_quota(key, user)
+
+
+@router.get("/usage", response_model=UserUsageSummaryResponse)
+async def get_usage(
+    months: int = Query(default=6, ge=1, le=12),
+    key: str = Depends(get_owner_key),
+    user: dict = Depends(get_current_user),
+    session_service: SessionService = Depends(get_session_service),
+) -> UserUsageSummaryResponse:
+    return await session_service.get_user_usage(key, user, months=months)
+
+
+@router.get("/usage/history", response_model=UserSessionHistoryPageResponse)
+async def get_usage_history(
+    page: int = Query(default=1, ge=1),
+    size: int = Query(default=10, ge=1, le=50),
+    engine: str | None = Query(default=None),
+    status: str | None = Query(default=None),
+    key: str = Depends(get_owner_key),
+    user: dict = Depends(get_current_user),
+    session_service: SessionService = Depends(get_session_service),
+) -> dict:
+    return await session_service.list_user_history(
+        key,
+        user,
+        page=page,
+        size=size,
+        engine=engine.strip().lower() if engine else None,
+        status=status.strip().upper() if status else None,
+    )
 
 
 @router.get("/sessions", response_model=SessionListResponse)
@@ -59,11 +99,10 @@ async def create_session(
 async def destroy_session(
     sid: str,
     key: str = Depends(get_owner_key),
+    user: dict = Depends(get_current_user),
     session_service: SessionService = Depends(get_session_service),
-    mutation_lock: asyncio.Lock = Depends(get_mutation_lock),
 ) -> Response:
-    async with mutation_lock:
-        await session_service.remove_session(key, sid)
+    await session_service.remove_session(key, sid, user_id=int(user["id"]))
     return Response(status_code=204)
 
 

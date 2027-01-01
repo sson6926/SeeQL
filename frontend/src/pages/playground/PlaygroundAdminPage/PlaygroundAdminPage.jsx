@@ -39,6 +39,7 @@ import {AuditLogTable} from "./components/AuditLogTable.jsx";
 import {DatabaseEnginesCard} from "./components/DatabaseEnginesCard.jsx";
 import {DatasetsTable} from "./components/DatasetsTable.jsx";
 import {PlaygroundSummaryStats} from "./components/PlaygroundSummaryStats.jsx";
+import {QuotaPolicyPanel} from "./components/QuotaPolicyPanel.jsx";
 import {ResourceUtilizationCard} from "./components/ResourceUtilizationCard.jsx";
 
 const DeleteConfirmDialog = lazyNamed(
@@ -55,11 +56,12 @@ export const PlaygroundAdminPage = () => {
     const {data, samples, isOffline} = usePlaygroundMonitor();
     const {showSuccess, showError} = useAppSnackbar();
     const tabParam = searchParams.get("tab");
-    const tab = tabParam === "datasets" ? 1 : tabParam === "audit" ? 2 : 0;
+    const tab = tabParam === "datasets" ? 1 : tabParam === "quota" ? 2 : tabParam === "audit" ? 3 : 0;
     const handleTabChange = (_, value) => {
         const next = new URLSearchParams(searchParams);
         if (value === 1) next.set("tab", "datasets");
-        else if (value === 2) next.set("tab", "audit");
+        else if (value === 2) next.set("tab", "quota");
+        else if (value === 3) next.set("tab", "audit");
         else next.delete("tab");
         setSearchParams(next, {replace: true});
     };
@@ -94,6 +96,7 @@ export const PlaygroundAdminPage = () => {
         if (lastAuditIdRef.current !== null && lastAuditIdRef.current !== latestAuditId) {
             queryClient.invalidateQueries({queryKey: ["playground-admin-audit"]});
             queryClient.invalidateQueries({queryKey: ["playground-admin-datasets"]});
+            queryClient.invalidateQueries({queryKey: ["playground-admin-quota-policy"]});
         }
         lastAuditIdRef.current = latestAuditId;
     }, [data, latestAuditId, queryClient]);
@@ -314,6 +317,7 @@ export const PlaygroundAdminPage = () => {
                         >
                             <Tab label={`Phiên đang hoạt động (${sessions.length})`} />
                             <Tab label={`Dữ liệu mẫu (${datasets.length})`} />
+                            <Tab label="Hạn mức sử dụng" />
                             <Tab label={`Nhật ký quản trị (${auditTotal})`} />
                         </Tabs>
 
@@ -386,7 +390,7 @@ export const PlaygroundAdminPage = () => {
                             </Stack>
                         )}
 
-                        {tab === 2 && (
+                        {tab === 3 && (
                             <TextField
                                 select
                                 size="small"
@@ -441,6 +445,8 @@ export const PlaygroundAdminPage = () => {
                                 message={datasetSearch ? "Không tìm thấy dữ liệu mẫu phù hợp." : "Chưa có dữ liệu mẫu nào."}
                             />
                         )
+                    ) : tab === 2 ? (
+                        <QuotaPolicyPanel isOffline={isOffline} />
                     ) : auditItems.length > 0 ? (
                         <AuditLogTable
                             audit={auditItems}

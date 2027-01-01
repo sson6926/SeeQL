@@ -8,7 +8,7 @@ import json
 import logging
 from typing import Any, Protocol
 
-from core.time_utils import to_iso, utc_now_iso
+from core.time_utils import to_iso, to_unix, utc_now_iso
 from infrastructure.mysql import MySQLConnectionPool
 
 logger = logging.getLogger(__name__)
@@ -56,6 +56,7 @@ def _format_history_row(row: dict) -> dict:
         "readyAt": to_iso(row.get("ready_at")),
         "expiresAt": to_iso(row.get("expires_at")),
         "endedAt": to_iso(row.get("ended_at")),
+        "billedSec": int(row["billed_sec"]) if row.get("billed_sec") is not None else None,
         "updatedAt": to_iso(row.get("updated_at")),
     }
 
@@ -89,15 +90,27 @@ class SessionHistoryRepository(Protocol):
 
     async def list_open_session_ids(self) -> list[str]: ...
 
+    async def list_open_sessions(self) -> list[dict[str, Any]]: ...
+
     async def list_paginated(
         self,
         *,
         page: int = 1,
         size: int = 20,
+        user_id: int | None = None,
         engine: str | None = None,
         dataset: str | None = None,
         status: str | None = None,
     ) -> dict: ...
+
+    async def get_user_usage_aggregates(
+        self,
+        user_id: int,
+        *,
+        period_ym: str,
+        recent_periods: list[str],
+        oldest_start_ts: float,
+    ) -> dict[str, Any]: ...
 
 
 class MemorySessionHistoryRepository:
@@ -134,6 +147,9 @@ class MemorySessionHistoryRepository:
             "ready_at": None,
             "expires_at": None,
             "ended_at": None,
+            "period_ym": None,
+            "billed_sec": None,
+            "billed_at": None,
             "updated_at": now,
         }
 
@@ -185,16 +201,35 @@ class MemorySessionHistoryRepository:
             if row["status"] in ("PROVISIONING", "READY")
         ]
 
+    async def list_open_sessions(self) -> list[dict[str, Any]]:
+        return [
+            {
+                "id": row["id"],
+                "userId": int(row["user_id"]),
+                "status": row["status"],
+                "endReason": row.get("end_reason"),
+                "readyAt": to_unix(row.get("ready_at")),
+                "expiresAt": to_unix(row.get("expires_at")),
+                "endedAt": to_unix(row.get("ended_at")),
+            }
+            for row in self._items.values()
+            if row["status"] in ("PROVISIONING", "READY")
+        ]
+
     async def list_paginated(
         self,
         *,
         page: int = 1,
         size: int = 20,
+        user_id: int | None = None,
         engine: str | None = None,
         dataset: str | None = None,
         status: str | None = None,
     ) -> dict:
         rows = list(self._items.values())
+        if user_id is not None:
+            uid = int(user_id)
+            rows = [r for r in rows if int(r["user_id"]) == uid]
         if engine:
             rows = [r for r in rows if r["engine_id"] == engine]
         if dataset:
@@ -209,6 +244,78 @@ class MemorySessionHistoryRepository:
             "total": total,
             "page": page,
             "size": size,
+        }
+
+    async def get_user_usage_aggregates(
+        self,
+        user_id: int,
+        *,
+        period_ym: str,
+        recent_periods: list[str],
+        oldest_start_ts: float,
+    ) -> dict[str, Any]:
+        uid = int(user_id)
+        period_set = set(recent_periods)
+        all_time = {"sessionCount": 0, "queryCount": 0, "billedSec": 0}
+        settled_by_period: dict[str, dict[str, int]] = {}
+        engine_all_time: dict[str, dict[str, int]] = {}
+        settled_engine_current: dict[str, dict[str, int]] = {}
+        unsettled_recent: list[dict[str, Any]] = []
+
+        for row in self._items.values():
+            if int(row["user_id"]) != uid:
+                continue
+            qcount = int(row.get("query_count") or 0)
+            billed = int(row.get("billed_sec") or 0)
+            eng = str(row["engine_id"])
+            row_period = row.get("period_ym")
+
+            all_time["sessionCount"] += 1
+            all_time["queryCount"] += qcount
+            all_time["billedSec"] += billed
+
+            e_all = engine_all_time.setdefault(eng, {"sessionCount": 0, "queryCount": 0, "billedSec": 0})
+            e_all["sessionCount"] += 1
+            e_all["queryCount"] += qcount
+            e_all["billedSec"] += billed
+
+            if row_period is not None:
+                if row_period in period_set:
+                    p_agg = settled_by_period.setdefault(
+                        row_period, {"sessionCount": 0, "queryCount": 0, "billedSec": 0}
+                    )
+                    p_agg["sessionCount"] += 1
+                    p_agg["queryCount"] += qcount
+                    p_agg["billedSec"] += billed
+                if row_period == period_ym:
+                    e_cur = settled_engine_current.setdefault(
+                        eng, {"sessionCount": 0, "queryCount": 0, "billedSec": 0}
+                    )
+                    e_cur["sessionCount"] += 1
+                    e_cur["queryCount"] += qcount
+                    e_cur["billedSec"] += billed
+            else:
+                created_ts = to_unix(row.get("created_at"))
+                if created_ts is not None and created_ts >= oldest_start_ts:
+                    unsettled_recent.append(
+                        {
+                            "id": row["id"],
+                            "engineId": eng,
+                            "status": row["status"],
+                            "queryCount": qcount,
+                            "createdAt": created_ts,
+                            "readyAt": to_unix(row.get("ready_at")),
+                            "expiresAt": to_unix(row.get("expires_at")),
+                            "endedAt": to_unix(row.get("ended_at")),
+                        }
+                    )
+
+        return {
+            "allTime": all_time,
+            "settledByPeriod": settled_by_period,
+            "engineAllTime": engine_all_time,
+            "settledEngineCurrent": settled_engine_current,
+            "unsettledRecent": unsettled_recent,
         }
 
 
@@ -322,17 +429,46 @@ class MySQLSessionHistoryRepository:
                 )
                 return [row["id"] for row in cur.fetchall()]
 
+    def _list_open_sessions_sync(self) -> list[dict[str, Any]]:
+        with self.pool.connection() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    """
+                    SELECT id, user_id, status, end_reason, ready_at, expires_at, ended_at
+                    FROM playground_session_history
+                    WHERE status IN ('PROVISIONING', 'READY')
+                    LIMIT 500
+                    """
+                )
+                rows = cur.fetchall()
+        return [
+            {
+                "id": row["id"],
+                "userId": int(row["user_id"]),
+                "status": row["status"],
+                "endReason": row.get("end_reason"),
+                "readyAt": to_unix(row.get("ready_at")),
+                "expiresAt": to_unix(row.get("expires_at")),
+                "endedAt": to_unix(row.get("ended_at")),
+            }
+            for row in rows
+        ]
+
     def _list_paginated_sync(
         self,
         *,
         page: int,
         size: int,
+        user_id: int | None,
         engine: str | None,
         dataset: str | None,
         status: str | None,
     ) -> dict:
         clauses: list[str] = []
         params: list[Any] = []
+        if user_id is not None:
+            clauses.append("user_id = %s")
+            params.append(int(user_id))
         if engine:
             clauses.append("engine_id = %s")
             params.append(engine)
@@ -354,7 +490,7 @@ class MySQLSessionHistoryRepository:
                     SELECT id, user_id, user_name, session_name, engine_id, dataset_key,
                            status, end_reason, limits_json, extended_count, query_count,
                            failure_code, failure_message, created_at, ready_at,
-                           expires_at, ended_at, updated_at
+                           expires_at, ended_at, billed_sec, updated_at
                     FROM playground_session_history
                     {where_sql}
                     ORDER BY created_at DESC
@@ -368,6 +504,134 @@ class MySQLSessionHistoryRepository:
             "total": total,
             "page": page,
             "size": size,
+        }
+
+    def _get_user_usage_aggregates_sync(
+        self,
+        user_id: int,
+        *,
+        period_ym: str,
+        recent_periods: list[str],
+        oldest_start_ts: float,
+    ) -> dict[str, Any]:
+        uid = int(user_id)
+        oldest_utc = _to_mysql_utc(oldest_start_ts)
+        with self.pool.connection() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    """
+                    SELECT COUNT(*) AS session_count,
+                           COALESCE(SUM(query_count), 0) AS query_count,
+                           COALESCE(SUM(COALESCE(billed_sec, 0)), 0) AS billed_sec
+                    FROM playground_session_history
+                    WHERE user_id = %s
+                    """,
+                    (uid,),
+                )
+                tot = cur.fetchone() or {}
+                all_time = {
+                    "sessionCount": int(tot.get("session_count") or 0),
+                    "queryCount": int(tot.get("query_count") or 0),
+                    "billedSec": int(tot.get("billed_sec") or 0),
+                }
+
+                settled_by_period: dict[str, dict[str, int]] = {}
+                if recent_periods:
+                    placeholders = ", ".join(["%s"] * len(recent_periods))
+                    cur.execute(
+                        f"""
+                        SELECT period_ym,
+                               COUNT(*) AS session_count,
+                               COALESCE(SUM(query_count), 0) AS query_count,
+                               COALESCE(SUM(COALESCE(billed_sec, 0)), 0) AS billed_sec
+                        FROM playground_session_history
+                        WHERE user_id = %s AND period_ym IN ({placeholders})
+                        GROUP BY period_ym
+                        """,
+                        [uid, *recent_periods],
+                    )
+                    for row in cur.fetchall():
+                        settled_by_period[str(row["period_ym"])] = {
+                            "sessionCount": int(row["session_count"] or 0),
+                            "queryCount": int(row["query_count"] or 0),
+                            "billedSec": int(row["billed_sec"] or 0),
+                        }
+
+                cur.execute(
+                    """
+                    SELECT engine_id,
+                           COUNT(*) AS session_count,
+                           COALESCE(SUM(query_count), 0) AS query_count,
+                           COALESCE(SUM(COALESCE(billed_sec, 0)), 0) AS billed_sec
+                    FROM playground_session_history
+                    WHERE user_id = %s
+                    GROUP BY engine_id
+                    """,
+                    (uid,),
+                )
+                engine_all_time = {
+                    str(row["engine_id"]): {
+                        "sessionCount": int(row["session_count"] or 0),
+                        "queryCount": int(row["query_count"] or 0),
+                        "billedSec": int(row["billed_sec"] or 0),
+                    }
+                    for row in cur.fetchall()
+                }
+
+                cur.execute(
+                    """
+                    SELECT engine_id,
+                           COUNT(*) AS session_count,
+                           COALESCE(SUM(query_count), 0) AS query_count,
+                           COALESCE(SUM(COALESCE(billed_sec, 0)), 0) AS billed_sec
+                    FROM playground_session_history
+                    WHERE user_id = %s AND period_ym = %s
+                    GROUP BY engine_id
+                    """,
+                    (uid, period_ym),
+                )
+                settled_engine_current = {
+                    str(row["engine_id"]): {
+                        "sessionCount": int(row["session_count"] or 0),
+                        "queryCount": int(row["query_count"] or 0),
+                        "billedSec": int(row["billed_sec"] or 0),
+                    }
+                    for row in cur.fetchall()
+                }
+
+                cur.execute(
+                    """
+                    SELECT id, engine_id, status, query_count,
+                           created_at, ready_at, expires_at, ended_at
+                    FROM playground_session_history
+                    WHERE user_id = %s
+                      AND period_ym IS NULL
+                      AND created_at >= %s
+                    ORDER BY created_at DESC
+                    LIMIT 200
+                    """,
+                    (uid, oldest_utc),
+                )
+                unsettled_recent = [
+                    {
+                        "id": row["id"],
+                        "engineId": str(row["engine_id"]),
+                        "status": row["status"],
+                        "queryCount": int(row.get("query_count") or 0),
+                        "createdAt": to_unix(row.get("created_at")),
+                        "readyAt": to_unix(row.get("ready_at")),
+                        "expiresAt": to_unix(row.get("expires_at")),
+                        "endedAt": to_unix(row.get("ended_at")),
+                    }
+                    for row in cur.fetchall()
+                ]
+
+        return {
+            "allTime": all_time,
+            "settledByPeriod": settled_by_period,
+            "engineAllTime": engine_all_time,
+            "settledEngineCurrent": settled_engine_current,
+            "unsettledRecent": unsettled_recent,
         }
 
     async def insert_created(self, **kwargs) -> None:
@@ -398,8 +662,27 @@ class MySQLSessionHistoryRepository:
     async def list_open_session_ids(self) -> list[str]:
         return await asyncio.to_thread(self._list_open_session_ids_sync)
 
+    async def list_open_sessions(self) -> list[dict[str, Any]]:
+        return await asyncio.to_thread(self._list_open_sessions_sync)
+
     async def list_paginated(self, **kwargs) -> dict:
         return await asyncio.to_thread(self._list_paginated_sync, **kwargs)
+
+    async def get_user_usage_aggregates(
+        self,
+        user_id: int,
+        *,
+        period_ym: str,
+        recent_periods: list[str],
+        oldest_start_ts: float,
+    ) -> dict[str, Any]:
+        return await asyncio.to_thread(
+            self._get_user_usage_aggregates_sync,
+            user_id,
+            period_ym=period_ym,
+            recent_periods=recent_periods,
+            oldest_start_ts=oldest_start_ts,
+        )
 
 
 class BestEffortSessionHistory:
@@ -418,6 +701,7 @@ class BestEffortSessionHistory:
         engine_id: str,
         dataset_key: str,
         limits: dict[str, Any],
+        strict: bool = False,
     ) -> None:
         per_session_limits = {
             k: limits[k] for k in ("ttl", "memory", "cpu") if k in limits
@@ -433,6 +717,8 @@ class BestEffortSessionHistory:
                 limits=per_session_limits,
             )
         except Exception as exc:
+            if strict:
+                raise
             logger.warning("Best-effort history insert_created failed for sid=%s: %s", sid, exc)
 
     async def record_ready(self, sid: str, *, expires_at: float) -> None:
@@ -463,6 +749,13 @@ class BestEffortSessionHistory:
         except Exception as exc:
             logger.warning("Best-effort history mark_ended failed for sid=%s: %s", sid, exc)
 
+    async def list_open_sessions(self) -> list[dict[str, Any]]:
+        try:
+            return await self.repo.list_open_sessions()
+        except Exception as exc:
+            logger.warning("Session history list_open_sessions failed: %s", exc)
+            return []
+
     async def reconcile_stale(
         self,
         active_sids: set[str],
@@ -491,6 +784,7 @@ class BestEffortSessionHistory:
         *,
         page: int = 1,
         size: int = 20,
+        user_id: int | None = None,
         engine: str | None = None,
         dataset: str | None = None,
         status: str | None = None,
@@ -498,7 +792,33 @@ class BestEffortSessionHistory:
         return await self.repo.list_paginated(
             page=page,
             size=size,
+            user_id=user_id,
             engine=engine,
             dataset=dataset,
             status=status,
         )
+
+    async def get_user_usage_aggregates(
+        self,
+        user_id: int,
+        *,
+        period_ym: str,
+        recent_periods: list[str],
+        oldest_start_ts: float,
+    ) -> dict[str, Any]:
+        try:
+            return await self.repo.get_user_usage_aggregates(
+                user_id,
+                period_ym=period_ym,
+                recent_periods=recent_periods,
+                oldest_start_ts=oldest_start_ts,
+            )
+        except Exception as exc:
+            logger.warning("Session history get_user_usage_aggregates failed for user=%s: %s", user_id, exc)
+            return {
+                "allTime": {"sessionCount": 0, "queryCount": 0, "billedSec": 0},
+                "settledByPeriod": {},
+                "engineAllTime": {},
+                "settledEngineCurrent": {},
+                "unsettledRecent": [],
+            }

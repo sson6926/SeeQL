@@ -18,6 +18,7 @@ from broker import create_broker_app  # noqa: E402
 from core.constants import MAX_SAVED_QUERIES_PER_USER, SETTINGS_CACHE_TTL_SEC, TICKET_TTL_SEC  # noqa: E402
 from core.exceptions import ConflictError, ValidationError  # noqa: E402
 from core.lifespan import AppContext  # noqa: E402
+from core.locks import UserLockRegistry  # noqa: E402
 from features.admin.audit import MemoryAuditRepository  # noqa: E402
 from features.admin.monitor import MonitorService  # noqa: E402
 from features.datasets.memory import MemoryDatasetRepository  # noqa: E402
@@ -34,8 +35,11 @@ from features.engines.settings_store import (  # noqa: E402
     EngineSettingsStore,
     MemoryEngineSettingsRepository,
 )
+from features.quota.repository import MemoryQuotaRepository  # noqa: E402
+from features.quota.service import QuotaService  # noqa: E402
 from features.saved_queries.repository import MemorySavedQueryRepository  # noqa: E402
 from features.saved_queries.service import SavedQueryService  # noqa: E402
+from features.sessions.activity import SessionActivityService  # noqa: E402
 from features.sessions.history import (  # noqa: E402
     BestEffortSessionHistory,
     MemorySessionHistoryRepository,
@@ -54,7 +58,7 @@ def _assert_iso_utc(value: str | None) -> None:
 def test_migrations_discovery_and_immutable_keys():
     migrations = discover_migrations()
     versions = [m[0] for m in migrations]
-    assert versions == ["V001", "V002", "V003", "V004", "V005"], versions
+    assert versions == ["V001", "V002", "V003", "V004", "V005", "V006"], versions
 
     # Immutable UUID object keys must never collide for the same dataset+engine
     k1 = init_sql_object_key("shop", "sqlite")
@@ -247,6 +251,7 @@ def test_mysql_database_name_validation():
 class _FakeRedis:
     def __init__(self):
         self.kv: dict[str, str] = {}
+        self.hashes: dict[str, dict[str, str]] = {}
         self.ttls: dict[str, int | None] = {}
 
     async def get(self, key):
@@ -269,7 +274,26 @@ class _FakeRedis:
                 del self.kv[key]
                 self.ttls.pop(key, None)
                 removed += 1
+            if key in self.hashes:
+                del self.hashes[key]
+                self.ttls.pop(key, None)
+                removed += 1
         return removed
+
+    async def exists(self, key):
+        return int(key in self.kv or key in self.hashes)
+
+    async def hset(self, key, mapping=None, **kwargs):
+        bucket = self.hashes.setdefault(key, {})
+        if mapping:
+            for k, v in mapping.items():
+                bucket[str(k)] = str(v)
+        for k, v in kwargs.items():
+            bucket[str(k)] = str(v)
+        return len(bucket)
+
+    async def hgetall(self, key):
+        return dict(self.hashes.get(key, {}))
 
     async def getdel(self, key):
         self.ttls.pop(key, None)
@@ -283,6 +307,18 @@ class _FakeRedis:
     async def expire(self, key, ttl):
         self.ttls[key] = ttl
         return True
+
+    async def eval(self, script, numkeys, key, *args):
+        if "del" in script and len(args) == 1:
+            if self.kv.get(key) == args[0]:
+                del self.kv[key]
+                self.ttls.pop(key, None)
+                return 1
+            return None
+        if len(args) >= 2 and self.kv.get(key) == args[0]:
+            self.kv[key] = args[1]
+            return "OK"
+        return None
 
     async def scan_iter(self, match=None, count=500):
         prefix = (match or "").rstrip("*")
@@ -317,6 +353,10 @@ def test_api_http_wiring_persistence_and_standardized_json():
     session_repo = SessionRepository(redis, registry.default_engine)
     history_repo = MemorySessionHistoryRepository()
     session_history = BestEffortSessionHistory(history_repo)
+    quota_repo = MemoryQuotaRepository(history_repo)
+    quota_service = QuotaService(quota_repo, registry)
+    activity_service = SessionActivityService(session_repo)
+    user_locks = UserLockRegistry()
     session_service = SessionService(
         session_repo,
         registry,
@@ -324,6 +364,9 @@ def test_api_http_wiring_persistence_and_standardized_json():
         dataset_service,
         {},
         history=session_history,
+        quota_service=quota_service,
+        activity=activity_service,
+        user_locks=user_locks,
     )
     audit_repo = MemoryAuditRepository()
     monitor_service = MonitorService(session_repo, registry, settings_store, audit_repo, {})
@@ -348,6 +391,10 @@ def test_api_http_wiring_persistence_and_standardized_json():
         monitor_service=monitor_service,
         saved_query_service=saved_query_service,
         mutation_lock=asyncio.Lock(),
+        quota_repo=quota_repo,
+        quota_service=quota_service,
+        activity_service=activity_service,
+        user_locks=user_locks,
     )
     app = create_app(ctx=ctx)
     with TestClient(app) as client:

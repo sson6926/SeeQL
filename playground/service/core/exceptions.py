@@ -1,6 +1,8 @@
 """Domain exceptions decoupled from FastAPI, with standardized error responses."""
 from __future__ import annotations
 
+from typing import Any
+
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
@@ -16,6 +18,7 @@ class ErrorResponse(BaseModel):
     code: str
     detail: str
     errors: list[ErrorFieldDetail] | None = None
+    details: dict[str, Any] | None = None
 
 
 class PlaygroundError(Exception):
@@ -29,12 +32,14 @@ class PlaygroundError(Exception):
         *,
         status_code: int | None = None,
         error_code: str | None = None,
+        details: dict[str, Any] | None = None,
     ):
         self.message = self.default_message if message is None else message
         if status_code is not None:
             self.status_code = status_code
         if error_code is not None:
             self.error_code = error_code
+        self.details = details
         super().__init__(self.message)
 
 
@@ -86,6 +91,12 @@ class TooManyRequestsError(PlaygroundError):
     default_message = "Hết chỗ cho phiên mới."
 
 
+class QuotaExceededError(TooManyRequestsError):
+    status_code = 429
+    error_code = "QUOTA_EXCEEDED"
+    default_message = "Bạn đã sử dụng hết thời gian Playground trong tháng này."
+
+
 class ServiceUnavailableError(PlaygroundError):
     status_code = 503
     error_code = "SERVICE_UNAVAILABLE"
@@ -100,7 +111,7 @@ def _clean_pydantic_message(raw: str) -> str:
 def register_exception_handlers(app: FastAPI) -> None:
     @app.exception_handler(PlaygroundError)
     async def handle_playground_error(_: Request, exc: PlaygroundError) -> JSONResponse:
-        body = ErrorResponse(code=exc.error_code, detail=exc.message)
+        body = ErrorResponse(code=exc.error_code, detail=exc.message, details=exc.details)
         return JSONResponse(
             status_code=exc.status_code,
             content=body.model_dump(exclude_none=True),

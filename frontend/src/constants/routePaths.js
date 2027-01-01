@@ -12,6 +12,7 @@ const PLAYGROUND_UI_PATH = "/playground";
 
 export const PLAYGROUND_PATHS = {
     ROOT: PLAYGROUND_UI_PATH,
+    USAGE: `${PLAYGROUND_UI_PATH}/usage`,
     SESSION: `${PLAYGROUND_UI_PATH}/:id?`,
     DETAIL: (id) => `${PLAYGROUND_UI_PATH}/${id}`
 };

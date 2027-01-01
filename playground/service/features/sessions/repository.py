@@ -95,6 +95,14 @@ class SessionRepository:
         except Exception:
             pass
 
+    async def get_query_count(self, sid: str) -> int:
+        key = f"{REDIS_PREFIX}qcount:{sid}"
+        try:
+            raw = await self.redis.get(key)
+            return int(raw) if raw else 0
+        except Exception:
+            return 0
+
     async def pop_query_count(self, sid: str) -> int:
         key = f"{REDIS_PREFIX}qcount:{sid}"
         try:
@@ -102,3 +110,50 @@ class SessionRepository:
             return int(raw) if raw else 0
         except Exception:
             return 0
+
+    @staticmethod
+    def activity_key(sid: str) -> str:
+        return f"{REDIS_PREFIX}activity:{sid}"
+
+    async def init_activity(
+        self,
+        sid: str,
+        *,
+        last_activity_at: float,
+        last_disconnected_at: str,
+        ttl_sec: int,
+    ) -> None:
+        key = self.activity_key(sid)
+        await self.redis.hset(
+            key,
+            mapping={
+                "lastActivityAt": f"{last_activity_at:.3f}",
+                "lastDisconnectedAt": last_disconnected_at,
+            },
+        )
+        await self.redis.expire(key, max(60, int(ttl_sec)))
+
+    async def update_activity_fields(
+        self,
+        sid: str,
+        fields: dict[str, str],
+        *,
+        only_if_exists: bool = False,
+    ) -> bool:
+        key = self.activity_key(sid)
+        if only_if_exists and not await self.redis.exists(key):
+            return False
+        await self.redis.hset(key, mapping=fields)
+        return True
+
+    async def extend_activity_ttl(self, sid: str, *, ttl_sec: int) -> None:
+        key = self.activity_key(sid)
+        if await self.redis.exists(key):
+            await self.redis.expire(key, max(60, int(ttl_sec)))
+
+    async def get_activity(self, sid: str) -> dict[str, str]:
+        raw = await self.redis.hgetall(self.activity_key(sid))
+        return dict(raw) if raw else {}
+
+    async def delete_activity(self, sid: str) -> None:
+        await self.redis.delete(self.activity_key(sid))

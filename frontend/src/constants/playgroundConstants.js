@@ -51,14 +51,25 @@ export const PLAYGROUND_FALLBACK_ENGINE = {
 
 export const PLAYGROUND_SESSION_STATUS = {
     READY: {label: "Đang chạy", badgeStatus: "success", chipColor: "success"},
+    ENDED: {label: "Đã kết thúc", badgeStatus: "default", chipColor: "default"},
     FAILED: {label: "Lỗi", badgeStatus: "error", chipColor: "error"},
     PROVISIONING: {label: "Đang tạo", badgeStatus: "warning", chipColor: "warning"}
+};
+
+export const PLAYGROUND_END_REASONS = {
+    USER_DELETED: {label: "Bạn đã xóa", color: "default"},
+    EXPIRED: {label: "Hết thời hạn", color: "info"},
+    IDLE_TIMEOUT: {label: "Tự dừng (nhàn rỗi)", color: "warning"},
+    DISCONNECTED_TIMEOUT: {label: "Tự dừng (đóng tab)", color: "warning"},
+    ADMIN_STOPPED: {label: "Quản trị viên dừng", color: "error"},
+    PROVISION_FAILED: {label: "Khởi tạo thất bại", color: "error"}
 };
 
 export const PLAYGROUND_ADMIN_ACTIONS = {
     stop: "Dừng phiên",
     extend: "Gia hạn 30 phút",
     settings: "Cấu hình",
+    quota_policy: "Cấu hình hạn mức",
     details: "Chi tiết phiên",
     dataset_create: "Thêm dữ liệu mẫu",
     dataset_update: "Cập nhật dữ liệu mẫu",

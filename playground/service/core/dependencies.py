@@ -8,12 +8,15 @@ from fastapi import Request, WebSocket
 
 if TYPE_CHECKING:
     from core.lifespan import AppContext
+    from core.locks import UserLockRegistry
     from features.admin.audit import AuditRepository
     from features.admin.monitor import MonitorService
     from features.datasets.service import DatasetService
     from features.engines.registry import EngineRegistry
     from features.engines.settings_store import EngineSettingsStore
+    from features.quota.service import QuotaService
     from features.saved_queries.service import SavedQueryService
+    from features.sessions.activity import SessionActivityService
     from features.sessions.history import BestEffortSessionHistory
     from features.sessions.repository import SessionRepository
     from features.sessions.service import SessionService
@@ -66,6 +69,18 @@ def get_monitor_service(request: Request) -> MonitorService:
 
 def get_saved_query_service(request: Request) -> SavedQueryService:
     return request.app.state.ctx.saved_query_service
+
+
+def get_quota_service(request: Request) -> QuotaService:
+    return request.app.state.ctx.quota_service
+
+
+def get_activity_service(request: Request) -> SessionActivityService:
+    return request.app.state.ctx.activity_service
+
+
+def get_user_locks(request: Request) -> UserLockRegistry:
+    return request.app.state.ctx.user_locks
 
 
 def get_mutation_lock(request: Request) -> asyncio.Lock:

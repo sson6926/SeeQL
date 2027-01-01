@@ -10,6 +10,7 @@ const SEGMENT_TRANSLATIONS = {
     teacher: "Giảng viên",
     dashboard: "Tổng quan",
     playground: "DB Playground",
+    usage: "Mức sử dụng",
     datasets: "Dữ liệu mẫu",
     contests: "Danh sách kỳ thi",
     problems: "Danh sách bài tập",

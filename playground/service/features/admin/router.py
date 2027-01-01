@@ -12,6 +12,7 @@ from core.dependencies import (
     get_audit_repo,
     get_engine_registry,
     get_mutation_lock,
+    get_quota_service,
     get_session_history,
     get_session_repo,
     get_session_service,
@@ -27,6 +28,8 @@ from features.admin.schemas import (
 from features.engines.registry import EngineRegistry
 from features.engines.schemas import EngineSettingState
 from features.engines.settings_store import EngineSettingsStore
+from features.quota.schemas import QuotaPolicyState, QuotaPolicyUpdateRequest
+from features.quota.service import QuotaService
 from features.sessions.history import BestEffortSessionHistory
 from features.sessions.repository import SessionRepository
 from features.sessions.schemas import AdminSessionResponse, TicketResponse
@@ -98,6 +101,39 @@ async def configure_engine(
     return await _save_settings(
         request, engine_id, payload, actor, settings_store, audit_repo, mutation_lock
     )
+
+
+@router.get("/quota/policy", response_model=QuotaPolicyState)
+async def get_quota_policy(
+    _: dict = Depends(require_admin),
+    quota_service: QuotaService = Depends(get_quota_service),
+) -> QuotaPolicyState:
+    return await quota_service.get_policy()
+
+
+@router.put("/quota/policy", response_model=QuotaPolicyState)
+async def update_quota_policy(
+    request: Request,
+    payload: QuotaPolicyUpdateRequest = Body(default_factory=QuotaPolicyUpdateRequest),
+    actor: dict = Depends(require_admin),
+    quota_service: QuotaService = Depends(get_quota_service),
+    audit_repo: AuditRepository = Depends(get_audit_repo),
+    mutation_lock: asyncio.Lock = Depends(get_mutation_lock),
+) -> QuotaPolicyState:
+    async with mutation_lock:
+        before, after = await quota_service.update_policy(payload, actor_id=actor["id"])
+        await audit_repo.record(
+            actor,
+            "quota_policy",
+            target_type="quota",
+            target_id="policy",
+            request_id=_request_id(request),
+            details={
+                "before": before.model_dump(),
+                "after": after.model_dump(),
+            },
+        )
+    return after
 
 
 @router.get("/audit", response_model=AuditLogPageResponse)
@@ -175,7 +211,7 @@ async def stop_session(
     key = session_repo.user_key(uid)
     async with mutation_lock:
         item = await session_repo.get_current(key, sid)
-        await session_service.remove_session(key, sid, end_reason="ADMIN_STOPPED")
+        await session_service.remove_session(key, sid, end_reason="ADMIN_STOPPED", user_id=uid)
         await audit_repo.record(
             actor,
             "stop",

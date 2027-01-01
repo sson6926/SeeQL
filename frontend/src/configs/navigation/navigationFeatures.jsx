@@ -1,6 +1,6 @@
 import {
     StorageOutlined, AssignmentOutlined, AutoGraphOutlined, CategoryOutlined, DashboardOutlined,
-    EmojiEventsOutlined, HistoryOutlined, PeopleOutlined, SecurityOutlined, SettingsOutlined, SmartToyOutlined
+    DataUsageOutlined, EmojiEventsOutlined, HistoryOutlined, PeopleOutlined, SecurityOutlined, SettingsOutlined, SmartToyOutlined
 } from "@mui/icons-material";
 import {PLAYGROUND_PATHS} from "@constants/routePaths.js";
 
@@ -39,7 +39,15 @@ export const NAVIGATION_FEATURES = {
         id: "playground",
         label: "DB Playground",
         icon: <StorageOutlined />,
-        path: PLAYGROUND_PATHS.ROOT
+        path: PLAYGROUND_PATHS.ROOT,
+        exact: true
+    },
+    PLAYGROUND_USAGE: {
+        id: "playgroundUsage",
+        label: "Mức sử dụng",
+        icon: <DataUsageOutlined />,
+        path: PLAYGROUND_PATHS.USAGE,
+        exact: true
     },
     TOPICS: {
         id: "topics",
