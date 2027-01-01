@@ -3,6 +3,7 @@ import {ArrowForward, DeleteOutlined, StorageOutlined} from "@mui/icons-material
 import {PLAYGROUND_SESSION_STATUS} from "@constants/playgroundConstants.js";
 import {DashboardCard} from "@ui/card/DashboardCard.jsx";
 import {StatusBadge} from "@ui/badge/StatusBadge.jsx";
+import {AnimatedDatabaseIcon} from "@ui/icon/AnimatedDatabaseIcon.jsx";
 import {DatabaseEngineIcon} from "@ui/icon/DatabaseEngineIcon.jsx";
 import {formatTime} from "@utils/date/dateHelpers.js";
 
@@ -46,9 +47,14 @@ export const ActiveSessionCard = ({
                             {statusMeta.label}
                         </StatusBadge>
                     </Stack>
-                    <Typography variant="body2" sx={{color: "text.secondary", mt: 0.75}}>
-                        {expiryText}
-                    </Typography>
+                    <Stack direction="row" spacing={0.75} sx={{alignItems: "center", mt: 0.75}}>
+                        {session.status === "PROVISIONING" && (
+                            <AnimatedDatabaseIcon size={16} sx={{color: "warning.main"}} />
+                        )}
+                        <Typography variant="body2" sx={{color: "text.secondary"}}>
+                            {expiryText}
+                        </Typography>
+                    </Stack>
                 </Box>
 
                 <Stack direction="row" spacing={1} sx={{flexShrink: 0, flexWrap: "wrap"}}>

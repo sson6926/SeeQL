@@ -1,4 +1,4 @@
-import {Suspense, useMemo, useState} from "react";
+import {Suspense, useEffect, useMemo, useRef, useState} from "react";
 import {useNavigate, useSearchParams} from "react-router-dom";
 import {useQuery, useQueryClient} from "@tanstack/react-query";
 import {
@@ -8,6 +8,7 @@ import {
     CircularProgress,
     Grid,
     InputAdornment,
+    MenuItem,
     Paper,
     Stack,
     Tab,
@@ -16,12 +17,13 @@ import {
     Typography
 } from "@mui/material";
 import {Add, RestartAltOutlined, SearchOutlined, SettingsOutlined} from "@mui/icons-material";
-import {PLAYGROUND_FALLBACK_ENGINE} from "@constants/playgroundConstants.js";
+import {PLAYGROUND_ADMIN_ACTIONS, PLAYGROUND_FALLBACK_ENGINE} from "@constants/playgroundConstants.js";
 import {ADMIN_PATHS} from "@constants/routePaths.js";
 import {useAppSnackbar} from "@hooks/useAppSnackbar.js";
 import {useDocumentTitle} from "@hooks/useDocumentTitle.js";
 import {
     deletePlaygroundAdminDataset,
+    getPlaygroundAdminAudit,
     getPlaygroundAdminDatasets,
     resetPlaygroundAdminDatasets,
     stopPlaygroundAdminSession,
@@ -63,6 +65,9 @@ export const PlaygroundAdminPage = () => {
     };
     const [search, setSearch] = useState("");
     const [datasetSearch, setDatasetSearch] = useState("");
+    const [auditPage, setAuditPage] = useState(1);
+    const [auditAction, setAuditAction] = useState("");
+    const lastAuditIdRef = useRef(null);
     const [dialog, setDialog] = useState(null);
     const [stopTarget, setStopTarget] = useState(null);
     const [deleteDatasetTarget, setDeleteDatasetTarget] = useState(null);
@@ -75,6 +80,23 @@ export const PlaygroundAdminPage = () => {
         enabled: Boolean(data),
         staleTime: 10000
     });
+
+    const {data: auditPayload} = useQuery({
+        queryKey: ["playground-admin-audit", auditPage, auditAction],
+        queryFn: () => getPlaygroundAdminAudit({page: auditPage, size: 20, action: auditAction}),
+        enabled: Boolean(data),
+        staleTime: 10000
+    });
+
+    const latestAuditId = data?.latestAuditId ?? 0;
+    useEffect(() => {
+        if (!data) return;
+        if (lastAuditIdRef.current !== null && lastAuditIdRef.current !== latestAuditId) {
+            queryClient.invalidateQueries({queryKey: ["playground-admin-audit"]});
+            queryClient.invalidateQueries({queryKey: ["playground-admin-datasets"]});
+        }
+        lastAuditIdRef.current = latestAuditId;
+    }, [data, latestAuditId, queryClient]);
 
     const engineList = useMemo(
         () => (data?.engines?.length ? data.engines : [PLAYGROUND_FALLBACK_ENGINE]),
@@ -92,9 +114,12 @@ export const PlaygroundAdminPage = () => {
     }, [adminDatasetPayload, data, engineList]);
 
     const datasets = useMemo(
-        () => adminDatasetPayload?.datasets ?? data?.datasets ?? [],
-        [adminDatasetPayload, data]
+        () => adminDatasetPayload?.datasets ?? [],
+        [adminDatasetPayload]
     );
+
+    const auditItems = auditPayload?.items ?? [];
+    const auditTotal = auditPayload?.total ?? 0;
 
     const getEngineName = (id) => (
         allEngines.find((item) => item.id === id)?.displayName
@@ -176,7 +201,7 @@ export const PlaygroundAdminPage = () => {
         );
     }
 
-    const {sessions, defaultEngine, audit, offsetMs} = data;
+    const {sessions, defaultEngine, offsetMs} = data;
     const defaultSettings = (
         engineList.find((item) => item.id === defaultEngine)?.limits
         || engineList[0].limits
@@ -289,7 +314,7 @@ export const PlaygroundAdminPage = () => {
                         >
                             <Tab label={`Phiên đang hoạt động (${sessions.length})`} />
                             <Tab label={`Dữ liệu mẫu (${datasets.length})`} />
-                            <Tab label={`Nhật ký quản trị (${audit.length})`} />
+                            <Tab label={`Nhật ký quản trị (${auditTotal})`} />
                         </Tabs>
 
                         {tab === 0 && (
@@ -360,6 +385,28 @@ export const PlaygroundAdminPage = () => {
                                 </Button>
                             </Stack>
                         )}
+
+                        {tab === 2 && (
+                            <TextField
+                                select
+                                size="small"
+                                value={auditAction}
+                                onChange={(e) => {
+                                    setAuditAction(e.target.value);
+                                    setAuditPage(1);
+                                }}
+                                sx={{width: {xs: "100%", sm: 220}, my: 0.75}}
+                            >
+                                <MenuItem value="">Tất cả hành động</MenuItem>
+                                {Object.entries(PLAYGROUND_ADMIN_ACTIONS)
+                                    .filter(([key]) => key !== "details")
+                                    .map(([key, label]) => (
+                                        <MenuItem key={key} value={key}>
+                                            {label}
+                                        </MenuItem>
+                                    ))}
+                            </TextField>
+                        )}
                     </Stack>
 
                     {tab === 0 ? (
@@ -394,8 +441,15 @@ export const PlaygroundAdminPage = () => {
                                 message={datasetSearch ? "Không tìm thấy dữ liệu mẫu phù hợp." : "Chưa có dữ liệu mẫu nào."}
                             />
                         )
-                    ) : audit.length > 0 ? (
-                        <AuditLogTable audit={audit} getEngineName={getEngineName} />
+                    ) : auditItems.length > 0 ? (
+                        <AuditLogTable
+                            audit={auditItems}
+                            total={auditTotal}
+                            page={auditPage}
+                            size={20}
+                            onPageChange={setAuditPage}
+                            getEngineName={getEngineName}
+                        />
                     ) : (
                         <CardEmptyState message="Chưa có thao tác quản trị." />
                     )}

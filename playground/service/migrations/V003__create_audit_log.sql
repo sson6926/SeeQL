@@ -1,0 +1,20 @@
+CREATE TABLE IF NOT EXISTS playground_audit_log (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    actor_id BIGINT NULL,
+    actor_name VARCHAR(120) NULL,
+    actor_type VARCHAR(16) NOT NULL DEFAULT 'ADMIN',
+    action VARCHAR(40) NOT NULL,
+    target_type VARCHAR(32) NOT NULL,
+    target_id VARCHAR(64) NULL,
+    target_user_id BIGINT NULL,
+    engine_id VARCHAR(32) NULL,
+    result VARCHAR(16) NOT NULL DEFAULT 'SUCCESS',
+    error_code VARCHAR(64) NULL,
+    request_id VARCHAR(64) NULL,
+    details_json JSON NULL,
+    created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+    INDEX idx_audit_created (created_at DESC, id DESC),
+    INDEX idx_audit_action_created (action, created_at DESC),
+    INDEX idx_audit_actor_created (actor_id, created_at DESC),
+    INDEX idx_audit_target (target_type, target_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

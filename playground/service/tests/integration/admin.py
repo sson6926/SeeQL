@@ -57,7 +57,7 @@ try:
             state = json.loads(feed.recv(timeout=15))
             if not state["sessions"]:
                 break
-        assert [r["action"] for r in state["audit"][:3]] == ["stop", "extend", "settings"]
+        assert [r["action"] for r in admin.get("/admin/audit?page=1&size=10").raise_for_status().json()["items"][:3]] == ["stop", "extend", "settings"]
 finally:
     admin.put("/admin/settings", json={}).raise_for_status()
     for row in user.get("/sessions").json()["items"]:

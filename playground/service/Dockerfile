@@ -17,6 +17,7 @@ COPY core ./core
 COPY drivers ./drivers
 COPY features ./features
 COPY infrastructure ./infrastructure
+COPY migrations ./migrations
 COPY runtime ./runtime
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 USER 10001

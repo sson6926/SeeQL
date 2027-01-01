@@ -1,4 +1,4 @@
-"""MySQL (seeql_playground) + MinIO implementation of DatasetRepository."""
+"""MySQL (seeql_playground) + MinIO implementation of DatasetRepository (immutable UUID keys)."""
 from __future__ import annotations
 
 import asyncio
@@ -21,45 +21,9 @@ from infrastructure.mysql import MySQLConnectionPool
 
 logger = logging.getLogger(__name__)
 
-CREATE_DATASETS_TABLE_SQL = """
-CREATE TABLE IF NOT EXISTS playground_dataset (
-    id BIGINT AUTO_INCREMENT PRIMARY KEY,
-    dataset_key VARCHAR(64) NOT NULL,
-    name VARCHAR(100) NOT NULL,
-    description VARCHAR(255) NOT NULL DEFAULT '',
-    icon_key VARCHAR(40) NOT NULL DEFAULT 'database',
-    color_key VARCHAR(30) NOT NULL DEFAULT 'primary',
-    is_enabled TINYINT(1) NOT NULL DEFAULT 1,
-    is_system TINYINT(1) NOT NULL DEFAULT 0,
-    sort_order INT NOT NULL DEFAULT 100,
-    created_by BIGINT NULL,
-    updated_by BIGINT NULL,
-    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    UNIQUE KEY uk_playground_dataset_key (dataset_key)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
-"""
-
-CREATE_DATASET_ENGINES_TABLE_SQL = """
-CREATE TABLE IF NOT EXISTS playground_dataset_engine (
-    id BIGINT AUTO_INCREMENT PRIMARY KEY,
-    dataset_id BIGINT NOT NULL,
-    engine_id VARCHAR(32) NOT NULL,
-    init_sql_key VARCHAR(512) NULL,
-    example_sql TEXT NULL,
-    is_active TINYINT(1) NOT NULL DEFAULT 1,
-    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    UNIQUE KEY uk_playground_dataset_engine (dataset_id, engine_id),
-    CONSTRAINT fk_playground_dataset_engine_dataset
-        FOREIGN KEY (dataset_id) REFERENCES playground_dataset(id)
-        ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
-"""
-
 
 class MySQLMinioDatasetRepository:
-    """Durable store: metadata in MySQL (pooled) + SQL scripts in MinIO."""
+    """Durable store: metadata in MySQL (pooled) + immutable UUID SQL scripts in MinIO."""
 
     def __init__(
         self,
@@ -130,52 +94,48 @@ class MySQLMinioDatasetRepository:
         row["_engines"] = list(cur.fetchall())
         return row
 
-    def _rollback_minio(self, backups: dict[str, str | None]) -> None:
-        for obj_key, previous_content in backups.items():
-            try:
-                if previous_content is None:
-                    self.storage.delete_object(obj_key)
-                else:
-                    self.storage.save_text(obj_key, previous_content)
-            except Exception as exc:  # pragma: no cover - best-effort restore
-                logger.warning("Failed to rollback MinIO object %s: %s", obj_key, exc)
+    def _upload_and_commit(self, conn: Any, pending_uploads: list[tuple[str, str]]) -> None:
+        """Upload new immutable objects first, then commit MySQL; cleanup only new objects on failure."""
+        uploaded_keys: list[str] = []
+        try:
+            for obj_key, sql_text in pending_uploads:
+                self.storage.save_text(obj_key, sql_text)
+                uploaded_keys.append(obj_key)
+            conn.commit()
+        except Exception:
+            for obj_key in uploaded_keys:
+                self.storage.delete_object(obj_key)
+            raise
+
+    def _delete_stale_objects(self, stale_keys: list[str]) -> None:
+        for stale_key in stale_keys:
+            if stale_key:
+                self.storage.delete_object(stale_key)
 
     def _initialize_sync(self) -> None:
         last_exc: Exception | None = None
         for attempt in range(15):
             try:
-                with self.pool.server_connection() as conn:
-                    with conn.cursor() as cur:
-                        cur.execute(
-                            f"CREATE DATABASE IF NOT EXISTS `{self.pool.database}` "
-                            "CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
-                        )
-                    conn.commit()
-
+                self.storage.ensure_bucket()
                 with self.pool.connection() as conn:
                     with conn.cursor() as cur:
-                        cur.execute(CREATE_DATASETS_TABLE_SQL)
-                        cur.execute(CREATE_DATASET_ENGINES_TABLE_SQL)
                         cur.execute("SELECT COUNT(*) AS total FROM playground_dataset")
                         total = int(cur.fetchone()["total"])
                     conn.commit()
-
-                self.storage.ensure_bucket()
                 if total == 0:
                     self._seed_defaults_sync(actor_id=None)
                 logger.info("Playground dataset store initialized (db=%s)", self.pool.database)
                 return
             except Exception as exc:
                 last_exc = exc
-                logger.warning("Waiting for MySQL/MinIO (%d/15): %s", attempt + 1, exc)
-                time.sleep(2)
+                logger.warning("Waiting for MinIO/datasets (%d/15): %s", attempt + 1, exc)
+                time.sleep(1.5)
         raise RuntimeError(f"Unable to initialize dataset store: {last_exc}") from last_exc
 
     def _seed_defaults_sync(self, actor_id: int | None) -> list[dict]:
         seeds = load_seed_datasets(self.seed_path)
         stale_keys: list[str] = []
         pending_uploads: list[tuple[str, str]] = []
-        backups: dict[str, str | None] = {}
 
         with self.pool.connection() as conn:
             with conn.cursor() as cur:
@@ -206,16 +166,17 @@ class MySQLMinioDatasetRepository:
                             ),
                         )
                         cur.execute(
-                            "SELECT engine_id, init_sql_key FROM playground_dataset_engine WHERE dataset_id = %s",
+                            "SELECT init_sql_key FROM playground_dataset_engine WHERE dataset_id = %s",
                             (dataset_id,),
                         )
-                        old_keys = {row["engine_id"]: row["init_sql_key"] for row in cur.fetchall()}
+                        for row in cur.fetchall():
+                            if row["init_sql_key"]:
+                                stale_keys.append(row["init_sql_key"])
                         cur.execute(
                             "DELETE FROM playground_dataset_engine WHERE dataset_id = %s",
                             (dataset_id,),
                         )
                     else:
-                        old_keys = {}
                         cur.execute(
                             """
                             INSERT INTO playground_dataset
@@ -238,14 +199,12 @@ class MySQLMinioDatasetRepository:
                         )
                         dataset_id = cur.lastrowid
 
-                    new_keys: set[str] = set()
                     for engine_id, cfg in engines_map.items():
                         sql_text = cfg.get("initSql") or ""
                         obj_key: str | None = None
                         if sql_text.strip():
                             obj_key = init_sql_object_key(key, engine_id)
                             pending_uploads.append((obj_key, sql_text))
-                            new_keys.add(obj_key)
                         cur.execute(
                             """
                             INSERT INTO playground_dataset_engine
@@ -261,21 +220,9 @@ class MySQLMinioDatasetRepository:
                             ),
                         )
 
-                    for stale_key in old_keys.values():
-                        if stale_key and stale_key not in new_keys:
-                            stale_keys.append(stale_key)
+            self._upload_and_commit(conn, pending_uploads)
 
-            try:
-                for obj_key, sql_text in pending_uploads:
-                    backups[obj_key] = self.storage.read_text_optional(obj_key)
-                    self.storage.save_text(obj_key, sql_text)
-                conn.commit()
-            except Exception:
-                self._rollback_minio(backups)
-                raise
-
-        for stale_key in stale_keys:
-            self.storage.delete_object(stale_key)
+        self._delete_stale_objects(stale_keys)
         return self._list_all_sync()
 
     def _list_all_sync(self) -> list[dict]:
@@ -324,7 +271,6 @@ class MySQLMinioDatasetRepository:
 
     def _create_sync(self, payload: DatasetCreateRequest, actor_id: int) -> dict:
         pending_uploads: list[tuple[str, str]] = []
-        uploaded_keys: list[str] = []
 
         with self.pool.connection() as conn:
             with conn.cursor() as cur:
@@ -373,23 +319,13 @@ class MySQLMinioDatasetRepository:
                         ),
                     )
 
-                try:
-                    for obj_key, sql_text in pending_uploads:
-                        self.storage.save_text(obj_key, sql_text)
-                        uploaded_keys.append(obj_key)
-                    conn.commit()
-                except Exception:
-                    for obj_key in uploaded_keys:
-                        self.storage.delete_object(obj_key)
-                    raise
-
+                self._upload_and_commit(conn, pending_uploads)
                 created = self._fetch_row_on_cursor(cur, payload.key)
         return self._format_row(created, include_sql=True)
 
     def _update_sync(self, key: str, payload: DatasetUpdateRequest, actor_id: int) -> dict:
         stale_keys: list[str] = []
         pending_uploads: list[tuple[str, str]] = []
-        backups: dict[str, str | None] = {}
 
         with self.pool.connection() as conn:
             with conn.cursor() as cur:
@@ -438,6 +374,8 @@ class MySQLMinioDatasetRepository:
                     elif item.initSql.strip():
                         obj_key = init_sql_object_key(key, item.engineId)
                         pending_uploads.append((obj_key, item.initSql))
+                        if old_key:
+                            stale_keys.append(old_key)
                     else:
                         obj_key = None
                         if old_key:
@@ -474,19 +412,10 @@ class MySQLMinioDatasetRepository:
                             ),
                         )
 
-                try:
-                    for obj_key, sql_text in pending_uploads:
-                        backups[obj_key] = self.storage.read_text_optional(obj_key)
-                        self.storage.save_text(obj_key, sql_text)
-                    conn.commit()
-                except Exception:
-                    self._rollback_minio(backups)
-                    raise
-
+                self._upload_and_commit(conn, pending_uploads)
                 updated = self._fetch_row_on_cursor(cur, key)
 
-        for stale in stale_keys:
-            self.storage.delete_object(stale)
+        self._delete_stale_objects(stale_keys)
         return self._format_row(updated, include_sql=True)
 
     def _set_enabled_sync(self, key: str, enabled: bool, actor_id: int) -> dict:
@@ -506,8 +435,8 @@ class MySQLMinioDatasetRepository:
         return self._format_row(updated, include_sql=True)
 
     def _upsert_engine_sql_sync(self, key: str, engine_id: str, sql_text: str, actor_id: int) -> dict:
-        stale_key: str | None = None
-        backups: dict[str, str | None] = {}
+        stale_keys: list[str] = []
+        pending_uploads: list[tuple[str, str]] = []
 
         with self.pool.connection() as conn:
             with conn.cursor() as cur:
@@ -515,12 +444,14 @@ class MySQLMinioDatasetRepository:
                 if not existing:
                     raise NotFoundError(f"Không tìm thấy dữ liệu mẫu '{key}'.")
                 old_row = next((e for e in existing["_engines"] if e["engine_id"] == engine_id), None)
+                old_key = old_row["init_sql_key"] if old_row else None
 
                 obj_key: str | None = None
                 if sql_text.strip():
                     obj_key = init_sql_object_key(key, engine_id)
-                elif old_row and old_row["init_sql_key"]:
-                    stale_key = old_row["init_sql_key"]
+                    pending_uploads.append((obj_key, sql_text))
+                if old_key:
+                    stale_keys.append(old_key)
 
                 if old_row:
                     cur.execute(
@@ -545,19 +476,10 @@ class MySQLMinioDatasetRepository:
                     (actor_id, existing["id"]),
                 )
 
-                try:
-                    if obj_key:
-                        backups[obj_key] = self.storage.read_text_optional(obj_key)
-                        self.storage.save_text(obj_key, sql_text)
-                    conn.commit()
-                except Exception:
-                    self._rollback_minio(backups)
-                    raise
-
+                self._upload_and_commit(conn, pending_uploads)
                 updated = self._fetch_row_on_cursor(cur, key)
 
-        if stale_key:
-            self.storage.delete_object(stale_key)
+        self._delete_stale_objects(stale_keys)
         return self._format_row(updated, include_sql=True)
 
     def _delete_sync(self, key: str) -> dict:
@@ -572,8 +494,7 @@ class MySQLMinioDatasetRepository:
                 cur.execute("DELETE FROM playground_dataset WHERE id = %s", (existing["id"],))
                 conn.commit()
 
-        for obj_key in keys_to_delete:
-            self.storage.delete_object(obj_key)
+        self._delete_stale_objects(keys_to_delete)
         return {"deleted": True, "key": key, "name": existing["name"]}
 
     # Async repository interface delegating blocking I/O to worker threads
@@ -581,7 +502,8 @@ class MySQLMinioDatasetRepository:
         await asyncio.to_thread(self._initialize_sync)
 
     async def close(self) -> None:
-        await asyncio.to_thread(self.pool.close_all)
+        # Pool lifecycle is owned by AppContext when shared across repositories.
+        return None
 
     async def list_all(self) -> list[dict]:
         return await asyncio.to_thread(self._list_all_sync)

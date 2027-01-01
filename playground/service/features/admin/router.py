@@ -1,10 +1,10 @@
-"""Admin endpoints for settings, session controls, and live monitoring WS."""
+"""Admin endpoints for settings, session controls, audit/history pagination, and monitor WS."""
 from __future__ import annotations
 
 import asyncio
 import time
 
-from fastapi import APIRouter, Body, Depends, Response, WebSocket, WebSocketDisconnect
+from fastapi import APIRouter, Body, Depends, Query, Request, Response, WebSocket, WebSocketDisconnect
 
 from core.auth import require_admin
 from core.constants import ADMIN_WS_POLL_SEC, ADMIN_WS_REAUTH_SEC, TICKET_TTL_SEC
@@ -12,16 +12,22 @@ from core.dependencies import (
     get_audit_repo,
     get_engine_registry,
     get_mutation_lock,
+    get_session_history,
     get_session_repo,
     get_session_service,
     get_settings_store,
     get_ws_ctx,
 )
 from features.admin.audit import AuditRepository
-from features.admin.schemas import AdminSettingsPayload
+from features.admin.schemas import (
+    AdminSettingsPayload,
+    AuditLogPageResponse,
+    SessionHistoryPageResponse,
+)
 from features.engines.registry import EngineRegistry
-from features.engines.schemas import Limits
+from features.engines.schemas import EngineSettingState
 from features.engines.settings_store import EngineSettingsStore
+from features.sessions.history import BestEffortSessionHistory
 from features.sessions.repository import SessionRepository
 from features.sessions.schemas import AdminSessionResponse, TicketResponse
 from features.sessions.service import SessionService
@@ -29,26 +35,43 @@ from features.sessions.service import SessionService
 router = APIRouter(prefix="/admin", tags=["admin"])
 
 
+def _request_id(request: Request) -> str | None:
+    return getattr(request.state, "request_id", None)
+
+
 async def _save_settings(
+    request: Request,
     engine_id: str,
     payload: AdminSettingsPayload,
     actor: dict,
-    registry: EngineRegistry,
     settings_store: EngineSettingsStore,
     audit_repo: AuditRepository,
     mutation_lock: asyncio.Lock,
 ) -> dict:
     async with mutation_lock:
-        spec, data = await settings_store.save_limits(engine_id, payload.to_limits_dict())
-        details: dict = {"limits": data.model_dump()}
-        if spec.id != registry.default_engine:
-            details["engine"] = spec.id
-        await audit_repo.record(actor, "settings", **details)
-    return data.model_dump()
+        spec, before, after = await settings_store.save_settings(
+            engine_id,
+            payload.to_settings_dict(),
+            actor_id=actor["id"],
+        )
+        await audit_repo.record(
+            actor,
+            "settings",
+            target_type="engine",
+            target_id=spec.id,
+            engine_id=spec.id,
+            request_id=_request_id(request),
+            details={
+                "before": before.model_dump(),
+                "after": after.model_dump(),
+            },
+        )
+    return after.model_dump()
 
 
-@router.put("/settings", response_model=Limits)
+@router.put("/settings", response_model=EngineSettingState)
 async def configure_default_engine(
+    request: Request,
     payload: AdminSettingsPayload = Body(default_factory=AdminSettingsPayload),
     actor: dict = Depends(require_admin),
     registry: EngineRegistry = Depends(get_engine_registry),
@@ -58,22 +81,58 @@ async def configure_default_engine(
 ) -> dict:
     engine_id = payload.engine or registry.default_engine
     return await _save_settings(
-        engine_id, payload, actor, registry, settings_store, audit_repo, mutation_lock
+        request, engine_id, payload, actor, settings_store, audit_repo, mutation_lock
     )
 
 
-@router.put("/settings/{engine_id}", response_model=Limits)
+@router.put("/settings/{engine_id}", response_model=EngineSettingState)
 async def configure_engine(
     engine_id: str,
+    request: Request,
     payload: AdminSettingsPayload = Body(default_factory=AdminSettingsPayload),
     actor: dict = Depends(require_admin),
-    registry: EngineRegistry = Depends(get_engine_registry),
     settings_store: EngineSettingsStore = Depends(get_settings_store),
     audit_repo: AuditRepository = Depends(get_audit_repo),
     mutation_lock: asyncio.Lock = Depends(get_mutation_lock),
 ) -> dict:
     return await _save_settings(
-        engine_id, payload, actor, registry, settings_store, audit_repo, mutation_lock
+        request, engine_id, payload, actor, settings_store, audit_repo, mutation_lock
+    )
+
+
+@router.get("/audit", response_model=AuditLogPageResponse)
+async def list_audit_logs(
+    page: int = Query(default=1, ge=1),
+    size: int = Query(default=20, ge=1, le=100),
+    action: str | None = Query(default=None),
+    actor_id: int | None = Query(default=None, alias="actorId"),
+    _: dict = Depends(require_admin),
+    audit_repo: AuditRepository = Depends(get_audit_repo),
+) -> dict:
+    return await audit_repo.list_paginated(
+        page=page,
+        size=size,
+        action=action.strip() if action else None,
+        actor_id=actor_id,
+    )
+
+
+@router.get("/history", response_model=SessionHistoryPageResponse)
+async def list_session_history(
+    page: int = Query(default=1, ge=1),
+    size: int = Query(default=20, ge=1, le=100),
+    engine: str | None = Query(default=None),
+    dataset: str | None = Query(default=None),
+    status: str | None = Query(default=None),
+    _: dict = Depends(require_admin),
+    history: BestEffortSessionHistory = Depends(get_session_history),
+) -> dict:
+    return await history.list_paginated(
+        page=page,
+        size=size,
+        engine=engine.strip().lower() if engine else None,
+        dataset=dataset.strip().lower() if dataset else None,
+        status=status.strip().upper() if status else None,
     )
 
 
@@ -81,6 +140,7 @@ async def configure_engine(
 async def extend_session(
     uid: int,
     sid: str,
+    request: Request,
     actor: dict = Depends(require_admin),
     session_service: SessionService = Depends(get_session_service),
     audit_repo: AuditRepository = Depends(get_audit_repo),
@@ -91,10 +151,12 @@ async def extend_session(
         await audit_repo.record(
             actor,
             "extend",
-            userId=uid,
-            sid=sid,
-            name=item["name"],
-            engine=item.get("engine"),
+            target_type="session",
+            target_id=sid,
+            target_user_id=uid,
+            engine_id=item.get("engine"),
+            request_id=_request_id(request),
+            details={"name": item["name"]},
         )
         return item
 
@@ -103,6 +165,7 @@ async def extend_session(
 async def stop_session(
     uid: int,
     sid: str,
+    request: Request,
     actor: dict = Depends(require_admin),
     session_repo: SessionRepository = Depends(get_session_repo),
     session_service: SessionService = Depends(get_session_service),
@@ -112,14 +175,16 @@ async def stop_session(
     key = session_repo.user_key(uid)
     async with mutation_lock:
         item = await session_repo.get_current(key, sid)
-        await session_service.remove_session(key, sid)
+        await session_service.remove_session(key, sid, end_reason="ADMIN_STOPPED")
         await audit_repo.record(
             actor,
             "stop",
-            userId=uid,
-            sid=sid,
-            name=item["name"],
-            engine=item.get("engine"),
+            target_type="session",
+            target_id=sid,
+            target_user_id=uid,
+            engine_id=item.get("engine"),
+            request_id=_request_id(request),
+            details={"name": item["name"]},
         )
     return Response(status_code=204)
 

@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 from typing import Any
+from uuid import uuid4
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
@@ -21,7 +22,7 @@ from features.engines.schemas import EngineSummaryResponse
 
 
 def init_sql_object_key(dataset_key: str, engine_id: str) -> str:
-    return f"{MINIO_DATASET_PREFIX}/{dataset_key}/{engine_id}/init.sql"
+    return f"{MINIO_DATASET_PREFIX}/{dataset_key}/{engine_id}/{uuid4().hex}.sql"
 
 
 def validate_sql_bytes(sql: str | None, limit: int, label: str) -> str | None:

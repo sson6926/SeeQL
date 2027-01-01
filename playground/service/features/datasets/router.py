@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import asyncio
 
-from fastapi import APIRouter, Depends, File, Response, UploadFile
+from fastapi import APIRouter, Depends, File, Request, Response, UploadFile
 
 from core.auth import require_admin
 from core.constants import MAX_INIT_SQL_BYTES
@@ -28,6 +28,10 @@ from features.engines.registry import EngineRegistry
 router = APIRouter(prefix="/admin/datasets", tags=["admin-datasets"])
 
 
+def _request_id(request: Request) -> str | None:
+    return getattr(request.state, "request_id", None)
+
+
 @router.get("", response_model=AdminDatasetListResponse)
 async def list_admin_datasets(
     actor: dict = Depends(require_admin),
@@ -42,6 +46,7 @@ async def list_admin_datasets(
 
 @router.post("/reset", response_model=AdminDatasetListResponse)
 async def reset_admin_datasets(
+    request: Request,
     actor: dict = Depends(require_admin),
     dataset_service: DatasetService = Depends(get_dataset_service),
     registry: EngineRegistry = Depends(get_engine_registry),
@@ -50,7 +55,12 @@ async def reset_admin_datasets(
 ) -> dict:
     async with mutation_lock:
         items = await dataset_service.reset_defaults(actor["id"])
-        await audit_repo.record(actor, "dataset_reset")
+        await audit_repo.record(
+            actor,
+            "dataset_reset",
+            target_type="dataset",
+            request_id=_request_id(request),
+        )
         return {"datasets": items, "engines": registry.all_configured_summary()}
 
 
@@ -65,6 +75,7 @@ async def get_admin_dataset(
 
 @router.post("", status_code=201, response_model=AdminDatasetDetailResponse)
 async def create_admin_dataset(
+    request: Request,
     payload: DatasetCreateRequest,
     actor: dict = Depends(require_admin),
     dataset_service: DatasetService = Depends(get_dataset_service),
@@ -76,8 +87,10 @@ async def create_admin_dataset(
         await audit_repo.record(
             actor,
             "dataset_create",
-            datasetKey=created["key"],
-            name=created["name"],
+            target_type="dataset",
+            target_id=created["key"],
+            request_id=_request_id(request),
+            details={"name": created["name"]},
         )
         return created
 
@@ -85,6 +98,7 @@ async def create_admin_dataset(
 @router.put("/{dataset_key}", response_model=AdminDatasetDetailResponse)
 async def update_admin_dataset(
     dataset_key: str,
+    request: Request,
     payload: DatasetUpdateRequest,
     actor: dict = Depends(require_admin),
     dataset_service: DatasetService = Depends(get_dataset_service),
@@ -96,8 +110,10 @@ async def update_admin_dataset(
         await audit_repo.record(
             actor,
             "dataset_update",
-            datasetKey=updated["key"],
-            name=updated["name"],
+            target_type="dataset",
+            target_id=updated["key"],
+            request_id=_request_id(request),
+            details={"name": updated["name"]},
         )
         return updated
 
@@ -105,6 +121,7 @@ async def update_admin_dataset(
 @router.patch("/{dataset_key}/status", response_model=AdminDatasetDetailResponse)
 async def toggle_admin_dataset(
     dataset_key: str,
+    request: Request,
     payload: DatasetStatusRequest,
     actor: dict = Depends(require_admin),
     dataset_service: DatasetService = Depends(get_dataset_service),
@@ -116,9 +133,10 @@ async def toggle_admin_dataset(
         await audit_repo.record(
             actor,
             "dataset_update",
-            datasetKey=updated["key"],
-            name=updated["name"],
-            enabled=updated["enabled"],
+            target_type="dataset",
+            target_id=updated["key"],
+            request_id=_request_id(request),
+            details={"name": updated["name"], "enabled": updated["enabled"]},
         )
         return updated
 
@@ -130,6 +148,7 @@ async def toggle_admin_dataset(
 async def upload_admin_dataset_sql(
     dataset_key: str,
     engine_id: str,
+    request: Request,
     file: UploadFile = File(...),
     actor: dict = Depends(require_admin),
     dataset_service: DatasetService = Depends(get_dataset_service),
@@ -143,19 +162,22 @@ async def upload_admin_dataset_sql(
         sql_text = raw.decode("utf-8")
     except UnicodeDecodeError as exc:
         raise ValidationError("Tệp SQL phải được mã hóa UTF-8 hợp lệ.") from exc
+    normalized_engine = engine_id.strip().lower()
     async with mutation_lock:
         updated = await dataset_service.upload_engine_sql(
             dataset_key,
-            engine_id,
+            normalized_engine,
             sql_text,
             actor["id"],
         )
         await audit_repo.record(
             actor,
             "dataset_update",
-            datasetKey=updated["key"],
-            name=updated["name"],
-            engine=engine_id.strip().lower(),
+            target_type="dataset",
+            target_id=updated["key"],
+            engine_id=normalized_engine,
+            request_id=_request_id(request),
+            details={"name": updated["name"]},
         )
         return updated
 
@@ -163,6 +185,7 @@ async def upload_admin_dataset_sql(
 @router.delete("/{dataset_key}", status_code=204, response_class=Response)
 async def delete_admin_dataset(
     dataset_key: str,
+    request: Request,
     actor: dict = Depends(require_admin),
     dataset_service: DatasetService = Depends(get_dataset_service),
     audit_repo: AuditRepository = Depends(get_audit_repo),
@@ -173,7 +196,9 @@ async def delete_admin_dataset(
         await audit_repo.record(
             actor,
             "dataset_delete",
-            datasetKey=result["key"],
-            name=result["name"],
+            target_type="dataset",
+            target_id=result["key"],
+            request_id=_request_id(request),
+            details={"name": result["name"]},
         )
     return Response(status_code=204)

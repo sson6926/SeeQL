@@ -43,6 +43,7 @@ class MySQLConnectionPool:
             "charset": "utf8mb4",
             "cursorclass": DictCursor,
             "autocommit": False,
+            "init_command": "SET time_zone = '+00:00'",
             "connect_timeout": 10,
             "read_timeout": 15,
             "write_timeout": 15,

@@ -13,6 +13,8 @@ if TYPE_CHECKING:
     from features.datasets.service import DatasetService
     from features.engines.registry import EngineRegistry
     from features.engines.settings_store import EngineSettingsStore
+    from features.saved_queries.service import SavedQueryService
+    from features.sessions.history import BestEffortSessionHistory
     from features.sessions.repository import SessionRepository
     from features.sessions.service import SessionService
     from infrastructure.backend_client import BackendClient
@@ -50,12 +52,20 @@ def get_session_service(request: Request) -> SessionService:
     return request.app.state.ctx.session_service
 
 
+def get_session_history(request: Request) -> BestEffortSessionHistory:
+    return request.app.state.ctx.session_history
+
+
 def get_audit_repo(request: Request) -> AuditRepository:
     return request.app.state.ctx.audit_repo
 
 
 def get_monitor_service(request: Request) -> MonitorService:
     return request.app.state.ctx.monitor_service
+
+
+def get_saved_query_service(request: Request) -> SavedQueryService:
+    return request.app.state.ctx.saved_query_service
 
 
 def get_mutation_lock(request: Request) -> asyncio.Lock:

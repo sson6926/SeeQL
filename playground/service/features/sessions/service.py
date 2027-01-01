@@ -28,6 +28,7 @@ from features.datasets.service import DatasetService
 from features.engines.registry import EngineRegistry
 from features.engines.schemas import EngineSpec
 from features.engines.settings_store import EngineSettingsStore
+from features.sessions.history import BestEffortSessionHistory
 from features.sessions.repository import SessionRepository
 from features.sessions.schemas import CreateSessionRequest
 
@@ -42,12 +43,14 @@ class SessionService:
         settings_store: EngineSettingsStore,
         dataset_service: DatasetService,
         drivers: dict[str, SessionDriver],
+        history: BestEffortSessionHistory | None = None,
     ):
         self.repo = repo
         self.registry = registry
         self.settings_store = settings_store
         self.dataset_service = dataset_service
         self.drivers = drivers
+        self.history = history
 
     def session_engine(self, item: dict | None, *, require_enabled: bool = False) -> EngineSpec:
         engine_id = (item or {}).get("engine") or self.registry.default_engine
@@ -81,8 +84,14 @@ class SessionService:
         except (KeyError, ValueError) as exc:
             raise ValidationError(str(exc)) from exc
 
+        setting_state = await self.settings_store.get_state(spec.id)
+        if not setting_state.acceptingSessions:
+            raise ServiceUnavailableError(
+                f"{spec.displayName} hiện đang tạm ngưng tạo phiên mới để bảo trì."
+            )
+
         resolved = await self.dataset_service.resolve_for_session(payload.dataset, spec.id)
-        limits = await self.settings_store.get_limits(spec.id)
+        limits = setting_state.to_limits()
         item = {
             "name": payload.name,
             "dataset": payload.dataset,
@@ -98,6 +107,16 @@ class SessionService:
         created = await self.repo.create_if_absent(key, item, ttl_sec=SESSION_PROVISION_TTL_SEC)
         if not created:
             raise ConflictError("Bạn đã có một phiên.")
+        if self.history is not None:
+            await self.history.record_created(
+                sid=item["id"],
+                user_id=int(user["id"]),
+                user_name=user.get("name"),
+                session_name=payload.name,
+                engine_id=spec.id,
+                dataset_key=payload.dataset,
+                limits=item["limits"],
+            )
         return item, resolved["initSql"]
 
     async def provision(self, key: str, item: dict, init_sql: str | None = None) -> None:
@@ -117,8 +136,10 @@ class SessionService:
                 raise TimeoutError(f"Sandbox startup timed out for engine={spec.id}")
             item.update(status="READY", expiresAt=info["expiresAt"])
             if await self.repo.replace_if_match(key, original, item, int(info["expiresAt"] * 1000)):
+                if self.history is not None:
+                    await self.history.record_ready(sid, expires_at=float(info["expiresAt"]))
                 return
-        except Exception:
+        except Exception as exc:
             logger.exception("Provisioning failed for engine=%s sid=%s", spec.id, sid)
             item.update(status="FAILED")
             await self.repo.replace_if_match(
@@ -127,12 +148,24 @@ class SessionService:
                 item,
                 int((time.time() + SESSION_FAILED_TTL_SEC) * 1000),
             )
+            if self.history is not None:
+                await self.history.record_failed(
+                    sid,
+                    failure_code=type(exc).__name__,
+                    failure_message=str(exc) or "Provisioning failed",
+                )
         try:
             await driver.destroy(sid)
         except Exception:
             logger.warning("Cleanup destroy failed for sid=%s", sid, exc_info=True)
 
-    async def remove_session(self, key: str, sid: str) -> None:
+    async def remove_session(
+        self,
+        key: str,
+        sid: str,
+        *,
+        end_reason: str = "USER_DELETED",
+    ) -> None:
         item = await self.repo.get_current(key, sid)
         if item["status"] == "PROVISIONING":
             raise ConflictError()
@@ -143,6 +176,9 @@ class SessionService:
             logger.warning("Broker destroy failed for sid=%s: %s", sid, exc)
             raise ServiceUnavailableError("Không thể dừng sandbox vào lúc này.") from exc
         await self.repo.delete_if_match(key, item)
+        if self.history is not None:
+            qcount = await self.repo.pop_query_count(sid)
+            await self.history.record_ended(sid, end_reason=end_reason, query_count=qcount)
 
     async def issue_ws_ticket(self, key: str, sid: str) -> dict:
         await self.repo.get_current(key, sid)
@@ -189,4 +225,6 @@ class SessionService:
             except Exception:
                 logger.warning("Failed to destroy expired sandbox sid=%s after CAS miss", sid, exc_info=True)
             raise GoneError("Phiên đã hết hạn.")
+        if self.history is not None:
+            await self.history.record_extended(sid, expires_at=target)
         return {**item, "userId": uid}

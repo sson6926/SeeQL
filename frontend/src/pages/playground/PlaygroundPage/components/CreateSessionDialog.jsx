@@ -1,4 +1,5 @@
 import {
+    Alert,
     Button,
     Dialog,
     DialogActions,
@@ -10,6 +11,7 @@ import {
     Typography
 } from "@mui/material";
 import {StorageOutlined} from "@mui/icons-material";
+import {AnimatedDatabaseIcon} from "@ui/icon/AnimatedDatabaseIcon.jsx";
 import {DatabaseEngineIcon} from "@ui/icon/DatabaseEngineIcon.jsx";
 
 export const CreateSessionDialog = ({
@@ -115,6 +117,12 @@ export const CreateSessionDialog = ({
                         {selectedEngine.displayName} · {selectedEngine.diskMb ?? 50} MB · Tự xóa sau{" "}
                         {selectedEngine.limits?.ttl ?? ttl} phút
                     </Typography>
+
+                    {selectedEngine.acceptingSessions === false && (
+                        <Alert severity="warning" sx={{borderRadius: 1.5}}>
+                            {selectedEngine.displayName} hiện đang tạm ngưng tạo phiên mới để bảo trì.
+                        </Alert>
+                    )}
                 </Stack>
             </DialogContent>
 
@@ -125,7 +133,8 @@ export const CreateSessionDialog = ({
                 <Button
                     type="submit"
                     variant="contained"
-                    disabled={!form.name.trim() || isBusy}
+                    startIcon={isBusy ? <AnimatedDatabaseIcon size={17} /> : undefined}
+                    disabled={!form.name.trim() || isBusy || selectedEngine.acceptingSessions === false}
                 >
                     {isBusy ? "Đang khởi tạo…" : "Khởi tạo"}
                 </Button>

@@ -50,7 +50,7 @@
     },
     "postgres": {
       "displayName": "PostgreSQL 16",
-      "enabled": false,
+      "enabled": true,
       "mode": "container",
       "quoteChar": "\"",
       "exportFormat": "sql",
@@ -97,7 +97,7 @@
     },
     "mysql": {
       "displayName": "MySQL 8.4",
-      "enabled": false,
+      "enabled": true,
       "mode": "container",
       "quoteChar": "`",
       "exportFormat": "sql",

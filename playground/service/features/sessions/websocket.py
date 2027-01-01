@@ -120,6 +120,8 @@ async def workspace(ws: WebSocket, sid: str) -> None:
                 continue
 
             if msg.get("type") in _ALLOWED_COMMANDS and isinstance(msg.get("sql", ""), str):
+                if msg.get("type") == "execute":
+                    await session_repo.increment_query_count(sid)
                 qid = uuid4().hex
                 running = asyncio.create_task(_run_command(ws, spec, driver, sid, msg, qid))
     except GoneError:

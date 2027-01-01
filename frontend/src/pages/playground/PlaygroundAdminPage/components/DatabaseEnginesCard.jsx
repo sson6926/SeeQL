@@ -91,17 +91,25 @@ export const DatabaseEnginesCard = ({
                                         width: 7,
                                         height: 7,
                                         borderRadius: "50%",
-                                        backgroundColor: isOffline ? "warning.main" : "success.main"
+                                        backgroundColor: isOffline || engine.acceptingSessions === false
+                                            ? "warning.main"
+                                            : "success.main"
                                     }}
                                 />
                                 <Typography
                                     variant="caption"
                                     sx={{
                                         fontWeight: 600,
-                                        color: isOffline ? "warning.main" : "success.main"
+                                        color: isOffline || engine.acceptingSessions === false
+                                            ? "warning.main"
+                                            : "success.main"
                                     }}
                                 >
-                                    {isOffline ? "Mất kết nối" : "Sẵn sàng"}
+                                    {isOffline
+                                        ? "Mất kết nối"
+                                        : engine.acceptingSessions === false
+                                            ? "Tạm ngưng"
+                                            : "Sẵn sàng"}
                                 </Typography>
                             </Stack>
                         </Stack>
