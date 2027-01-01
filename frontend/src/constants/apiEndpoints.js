@@ -184,6 +184,7 @@ const PLAYGROUND_ADMIN_API_PATH = `${PLAYGROUND_API_PATH}/admin`;
 
 export const PLAYGROUND_ENDPOINTS = {
     DEFAULTS: `${PLAYGROUND_API_PATH}/defaults`,
+    QUOTA: `${PLAYGROUND_API_PATH}/quota`,
     SESSIONS: PLAYGROUND_SESSIONS_API_PATH,
     SESSION_DETAIL: (id) => `${PLAYGROUND_SESSIONS_API_PATH}/${id}`,
     SESSION_EXPORT: (id) => `${PLAYGROUND_SESSIONS_API_PATH}/${id}/export`,
@@ -195,6 +196,7 @@ export const PLAYGROUND_ENDPOINTS = {
     ADMIN_WS: `${PLAYGROUND_ADMIN_API_PATH}/ws`,
     ADMIN_AUDIT: `${PLAYGROUND_ADMIN_API_PATH}/audit`,
     ADMIN_HISTORY: `${PLAYGROUND_ADMIN_API_PATH}/history`,
+    ADMIN_QUOTA_POLICY: `${PLAYGROUND_ADMIN_API_PATH}/quota/policy`,
     ADMIN_SETTINGS: (engineId) => `${PLAYGROUND_ADMIN_API_PATH}/settings/${engineId}`,
     ADMIN_SESSION_DETAIL: (userId, sessionId) => `${PLAYGROUND_ADMIN_API_PATH}/sessions/${userId}/${sessionId}`,
     ADMIN_SESSION_EXTEND: (userId, sessionId) => `${PLAYGROUND_ADMIN_API_PATH}/sessions/${userId}/${sessionId}/extend`,

@@ -59,6 +59,7 @@ export const PLAYGROUND_ADMIN_ACTIONS = {
     stop: "Dừng phiên",
     extend: "Gia hạn 30 phút",
     settings: "Cấu hình",
+    quota_policy: "Cấu hình hạn mức",
     details: "Chi tiết phiên",
     dataset_create: "Thêm dữ liệu mẫu",
     dataset_update: "Cập nhật dữ liệu mẫu",

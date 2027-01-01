@@ -16,6 +16,11 @@ export const getPlaygroundDefaults = async () => {
     return data;
 };
 
+export const getPlaygroundQuota = async () => {
+    const {data} = await v1HttpClient.get(PLAYGROUND_ENDPOINTS.QUOTA);
+    return data;
+};
+
 export const getPlaygroundSessions = async () => {
     const {data} = await v1HttpClient.get(PLAYGROUND_ENDPOINTS.SESSIONS);
     return Array.isArray(data?.items) ? data.items : [];
@@ -59,6 +64,16 @@ export const connectPlaygroundAdminSocket = async () => {
 
 export const updatePlaygroundAdminSettings = async (engineId, payload) => {
     await v1HttpClient.put(PLAYGROUND_ENDPOINTS.ADMIN_SETTINGS(engineId), payload);
+};
+
+export const getPlaygroundAdminQuotaPolicy = async () => {
+    const {data} = await v1HttpClient.get(PLAYGROUND_ENDPOINTS.ADMIN_QUOTA_POLICY);
+    return data;
+};
+
+export const updatePlaygroundAdminQuotaPolicy = async (payload) => {
+    const {data} = await v1HttpClient.put(PLAYGROUND_ENDPOINTS.ADMIN_QUOTA_POLICY, payload);
+    return data;
 };
 
 export const extendPlaygroundAdminSession = async (userId, sessionId) => {

@@ -57,6 +57,8 @@ export const PlaygroundWorkspace = ({id}) => {
         results,
         info,
         isExpiringWarning,
+        idleWarning,
+        acknowledgeIdle,
         isSidebarOpen,
         toggleSidebar,
         tabs,
@@ -177,6 +179,20 @@ export const PlaygroundWorkspace = ({id}) => {
             {isExpiringWarning && (
                 <Alert severity="warning" sx={{borderRadius: 0, py: 0.5, flexShrink: 0}}>
                     Còn dưới 5 phút. Hãy xuất file .{exportExt} trước khi dữ liệu bị xóa.
+                </Alert>
+            )}
+
+            {idleWarning && (
+                <Alert
+                    severity="warning"
+                    sx={{borderRadius: 0, py: 0.5, flexShrink: 0}}
+                    action={
+                        <Button color="inherit" size="small" variant="outlined" onClick={acknowledgeIdle}>
+                            Tiếp tục sử dụng
+                        </Button>
+                    }
+                >
+                    Phiên sắp tự dừng do không hoạt động để tiết kiệm thời gian sử dụng tháng.
                 </Alert>
             )}
 

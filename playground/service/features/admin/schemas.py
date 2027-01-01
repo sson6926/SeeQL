@@ -75,6 +75,7 @@ class SessionHistoryEntryResponse(BaseModel):
     readyAt: str | None = None
     expiresAt: str | None = None
     endedAt: str | None = None
+    billedSec: int | None = None
     updatedAt: str
 
     @field_validator("createdAt", "readyAt", "expiresAt", "endedAt", "updatedAt", mode="before")

@@ -26,6 +26,7 @@ export const usePlaygroundSession = (id) => {
     const socketRef = useRef(null);
     const editorRef = useRef(null);
     const diagramRequestRef = useRef(null);
+    const lastActivitySentRef = useRef(0);
 
     const [session, setSession] = useState(null);
     const [status, setStatus] = useState("Đang kết nối…");
@@ -34,6 +35,7 @@ export const usePlaygroundSession = (id) => {
     const [results, setResults] = useState([]);
     const [info, setInfo] = useState({});
     const [isExpiringWarning, setIsExpiringWarning] = useState(false);
+    const [idleWarning, setIdleWarning] = useState(null);
     const [sidebarState, setSidebarState] = useState({mobile: isMobileMode, open: !isMobileMode});
     const [tabs, setTabs] = useState(() => readStoredTabs(id));
     const [activeTab, setActiveTab] = useState(0);
@@ -129,6 +131,12 @@ export const usePlaygroundSession = (id) => {
                         setIsExpiringWarning(false);
                     } else if (event.type === "expiring") {
                         setIsExpiringWarning(true);
+                    } else if (event.type === "idle_warning") {
+                        const stopMs = event.stopAt ? Date.parse(event.stopAt) : NaN;
+                        const serverMs = event.serverTime ? Date.parse(event.serverTime) : Date.now();
+                        setIdleWarning({
+                            stopAt: Number.isFinite(stopMs) ? Date.now() + (stopMs - serverMs) : null
+                        });
                     } else if (diagramRequestRef.current) {
                         const pending = diagramRequestRef.current;
                         if (event.type === "rows") pending.keys.push(...event.rows);
@@ -176,10 +184,26 @@ export const usePlaygroundSession = (id) => {
         };
     }, [id]);
 
+    const sendActivity = (force = false) => {
+        if (socketRef.current?.readyState !== WebSocket.OPEN) return;
+        if (!force && document.visibilityState !== "visible") return;
+        const now = Date.now();
+        if (!force && now - lastActivitySentRef.current < 60000) return;
+        lastActivitySentRef.current = now;
+        socketRef.current.send(JSON.stringify({type: "activity"}));
+        if (force) setIdleWarning(null);
+    };
+
+    const acknowledgeIdle = () => {
+        sendActivity(true);
+    };
+
     const sendCommand = (type, text) => {
         if (socketRef.current?.readyState !== WebSocket.OPEN || !isReady || (isBusy && type !== "cancel")) {
             return;
         }
+        setIdleWarning(null);
+        lastActivitySentRef.current = Date.now();
         if (type === "reset") setShowDiagram(false);
         if (type !== "cancel") {
             setErrorMessage("");
@@ -213,6 +237,8 @@ export const usePlaygroundSession = (id) => {
 
     const openDiagram = () => {
         if (isBusy || socketRef.current?.readyState !== WebSocket.OPEN) return;
+        setIdleWarning(null);
+        lastActivitySentRef.current = Date.now();
         if (isMobileMode) setSidebarOpen(false);
         diagramRequestRef.current = {keys: []};
         setDiagram({loading: true});
@@ -230,10 +256,12 @@ export const usePlaygroundSession = (id) => {
         setShowDiagram(false);
         setActiveTab(tabs.length);
         setTabs((prev) => [...prev, text]);
+        sendActivity(false);
     };
 
     const editTab = (text) => {
         setTabs((prev) => prev.map((value, idx) => (idx === activeTab ? text : value)));
+        sendActivity(false);
     };
 
     const removeTab = (index) => {
@@ -263,6 +291,8 @@ export const usePlaygroundSession = (id) => {
         results,
         info,
         isExpiringWarning,
+        idleWarning,
+        acknowledgeIdle,
         isSidebarOpen,
         toggleSidebar,
         tabs,

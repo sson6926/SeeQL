@@ -19,11 +19,21 @@ const ACTION_PALETTE = {
     stop: "error",
     extend: "primary",
     settings: "info",
+    quota_policy: "warning",
     details: "primary",
     dataset_create: "success",
     dataset_update: "info",
     dataset_delete: "error",
     dataset_reset: "warning"
+};
+
+const formatQuotaPolicyText = (cfg) => {
+    if (!cfg) return "—";
+    const statusText = cfg.enabled === false ? "Tắt" : (cfg.enforcementMode === "hard" ? "Giới hạn (Hard)" : "Theo dõi (Soft)");
+    const hours = Math.round(((cfg.defaultMonthlyLimitSec || 0) / 3600) * 10) / 10;
+    const idleMin = Math.round((cfg.idleTimeoutSec || 0) / 60);
+    const discMin = Math.round((cfg.disconnectGraceSec || 0) / 60);
+    return `${statusText} · ${hours}h/tháng · Idle ${idleMin}p · Disconnect ${discMin}p`;
 };
 
 const formatSettingsText = (cfg) => {
@@ -196,6 +206,10 @@ export const AuditLogTable = ({
                                                 </Typography>
                                             )}
                                         </Stack>
+                                    ) : entry.targetType === "quota" ? (
+                                        <Typography variant="body2" sx={{color: "text.secondary"}}>
+                                            {formatQuotaPolicyText(afterSettings)}
+                                        </Typography>
                                     ) : (
                                         <Typography variant="body2" sx={{color: "text.secondary"}}>
                                             {entry.engineId ? `${getEngineName(entry.engineId)} · ` : ""}

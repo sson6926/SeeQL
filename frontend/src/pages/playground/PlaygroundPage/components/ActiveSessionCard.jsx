@@ -1,4 +1,4 @@
-import {Box, Button, Chip, Stack, Typography} from "@mui/material";
+import {Box, Button, Chip, Stack, Tooltip, Typography} from "@mui/material";
 import {ArrowForward, DeleteOutlined, StorageOutlined} from "@mui/icons-material";
 import {PLAYGROUND_SESSION_STATUS} from "@constants/playgroundConstants.js";
 import {DashboardCard} from "@ui/card/DashboardCard.jsx";
@@ -67,16 +67,20 @@ export const ActiveSessionCard = ({
                     >
                         Mở phiên
                     </Button>
-                    <Button
-                        variant="outlined"
-                        color="error"
-                        size="small"
-                        startIcon={<DeleteOutlined sx={{fontSize: 16}} />}
-                        disabled={isBusy || session.status === "PROVISIONING"}
-                        onClick={onRequestDelete}
-                    >
-                        Xóa phiên
-                    </Button>
+                    <Tooltip title="Dừng phiên khi học xong để giữ lại thời gian sử dụng trong tháng">
+                        <span>
+                            <Button
+                                variant="outlined"
+                                color="error"
+                                size="small"
+                                startIcon={<DeleteOutlined sx={{fontSize: 16}} />}
+                                disabled={isBusy || session.status === "PROVISIONING"}
+                                onClick={onRequestDelete}
+                            >
+                                Xóa phiên
+                            </Button>
+                        </span>
+                    </Tooltip>
                 </Stack>
             </Stack>
         </DashboardCard>

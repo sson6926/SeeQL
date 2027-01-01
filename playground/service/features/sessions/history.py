@@ -8,7 +8,7 @@ import json
 import logging
 from typing import Any, Protocol
 
-from core.time_utils import to_iso, utc_now_iso
+from core.time_utils import to_iso, to_unix, utc_now_iso
 from infrastructure.mysql import MySQLConnectionPool
 
 logger = logging.getLogger(__name__)
@@ -56,6 +56,7 @@ def _format_history_row(row: dict) -> dict:
         "readyAt": to_iso(row.get("ready_at")),
         "expiresAt": to_iso(row.get("expires_at")),
         "endedAt": to_iso(row.get("ended_at")),
+        "billedSec": int(row["billed_sec"]) if row.get("billed_sec") is not None else None,
         "updatedAt": to_iso(row.get("updated_at")),
     }
 
@@ -88,6 +89,8 @@ class SessionHistoryRepository(Protocol):
     async def mark_ended(self, sid: str, *, end_reason: str, query_count: int = 0) -> None: ...
 
     async def list_open_session_ids(self) -> list[str]: ...
+
+    async def list_open_sessions(self) -> list[dict[str, Any]]: ...
 
     async def list_paginated(
         self,
@@ -134,6 +137,9 @@ class MemorySessionHistoryRepository:
             "ready_at": None,
             "expires_at": None,
             "ended_at": None,
+            "period_ym": None,
+            "billed_sec": None,
+            "billed_at": None,
             "updated_at": now,
         }
 
@@ -182,6 +188,21 @@ class MemorySessionHistoryRepository:
         return [
             sid
             for sid, row in self._items.items()
+            if row["status"] in ("PROVISIONING", "READY")
+        ]
+
+    async def list_open_sessions(self) -> list[dict[str, Any]]:
+        return [
+            {
+                "id": row["id"],
+                "userId": int(row["user_id"]),
+                "status": row["status"],
+                "endReason": row.get("end_reason"),
+                "readyAt": to_unix(row.get("ready_at")),
+                "expiresAt": to_unix(row.get("expires_at")),
+                "endedAt": to_unix(row.get("ended_at")),
+            }
+            for row in self._items.values()
             if row["status"] in ("PROVISIONING", "READY")
         ]
 
@@ -322,6 +343,31 @@ class MySQLSessionHistoryRepository:
                 )
                 return [row["id"] for row in cur.fetchall()]
 
+    def _list_open_sessions_sync(self) -> list[dict[str, Any]]:
+        with self.pool.connection() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    """
+                    SELECT id, user_id, status, end_reason, ready_at, expires_at, ended_at
+                    FROM playground_session_history
+                    WHERE status IN ('PROVISIONING', 'READY')
+                    LIMIT 500
+                    """
+                )
+                rows = cur.fetchall()
+        return [
+            {
+                "id": row["id"],
+                "userId": int(row["user_id"]),
+                "status": row["status"],
+                "endReason": row.get("end_reason"),
+                "readyAt": to_unix(row.get("ready_at")),
+                "expiresAt": to_unix(row.get("expires_at")),
+                "endedAt": to_unix(row.get("ended_at")),
+            }
+            for row in rows
+        ]
+
     def _list_paginated_sync(
         self,
         *,
@@ -354,7 +400,7 @@ class MySQLSessionHistoryRepository:
                     SELECT id, user_id, user_name, session_name, engine_id, dataset_key,
                            status, end_reason, limits_json, extended_count, query_count,
                            failure_code, failure_message, created_at, ready_at,
-                           expires_at, ended_at, updated_at
+                           expires_at, ended_at, billed_sec, updated_at
                     FROM playground_session_history
                     {where_sql}
                     ORDER BY created_at DESC
@@ -398,6 +444,9 @@ class MySQLSessionHistoryRepository:
     async def list_open_session_ids(self) -> list[str]:
         return await asyncio.to_thread(self._list_open_session_ids_sync)
 
+    async def list_open_sessions(self) -> list[dict[str, Any]]:
+        return await asyncio.to_thread(self._list_open_sessions_sync)
+
     async def list_paginated(self, **kwargs) -> dict:
         return await asyncio.to_thread(self._list_paginated_sync, **kwargs)
 
@@ -418,6 +467,7 @@ class BestEffortSessionHistory:
         engine_id: str,
         dataset_key: str,
         limits: dict[str, Any],
+        strict: bool = False,
     ) -> None:
         per_session_limits = {
             k: limits[k] for k in ("ttl", "memory", "cpu") if k in limits
@@ -433,6 +483,8 @@ class BestEffortSessionHistory:
                 limits=per_session_limits,
             )
         except Exception as exc:
+            if strict:
+                raise
             logger.warning("Best-effort history insert_created failed for sid=%s: %s", sid, exc)
 
     async def record_ready(self, sid: str, *, expires_at: float) -> None:
@@ -462,6 +514,13 @@ class BestEffortSessionHistory:
             await self.repo.mark_ended(sid, end_reason=end_reason, query_count=query_count)
         except Exception as exc:
             logger.warning("Best-effort history mark_ended failed for sid=%s: %s", sid, exc)
+
+    async def list_open_sessions(self) -> list[dict[str, Any]]:
+        try:
+            return await self.repo.list_open_sessions()
+        except Exception as exc:
+            logger.warning("Session history list_open_sessions failed: %s", exc)
+            return []
 
     async def reconcile_stale(
         self,
