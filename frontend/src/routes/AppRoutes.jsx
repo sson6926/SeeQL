@@ -19,6 +19,10 @@ const PlaygroundPage = lazyNamed(
     () => import("@pages/playground/PlaygroundPage/PlaygroundPage.jsx"),
     "PlaygroundPage"
 );
+const PlaygroundUsagePage = lazyNamed(
+    () => import("@pages/playground/PlaygroundUsagePage/PlaygroundUsagePage.jsx"),
+    "PlaygroundUsagePage"
+);
 const LandingPage = lazyNamed(() => import("@pages/public/LandingPage/LandingPage"), "LandingPage");
 
 export const AppRoutes = () => {
@@ -27,6 +31,7 @@ export const AppRoutes = () => {
             <Routes>
                 <Route path="/" element={<LandingPage />} />
                 <Route element={<ProtectedRoute />}>
+                    <Route path={PLAYGROUND_PATHS.USAGE} element={<PlaygroundUsagePage />} />
                     <Route path={PLAYGROUND_PATHS.SESSION} element={<PlaygroundPage />} />
                 </Route>
 

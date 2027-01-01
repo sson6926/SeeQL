@@ -66,7 +66,7 @@ export const PlaygroundDashboard = ({userId}) => {
                         </Alert>
                     )}
 
-                    <QuotaUsageCard quota={quota} session={session} />
+                    <QuotaUsageCard quota={quota} session={session} compact />
 
                     {session && (
                         <ActiveSessionCard
