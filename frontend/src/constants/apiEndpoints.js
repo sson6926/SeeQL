@@ -132,7 +132,15 @@ const NOTIFICATIONS_API_PATH = "/v1/notifications";
 
 export const NOTIFICATION_ENDPOINTS = {
     LIST: `${NOTIFICATIONS_API_PATH}`,
+    UNREAD_COUNT: `${NOTIFICATIONS_API_PATH}/unread-count`,
+    DETAIL: (id) => `${NOTIFICATIONS_API_PATH}/${id}`,
     MARK_READ: (id) => `${NOTIFICATIONS_API_PATH}/${id}/read`,
+    MARK_UNREAD: (id) => `${NOTIFICATIONS_API_PATH}/${id}/unread`,
+    READ_ALL: `${NOTIFICATIONS_API_PATH}/read-all`,
+    BULK_READ: `${NOTIFICATIONS_API_PATH}/bulk-read`,
+    DELETE: (id) => `${NOTIFICATIONS_API_PATH}/${id}`,
+    BULK_DELETE: `${NOTIFICATIONS_API_PATH}/bulk-delete`,
+    ADMIN_SEND: "/v1/admin/notifications/send"
 };
 
 const DASHBOARD_API_PATH = "/v1/dashboard";

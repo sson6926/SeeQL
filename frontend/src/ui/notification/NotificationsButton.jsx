@@ -1,12 +1,17 @@
 import {useState} from "react";
 import {useNavigate} from "react-router-dom";
 import {useMutation, useQuery, useQueryClient} from "@tanstack/react-query";
-import {Badge, Box, Button, Divider, IconButton, Menu, MenuItem, Typography} from "@mui/material";
-import {NotificationsOutlined} from "@mui/icons-material";
-import dayjs from "dayjs";
+import {Badge, Box, Button, Divider, IconButton, Menu, Typography} from "@mui/material";
+import {DoneAllOutlined, NotificationsOutlined} from "@mui/icons-material";
 import {useAuth} from "@hooks/auth/useAuth.js";
 import {useSocket} from "@hooks/notification/useSocket.js";
-import {getNotifications, markNotificationRead} from "@services/notificationService.js";
+import {
+    getNotifications,
+    getUnreadNotificationCount,
+    markAllNotificationsRead,
+    markNotificationRead
+} from "@services/notificationService.js";
+import {NotificationItem} from "@ui/notification/NotificationItem.jsx";
 
 export const NotificationsButton = () => {
     const navigate = useNavigate();
@@ -16,11 +21,18 @@ export const NotificationsButton = () => {
 
     useSocket();
 
-    const {data} = useQuery({
-        queryKey: ["notifications"],
-        queryFn: () => getNotifications({page: 0, size: 20}),
+    const {data: unreadData} = useQuery({
+        queryKey: ["notifications", "unread-count"],
+        queryFn: getUnreadNotificationCount,
         enabled: isAuthenticated,
-        refetchInterval: 60000
+        refetchInterval: 15000
+    });
+
+    const {data: listData} = useQuery({
+        queryKey: ["notifications", "bell"],
+        queryFn: () => getNotifications({page: 0, size: 10}),
+        enabled: isAuthenticated,
+        refetchInterval: 15000
     });
 
     const markReadMutation = useMutation({
@@ -30,8 +42,15 @@ export const NotificationsButton = () => {
         }
     });
 
-    const notifications = Array.isArray(data?.data?.content) ? data.data.content : [];
-    const unreadCount = notifications.filter((n) => !n.read).length;
+    const markAllReadMutation = useMutation({
+        mutationFn: markAllNotificationsRead,
+        onSuccess: () => {
+            queryClient.invalidateQueries({queryKey: ["notifications"]});
+        }
+    });
+
+    const notifications = Array.isArray(listData?.data?.content) ? listData.data.content : [];
+    const unreadCount = Number(unreadData?.data?.unreadCount ?? 0);
 
     const handleOpen = (e) => setAnchorEl(e.currentTarget);
     const handleClose = () => setAnchorEl(null);
@@ -63,6 +82,7 @@ export const NotificationsButton = () => {
             >
                 <Badge
                     badgeContent={unreadCount}
+                    max={99}
                     color="error"
                     sx={{"& .MuiBadge-badge": {fontSize: "0.75rem", height: 16, minWidth: 16, px: 0.5}}}
                 >
@@ -79,8 +99,8 @@ export const NotificationsButton = () => {
                 slotProps={{
                     paper: {
                         sx: {
-                            width: {xs: 300, sm: 360},
-                            maxHeight: 420,
+                            width: {xs: 310, sm: 380},
+                            maxHeight: 460,
                             display: "flex",
                             flexDirection: "column",
                             overflow: "hidden",
@@ -101,19 +121,42 @@ export const NotificationsButton = () => {
                             p: 0,
                             display: "flex",
                             flexDirection: "column",
-                            maxHeight: 420
+                            maxHeight: 460
                         }
                     }
                 }}
             >
-                <Box sx={{px: 2, py: 1.5, display: "flex", justifyContent: "space-between", alignItems: "center", flexShrink: 0}}>
-                    <Typography variant="subtitle2" sx={{fontWeight: 600, lineHeight: 1.2}}>
-                        Thông báo
-                    </Typography>
-                    {unreadCount > 0 && (
-                        <Typography variant="caption" sx={{color: "primary.main", fontWeight: 600}}>
-                            {unreadCount} chưa đọc
+                <Box
+                    sx={{
+                        px: 2,
+                        py: 1.5,
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                        gap: 1,
+                        flexShrink: 0
+                    }}
+                >
+                    <Box sx={{display: "flex", alignItems: "center", gap: 1}}>
+                        <Typography variant="subtitle2" sx={{fontWeight: 700, lineHeight: 1.2}}>
+                            Thông báo
                         </Typography>
+                        {unreadCount > 0 && (
+                            <Typography variant="caption" sx={{color: "primary.main", fontWeight: 700}}>
+                                {unreadCount} mới
+                            </Typography>
+                        )}
+                    </Box>
+                    {unreadCount > 0 && (
+                        <Button
+                            size="small"
+                            startIcon={<DoneAllOutlined sx={{fontSize: 15}} />}
+                            disabled={markAllReadMutation.isPending}
+                            onClick={() => markAllReadMutation.mutate()}
+                            sx={{textTransform: "none", fontWeight: 600, fontSize: "0.75rem", py: 0.25, px: 0.75}}
+                        >
+                            Đọc tất cả
+                        </Button>
                     )}
                 </Box>
                 <Divider />
@@ -126,30 +169,13 @@ export const NotificationsButton = () => {
                             </Typography>
                         </Box>
                     ) : (
-                        notifications.map((n) => (
-                            <MenuItem
-                                key={n.id}
-                                onClick={() => handleClickItem(n)}
-                                sx={{
-                                    py: 1.25,
-                                    px: 2,
-                                    display: "flex",
-                                    flexDirection: "column",
-                                    alignItems: "flex-start",
-                                    backgroundColor: n.read ? "transparent" : "action.hover",
-                                    borderBottom: "1px solid",
-                                    borderColor: "divider",
-                                    whiteSpace: "normal",
-                                    "&:last-child": {borderBottom: "none"}
-                                }}
-                            >
-                                <Typography variant="body2" sx={{fontWeight: n.read ? 400 : 600, mb: 0.35}}>
-                                    {n.message}
-                                </Typography>
-                                <Typography variant="caption" sx={{color: "text.secondary", fontSize: "0.75rem"}}>
-                                    {dayjs(n.createdAt).format("DD/MM/YYYY HH:mm")}
-                                </Typography>
-                            </MenuItem>
+                        notifications.map((item) => (
+                            <NotificationItem
+                                key={item.id}
+                                notification={item}
+                                variant="compact"
+                                onClick={handleClickItem}
+                            />
                         ))
                     )}
                 </Box>
