@@ -1,10 +1,13 @@
 package com.shawnix.seeql;
 
+import com.shawnix.seeql.dto.request.notification.AdminSendNotificationRequest;
 import com.shawnix.seeql.dto.request.notification.NotificationCommand;
 import com.shawnix.seeql.dto.request.notification.NotificationFilter;
 import com.shawnix.seeql.dto.request.notification.NotificationTarget;
+import com.shawnix.seeql.dto.response.notification.AdminSendNotificationResponse;
 import com.shawnix.seeql.dto.response.notification.NotificationResponse;
 import com.shawnix.seeql.entity.User;
+import com.shawnix.seeql.enums.NotificationAudienceType;
 import com.shawnix.seeql.enums.NotificationCategory;
 import com.shawnix.seeql.enums.NotificationTargetType;
 import com.shawnix.seeql.enums.NotificationType;
@@ -12,6 +15,7 @@ import com.shawnix.seeql.exception.AppException;
 import com.shawnix.seeql.exception.ErrorCode;
 import com.shawnix.seeql.repository.NotificationRepository;
 import com.shawnix.seeql.repository.UserRepository;
+import com.shawnix.seeql.service.AdminNotificationService;
 import com.shawnix.seeql.service.NotificationService;
 import com.shawnix.seeql.service.NotificationSocketService;
 import org.junit.jupiter.api.BeforeEach;
@@ -61,6 +65,7 @@ class NotificationSystemTests {
     }
 
     @Autowired NotificationService notificationService;
+    @Autowired AdminNotificationService adminNotificationService;
     @Autowired NotificationRepository notificationRepository;
     @Autowired UserRepository userRepository;
     @Autowired PlatformTransactionManager transactionManager;
@@ -254,5 +259,45 @@ class NotificationSystemTests {
         notificationService.delete(alice.getId(), n1.id());
         assertEquals(2, notificationService.deleteMany(alice.getId(), List.of(n2.id(), n3.id())));
         assertEquals(0, notificationService.getNotifications(alice.getId(), NotificationFilter.empty(), PageRequest.of(0, 10)).getTotalElements());
+    }
+
+    @Test
+    void adminBroadcastSendsByAudienceAndRespectsDedupKey() {
+        AdminSendNotificationResponse first = adminNotificationService.send(new AdminSendNotificationRequest(
+                NotificationAudienceType.USERS,
+                null,
+                List.of(alice.getId(), bob.getId()),
+                null,
+                NotificationType.SYSTEM_MAINTENANCE,
+                "Bảo trì định kỳ",
+                "Hệ thống sẽ bảo trì lúc 02:00 sáng mai.",
+                NotificationTargetType.SYSTEM,
+                null,
+                null,
+                "MAINT:2027-01-02"
+        ));
+        assertEquals(2, first.targetedUsers());
+        assertEquals(2, first.deliveredCount());
+        assertEquals(1L, notificationService.getUnreadCount(alice.getId()));
+        assertEquals(1L, notificationService.getUnreadCount(bob.getId()));
+
+        // Re-sending with same dedupKey delivers 0 duplicates
+        AdminSendNotificationResponse duplicate = adminNotificationService.send(new AdminSendNotificationRequest(
+                NotificationAudienceType.USERS,
+                null,
+                List.of(alice.getId(), bob.getId()),
+                null,
+                NotificationType.SYSTEM_MAINTENANCE,
+                "Bảo trì định kỳ",
+                "Hệ thống sẽ bảo trì lúc 02:00 sáng mai.",
+                NotificationTargetType.SYSTEM,
+                null,
+                null,
+                "MAINT:2027-01-02"
+        ));
+        assertEquals(2, duplicate.targetedUsers());
+        assertEquals(0, duplicate.deliveredCount());
+        verify(notificationSocketService, times(1)).emit(eq(alice.getId()), any());
+        verify(notificationSocketService, times(1)).emit(eq(bob.getId()), any());
     }
 }

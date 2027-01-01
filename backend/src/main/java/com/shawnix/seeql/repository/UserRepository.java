@@ -24,6 +24,19 @@ public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificat
     Page<User> findAllByDeletedAtIsNull(Pageable pageable);
     boolean existsByEmail(String email);
 
+    @Query("select u.id from User u where u.deletedAt is null")
+    java.util.List<Long> findAllActiveIds();
+
+    @Query("""
+            select distinct u.id from User u
+            where u.deletedAt is null
+              and exists (
+                  select ur.id from UserRole ur
+                  where ur.user = u and upper(ur.role.name) = upper(:roleName)
+              )
+            """)
+    java.util.List<Long> findActiveIdsByRoleName(@Param("roleName") String roleName);
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select u from User u where u.id = :id and u.deletedAt is null")
     Optional<User> findActiveByIdForUpdate(@Param("id") Long id);
