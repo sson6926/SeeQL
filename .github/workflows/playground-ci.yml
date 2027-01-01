@@ -52,7 +52,9 @@ jobs:
           PY
       - name: Run playground service unit tests
         working-directory: playground/service
-        run: python tests/unit/test_datasets.py
+        run: |
+          python tests/unit/test_datasets.py
+          python tests/unit/test_quota.py
       - name: Verify broker isolation and OpenAPI schema
         working-directory: playground/service
         run: |
@@ -67,6 +69,7 @@ jobs:
                   "features.sessions",
                   "features.admin",
                   "features.saved_queries",
+                  "features.quota",
               ))
           ]
           assert not leaked, f"Broker imported forbidden API modules: {leaked}"

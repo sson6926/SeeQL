@@ -7,14 +7,17 @@ RUN microdnf install -y python3 python3-pip \
     && groupadd -g 10001 playground \
     && useradd -u 10001 -g 10001 -M -s /sbin/nologin playground
 
-RUN mkdir -p /opt/mysql-template /tmp/mysql-init-tmp \
-    && chown -R 10001:10001 /opt/mysql-template /tmp/mysql-init-tmp \
+RUN rm -rf /opt/mysql-template /tmp/mysql-init-tmp \
+    && mkdir -p /opt /tmp/mysql-init-tmp \
+    && chmod 755 / /opt /usr /usr/share /usr/share/mysql-8.4 /usr/share/mysql-8.4/english \
+    && if [ "$(ulimit -n)" -gt 65536 ] 2>/dev/null; then ulimit -n 65536; fi \
     && mysqld \
         --no-defaults \
-        --user=playground \
+        --user=root \
         --initialize-insecure \
         --datadir=/opt/mysql-template \
         --tmpdir=/tmp/mysql-init-tmp \
+        --lc-messages-dir=/usr/share/mysql-8.4 \
         --skip-log-bin \
         --performance_schema=OFF \
         --innodb_buffer_pool_size=32M \
