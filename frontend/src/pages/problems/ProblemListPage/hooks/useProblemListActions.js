@@ -4,12 +4,10 @@ import {PROBLEM_STATUS} from "@constants/problemConstants.js";
 import {deleteProblem, publishProblem, updateProblem} from "@services/problemService.js";
 import {useDialog} from "@hooks/useDialog.js";
 import {useAppSnackbar} from "@hooks/useAppSnackbar.js";
-import {useLoadingBackdrop} from "@stores/useLoadingBackdropStore.js";
 
 export const useProblemListActions = ({canEdit, canDelete}) => {
     const queryClient = useQueryClient();
-    const {showSuccess, showError} = useAppSnackbar();
-    const {showLoadingBackdrop, hideLoadingBackdrop} = useLoadingBackdrop();
+    const {showSuccess, showError, showInfo} = useAppSnackbar();
 
     const [createAnchorEl, setCreateAnchorEl] = useState(null);
     const [actionAnchorEl, setActionAnchorEl] = useState(null);
@@ -35,28 +33,36 @@ export const useProblemListActions = ({canEdit, canDelete}) => {
         mutationFn: ({id, status}) => (
             status === PROBLEM_STATUS.PUBLISHED ? publishProblem(id) : updateProblem(id, {status})
         ),
-        onMutate: ({status}) => {
-            if (status === PROBLEM_STATUS.PUBLISHED) {
-                showLoadingBackdrop();
+        onSuccess: (res, variables) => {
+            if (variables.status === PROBLEM_STATUS.PUBLISHED) {
+                const alreadyInProgress = Boolean(res?.data?.alreadyInProgress);
+                showInfo(
+                    alreadyInProgress
+                        ? "Bài tập đang được kiểm thử và xuất bản ở nền. Bạn sẽ nhận thông báo khi hoàn tất."
+                        : "Đã gửi yêu cầu xuất bản. Hệ thống đang kiểm thử và sinh hash ở nền — bạn sẽ nhận thông báo khi hoàn tất."
+                );
+                const refresh = () => {
+                    queryClient.invalidateQueries({queryKey: ["notifications"]});
+                    queryClient.invalidateQueries({queryKey: ["problems"]});
+                    queryClient.invalidateQueries({queryKey: ["problem", String(variables.id)]});
+                };
+                refresh();
+                setTimeout(refresh, 3500);
+                setTimeout(refresh, 9000);
+            } else {
+                queryClient.invalidateQueries({queryKey: ["problems"]});
+                queryClient.invalidateQueries({queryKey: ["problem", String(variables.id)]});
+                const statusLabels = {
+                    [PROBLEM_STATUS.DRAFT]: "chuyển về bản nháp",
+                    [PROBLEM_STATUS.ARCHIVED]: "lưu trữ"
+                };
+                showSuccess(`Đã ${statusLabels[variables.status] || "cập nhật trạng thái"} bài tập thành công!`);
             }
-        },
-        onSuccess: (_data, variables) => {
-            queryClient.invalidateQueries({queryKey: ["problems"]});
-            queryClient.invalidateQueries({queryKey: ["problem", String(variables.id)]});
-            const statusLabels = {
-                [PROBLEM_STATUS.PUBLISHED]: "xuất bản",
-                [PROBLEM_STATUS.DRAFT]: "chuyển về bản nháp",
-                [PROBLEM_STATUS.ARCHIVED]: "lưu trữ"
-            };
-            showSuccess(`Đã ${statusLabels[variables.status] || "cập nhật trạng thái"} bài tập thành công!`);
             setActionAnchorEl(null);
             setSelectedProblem(null);
         },
         onError: (err) => {
             showError(err?.response?.data?.message || "Có lỗi xảy ra khi cập nhật trạng thái bài tập!");
-        },
-        onSettled: () => {
-            hideLoadingBackdrop();
         }
     });
 

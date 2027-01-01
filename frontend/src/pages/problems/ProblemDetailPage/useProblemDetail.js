@@ -50,7 +50,7 @@ export const useProblemDetail = () => {
     const navigate = useNavigate();
     const location = useLocation();
     const queryClient = useQueryClient();
-    const {showSuccess, showError} = useAppSnackbar();
+    const {showSuccess, showError, showInfo} = useAppSnackbar();
     const {showLoadingBackdrop, hideLoadingBackdrop} = useLoadingBackdrop();
     const deleteDialog = useDialog();
 
@@ -134,19 +134,24 @@ export const useProblemDetail = () => {
 
     const publishMutation = useMutation({
         mutationFn: publishProblem,
-        onMutate: () => {
-            showLoadingBackdrop();
-        },
-        onSuccess: () => {
-            queryClient.invalidateQueries({queryKey: ["problems"]});
-            queryClient.invalidateQueries({queryKey: ["problem", problemIdentifier]});
-            showSuccess("Xuất bản bài tập và sinh hash đáp án thành công!");
+        onSuccess: (res) => {
+            const alreadyInProgress = Boolean(res?.data?.alreadyInProgress);
+            showInfo(
+                alreadyInProgress
+                    ? "Bài tập đang được kiểm thử và xuất bản ở nền. Bạn sẽ nhận thông báo khi hoàn tất."
+                    : "Đã gửi yêu cầu xuất bản. Hệ thống đang kiểm thử và sinh hash ở nền — bạn sẽ nhận thông báo khi hoàn tất."
+            );
+            const refresh = () => {
+                queryClient.invalidateQueries({queryKey: ["notifications"]});
+                queryClient.invalidateQueries({queryKey: ["problems"]});
+                queryClient.invalidateQueries({queryKey: ["problem", problemIdentifier]});
+            };
+            refresh();
+            setTimeout(refresh, 3500);
+            setTimeout(refresh, 9000);
         },
         onError: (err) => {
-            showError(err?.response?.data?.message || "Không thể xuất bản bài tập. Vui lòng kiểm tra lại cấu hình chấm!");
-        },
-        onSettled: () => {
-            hideLoadingBackdrop();
+            showError(err?.response?.data?.message || "Không thể gửi yêu cầu xuất bản bài tập. Vui lòng kiểm tra lại cấu hình chấm!");
         }
     });
 
